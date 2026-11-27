@@ -88,7 +88,19 @@ for detailed design and test instructions.
   `build-for-testing` ran separately from `test-without-building`, which
   needed access to the host session. A universal build verifies that both
   architectures compile. The preferences migration tests ran on Intel.
-- The hosted test app launches against the user's live
+- Hosted smoke tests run in the current user context. The smoke runner
+  copies the Debug products and gives the copy a disposable bundle identifier
+  and an Atlantis profile directory. The bundle identifier separates AppKit
+  and Lemuria's standard defaults. The profile separates Atlantis preferences
+  and archives. Verify the runtime profile and retain the XCTest result
+  bundle. The smoke suite covers in-session layout and focus and excludes
+  macOS integrations and saved window positions.
+- A loopback test using a real Atlantis world waits for the listener to
+  publish a nonzero port. For a prompt without a trailing newline, send
+  Telnet Go Ahead after the final chunk so Atlantis releases the buffered
+  prompt. Use the hosted spawn to verify visible text and color, then assert
+  exact command bytes and CRLF at the server on both connections.
+- A hosted test app launched without the smoke runner can launch against the user's live
   `~/Library/Application Support/Atlantis` data and the
   `net.riverdark.Atlantis` defaults domain. A debug instance running at the
   same time writes to the same files. Three blank, unnamed worlds once
