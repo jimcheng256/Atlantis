@@ -2,15 +2,16 @@
 
 ## Resume here
 
-- Increment 3 is through batch 66, command history counts and cursor, on
+- Increment 3 is through batch 67, legacy XML tag offsets, on
   `warning-resolution`. The fresh comparison baseline is
-  `/tmp/atlantis-history-counts-build.hFEZZi/build.log`. Xcode 26.6 (17F113)
+  `/tmp/atlantis-xml-offsets-build.ipzpG8/build.log`. Xcode 26.6 (17F113)
   Debug build-for-testing with macOS 26.5 SDK covered arm64 and x86_64.
-  It captured 655 Atlantis warning lines (625 app, 30 test target),
-  698 Lemuria lines, and 1,363 total. There are 12 distinct Atlantis
-  narrowing sites. All 136 standalone tests, the numeric alias check,
-  and 76 Intel hosted smoke tests passed.
-- Review the fresh diagnostics before selecting batch 67. The
+  It captured 653 Atlantis warning lines (623 app, 30 test target),
+  698 Lemuria lines, and 1,361 total. There are 11 distinct Atlantis
+  narrowing sites. All 137 standalone tests, the numeric alias check,
+  and 77 Intel hosted smoke tests passed.
+- Review the fresh diagnostics before selecting batch 68. The invalid
+  world XML import alert is committed separately at `6323207`. The
   [MUD-mode MCP buffering follow-up](WarningResolutionWorkplan.md#mcp-required-tokens)
   is deferred. The separate
   MCCP2 catch-up delivery fix is at `ffc8dff`. The incoming
