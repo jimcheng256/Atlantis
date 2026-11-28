@@ -1960,17 +1960,32 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
 -(void) handleData:(NSData *)data
 {
+    [self handleData:data afterFilter:nil];
+}
+
+- (void) handleData:(NSData *)data afterFilter:(RDAtlantisFilter *)previousFilter
+{
     if ([data length]) {
-        [_rdLastNetActivity release];
-        _rdLastNetActivity = [[NSDate date] retain];
+        NSUInteger firstFilter = 0;
+        if (previousFilter) {
+            NSUInteger previousIndex = [_rdInputFilters indexOfObjectIdenticalTo:previousFilter];
+            if (previousIndex == NSNotFound) {
+                return;
+            }
+            firstFilter = previousIndex + 1;
+        }
+        else {
+            [_rdLastNetActivity release];
+            _rdLastNetActivity = [[NSDate date] retain];
+        }
 
         NSMutableData *mutableData  = [data mutableCopy];
 
-        NSEnumerator *filterEnum = [_rdInputFilters objectEnumerator];
+        NSEnumerator *filterEnum;
         RDAtlantisFilter *filter;
 
-        while (filter = [filterEnum nextObject]) {
-            [filter filterInput:mutableData];
+        for (NSUInteger index = firstFilter; index < [_rdInputFilters count]; index++) {
+            [[_rdInputFilters objectAtIndex:index] filterInput:mutableData];
         }       
 
         if (_rdHoldoverBlock) {

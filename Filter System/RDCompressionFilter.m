@@ -10,7 +10,7 @@
 #import <zlib.h>
 
 @interface RDCompressionFilter (Private)
-- (void) compressCatchupTimerFired:(NSTimer *)timer;
+- (void) compressTimerFired:(NSTimer *)timer;
 @end
 
 @implementation RDCompressionFilter
@@ -54,6 +54,9 @@ void zlib_free(void *opaque, void *data)
         if ([_rdHoldoverBuffer length]) {
             NSMutableData *tempData = [[NSMutableData alloc] init];
             [self filterInput:tempData];
+            if ([[self world] isConnected]) {
+                [[self world] handleData:tempData afterFilter:self];
+            }
             [tempData release];
         }
     }
