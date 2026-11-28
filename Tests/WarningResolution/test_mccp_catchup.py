@@ -104,7 +104,7 @@ FILTER_METHODS
 WORLD_METHODS
 @end
 
-int main(void) {
+int main(int argc, char **argv) {
     @autoreleasepool {
         World *world = [World new];
         world->output = [NSMutableData new];
@@ -113,22 +113,39 @@ int main(void) {
         RecordingFilter *nextFilter = [[[RecordingFilter alloc] init] autorelease];
         world->_rdInputFilters = @[filter, nextFilter];
         NSMutableData *expected = [NSMutableData data];
-        for (int index = 0; index < 10000; index++) {
-            [expected appendData:[@"MCCP2 repeated text for the catch-up test.\n" dataUsingEncoding:NSUTF8StringEncoding]];
+        if (argc > 1) {
+            // Generate printable, deterministic text that compresses to more than one batch.
+            uint32_t random = 1;
+            for (int row = 0; row < 1600; row++) {
+                uint8_t line[80];
+                for (NSUInteger column = 0; column < sizeof(line) - 1; column++) {
+                    random = random * 1664525U + 1013904223U;
+                    line[column] = ' ' + (random >> 24) % 95;
+                }
+                line[sizeof(line) - 1] = '\n';
+                [expected appendBytes:line length:sizeof(line)];
+            }
+        }
+        else {
+            for (int index = 0; index < 10000; index++) {
+                [expected appendData:[@"MCCP2 repeated text for the catch-up test.\n" dataUsingEncoding:NSUTF8StringEncoding]];
+            }
         }
         unsigned long compressedLength = compressBound(expected.length);
         NSMutableData *wire = [NSMutableData dataWithLength:compressedLength];
         if (compress(wire.mutableBytes, &compressedLength, expected.bytes, expected.length) != Z_OK) abort();
+        if (argc > 1 && compressedLength <= 65536) abort();
         wire.length = compressedLength;
         NSData *tail = [@"plain tail\n" dataUsingEncoding:NSUTF8StringEncoding];
         [wire appendData:tail];
         [expected appendData:tail];
         [world handleData:wire];
-        if (![filter hasPendingInput]) abort();
+        BOOL requiredCatchup = [filter hasPendingInput];
         for (int tick = 0; tick < 100 && [filter hasPendingInput]; tick++) {
             [filter compressTimerFired:nil];
         }
-        printf("filter match %d output match %d pending %d\n",
+        printf("catch-up %d filter match %d output match %d pending %d\n",
+               requiredCatchup,
                [nextFilter->received isEqualToData:expected],
                [world->output isEqualToData:expected], [filter hasPendingInput]);
         [world->output release];
@@ -167,8 +184,10 @@ class MCCPCatchupTests(unittest.TestCase):
                 ["xcrun", "clang", "-framework", "Foundation", str(path), "-lz", "-o", str(binary)],
                 check=True,
             )
-            result = subprocess.check_output([binary], text=True)
-        self.assertEqual(result, "filter match 1 output match 1 pending 0\n")
+            for arguments in ([], ["bounded-input"]):
+                with self.subTest(arguments=arguments):
+                    result = subprocess.check_output([binary, *arguments], text=True)
+                    self.assertEqual(result, "catch-up 1 filter match 1 output match 1 pending 0\n")
 
 
 if __name__ == "__main__":

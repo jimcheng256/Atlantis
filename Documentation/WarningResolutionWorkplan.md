@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 61**,
-incoming stream reads. See the
+Status as of 2026-11-28 is **increment 3 through batch 62**,
+zlib buffer sizes. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1332,6 +1332,33 @@ The fresh universal Debug build matched the batch 61 diagnostics.
 All 130 standalone tests, the numeric alias check, and 76 Intel
 hosted smoke tests passed. Artifacts are in
 `/tmp/atlantis-mccp-catchup-build.UdNqnb`.
+
+### Batch 62, zlib buffer sizes
+
+The MCCP2 filter now offers at most 64 KiB of queued compressed bytes
+per inflate pass. Its existing 200:1 output allocation rule then fits
+zlib's `uInt` fields. The filter removes only the input that zlib
+consumes, so bytes beyond the current batch stay queued for the next
+read or catch-up tick. A stream ending within a batch still passes
+trailing plain bytes to the world.
+
+The focused sizing probe checks an empty queue, the socket read limit,
+the batch boundary, and a synthetic queue above 2³². The catch-up probe
+also compares exact delivered bytes for compressed input spanning
+multiple batches.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_mccp_buffer_sizes.py -v
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_mccp_catchup.py -v
+```
+
+The fresh universal Debug build removed both sites on arm64 and x86_64
+with no new source diagnostics. It captured 667 Atlantis warning lines
+(637 app, 30 test target), 698 Lemuria lines, and 1,375 total, with
+18 distinct Atlantis narrowing sites. All 131 standalone tests, the
+numeric alias check, and 76 Intel hosted smoke tests passed.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate

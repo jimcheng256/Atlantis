@@ -116,23 +116,26 @@ void zlib_free(void *opaque, void *data)
             NSMutableData *mutableData = (NSMutableData *)object;
 
             [_rdHoldoverBuffer appendData:mutableData];
-            unsigned long compressedLength = [_rdHoldoverBuffer length];
+            // Leave any remaining input queued for the next read or catch-up tick.
+            // At 64 KiB per pass, both byte counts fit zlib's uInt fields.
+            uInt compressedLength = (uInt)MIN([_rdHoldoverBuffer length], (NSUInteger)64 * 1024);
+            uInt outputCapacity = compressedLength * 200U;
             
             if (compressedLength) {
-                unsigned char *tempdata = (unsigned char *)malloc(compressedLength * 200);
+                unsigned char *tempdata = (unsigned char *)malloc(outputCapacity);
                 unsigned char *indata = (unsigned char *)malloc(compressedLength);
                 memcpy(indata,[_rdHoldoverBuffer bytes],compressedLength);
                 
                 _rdStream->next_in = indata;
                 _rdStream->avail_in = compressedLength;
                 _rdStream->next_out = tempdata;
-                _rdStream->avail_out = compressedLength * 200;
+                _rdStream->avail_out = outputCapacity;
                 
                 int status = inflate(_rdStream,Z_PARTIAL_FLUSH);
                 free(indata);
                 
                 if ((status == Z_OK) || (status == Z_STREAM_END)) {
-                    unsigned long realLength = (compressedLength * 200) - _rdStream->avail_out;
+                    uInt realLength = outputCapacity - _rdStream->avail_out;
                     [_rdHoldoverBuffer replaceBytesInRange:NSMakeRange(0,compressedLength - _rdStream->avail_in) withBytes:tempdata length:0];
                     [mutableData setLength:0];
                     [mutableData appendBytes:tempdata length:realLength];
