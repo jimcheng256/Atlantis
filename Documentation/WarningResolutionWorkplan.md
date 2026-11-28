@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 66**,
-command history counts and cursor. See the
+Status as of 2026-11-28 is **increment 3 through batch 67**,
+legacy XML tag offsets. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1494,6 +1494,25 @@ subsequent valid import.
 The universal Debug build retained 12 distinct narrowing sites.
 All 77 Intel hosted smoke tests passed, including the import test.
 Artifacts are in `/tmp/atlantis-invalid-world-build.ieezwn`.
+
+### Batch 67, legacy XML tag offsets
+
+The legacy parser now keeps its slash offset in `CFIndex`, matching
+`CFStringGetLength`. The negative sentinel still identifies tags with
+no slash. The focused probe verifies ordinary paired and self-closing
+tags, entity decoding, and a synthetic offset beyond 2³² that
+previously truncated to 3.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_xml_tag_offsets.py -v
+```
+
+The fresh universal Debug build removed the site on arm64 and x86_64
+with no new source diagnostics. It captured 653 Atlantis warning lines
+(623 app, 30 test target), 698 Lemuria lines, and 1,361 total, with
+11 distinct Atlantis narrowing sites. All 137 standalone tests, the
+numeric alias check, and 77 Intel hosted smoke tests passed.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate

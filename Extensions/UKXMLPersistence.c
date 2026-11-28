@@ -74,7 +74,7 @@ CFTypeRef	UKReadSubXMLData( CFStringRef padStr, CFIndex *x, CFMutableStringRef i
 	CFMutableStringRef		startToken = NULL;
 	CFMutableStringRef		currToken = CFStringCreateMutable( kCFAllocatorDefault, 0 );
 	CFMutableStringRef		currData = NULL;
-	int						slashIndex = -1;
+	CFIndex						slashIndex = -1;
 	
 	UK_XML_SHOWSTR( inStartToken );
 	
