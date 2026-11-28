@@ -65,7 +65,7 @@ enum mcpParseStates { parsePreKey, parseKey, parsePreValue, parseValue };
         }
         else if ([tempString hasPrefix:@"#$#"]) {
             // Look, we're an MCP string!
-            int position = 3;
+            NSUInteger position = 3;
             
             while ((position < [tempString length]) && isspace([tempString characterAtIndex:position]))
                 position++;
@@ -144,7 +144,7 @@ enum mcpParseStates { parsePreKey, parseKey, parsePreValue, parseValue };
                 if (![resultPacket compat10]) {
                     NSEnumerator *handlerEnum = [[[[RDAtlantisMainController controller] mcpDispatch] namespaces] objectEnumerator];
 
-                    int longestmatch = 0;
+                    NSUInteger longestmatch = 0;
                     NSString *handlerWalk = nil;
                     while (handlerWalk = [handlerEnum nextObject]) {
                         if (([mcpCommand length] > [handlerWalk length]) && [[mcpCommand substringToIndex:[handlerWalk length]] isEqualToString:handlerWalk]) {
@@ -172,7 +172,7 @@ enum mcpParseStates { parsePreKey, parseKey, parsePreValue, parseValue };
                 BOOL paramIsQuoted = NO;
                 BOOL escaped = NO;
                 NSString *currentParam = nil;
-                int lastMarker = -1;
+                NSUInteger lastMarker = NSNotFound;
                 int state = parsePreKey;
                 NSString *workString = tempString;
                 position += [mcpCommand length];

@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 63**,
-default HTML log stylesheet names. See the
+Status as of 2026-11-28 is **increment 3 through batch 64**,
+MCP parser offsets. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1413,6 +1413,25 @@ The fresh universal build retained 17 distinct narrowing sites and
 introduced no source diagnostics. All 133 standalone tests, the
 numeric alias check, and 76 Intel hosted smoke tests passed.
 Artifacts are in `/tmp/atlantis-mcp-tokens-build.hYUR4w`.
+
+### Batch 64, MCP parser offsets
+
+The MCP parser now keeps namespace lengths, the scan cursor, and
+parameter start offsets at Foundation range width. The same focused
+probe verifies ordinary namespace length and multiline value offsets
+and synthetic offsets above 2³². The original parser truncated the
+wide namespace length and parameter start.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_mcp_parser_offsets.py -v
+```
+
+The fresh universal Debug build removed both sites on arm64 and x86_64
+with no new source diagnostics. It captured 661 Atlantis warning lines
+(631 app, 30 test target), 698 Lemuria lines, and 1,369 total, with
+15 distinct Atlantis narrowing sites. All 134 standalone tests, the
+numeric alias check, and 76 Intel hosted smoke tests passed.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate
