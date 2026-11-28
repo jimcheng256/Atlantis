@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 64**,
-MCP parser offsets. See the
+Status as of 2026-11-28 is **increment 3 through batch 65**,
+MCP attribute serialization count. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1431,6 +1431,26 @@ The fresh universal Debug build removed both sites on arm64 and x86_64
 with no new source diagnostics. It captured 661 Atlantis warning lines
 (631 app, 30 test target), 698 Lemuria lines, and 1,369 total, with
 15 distinct Atlantis narrowing sites. All 134 standalone tests, the
+numeric alias check, and 76 Intel hosted smoke tests passed.
+
+### Batch 65, MCP attribute serialization count
+
+The outgoing MCP serializer now keeps the count of space-separated
+components at Foundation width. The focused probe compares exact
+UTF-8 output for a plain value, spaces, quotes, an empty value,
+Unicode, and a space-only value. The ordinary bytes match the
+baseline. A synthetic count of 2³² + 1 previously became one and
+bypassed the quoting branch.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_mcp_serialization_counts.py -v
+```
+
+The fresh universal Debug build removed the site on arm64 and x86_64
+with no new source diagnostics. It captured 659 Atlantis warning lines
+(629 app, 30 test target), 698 Lemuria lines, and 1,367 total, with
+14 distinct Atlantis narrowing sites. All 135 standalone tests, the
 numeric alias check, and 76 Intel hosted smoke tests passed.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
