@@ -2114,10 +2114,8 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 - (void) handleBytesOnStream:(NSInputStream *)stream
 {
     uint8_t buffer[5000];
-    int buflen;
-    
     memset(&buffer[0],0,5000);
-    buflen = [(NSInputStream *)stream read:&buffer[0] maxLength:4999];
+    NSInteger buflen = [stream read:&buffer[0] maxLength:4999];
     
     if (buflen > 0) {
         NSMutableData *tempData = [[NSData dataWithBytes:&buffer[0] length:buflen] mutableCopy];

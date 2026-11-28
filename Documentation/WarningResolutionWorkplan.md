@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 60**,
-outgoing stream writes. See the
+Status as of 2026-11-28 is **increment 3 through batch 61**,
+incoming stream reads. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1284,6 +1284,27 @@ The fresh universal Debug build removed both sites on arm64 and x86_64
 with no new source diagnostics. It captured 673 Atlantis warning lines
 (643 app, 30 test target), 698 Lemuria lines, and 1,381 total, with
 21 distinct Atlantis narrowing sites. All 128 standalone tests, the
+numeric alias check, and 76 Intel hosted smoke tests passed.
+
+### Batch 61, incoming stream reads
+
+The world stream reader now stores the signed Foundation read result
+in `NSInteger`. The request stays capped at 4,999 bytes. The same
+focused probe passed on both revisions, exercising zero, an ordinary
+read, the full requested count, and `-1`. It checks exact payload bytes,
+the one-time login trigger, and the existing error disconnect message.
+The [HTTP proxy parser work](DiscoveredBugs.md#buffer-http-proxy-responses-and-resolve-the-legacy-proxy-type)
+is deferred.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_stream_reads.py -v
+```
+
+The fresh universal Debug build removed the site on arm64 and x86_64
+with no new source diagnostics. It captured 671 Atlantis warning lines
+(641 app, 30 test target), 698 Lemuria lines, and 1,379 total, with
+20 distinct Atlantis narrowing sites. All 129 standalone tests, the
 numeric alias check, and 76 Intel hosted smoke tests passed.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
