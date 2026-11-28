@@ -1383,6 +1383,37 @@ with no new source diagnostics. It captured 665 Atlantis warning lines
 17 distinct Atlantis narrowing sites. All 132 standalone tests, the
 numeric alias check, and 76 Intel hosted smoke tests passed.
 
+### MCP required tokens
+
+The incoming MCP parser previously indexed the second space-delimited
+token before ensuring it existed. A short protocol line could raise an
+array bounds exception before authentication or multiline dispatch.
+The parser now checks for a command and for a session key or multiline
+tag where required. It discards the malformed input before any packet
+state change and leaves the connection open. For a newline-terminated
+line it logs the missing field with `NSLog`, excluding the line and its
+credentials.
+
+MUD mode can send an unterminated read remainder to the text filters
+for prompt display. The required-token check discards an incomplete
+fragment without logging it as malformed. Preserving a valid MCP line
+across such a split remains separate receive-buffer work.
+The buffering design needs a release rule for ordinary prompts that
+end in a partial MCP prefix, as well as a size limit and disconnect
+cleanup for pending protocol data.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_mcp_required_tokens.py -v
+```
+
+The focused probe reproduced the original bounds exception and now
+verifies discard, log text, and acceptance of later valid tokens.
+The fresh universal build retained 17 distinct narrowing sites and
+introduced no source diagnostics. All 133 standalone tests, the
+numeric alias check, and 76 Intel hosted smoke tests passed.
+Artifacts are in `/tmp/atlantis-mcp-tokens-build.hYUR4w`.
+
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate
 batches.

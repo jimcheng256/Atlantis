@@ -63,7 +63,7 @@ enum mcpParseStates { parsePreKey, parseKey, parsePreValue, parseValue };
         else if (([tempString length] > 3) && [[tempString substringToIndex:3] isEqualToString:@"#$\""]) {
             [(NSMutableAttributedString *)input replaceCharactersInRange:NSMakeRange(0,3) withString:@""];
         }
-        else if (([tempString length] > 3) && [[tempString substringToIndex:3] isEqualToString:@"#$#"]) {
+        else if ([tempString hasPrefix:@"#$#"]) {
             // Look, we're an MCP string!
             int position = 3;
             
@@ -80,8 +80,24 @@ enum mcpParseStates { parsePreKey, parseKey, parsePreValue, parseValue };
             BOOL packetIsDone = NO;
             BOOL singleParamLine = NO;
             
-            if (!mcpCommand)
+            NSString *requiredField = nil;
+            if (![mcpCommand length]) {
+                requiredField = @"command";
+            }
+            else if (![mcpCommand isEqualToString:@"edit"] && ![mcpCommand isEqualToString:@"mcp"] &&
+                     ([tempArray count] < 2 || ![[tempArray objectAtIndex:1] length])) {
+                requiredField = ([mcpCommand isEqualToString:@"*"] || [mcpCommand isEqualToString:@":"])
+                    ? @"multiline tag" : @"session key";
+            }
+
+            if (requiredField) {
+                // MUD prompt fragments can reach this filter before their newline.
+                if ([[realString string] hasSuffix:@"\n"]) {
+                    NSLog(@"Discarding malformed MCP message: missing %@.", requiredField);
+                }
+                [realString replaceCharactersInRange:NSMakeRange(0, [realString length]) withString:@""];
                 return;
+            }
             
             if ([mcpCommand isEqualToString:@"edit"]) {
                 // We are a legacy edit command!
