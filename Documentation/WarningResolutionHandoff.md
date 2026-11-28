@@ -2,15 +2,15 @@
 
 ## Resume here
 
-- Increment 3 is through batch 62, zlib buffer sizes, on
+- Increment 3 is through batch 63, default HTML log stylesheet names, on
   `warning-resolution`. The fresh comparison baseline is
-  `/tmp/atlantis-mccp-sizes-build.m929zj/build.log`. Xcode 26.6 (17F113)
+  `/tmp/atlantis-html-css-build.baBO6M/build.log`. Xcode 26.6 (17F113)
   Debug build-for-testing with macOS 26.5 SDK covered arm64 and x86_64.
-  It captured 667 Atlantis warning lines (637 app, 30 test target),
-  698 Lemuria lines, and 1,375 total. There are 18 distinct Atlantis
-  narrowing sites. All 131 standalone tests, the numeric alias check,
+  It captured 665 Atlantis warning lines (635 app, 30 test target),
+  698 Lemuria lines, and 1,373 total. There are 17 distinct Atlantis
+  narrowing sites. All 132 standalone tests, the numeric alias check,
   and 76 Intel hosted smoke tests passed.
-- Review the fresh diagnostics before selecting batch 63. The separate
+- Review the fresh diagnostics before selecting batch 64. The separate
   MCCP2 catch-up delivery fix is at `ffc8dff`. The incoming
   link endpoint correction is at `e11709a`. The
   [outgoing URL rewriting review](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting)
