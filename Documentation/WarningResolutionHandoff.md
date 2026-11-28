@@ -2,15 +2,15 @@
 
 ## Resume here
 
-- Increment 3 is through batch 60, outgoing stream writes, on
+- Increment 3 is through batch 61, incoming stream reads, on
   `warning-resolution`. The fresh comparison baseline is
-  `/tmp/atlantis-stream-writes-build.bZYGrD/build.log`. Xcode 26.6 (17F113)
+  `/tmp/atlantis-stream-reads-build.gqK1Bo/build.log`. Xcode 26.6 (17F113)
   Debug build-for-testing with macOS 26.5 SDK covered arm64 and x86_64.
-  It captured 673 Atlantis warning lines (643 app, 30 test target),
-  698 Lemuria lines, and 1,381 total. There are 21 distinct Atlantis
-  narrowing sites. All 128 standalone tests, the numeric alias check,
+  It captured 671 Atlantis warning lines (641 app, 30 test target),
+  698 Lemuria lines, and 1,379 total. There are 20 distinct Atlantis
+  narrowing sites. All 129 standalone tests, the numeric alias check,
   and 76 Intel hosted smoke tests passed.
-- Review the fresh diagnostics before selecting batch 61. The incoming
+- Review the fresh diagnostics before selecting batch 62. The incoming
   link endpoint correction is at `e11709a`. The
   [outgoing URL rewriting review](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting)
   is deferred. The `lineCount` caller comment and spawn input diagnostics
