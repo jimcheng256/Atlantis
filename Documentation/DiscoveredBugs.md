@@ -1,5 +1,14 @@
 # Discovered Atlantis bugs
 
+## Evaluate persistent per-world command history and search
+
+- [ ] Consider retaining command history when a world closes and
+  restoring it when the world reopens, including after relaunching
+  Atlantis. Evaluate search within a world's history alongside
+  existing Up and Down navigation. Decide how users opt in, how much
+  history to retain, how to clear it, and how to avoid saving sensitive
+  commands.
+
 ## Buffer HTTP proxy responses and resolve the legacy proxy type
 
 The [HTTP CONNECT reader](../Worlds/RDAtlantisWorldInstance.m) treats
