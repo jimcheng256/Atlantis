@@ -4,6 +4,39 @@ import XCTest
 
 final class AddressBookTests: XCTestCase {
     @MainActor
+    func testOpeningEmptyWorldXMLPresentsAnAlertAndAllowsAnotherImport() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let empty = directory.appendingPathComponent("empty.axworld")
+        try Data().write(to: empty)
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let dismissAlert = Timer(timeInterval: 0.05, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                let alertWindow = NSApp.modalWindow
+                XCTAssertNotNil(alertWindow)
+                NSApp.stopModal()
+            }
+        }
+        RunLoop.main.add(dismissAlert, forMode: .modalPanel)
+        defer { dismissAlert.invalidate() }
+        controller.perform(NSSelectorFromString("application:openFile:"), with: NSApp, with: empty.path)
+        XCTAssertFalse(dismissAlert.isValid, "The invalid file should open a modal alert")
+
+        let archives = directory.appendingPathComponent("worlds")
+        let collection = try XCTUnwrap(WorldCollection(worldDirectory: archives.path))
+        XCTAssertNil(collection.importWorldXML(empty.path))
+        XCTAssertEqual(collection.count(), 0)
+
+        let valid = directory.appendingPathComponent("valid.axworld")
+        try Data("<world><name>Import fixture</name><host>localhost</host><port>12345</port></world>".utf8)
+            .write(to: valid)
+        XCTAssertNotNil(collection.importWorldXML(valid.path))
+        XCTAssertEqual(collection.count(), 1)
+    }
+
+    @MainActor
     func testOutlineDisplaysWorldsAndTheirCharacters() throws {
         try withAddressBook { _, _, outline, _ in
             let dataSource = try XCTUnwrap(outline.dataSource)

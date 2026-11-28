@@ -457,12 +457,12 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
     if (tempWorldValues) {
         NSDictionary *world = [tempWorldValues objectForKey:@"world"];
         if (!world) {
-            NSDictionary *temp = [[tempWorldValues allValues] objectAtIndex:0];
-            if (temp) {
+            id temp = [[tempWorldValues allValues] firstObject];
+            if ([temp isKindOfClass:[NSDictionary class]]) {
                 world = [temp objectForKey:@"world"];
             }
         }
-        if (world) {
+        if ([world isKindOfClass:[NSDictionary class]]) {
             NSString *basename = [world objectForKey:@"name"];
             
             NSString *name = basename;
