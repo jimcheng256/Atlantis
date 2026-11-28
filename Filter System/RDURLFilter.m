@@ -242,7 +242,7 @@ static NSString *s_eightSpaces = @"        ";
         /* Do tab cleanup, argh */
         NSMutableString *finalTweak = [finalString mutableString];
         
-        unsigned int position = 0;
+        NSUInteger position = 0;
         NSString *tempString;
         NSRange tabRange = [finalTweak rangeOfString:@"\t" options:0 range:NSMakeRange(position,[finalTweak length] - position)];
         while (tabRange.length) {

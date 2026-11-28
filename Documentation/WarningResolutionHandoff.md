@@ -2,20 +2,19 @@
 
 ## Resume here
 
-- Increment 3 is through batch 58, email link search ranges, committed
-  at `7f03cf1` on `warning-resolution`. The fresh comparison baseline
-  is `/tmp/atlantis-email-ranges.xCyBQk/build.log`. Xcode 26.6 (17F113)
+- Increment 3 is through batch 59, incoming tab expansion, on
+  `warning-resolution`. The fresh comparison baseline is
+  `/tmp/atlantis-url-tabs-build.6Wnnxp/build.log`. Xcode 26.6 (17F113)
   Debug build-for-testing with macOS 26.5 SDK covered arm64 and x86_64.
-  It captured 679 Atlantis warning lines (649 app, 30 test target),
-  698 Lemuria lines, and 1,387 total. There are 24 distinct Atlantis
-  narrowing sites. All 125 standalone tests, the numeric alias check,
+  It captured 677 Atlantis warning lines (647 app, 30 test target),
+  698 Lemuria lines, and 1,385 total. There are 23 distinct Atlantis
+  narrowing sites. All 127 standalone tests, the numeric alias check,
   and 76 Intel hosted smoke tests passed.
-- Paused after batch 58 with 6% of the five-hour window remaining.
-  Review the fresh diagnostics before selecting batch 59.
-- The working tree contains pre-existing documentation edits and the
-  generated `English.lproj/InfoPlist.strings` change. The `lineCount`
-  caller comment and spawn input diagnostics are committed separately
-  at `eb95a15` and `61187a1`.
+- Review the fresh diagnostics before selecting batch 60. The incoming
+  link endpoint correction is at `e11709a`. The
+  [outgoing URL rewriting review](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting)
+  is deferred. The `lineCount` caller comment and spawn input diagnostics
+  are committed separately at `eb95a15` and `61187a1`.
 - Follow-ups include [Grab and FugueEdit read boundaries](DiscoveredBugs.md#review-newline-and-read-boundaries-in-grab-and-fugueedit),
   [unterminated AML tags](DiscoveredBugs.md#handle-unterminated-aml-tags-without-throwing),
   [status-text AML contract](DiscoveredBugs.md#clarify-whether-the-spawn-status-text-api-accepts-aml),

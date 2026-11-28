@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 58**,
-email link search ranges. See the
+Status as of 2026-11-28 is **increment 3 through batch 59**,
+incoming tab expansion. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1215,10 +1215,6 @@ with no new source diagnostics. It captured 679 Atlantis warning lines
 sites. All 125 standalone tests, the numeric alias check, and all 76
 Intel hosted smoke tests passed.
 
-Review each batch before taking on more AppKit indexes and counts. Keep
-networking, compression, and other byte-level conversions in separate
-batches.
-
 ### Incoming links at the end of a string
 
 Between batches 58 and 59, the incoming URL filter's exclusive end
@@ -1240,6 +1236,29 @@ The fresh universal Debug build matched the batch 58 diagnostics,
 including 24 distinct Atlantis narrowing sites. All 126 standalone
 tests, the numeric alias check, and 76 hosted smoke tests on Intel
 passed. Artifacts are in `/tmp/atlantis-incoming-url-build.QIwQmn`.
+
+### Batch 59, incoming tab expansion
+
+The incoming URL filter now keeps its tab expansion cursor at Foundation
+range width. The focused probe verifies the existing UTF-16 tab stops
+for ASCII and multibyte text and the resume range after expanding a
+tab beyond 2³². The original cursor resumed at offset 8 instead of
+2³² + 8.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_url_tab_offsets.py -v
+```
+
+The fresh universal Debug build removed the site on arm64 and x86_64
+with no new source diagnostics. It captured 677 Atlantis warning lines
+(647 app, 30 test target), 698 Lemuria lines, and 1,385 total, with
+23 distinct Atlantis narrowing sites. All 127 standalone tests, the
+numeric alias check, and 76 Intel hosted smoke tests passed.
+
+Review each batch before taking on more AppKit indexes and counts. Keep
+networking, compression, and other byte-level conversions in separate
+batches.
 
 ## Between-increment gate
 
