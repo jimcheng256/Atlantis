@@ -317,8 +317,8 @@
     
     NSMutableString *tempString = [[[self filename] lastPathComponent] mutableCopy];
     NSString *extension = [[self filename] pathExtension];
-    if (extension) {
-        unsigned length = [tempString length];
+    if ([extension length]) {
+        NSUInteger length = [tempString length];
         [tempString replaceCharactersInRange:NSMakeRange(length - [extension length],[extension length]) withString:@"css"];
     }
     else

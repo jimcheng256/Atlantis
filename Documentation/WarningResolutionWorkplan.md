@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 62**,
-zlib buffer sizes. See the
+Status as of 2026-11-28 is **increment 3 through batch 63**,
+default HTML log stylesheet names. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1358,6 +1358,29 @@ The fresh universal Debug build removed both sites on arm64 and x86_64
 with no new source diagnostics. It captured 667 Atlantis warning lines
 (637 app, 30 test target), 698 Lemuria lines, and 1,375 total, with
 18 distinct Atlantis narrowing sites. All 131 standalone tests, the
+numeric alias check, and 76 Intel hosted smoke tests passed.
+
+### Batch 63, default HTML log stylesheet names
+
+The default stylesheet filename now uses an `NSUInteger` offset when
+replacing the final extension. The same change checks whether that
+extension is empty so extensionless logs use `session.css` instead of
+`sessioncss`. Explicit stylesheet names and ordinary extension
+replacement retain their existing behavior.
+
+The focused probe covers ordinary, extensionless, dotfile, and Unicode
+names plus a synthetic offset past 2³². The old range started at offset
+36 instead of 2³² + 36.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_html_css_filename.py -v
+```
+
+The fresh universal Debug build removed the site on arm64 and x86_64
+with no new source diagnostics. It captured 665 Atlantis warning lines
+(635 app, 30 test target), 698 Lemuria lines, and 1,373 total, with
+17 distinct Atlantis narrowing sites. All 132 standalone tests, the
 numeric alias check, and 76 Intel hosted smoke tests passed.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
