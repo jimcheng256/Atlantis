@@ -1477,6 +1477,24 @@ with no new source diagnostics. It captured 655 Atlantis warning lines
 12 distinct Atlantis narrowing sites. All 136 standalone tests, the
 numeric alias check, and 76 Intel hosted smoke tests passed.
 
+### Invalid world XML import
+
+An empty `.axworld` file previously raised an array bounds exception
+when the importer tried to unwrap its empty dictionary. A live
+Launch Services import confirmed that AppKit caught the exception,
+the app stayed running, and no world archive was written.
+
+The importer now checks for a dictionary before reading a world
+record. The open-file handler shows an informational alert when a
+recognized world XML file cannot be imported. The alert offers opening
+a corrected file or creating a world in the Address Book. The focused
+hosted Address Book test exercises the empty-file alert and a
+subsequent valid import.
+
+The universal Debug build retained 12 distinct narrowing sites.
+All 77 Intel hosted smoke tests passed, including the import test.
+Artifacts are in `/tmp/atlantis-invalid-world-build.ieezwn`.
+
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate
 batches.

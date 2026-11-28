@@ -188,15 +188,31 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     }
 }
 
+- (void) importWorldFile:(NSString *)filename
+{
+    RDAtlantisWorldPreferences *world = [_rdWorlds importWorldXML:filename];
+    if (world) {
+        [_rdAddressBook refreshWorldCollection];
+        [_rdAddressBook focusWorld:world forCharacter:nil];
+        return;
+    }
+
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setAlertStyle:NSAlertStyleInformational];
+    [alert setMessageText:@"Invalid World XML File"];
+    [alert setInformativeText:[NSString stringWithFormat:
+        @"“%@” could not be imported. Open a corrected file or create the world manually in the Address Book.",
+        [filename lastPathComponent]]];
+    [alert addButtonWithTitle:@"OK"];
+    [alert runModal];
+    [alert release];
+}
+
 - (void) application:(NSApplication *)app openFile:(NSString *)filename
 {
     
     if ([[[filename pathExtension] lowercaseString] isEqualToString:@"axworld"]) {    
-        RDAtlantisWorldPreferences *newPref = [_rdWorlds importWorldXML:filename];
-        if (newPref) {
-            [_rdAddressBook refreshWorldCollection];
-            [_rdAddressBook focusWorld:newPref forCharacter:nil];
-        }
+        [self importWorldFile:filename];
     }
     else {
         NSDictionary *testMe = [NSDictionary dictionaryWithContentsOfXMLFile:filename];
@@ -214,11 +230,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
             }
             
             if ([testString isEqualToString:@"world"]) {
-                RDAtlantisWorldPreferences *newPref = [_rdWorlds importWorldXML:filename];
-                if (newPref) {
-                    [_rdAddressBook refreshWorldCollection];
-                    [_rdAddressBook focusWorld:newPref forCharacter:nil];
-                }
+                [self importWorldFile:filename];
             }
             else if ([testString isEqualToString:@"shortcut"]) {
                 NSDictionary *shortcut = [testMe objectForKey:testKey];
