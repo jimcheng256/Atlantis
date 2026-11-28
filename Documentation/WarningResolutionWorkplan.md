@@ -1307,6 +1307,32 @@ with no new source diagnostics. It captured 671 Atlantis warning lines
 20 distinct Atlantis narrowing sites. All 129 standalone tests, the
 numeric alias check, and 76 Intel hosted smoke tests passed.
 
+### MCCP2 catch-up delivery
+
+Between batches 61 and 62, the MCCP2 catch-up timer was corrected to
+deliver its output. A compressed read can fill the inflate output
+buffer while unread compressed input remains. The timer previously
+inflated that input and released the resulting data without sending
+it to the world. This also discarded any plain bytes delivered by the
+same pass after the compressed stream ended.
+
+The timer now resumes the regular receive pipeline immediately after
+the compression filter. The remaining filters and line processing
+therefore see the bytes in order, and the timer does not count as a
+new socket read for idle tracking. The regression probe feeds a
+compressible burst and a trailing uncompressed line, then compares
+all delivered bytes after timer catch-up without another read.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_mccp_catchup.py -v
+```
+
+The fresh universal Debug build matched the batch 61 diagnostics.
+All 130 standalone tests, the numeric alias check, and 76 Intel
+hosted smoke tests passed. Artifacts are in
+`/tmp/atlantis-mccp-catchup-build.UdNqnb`.
+
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate
 batches.
