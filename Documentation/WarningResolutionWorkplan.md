@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 59**,
-incoming tab expansion. See the
+Status as of 2026-11-28 is **increment 3 through batch 60**,
+outgoing stream writes. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1254,6 +1254,36 @@ The fresh universal Debug build removed the site on arm64 and x86_64
 with no new source diagnostics. It captured 677 Atlantis warning lines
 (647 app, 30 test target), 698 Lemuria lines, and 1,385 total, with
 23 distinct Atlantis narrowing sites. All 127 standalone tests, the
+numeric alias check, and 76 Intel hosted smoke tests passed.
+
+### Batch 60, outgoing stream writes
+
+`sendCurrentBuffer` narrowed both the queued byte count and the signed
+write result to `int`. A write returning `-1` passed the old nonzero
+check and produced an invalid buffer slice. The production method
+raised `NSRangeException` in the baseline probe with four queued bytes.
+
+The flush now uses Foundation's native-width types and consumes bytes
+only after a valid positive write. A synchronous write error takes the
+same status, disconnect, and reconnect path as a stream error event.
+Late error events from detached streams are ignored. The existing
+certificate-error policy and disconnect-time discard of queued bytes
+still apply. Error reporting and disconnect can now happen during the
+send that encounters the failure.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_stream_writes.py -v
+```
+
+The probe checks exact bytes after full, partial, and zero-byte writes,
+native-width results, an out-of-contract oversized result, and one
+disconnect for each error even after a late callback.
+
+The fresh universal Debug build removed both sites on arm64 and x86_64
+with no new source diagnostics. It captured 673 Atlantis warning lines
+(643 app, 30 test target), 698 Lemuria lines, and 1,381 total, with
+21 distinct Atlantis narrowing sites. All 128 standalone tests, the
 numeric alias check, and 76 Intel hosted smoke tests passed.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
