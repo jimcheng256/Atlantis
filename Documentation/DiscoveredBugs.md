@@ -1,5 +1,37 @@
 # Discovered Atlantis bugs
 
+## Buffer HTTP proxy responses and resolve the legacy proxy type
+
+The [HTTP CONNECT reader](../Worlds/RDAtlantisWorldInstance.m) treats
+each stream read as a complete response. TCP can split a valid status
+line across reads. A focused Foundation probe reproduced
+`NSRangeException` when the first read ends after `HTTP/` or
+`HTTP/1.1 2` because the parser takes fixed substrings before checking
+their bounds.
+
+Buffer the response through the end of its header section, validate
+the status line, and pass any bytes after the headers to the world
+stream. Verify fragmented status lines and headers, a successful
+response with world data in the same read, and malformed or rejected
+responses using a local proxy fixture.
+
+The [Network preferences picker](../Preferences/Application/NetworkPreferences.swift)
+exposes None (0), SOCKS4 (1), SOCKS5 (2), and HTTP (3). The connection
+code also routes stored type 4 through the same HTTP path, although
+the picker has no matching entry. Identify the historical meaning of
+4 before deciding how to display or migrate profiles that contain it.
+
+## Evaluate updated proxy options for world connections
+
+- [ ] Reassess which proxy options Atlantis should support for TCP
+  world connections. Evaluate HTTPS proxies (TLS to the proxy),
+  authenticated HTTP CONNECT, HTTP/2 CONNECT, and integration with
+  macOS system proxy settings and PAC. Check compatibility with the
+  minimum supported macOS version, how proxy credentials are stored,
+  and how the UI distinguishes TLS to the proxy from TLS to the world.
+  Keep this evaluation separate from the
+  [HTTP CONNECT parser and legacy proxy type fixes](#buffer-http-proxy-responses-and-resolve-the-legacy-proxy-type).
+
 ## Review outgoing URL autoshrink and command rewriting
 
 The [outgoing URL filter](../Filter%20System/RDURLFilter.m) scans raw
