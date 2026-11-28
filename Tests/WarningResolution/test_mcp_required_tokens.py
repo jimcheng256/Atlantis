@@ -47,7 +47,7 @@ int main(void) {
 class MCPRequiredTokenTests(unittest.TestCase):
     def test_missing_tokens_are_discarded_before_parsing(self):
         preamble = re.search(
-            r"int position = 3;.*?(?=            if \(\[mcpCommand isEqualToString:@\"edit\"\]\) \{)",
+            r"(?:int|NSUInteger) position = 3;.*?(?=            if \(\[mcpCommand isEqualToString:@\"edit\"\]\) \{)",
             SOURCE.read_text(), re.S,
         )[0]
         with tempfile.TemporaryDirectory(prefix="atlantis-mcp-tokens.") as temp:
