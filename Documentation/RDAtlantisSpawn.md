@@ -62,4 +62,7 @@ The capture test sends world output through `handleOutput:` with a configured sp
 
 `SpawnListSidebarTests` hosts each sidebar style in an `RDNestedViewWindow` under a unique window name and removes its defaults afterward. The tests seed narrow and collapsed saved states, drag the sidebar narrower, and toggle it through the Window menu path. `testSidebarDrawsAboveContentPane` renders the whole view and checks that the list and its bottom bar are not covered by the content pane's gray fill. `WorldCollectionTests` builds the World menu with an unnamed world. A saved world without a name used to crash launch with a nil menu title.
 
+
+The Dock badge shows the exact number of active views through 99 and displays `99+` for higher counts.
+
 The hosted Dock badge test marks a background spawn as active, confirms repeated activity counts the spawn once, and verifies that clearing its activity removes it from the badge count.
