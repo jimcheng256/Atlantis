@@ -49,7 +49,8 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 - (void) sendCurrentBuffer;
 - (id) realPreferenceForKey:(NSString *)key;
 - (void) handleStatusOutput:(NSString *)string;
-- (void) handleDisconnect;
+- (void) handleDisconnect:(NSString *)reason;
+- (void) handleStreamError:(NSStream *)stream;
 - (void) handleBytesOnStream:(NSInputStream *)stream;
 - (void) fireEventsForState:(AtlantisState *)state;
 @end
@@ -1525,23 +1526,31 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
 - (void) sendCurrentBuffer
 {
-    int length = [_rdOutputBuffer length];
-    if ([self isConnected] && length) {
-        if ([_rdOutputStream hasSpaceAvailable]) {            
-            int result = [_rdOutputStream write:[_rdOutputBuffer bytes] maxLength:length];
-            if (result) {
-                NSMutableData *oldData = _rdOutputBuffer;
-                if (length == result) {
-                    _rdOutputBuffer = [[NSMutableData alloc] init];
-                }
-                else {
-                    NSData *tempdata = [_rdOutputBuffer subdataWithRange:NSMakeRange(result,length - result)];
-                    _rdOutputBuffer = [tempdata mutableCopy];                
-                }
-                [oldData release]; 
-            }
-        }
+    NSUInteger length = [_rdOutputBuffer length];
+    if (![self isConnected] || !length || ![_rdOutputStream hasSpaceAvailable]) {
+        return;
     }
+
+    NSInteger result = [_rdOutputStream write:[_rdOutputBuffer bytes] maxLength:length];
+    if (result < 0) {
+        [self handleStreamError:_rdOutputStream];
+        return;
+    }
+
+    NSUInteger written = (NSUInteger)result;
+    if (!written || written > length) {
+        return;
+    }
+
+    NSMutableData *oldData = _rdOutputBuffer;
+    if (written == length) {
+        _rdOutputBuffer = [[NSMutableData alloc] init];
+    }
+    else {
+        NSData *remaining = [oldData subdataWithRange:NSMakeRange(written, length - written)];
+        _rdOutputBuffer = [remaining mutableCopy];
+    }
+    [oldData release];
 }
 
 - (void) sendDataRaw:(NSData *)data
@@ -2152,6 +2161,27 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     }               
 }
 
+- (void) handleStreamError:(NSStream *)stream
+{
+    // A synchronous write failure can close the streams before a queued event arrives.
+    if (!stream || (stream != _rdInputStream && stream != _rdOutputStream)) {
+        return;
+    }
+
+    NSError *error = [stream streamError];
+    if (([error code] == -9812) && ([[error domain] isEqualToString:@"NSUnknownErrorDomain"])) {
+        [self handleStatusOutput:@"Unable to connect, certificate is not verifiable.\n"];
+        [self handleStatusOutput:@"(Mac OS X 10.3.x does not support self-signed certificates.  Add the server's self-signing root certificate to your local certificate chain, and you should be able to connect.  Otherwise, wait until I can figure out a workaround.)\n"];
+        [self handleDisconnect:@"SSL Validation Failure"];
+    }
+    else {
+        NSString *status = [NSString stringWithFormat:@"Network error: %@", [error localizedDescription]];
+        [self handleStatusOutput:[NSString stringWithFormat:@"%@\n", status]];
+        [self handleDisconnect:status];
+        _rdNeedsReconnect = YES;
+    }
+}
+
 - (void) stream:(NSStream *)stream handleEvent:(NSStreamEvent)eventCode
 {
     switch(eventCode) {
@@ -2172,22 +2202,9 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
         break;
             
         case NSStreamEventErrorOccurred:
-        {
-            NSError *error = [stream streamError];
-            if (([error code] == -9812) && ([[error domain] isEqualToString:@"NSUnknownErrorDomain"])) {
-                [self handleStatusOutput:@"Unable to connect, certificate is not verifiable.\n"];
-                [self handleStatusOutput:@"(Mac OS X 10.3.x does not support self-signed certificates.  Add the server's self-signing root certificate to your local certificate chain, and you should be able to connect.  Otherwise, wait until I can figure out a workaround.)\n"];
-                [self handleDisconnect:@"SSL Validation Failure"];
-            }
-            else {
-                NSString *status = [NSString stringWithFormat:@"Network error: %@", [error localizedDescription]];
-                [self handleStatusOutput:[NSString stringWithFormat:@"%@\n", status]];
-                [self handleDisconnect:status];
-                _rdNeedsReconnect = YES;
-            }
-        }
-        break;
-            
+            [self handleStreamError:stream];
+            break;
+
         case NSStreamEventOpenCompleted:
         {
             if ([stream isKindOfClass:[NSInputStream class]]) {
