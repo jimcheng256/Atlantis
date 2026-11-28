@@ -1,5 +1,23 @@
 # Discovered Atlantis bugs
 
+## Review outgoing URL autoshrink and command rewriting
+
+The [outgoing URL filter](../Filter%20System/RDURLFilter.m) scans raw
+command text for `://` or `www.`. These strings can appear outside
+URLs and trigger unintended rewriting. A command beginning with
+`://` can also raise an exception because the backward scan attempts
+to read before the start of the string.
+
+The filter sends the detected URL to a hard-coded TinyURL HTTP endpoint
+and blocks command submission while it waits. It uses the response as
+replacement text without validation or a fallback on failure. Review
+when rewriting should happen, how users can see and control it, and
+what happens on timeout or failure. Audit the other URL shortening
+entry points as part of that review.
+
+Outgoing rewriting is deferred. The incoming link filter's separate
+end-of-string truncation has focused regression coverage.
+
 ## Event creation skips initialization and loses the World Idle default
 
 The **World Idle** condition becomes true when a world is connected and

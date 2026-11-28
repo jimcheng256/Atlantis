@@ -1219,6 +1219,28 @@ Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate
 batches.
 
+### Incoming links at the end of a string
+
+Between batches 58 and 59, the incoming URL filter's exclusive end
+offset was corrected. Without a delimiter, the old offset dropped the
+last UTF-16 unit from both the link range and destination. The focused
+probe reproduces the truncation on the baseline and checks the full
+range and destination after the fix, including whitespace, punctuation,
+and CRLF boundaries.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_incoming_url_ranges.py -v
+```
+
+The [outgoing autoshrink and rewriting review](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting)
+is deferred.
+
+The fresh universal Debug build matched the batch 58 diagnostics,
+including 24 distinct Atlantis narrowing sites. All 126 standalone
+tests, the numeric alias check, and 76 hosted smoke tests on Intel
+passed. Artifacts are in `/tmp/atlantis-incoming-url-build.QIwQmn`.
+
 ## Between-increment gate
 
 1. After profile support is accepted and before the first increment,

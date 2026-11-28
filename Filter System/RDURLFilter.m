@@ -181,7 +181,7 @@ static NSString *s_eightSpaces = @"        ";
                 
                 endOfUrlRange = [searchString rangeOfCharacterFromSet:urlTerminatorSet options:0 range:searchRange];
                 if (endOfUrlRange.length == 0) 
-                    endOfUrlRange.location = [searchString length] - 1;
+                    endOfUrlRange.location = [searchString length];
                 
                 foundUrlRange.length = endOfUrlRange.location - foundUrlRange.location;
                 
