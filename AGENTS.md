@@ -72,7 +72,14 @@ correctness. Omit macOS settings and saved window positioning.
 
 For the warning-resolution effort, follow the
 [warning workplan](Documentation/WarningResolutionWorkplan.md) one batch at
-a time. Limit changes to Atlantis and keep Lemuria in the integration build.
+a time. When resuming, read the handoff's **Resume here** section and check
+its baseline against `HEAD` and the working tree before choosing a batch.
+Limit changes to Atlantis and keep Lemuria in the integration build.
+Group sites that share a contract and verify and commit each batch before
+starting the next. If a noteworthy bug needs more than a small mechanical
+fix, stop before committing and consult the user. Keep agreed deferrals in
+`Documentation/DiscoveredBugs.md`. Stop if the five-hour usage window has
+less than 8% remaining.
 Compare fresh build diagnostics between batches. Run
 [`Tests/Smoke/run.py`](Tests/Smoke/run.py) on the Debug
 `build-for-testing` products as described in the workplan. Keep the
@@ -95,6 +102,8 @@ smoke capture, test log, and XCTest result bundle outside the checkout.
 ## Repository references
 
 - [Durable engineering learnings](Documentation/EngineeringLearnings.md)
+- [Warning resolution handoff](Documentation/WarningResolutionHandoff.md#resume-here)
+  records the latest verified baseline and where to resume the workplan.
 - [Preferences architecture](Documentation/AtlantisPreferences.md) and
   [pane migration record](Documentation/PreferencePaneWorkplan.md)
 - [Spawn architecture and editor integration](Documentation/RDAtlantisSpawn.md)

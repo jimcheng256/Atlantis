@@ -1,5 +1,44 @@
 # Atlantis warning resolution handoff
 
+## Resume here
+
+- Increment 3 is through batch 58, email link search ranges, committed
+  at `7f03cf1` on `warning-resolution`. The fresh comparison baseline
+  is `/tmp/atlantis-email-ranges.xCyBQk/build.log`. Xcode 26.6 (17F113)
+  Debug build-for-testing with macOS 26.5 SDK covered arm64 and x86_64.
+  It captured 679 Atlantis warning lines (649 app, 30 test target),
+  698 Lemuria lines, and 1,387 total. There are 24 distinct Atlantis
+  narrowing sites. All 125 standalone tests, the numeric alias check,
+  and 76 Intel hosted smoke tests passed.
+- Paused after batch 58 with 6% of the five-hour window remaining.
+  Review the fresh diagnostics before selecting batch 59.
+- The working tree contains pre-existing documentation edits and the
+  generated `English.lproj/InfoPlist.strings` change. The `lineCount`
+  caller comment and spawn input diagnostics are committed separately
+  at `eb95a15` and `61187a1`.
+- Follow-ups include [Grab and FugueEdit read boundaries](DiscoveredBugs.md#review-newline-and-read-boundaries-in-grab-and-fugueedit),
+  [unterminated AML tags](DiscoveredBugs.md#handle-unterminated-aml-tags-without-throwing),
+  [status-text AML contract](DiscoveredBugs.md#clarify-whether-the-spawn-status-text-api-accepts-aml),
+  [world archive validation](DiscoveredBugs.md#validate-world-archive-roots-before-startup-sorting),
+  [stacked-command execution and documentation](DiscoveredBugs.md#evaluate-stacked-command-send-limits-and-partial-execution),
+  [MUSH ANSI function export and palette lookup](DiscoveredBugs.md#preserve-color-across-mush-ansi-function-export-runs),
+  [codepage restoration and stream decoding](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids),
+  [saved view weights](DiscoveredBugs.md#investigate-the-unreachable-saved-view-weight-fallback),
+  [zero-version migration](DiscoveredBugs.md#investigate-the-zero-version-startup-preferences-reset),
+  [direct TLS certificate trust](DiscoveredBugs.md#review-certificate-trust-for-direct-tls-connections),
+  and a [comprehensive text expansion reference](JavaScriptScripting.md#follow-up-comprehensive-text-expansion-reference).
+- Verify and commit each batch locally. For an Atlantis bug found during
+  a batch, make a surgical fix when possible and record it in the
+  workplan and commit message. Review with the user if a fix is
+  unavailable or needs significant refactoring. Record Lemuria findings
+  in `../Lemuria/DiscoveredBugs.md`, currently an untracked file in that
+  checkout. The [World Idle initialization bug](DiscoveredBugs.md#event-creation-skips-initialization-and-loses-the-world-idle-default)
+  is deferred to separate work.
+- Check in after a batch if a needed fix spans more than a few lines
+  or has cross-cutting concerns, if the five-hour window falls below
+  8%, or if the weekly window falls below 5%. Consult the user at the
+  end of the increment.
+
 ## Current state
 
 - Branch `warning-resolution` starts from `main` at `ee9deed`
@@ -33,13 +72,10 @@
 - The Text Spawn batch is committed at `c4ff8d6`. Its universal
   Debug capture has 781 Atlantis warning lines and 1,490 total. Artifacts
   are in `/tmp/atlantis-text-spawn-verified.NVpOJe`.
-- The twenty-ninth batch covers the Set Variable action's scope popup.
-  Its universal Debug capture has 779 Atlantis warning lines and
-  1,488 total. Artifacts are in `/tmp/atlantis-set-variable-scope.z05WBy`.
-- Review the remaining AppKit index and count warnings before selecting
-  the next batch.
 - The generated change in `English.lproj/InfoPlist.strings` predates this
   effort. Preserve its pre-build diff and stage only explicit task files.
+  The duplicate root `EngineeringLearnings.md` was removed from the
+  working tree and index. The tracked copy is under `Documentation/`.
 - Scope is Atlantis source, resources, and project settings. Lemuria
   remains in the build for integration coverage.
 
@@ -930,6 +966,30 @@ hosted tests passed on Intel. The earlier `smoke-current-user` run
 passed the log tests and failed
 `RDAtlantisSpawnTests.testCommittedInputAddsPrefixOnce`, which passed
 on rerun.
+
+### Follow-up on intermittent spawn input submission
+
+In the first batch 33 smoke run, both immediate assertions in
+`testCommittedInputAddsPrefixOnce` received `nil` from the fixture.
+Both calls passed on rerun. The first run did not capture the AppKit
+event or the input view's delegate, so the precipitating cause remains
+unconfirmed.
+
+The hosted `testEnterSubmissionDependsOnCurrentEventAndDelegate` test
+controls those two inputs independently. With a delegate and no Shift
+modifier, the view submits `radio hello`. With a delegate and Shift
+set on an unrelated key event, it inserts a newline without submitting.
+With no Shift and the delegate removed, it also inserts a newline
+without submitting.
+
+The diagnostic change in `Tests/AtlantisTests/RDAtlantisSpawnTests.swift`
+records the current event type, modifier flags, and delegate type
+immediately before each call in the original test and includes them in
+assertion failures. If the test fails again, compare those values before
+changing the input path. The diagnostic build compiled for arm64 and
+x86_64, and all 76 hosted smoke tests passed on Intel, including the
+original and controlled tests. Its test log, capture, and result bundle
+are in `/tmp/atlantis-spawn-event.notJRy/smoke`.
 
 ## Post-profile warning baseline
 

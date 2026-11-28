@@ -204,6 +204,16 @@ warning and behaves like zero.
   and grapheme-cluster limits. Verify examples against the current
   implementation and reconcile them with the legacy Atlantis Guide.
 
+### Follow-up for user-facing Atlantis Markup Language documentation
+
+- [ ] Write a user-facing AML reference based on the
+  [parser and serializer](../Extensions/NSAttributedStringAdditions.m)
+  and the scripting APIs that accept AML. Document supported tags and
+  arguments, escaping, and how formatting starts and ends. Include
+  verified examples for colors, text styles, links, tooltips, line
+  classes, and gagging. Check the examples in spawn output, status bar
+  text, and event-line replacement, and document any differences.
+
 ## Hosted tests
 
 ```sh

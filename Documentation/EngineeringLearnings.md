@@ -49,8 +49,44 @@ for detailed design and test instructions.
   correctly alone but not in its parent is being overdrawn. Check layer
   frames that are larger than their views.
 
+## Logging and file replacement
+
+- Keep the formatted-log margin and string offsets in UTF-16 units.
+  Break at Foundation composed-character boundaries. A hyphen takes
+  space in the output without consuming a source character. If the
+  prefix leaves no usable width, write the remaining text unwrapped.
+  Check exact bytes for narrow margins, timestamps, and Unicode.
+- Wait for a confirmed destination before modifying an existing log.
+  Prepare and flush replacement output in a sibling file, publish it
+  atomically, and keep the open descriptor. Validate the destination's
+  identity and preserve any displaced file if a race prevents recovery.
+  Append in place with append semantics and reject operations on active
+  logs. Exercise the real filesystem with disposable fixtures, including
+  a failed swap after successful preparation.
+
 ## Building, testing, and publishing
 
+- An AppKit menu tag can represent an ID whose archived type is narrower
+  than AppKit's native-width tag. The World Formatting editor builds tags
+  from `NSStringEncoding` and saves them as unsigned 32-bit values.
+  Reading a high-bit ID with `intValue` on 64-bit makes the lookup tag
+  negative. AppKit clears the selection for an unmatched tag, and the
+  editor's save expression then writes zero. Verify the complete round
+  trip with real high-bit IDs such as UTF-16BE as well as synthetic tags,
+  and distinguish an explicit zero from a missing item. The restoration
+  and stream-decoding paths are tracked in the
+  [codepage follow-up](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids).
+- A length limit needs a documented unit. Template expansion counts
+  grapheme clusters, while formatted-log wrapping budgets UTF-16 units
+  and breaks on composed-character boundaries. Test exact output for
+  combining marks, flags, and joined emoji as well as ASCII.
+
+- Direct calls to an AppKit text command can still consult
+  `NSApp.currentEvent`. In the Spawn input view, Shift on an unrelated
+  current event and a missing delegate both send `insertNewline:` down
+  the newline-only path. Control the event and delegate independently
+  in hosted probes, and capture both when diagnosing an intermittent
+  missing input callback.
 - A narrowing warning inside an AppKit callback can expose a protocol
   signature mismatch. In `RDLogCloser`, an Intel probe calling the legacy
   row-count method through `NSTableViewDataSource` observed the expected
@@ -58,7 +94,29 @@ for detailed design and test instructions.
   exposed the mismatch, and a wide row separately showed truncation in the
   label and metadata lookup. Check the Objective-C signature alongside
   the returned values when testing these callbacks.
-
+- AppKit row selections and Foundation object lookups have different
+  index contracts. Event Editor table callbacks take signed `NSInteger`
+  rows and check the collection bounds before passing an unsigned index
+  to `EventCollection`. A hosted test verifies that a row above the
+  32-bit range cannot rename a valid event through truncation. In the
+  Address Book connection column lookup, check Foundation's `NSNotFound`
+  before converting the array index for AppKit.
+- When a popup index maps to a persisted choice, validate the signed
+  AppKit index against the supported choices before converting it to the
+  archive's numeric type. In Set Variable, a wide synthetic index
+  previously wrapped to a valid scope. Test invalid selections and
+  round-trip existing archives through the same coding methods.
+- When a popup writes preferences both from its action and from the
+  editor's final save, share the selection check. Validate stored values
+  at native width when restoring the selection. Preserve the established
+  default and keep action-only side effects scoped to a valid choice.
+  The Server Type popup applies the MUD scrollback default only when
+  the user selects a valid MUD row and has no scrollback override.
+- Compare AppKit modal responses at their full width before accepting
+  settings or authorizing a destructive operation. Legacy and modern
+  `NSAlert` initializers use different button return codes. Test the
+  exact acceptance code, cancellation, and wide values that would alias
+  an accepted code after truncation.
 - A fresh Atlantis build can report the same diagnostic for arm64 and
   x86_64 and include warnings from the Lemuria project reference. The
   warning-resolution baseline contained 2,182 captured lines, of which
