@@ -1617,9 +1617,10 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 {
     if (![_rdCommandHistory count] || ![[_rdCommandHistory objectAtIndex:0] isEqualToString:string]) {
         [_rdCommandHistory insertObject:string atIndex:0];
-        int count = [_rdCommandHistory count];
-        if (count > 150) {
-            [_rdCommandHistory removeObjectsInRange:NSMakeRange(149,count - 150)];
+        NSUInteger count = [_rdCommandHistory count];
+        const NSUInteger limit = 150;
+        if (count > limit) {
+            [_rdCommandHistory removeObjectsInRange:NSMakeRange(limit, count - limit)];
         }
     }
 }
@@ -1631,11 +1632,12 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
 - (void) setCommandHistoryPoint:(int) history
 {
-    if (history <= -1) {
+    NSUInteger count = [_rdCommandHistory count];
+    if (history < 0 || !count) {
         _rdHistoryPointer = -1;
     }
-    else if (history >= [_rdCommandHistory count]) {
-        _rdHistoryPointer = [_rdCommandHistory count] - 1;
+    else if ((NSUInteger)history >= count) {
+        _rdHistoryPointer = (int)(count - 1);
     }
     else {
         _rdHistoryPointer = history;

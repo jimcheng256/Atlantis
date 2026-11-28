@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 65**,
-MCP attribute serialization count. See the
+Status as of 2026-11-28 is **increment 3 through batch 66**,
+command history counts and cursor. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1451,6 +1451,30 @@ The fresh universal Debug build removed the site on arm64 and x86_64
 with no new source diagnostics. It captured 659 Atlantis warning lines
 (629 app, 30 test target), 698 Lemuria lines, and 1,367 total, with
 14 distinct Atlantis narrowing sites. All 135 standalone tests, the
+numeric alias check, and 76 Intel hosted smoke tests passed.
+
+### Batch 66, command history counts and cursor
+
+The history array count now keeps its Foundation width. Trimming
+starts at index 150, so the array retains the newest 150 entries.
+The old range started at 149 and preserved the oldest command while
+removing a newer one. Cursor normalization returns `-1` explicitly
+for an empty array or negative request and only converts a clamped
+index after showing it fits the existing signed cursor type.
+
+The focused probe checks retention order, duplicate input, the
+empty and negative sentinels, a high cursor request, and a synthetic
+array count beyond 2³².
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_command_history_counts.py -v
+```
+
+The fresh universal Debug build removed both sites on arm64 and x86_64
+with no new source diagnostics. It captured 655 Atlantis warning lines
+(625 app, 30 test target), 698 Lemuria lines, and 1,363 total, with
+12 distinct Atlantis narrowing sites. All 136 standalone tests, the
 numeric alias check, and 76 Intel hosted smoke tests passed.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
