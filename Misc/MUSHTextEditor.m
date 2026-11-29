@@ -465,7 +465,7 @@
 
 - (NSString *) editorAsMUSHText
 {
-    unsigned int pos = 0;
+    NSUInteger pos = 0;
     NSMutableString *result = [[NSMutableString alloc] init];
     
     NSInteger showType = [[_rdAnsiTypePicker selectedCell] tag];
@@ -592,10 +592,10 @@
             if (currentBlock) {
                 
                 NSMutableString *escaped = [[NSMutableString alloc] init];
-                int position = 0;
+                NSUInteger position = 0;
                 unichar lastChar = 0;
                 BOOL isRun = NO;
-                int runLength = 0;
+                NSUInteger runLength = 0;
                 
                 while (position < [currentBlock length]) {
                     unichar currentChar = [currentBlock characterAtIndex:position];
@@ -625,16 +625,16 @@
                             
                             if ((runLength > 8) || ((lastChar == ' ') && (runLength > 4))) {
                                 if (lastChar == ' ') {
-                                    NSString *repeatBlock = [NSString stringWithFormat:@"[space(%d)]", runLength];
+                                    NSString *repeatBlock = [NSString stringWithFormat:@"[space(%lu)]", (unsigned long)runLength];
                                     [escaped appendString:repeatBlock];
                                 }
                                 else {
-                                    NSString *repeatBlock = [NSString stringWithFormat:@"[repeat(%@,%d)]", repeatString, runLength];
+                                    NSString *repeatBlock = [NSString stringWithFormat:@"[repeat(%@,%lu)]", repeatString, (unsigned long)runLength];
                                     [escaped appendString:repeatBlock];                            
                                 }
                             }
                             else {
-                                int loop;
+                                NSUInteger loop;
                                 for (loop = 0; loop < runLength; loop++) {
                                     [escaped appendString:repeatString];
                                 }
@@ -733,16 +733,16 @@
                     
                     if (runLength > 8) {
                         if (lastChar == ' ') {
-                            NSString *repeatBlock = [NSString stringWithFormat:@"[space(%d)]", runLength];
+                            NSString *repeatBlock = [NSString stringWithFormat:@"[space(%lu)]", (unsigned long)runLength];
                             [escaped appendString:repeatBlock];
                         }
                         else {
-                            NSString *repeatBlock = [NSString stringWithFormat:@"[repeat(%@,%d)]", repeatString, runLength];
+                            NSString *repeatBlock = [NSString stringWithFormat:@"[repeat(%@,%lu)]", repeatString, (unsigned long)runLength];
                             [escaped appendString:repeatBlock];                            
                         }
                     }
                     else {
-                        int loop;
+                        NSUInteger loop;
                         for (loop = 0; loop < runLength; loop++) {
                             [escaped appendString:repeatString];
                         }
