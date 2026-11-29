@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-29 is **increment 4 through batch 84**,
-scripted global hotkey registration. See the
+Status as of 2026-11-29 is **increment 4 through batch 85**,
+spawn input delegate dispatch. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1957,6 +1957,22 @@ warning lines and added no source diagnostics. It captured 527 Atlantis
 warning lines, 698 Lemuria lines, and 1,235 total. All 151 standalone
 tests, the numeric alias check, and 88 Intel hosted smoke tests passed.
 Artifacts are in `/tmp/atlantis-batch84.uSGnWN`.
+
+### Batch 85, spawn input delegate dispatch
+
+The spawn input view sends `textView:committedInput:` after checking
+whether its AppKit delegate responds to the selector. The call now
+uses the existing private protocol, which declares the callback's
+void return and inherits the AppKit delegate protocol. The runtime
+selector and the Return and Shift-Return handling are preserved.
+
+The hosted `testCommittedInputAddsPrefixOnce` and
+`testEnterSubmissionDependsOnCurrentEventAndDelegate` exercise the
+actual spawn and input view. The fresh universal Debug build removed
+two selector warning lines with no new diagnostics. It captured
+525 Atlantis warning lines, 698 Lemuria lines, and 1,233 total.
+All 151 standalone tests, the numeric alias check, and 88 Intel
+hosted smoke tests passed. Artifacts are in `/tmp/atlantis-batch85.C4IP0b`.
 
 ## Between-increment gate
 
