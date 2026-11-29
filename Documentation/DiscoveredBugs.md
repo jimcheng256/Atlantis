@@ -50,6 +50,22 @@ The hosted test verifies the search results, repeated Return,
 ordinary cursor movement, and focus with the original and revised
 implementations.
 
+## Registering a scripted global hotkey calls a missing initializer
+
+`ScriptEventAction` calls `initWithIdentifier:keyCombo:` on
+`PTHotKey` for the global branch of the scripting bridge's shortcut
+registration. A probe built with Atlantis's actual `PTHotKey`
+implementation caught `NSInvalidArgumentException` for that selector
+before any system shortcut registration. The local script shortcut
+branch bypasses that initializer.
+
+The current hotkey center stores successful registrations by name.
+Review how scripted registrations get distinct names, how conflicts
+are handled, and how script cleanup unregisters the shortcut before
+switching to the current initializer and setter API. Verify that
+local shortcuts and configured app hotkeys retain their behavior.
+The probe is in `/tmp/atlantis-batch83.Qp7Jil/hotkey-initializer.m`.
+
 ## Evaluate persistent per-world command history and search
 
 - [ ] Consider retaining command history when a world closes and
