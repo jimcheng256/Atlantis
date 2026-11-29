@@ -184,11 +184,14 @@
 
 - (void) dealloc
 {
+    [(RDView *)_rdConfigView setDelegate:nil];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [self dismissColorMappingHint];
     [_rdColorMappingHint release];
-    [_rdFont release];
+    // The superclass calls finalCommit during teardown.
+    NSFont *font = _rdFont;
     [super dealloc];
+    [font release];
 }
 
 - (NSString *) configTabName

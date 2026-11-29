@@ -281,6 +281,126 @@ final class AddressBookTests: XCTestCase {
     }
 
     @MainActor
+    func testRemovingLastWorldClearsConfigurationAndDeletesArchive() throws {
+        let configurationOwners = NSPointerArray.weakObjects()
+        try autoreleasepool {
+            try verifyLastWorldRemoval(tracking: configurationOwners)
+        }
+        XCTAssertEqual(configurationOwners.allObjects.map { String(describing: type(of: $0)) }, [])
+    }
+
+    @MainActor
+    private func verifyLastWorldRemoval(tracking configurationOwners: NSPointerArray) throws {
+        try withAddressBook { book, content, outline, world in
+            configurationOwners.addPointer(Unmanaged.passUnretained(world).toOpaque())
+            let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
+            let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
+            let directory = try XCTUnwrap(collection.value(forKey: "worldDirectory") as? String)
+            let worldID = try XCTUnwrap(world.uuid())
+            let archive = URL(fileURLWithPath: directory).appendingPathComponent(worldID).appendingPathExtension("awd")
+            collection.saveWorld(world)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: archive.path))
+
+            book.focusWorld(world, forCharacter: nil)
+            XCTAssertEqual(configuration.selectedTabViewItem?.identifier as? String, worldID)
+            let editors = try XCTUnwrap(book.value(forKey: "rdWorldPreferenceViews") as? NSDictionary)
+            let characterID = try XCTUnwrap(world.uuid(forCharacter: "Test Character"))
+            try autoreleasepool {
+                for identifier in [worldID, characterID] {
+                    let editor = try XCTUnwrap(editors[identifier] as? WorldConfigurationEditor)
+                    configurationOwners.addPointer(Unmanaged.passUnretained(editor).toOpaque())
+                    let view = try XCTUnwrap(editor.configView())
+                    configurationOwners.addPointer(Unmanaged.passUnretained(view).toOpaque())
+                    let pages = try XCTUnwrap(editor.value(forKey: "rdConfigPages") as? [NSObject])
+                    XCTAssertFalse(pages.isEmpty)
+                    for page in pages {
+                        configurationOwners.addPointer(Unmanaged.passUnretained(page).toOpaque())
+                    }
+                }
+            }
+
+            try respondToRemoval(in: book, with: "Yes") { book.removeWorld(nil) }
+
+            XCTAssertEqual(collection.count(), 0)
+            XCTAssertEqual(outline.numberOfRows, 0)
+            XCTAssertEqual(outline.selectedRow, -1)
+            XCTAssertNil(configuration.selectedTabViewItem)
+            XCTAssertTrue(configuration.tabViewItems.isEmpty)
+            XCTAssertEqual(editors.count, 0)
+            book.window?.close()
+            XCTAssertFalse(FileManager.default.fileExists(atPath: archive.path))
+        }
+    }
+
+    @MainActor
+    func testRemovingOneWorldKeepsOtherWorldConfigurationUsable() throws {
+        try withAddressBook { book, content, outline, world in
+            let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
+            book.addWorld(nil)
+            let survivor = try XCTUnwrap(configuration.selectedTabViewItem)
+            let survivorTabs = try XCTUnwrap(survivor.view as? NSTabView)
+            book.focusWorld(world, forCharacter: nil)
+            let removed = try XCTUnwrap(configuration.selectedTabViewItem)
+            XCTAssertFalse(removed === survivor)
+
+            try respondToRemoval(in: book, with: "No") { book.removeWorld(nil) }
+            XCTAssertTrue(configuration.selectedTabViewItem === removed)
+            XCTAssertEqual(configuration.tabViewItems.count, 3)
+
+            try respondToRemoval(in: book, with: "Yes") { book.removeWorld(nil) }
+            XCTAssertEqual(outline.numberOfRows, 1)
+            XCTAssertEqual(configuration.tabViewItems.count, 1)
+            XCTAssertTrue(configuration.tabViewItems.first === survivor)
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            XCTAssertTrue(configuration.selectedTabViewItem === survivor)
+            survivorTabs.selectTabViewItem(at: 1)
+            XCTAssertTrue(survivorTabs.selectedTabViewItem === survivorTabs.tabViewItem(at: 1))
+        }
+    }
+
+    @MainActor
+    func testRemovingCharacterKeepsParentConfigurationAndPreferences() throws {
+        try withAddressBook { book, content, outline, world in
+            let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
+            book.focusWorld(world, forCharacter: nil)
+            let parent = try XCTUnwrap(configuration.selectedTabViewItem)
+            book.focusWorld(world, forCharacter: "Test Character")
+            XCTAssertFalse(configuration.selectedTabViewItem === parent)
+
+            try respondToRemoval(in: book, with: "Yes") { book.removeCharacter(nil) }
+
+            XCTAssertEqual(outline.numberOfRows, 1)
+            XCTAssertFalse(world.hasCharacter("Test Character"))
+            XCTAssertEqual(configuration.tabViewItems.count, 1)
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            XCTAssertTrue(configuration.selectedTabViewItem === parent)
+            book.addCharacter(nil)
+            XCTAssertTrue(world.hasCharacter("<character01>"))
+            XCTAssertEqual(configuration.selectedTabViewItem?.identifier as? String,
+                           world.uuid(forCharacter: "<character01>"))
+        }
+    }
+
+    @MainActor
+    private func respondToRemoval(in book: AddressBook, with title: String, _ show: () -> Void) throws {
+        let window = try XCTUnwrap(book.window)
+        window.orderFront(nil)
+        show()
+        let sheet = try XCTUnwrap(window.attachedSheet)
+        let content = try XCTUnwrap(sheet.contentView)
+        func findButton(in view: NSView) -> NSButton? {
+            if let button = view as? NSButton, button.title == title { return button }
+            return view.subviews.lazy.compactMap { findButton(in: $0) }.first
+        }
+        try XCTUnwrap(findButton(in: content)).performClick(nil)
+        let deadline = Date(timeIntervalSinceNow: 3)
+        while window.attachedSheet != nil && Date() < deadline {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02))
+        }
+        XCTAssertNil(window.attachedSheet)
+    }
+
+    @MainActor
     private func withAddressBook(
         _ exercise: (AddressBook, NSView, NSOutlineView, RDAtlantisWorldPreferences) throws -> Void
     ) throws {
@@ -300,7 +420,9 @@ final class AddressBookTests: XCTestCase {
         let world = RDAtlantisWorldPreferences()
         world.setPreference("Outline fixture", forKey: "atlantis.world.name", withCharacter: nil)
         world.addCharacter("Test Character")
+        let fixtureID = try XCTUnwrap(world.uuid())
         defer {
+            RDAtlantisDefaults().removeObject(forKey: "addressbook.expands:\(fixtureID)")
             window.orderOut(nil)
             for case let fixture as RDAtlantisWorldPreferences in collection.worlds() {
                 if let identifier = fixture.uuid() {

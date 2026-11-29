@@ -381,8 +381,10 @@
 
 - (void) dealloc
 {
-    [_rdRootSpawn release];
+    // The superclass calls finalCommit during teardown.
+    WorldSpawnRecord *root = _rdRootSpawn;
     [super dealloc];
+    [root release];
 }
 
 - (NSString *) configTabName

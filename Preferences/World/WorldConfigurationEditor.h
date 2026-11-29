@@ -26,5 +26,6 @@
 - (NSView *) configView;
 
 - (void) commitAll;
+- (void) finishEditing;
 
 @end

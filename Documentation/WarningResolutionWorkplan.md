@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-29 is **increment 4 through batch 87**,
-the Play Sound file picker. See the
+Status as of 2026-11-29 is **increment 4 through batch 88**,
+Address Book configuration removal. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -2010,6 +2010,27 @@ warning lines and added no source diagnostics. It captured 519 Atlantis
 warning lines, 698 Lemuria lines, and 1,227 total. All 153 standalone
 tests, the numeric alias check, and 88 Intel hosted smoke tests passed.
 Artifacts are in `/tmp/atlantis-batch87.csfhpq`.
+
+### Batch 88, Address Book configuration removal
+
+The world and character confirmation callbacks remove the affected
+configuration tabs and cached editors before deleting preferences.
+Configuration ownership now lets the pages release and finish committing
+while the preferences still exist. The callbacks share the selection
+update with the outline delegate, replacing both calls that passed nil
+as the selection-change notification.
+
+The hosted Address Book regressions reproduced stale tabs on the
+baseline. They cover removal of the last world, cancellation and
+removal with another world present, and removal of a character.
+Last-world coverage uses weak references to check release of the
+preferences, editors, configuration views, and pages after AppKit's
+autorelease pool drains. It also checks that the archive remains
+absent after closing the Address Book. The editor finishes committing
+and detaches its pages from preferences before archive deletion, even
+when AppKit temporarily keeps a page alive. The universal Debug build
+comparison removed four warnings and left 515 Atlantis warning lines
+and 698 Lemuria lines. Artifacts are in `/tmp/atlantis-removal.z1p4ys`.
 
 ## Between-increment gate
 

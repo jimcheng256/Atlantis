@@ -13,6 +13,7 @@
     
     RDAtlantisWorldPreferences              *_rdPrefs;
     NSString                                *_rdCharacter;
+    BOOL                                      _rdEditingFinished;
     
 }
 
@@ -33,6 +34,8 @@
 - (void) characterWasUpdated:(NSNotification *)notification;
 
 - (void) finalCommit;
+- (void) finishEditing;
+- (void) commitOnTeardown;
 - (void) noteUpdate;
 
 @end

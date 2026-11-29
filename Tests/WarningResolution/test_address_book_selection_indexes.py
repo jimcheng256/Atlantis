@@ -14,11 +14,12 @@ NOT_FOUND = 2**63 - 1
 def probe_source():
     methods = re.findall(
         r"^- \([^)]+\)\s*(?:reloadKeepingSelection|currentSelection|"
-        r"outlineView:[^\n]*shouldSelectItem:[^\n]*|outlineViewSelectionDidChange:[^\n]*)\n\{.*?^\}",
+        r"outlineView:[^\n]*shouldSelectItem:[^\n]*|outlineViewSelectionDidChange:[^\n]*|"
+        r"updateConfigurationSelection)\n\{.*?^\}",
         SOURCE.read_text(), re.M | re.S,
     )
-    if len(methods) != 4:
-        raise ValueError(f"Expected four Address Book selection methods in {SOURCE}")
+    if len(methods) != 5:
+        raise ValueError(f"Expected five Address Book selection methods in {SOURCE}")
     return r'''
 #import <AppKit/AppKit.h>
 

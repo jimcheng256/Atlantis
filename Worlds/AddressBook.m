@@ -67,6 +67,7 @@ AddressBook *s_addyBook = nil;
             while (charWalk = [charEnum nextObject]) {
                 AddressBookRecord *tempRecord = [[AddressBookRecord alloc] initWithWorld:prefs forCharacter:charWalk];
                 [tempArray addObject:tempRecord];
+                [tempRecord release];
             }
             
             _rdSubitems = tempArray;
@@ -191,6 +192,7 @@ AddressBook *s_addyBook = nil;
         
     AddressBookRecord *tempRecord = [[AddressBookRecord alloc] initWithWorld:[self world] forCharacter:character];
     [_rdSubitems addObject:tempRecord];
+    [tempRecord release];
     [self sortSub];
 }
 
@@ -203,8 +205,10 @@ AddressBook *s_addyBook = nil;
     AddressBookRecord *walk;
     
     while (walk = [subEnum nextObject]) {
-        if ([[walk uuid] isEqualToString:uuid])
+        if ([[walk uuid] isEqualToString:uuid]) {
             [_rdSubitems removeObject:walk];
+            break;
+        }
     }
 }
 
@@ -318,7 +322,21 @@ AddressBook *s_addyBook = nil;
         item = [[NSTabViewItem alloc] initWithIdentifier:[record uuid]];
         [item setView:[editor configView]];
         [_rdConfigContent addTabViewItem:item];
+        [item release];
     }
+    [editor release];
+}
+
+- (void) removeEditorForRecord:(AddressBookRecord *)record
+{
+    NSString *uuid = [record uuid];
+    NSInteger index = [_rdConfigContent indexOfTabViewItemWithIdentifier:uuid];
+    if (index != NSNotFound) {
+        [_rdConfigContent removeTabViewItem:[_rdConfigContent tabViewItemAtIndex:index]];
+    }
+    // Commit and release the pages while the record still exists.
+    [[_rdWorldPreferenceViews objectForKey:uuid] finishEditing];
+    [_rdWorldPreferenceViews removeObjectForKey:uuid];
 }
 
 - (void) resynchAll
@@ -404,6 +422,7 @@ AddressBook *s_addyBook = nil;
             item = [[NSTabViewItem alloc] initWithIdentifier:[prefs uuid]];
             [item setView:[editor configView]];
             [_rdConfigContent addTabViewItem:item];
+            [item release];
             [editor release];
             
             NSEnumerator *charEnumerator = [[prefs characters] objectEnumerator];
@@ -416,6 +435,7 @@ AddressBook *s_addyBook = nil;
                 item = [[NSTabViewItem alloc] initWithIdentifier:tempUUID];
                 [item setView:[editor configView]];
                 [_rdConfigContent addTabViewItem:item];
+                [item release];
                 [editor release];
             }
             
@@ -451,6 +471,7 @@ AddressBook *s_addyBook = nil;
         item = [[NSTabViewItem alloc] initWithIdentifier:[prefs uuid]];
         [item setView:[editor configView]];
         [_rdConfigContent addTabViewItem:item];
+        [item release];
         [editor release];
 
         NSEnumerator *charEnumerator = [[prefs characters] objectEnumerator];
@@ -463,6 +484,7 @@ AddressBook *s_addyBook = nil;
             item = [[NSTabViewItem alloc] initWithIdentifier:tempUUID];
             [item setView:[editor configView]];
             [_rdConfigContent addTabViewItem:item];
+            [item release];
             [editor release];
         }
         
@@ -691,6 +713,11 @@ AddressBook *s_addyBook = nil;
 }
 
 - (void)outlineViewSelectionDidChange:(NSNotification *)notification
+{
+    [self updateConfigurationSelection];
+}
+
+- (void)updateConfigurationSelection
 {
     NSInteger selected = [_rdWorldList selectedRow];
     if (selected == -1) {
@@ -929,6 +956,8 @@ AddressBook *s_addyBook = nil;
     if (newWorldRow != -1) {
         [_rdWorldList selectRow:newWorldRow byExtendingSelection:NO];
     }
+    [newRecord release];
+    [newWorld release];
 }
 
 - (void)handleRemoveWorldResult:(NSAlert *)alert returnCode:(int)returnCode  contextInfo:(void  *)contextInfo
@@ -937,11 +966,15 @@ AddressBook *s_addyBook = nil;
     
     if (current && (returnCode == NSAlertDefaultReturn)) {   
         [current retain];
+        for (AddressBookRecord *character in [current subitems]) {
+            [self removeEditorForRecord:character];
+        }
+        [self removeEditorForRecord:current];
         [_rdWorlds removeWorld:[current world]];
         [_rdWorldRecords removeObject:current];
         [self reloadKeepingSelection];
         [current release];
-        [self outlineViewSelectionDidChange:nil];
+        [self updateConfigurationSelection];
     }
 }
 
@@ -976,7 +1009,6 @@ AddressBook *s_addyBook = nil;
         [self reloadKeepingSelection];
         [_rdWorldList expandItem:current];
         AddressBookRecord *newRecord = [current characterWithName:characterName];
-        [self addEditorForWorldRecord:newRecord];
         
         if (newRecord) {
             NSInteger selected = [_rdWorldList rowForItem:newRecord];
@@ -993,13 +1025,16 @@ AddressBook *s_addyBook = nil;
 {
     AddressBookRecord *current = (AddressBookRecord *) contextInfo;
     
-    if (returnCode == NSAlertDefaultReturn) {        
+    if (current && returnCode == NSAlertDefaultReturn) {
+        [current retain];
         NSString *character = [current character];
         AddressBookRecord *parent = [self recordForWorld:[current world]];
+        [self removeEditorForRecord:current];
         [parent removeCharacter:[current uuid]];
         [[parent world] removeCharacter:character];
         [self reloadKeepingSelection];
-        [self outlineViewSelectionDidChange:nil];
+        [current release];
+        [self updateConfigurationSelection];
     }
 }
 

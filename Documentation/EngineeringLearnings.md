@@ -25,10 +25,10 @@ for detailed design and test instructions.
   collection its setter had only borrowed. Retain the replacement before
   releasing the previous collection so reassignment is safe.
 - Test owner teardown both directly and through its container. The
-  [world configuration container](DiscoveredBugs.md#world-configuration-retains-its-tabs-after-teardown)
-  still holds extra references to its tabs. Direct hosted tests verified
-  Event Editor teardown and final commits once the tabs themselves were
-  released.
+  [Address Book removal test](WarningResolutionWorkplan.md#batch-88-address-book-configuration-removal)
+  checks that configuration editors and their pages are released. The
+  formatting and spawn pages keep the state used by their final commits
+  alive until superclass teardown completes.
 - An AppKit view hosted in SwiftUI can carry field-editing state, selection,
   scrollback, and responder relationships. Retain the native view instance
   across SwiftUI updates when those behaviors matter. The spawn tests

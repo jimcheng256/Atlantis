@@ -51,7 +51,7 @@
 - (void) dealloc
 {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
-    [self finalCommit];
+    [self commitOnTeardown];
     [_rdEvents release];
     _rdEvents = nil;
     [_rdEventEditor release];
