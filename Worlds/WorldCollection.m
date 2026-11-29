@@ -452,8 +452,15 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
 
 - (RDAtlantisWorldPreferences *) importWorldXML:(NSString *)filename
 {
+    return [self importWorldXML:filename storageError:NULL];
+}
+
+- (RDAtlantisWorldPreferences *) importWorldXML:(NSString *)filename storageError:(NSError **)error
+{
+    if (error)
+        *error = nil;
     NSDictionary *tempWorldValues = [NSDictionary dictionaryWithContentsOfXMLFile:filename];
-    
+
     if (tempWorldValues) {
         NSDictionary *world = [tempWorldValues objectForKey:@"world"];
         if (!world) {
@@ -464,70 +471,80 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
         }
         if ([world isKindOfClass:[NSDictionary class]]) {
             NSString *basename = [world objectForKey:@"name"];
-            
+
+            if (![basename isKindOfClass:[NSString class]])
+                return nil;
             NSString *name = basename;
             int loop = 1;
-            
+
             while ([self worldForName:name]) {
                 name = [NSString stringWithFormat:@"%@-%d", basename, loop];
                 loop++;
             }
-            
+
             NSString *host = [world objectForKey:@"host"];
             NSString *port = [world objectForKey:@"port"];
             NSString *url = [world objectForKey:@"url"];
-            
-            if (name && host && port) {
-                RDAtlantisWorldPreferences *newPrefs = [[RDAtlantisWorldPreferences alloc] init];
-                [newPrefs setPreference:name forKey:@"atlantis.world.name" withCharacter:nil];
-                [newPrefs setPreference:host forKey:@"atlantis.world.host" withCharacter:nil];
-                [newPrefs setPreference:[NSNumber numberWithInt:[port intValue]] forKey:@"atlantis.world.port" withCharacter:nil];
-                
-                if (url) {
-                    [newPrefs setPreference:url forKey:@"atlantis.world.website" withCharacter:nil];
-                }
-                
-                NSString *serverType = [world objectForKey:@"linetype"];
-                if (serverType && [[serverType lowercaseString] isEqualToString:@"mud"]) {
-                    [newPrefs setPreference:[NSNumber numberWithInt:AtlantisServerMud] forKey:@"atlantis.world.codebase" withCharacter:nil];
-                }
-                else if (serverType && [[serverType lowercaseString] isEqualToString:@"ire"]) {
-                    [newPrefs setPreference:[NSNumber numberWithInt:AtlantisServerIRE] forKey:@"atlantis.world.codebase" withCharacter:nil];                
-                }
-                
-                NSDictionary *guestchar = [world objectForKey:@"guest"];
-                if (guestchar) {
-                    NSString *character = [guestchar objectForKey:@"character"];
-                    NSString *pass = [guestchar objectForKey:@"password"];
-                    
-                    if (character && pass) {
-                        [newPrefs addCharacter:@"Guest"];
-                        [newPrefs setPreference:character forKey:@"atlantis.world.character" withCharacter:@"Guest"];
-                        [newPrefs setPreference:pass forKey:@"atlantis.world.password" withCharacter:@"Guest"];
-                    }
-                }
-                
-                [self addWorld:newPrefs];
-                NSString *worldName = 
-                    [newPrefs uuid];
-                
-                if (worldName) {
-                    NSString *filename = 
-                    [_worldDirectory stringByAppendingPathComponent:[worldName stringByAppendingPathExtension:@"awd"]];
-                    
-                    filename = [filename stringByExpandingTildeInPath];
-                    [self createDirectoriesToFile:filename];
-                    
-                    [NSKeyedArchiver archiveRootObject:newPrefs toFile:filename];
-                }
-                
-                return newPrefs;
+
+            NSString *serverType = [world objectForKey:@"linetype"];
+            NSDictionary *guestchar = [world objectForKey:@"guest"];
+            if (![host isKindOfClass:[NSString class]] || ![port isKindOfClass:[NSString class]] ||
+                (url && ![url isKindOfClass:[NSString class]]) ||
+                (serverType && ![serverType isKindOfClass:[NSString class]]) ||
+                (guestchar && ![guestchar isKindOfClass:[NSDictionary class]]))
+                return nil;
+
+            NSString *character = [guestchar objectForKey:@"character"];
+            NSString *pass = [guestchar objectForKey:@"password"];
+            if ((character && ![character isKindOfClass:[NSString class]]) ||
+                (pass && ![pass isKindOfClass:[NSString class]]))
+                return nil;
+
+            RDAtlantisWorldPreferences *newPrefs = [[RDAtlantisWorldPreferences alloc] init];
+            [newPrefs setPreference:name forKey:@"atlantis.world.name" withCharacter:nil];
+            [newPrefs setPreference:host forKey:@"atlantis.world.host" withCharacter:nil];
+            [newPrefs setPreference:[NSNumber numberWithInt:[port intValue]] forKey:@"atlantis.world.port" withCharacter:nil];
+
+            if (url) {
+                [newPrefs setPreference:url forKey:@"atlantis.world.website" withCharacter:nil];
             }
+
+            if (serverType && [[serverType lowercaseString] isEqualToString:@"mud"]) {
+                [newPrefs setPreference:[NSNumber numberWithInt:AtlantisServerMud] forKey:@"atlantis.world.codebase" withCharacter:nil];
+            }
+            else if (serverType && [[serverType lowercaseString] isEqualToString:@"ire"]) {
+                [newPrefs setPreference:[NSNumber numberWithInt:AtlantisServerIRE] forKey:@"atlantis.world.codebase" withCharacter:nil];
+            }
+
+            if (character && pass) {
+                [newPrefs addCharacter:@"Guest"];
+                [newPrefs setPreference:character forKey:@"atlantis.world.character" withCharacter:@"Guest"];
+                [newPrefs setPreference:pass forKey:@"atlantis.world.password" withCharacter:@"Guest"];
+            }
+
+            NSString *archive = [[_worldDirectory stringByAppendingPathComponent:
+                [[newPrefs uuid] stringByAppendingPathExtension:@"awd"]] stringByExpandingTildeInPath];
+            NSString *directory = [archive stringByDeletingLastPathComponent];
+            NSError *storageError = nil;
+            NSData *data = [NSKeyedArchiver archivedDataWithRootObject:newPrefs
+                requiringSecureCoding:NO error:&storageError];
+            if (!data || ![[NSFileManager defaultManager] createDirectoryAtPath:directory
+                    withIntermediateDirectories:YES attributes:nil error:&storageError] ||
+                ![data writeToFile:archive options:NSDataWritingAtomic error:&storageError]) {
+                if (error)
+                    *error = storageError;
+                [newPrefs release];
+                return nil;
+            }
+
+            [self addWorld:newPrefs];
+            [newPrefs autorelease];
+            return newPrefs;
         }
     }
-    
+
     // Unable to load file, display alert somehow?
-    
+
     return nil;
 }
 

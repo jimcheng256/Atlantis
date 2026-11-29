@@ -33,6 +33,7 @@
 - (void) doAutoconnects;
 
 - (RDAtlantisWorldPreferences *) importWorldXML:(NSString *)filename;
+- (RDAtlantisWorldPreferences *) importWorldXML:(NSString *)filename storageError:(NSError **)error;
 
 - (NSMenu *) worldMenu;
 

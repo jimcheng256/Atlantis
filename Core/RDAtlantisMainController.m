@@ -188,31 +188,42 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     }
 }
 
-- (void) importWorldFile:(NSString *)filename
+- (BOOL) importWorldFile:(NSString *)filename
 {
-    RDAtlantisWorldPreferences *world = [_rdWorlds importWorldXML:filename];
+    NSError *storageError = nil;
+    RDAtlantisWorldPreferences *world = [_rdWorlds importWorldXML:filename storageError:&storageError];
     if (world) {
         [_rdAddressBook refreshWorldCollection];
         [_rdAddressBook focusWorld:world forCharacter:nil];
-        return;
+        return YES;
     }
 
     NSAlert *alert = [[NSAlert alloc] init];
     [alert setAlertStyle:NSAlertStyleInformational];
-    [alert setMessageText:@"Invalid World XML File"];
-    [alert setInformativeText:[NSString stringWithFormat:
-        @"“%@” could not be imported. Open a corrected file or create the world manually in the Address Book.",
-        [filename lastPathComponent]]];
+    if (storageError) {
+        [alert setMessageText:@"Couldn’t Save Imported World"];
+        NSString *destination = [[storageError userInfo] objectForKey:NSFilePathErrorKey];
+        [alert setInformativeText:[NSString stringWithFormat:
+            @"“%@” could not be saved to %@. %@",
+            [filename lastPathComponent], destination ?: @"the world storage folder",
+            [storageError localizedDescription]]];
+    } else {
+        [alert setMessageText:@"Invalid World XML File"];
+        [alert setInformativeText:[NSString stringWithFormat:
+            @"“%@” could not be imported. Open a corrected file or create the world manually in the Address Book.",
+            [filename lastPathComponent]]];
+    }
     [alert addButtonWithTitle:@"OK"];
     [alert runModal];
     [alert release];
+    return NO;
 }
 
-- (void) application:(NSApplication *)app openFile:(NSString *)filename
+- (BOOL) application:(NSApplication *)app openFile:(NSString *)filename
 {
     
     if ([[[filename pathExtension] lowercaseString] isEqualToString:@"axworld"]) {    
-        [self importWorldFile:filename];
+        return [self importWorldFile:filename];
     }
     else {
         NSDictionary *testMe = [NSDictionary dictionaryWithContentsOfXMLFile:filename];
@@ -223,6 +234,8 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
             NSString *testString = [[pieces objectAtIndex:0] lowercaseString];
             if ([testString isEqualToString:@"doctype"]) {
                 testMe = [testMe objectForKey:testKey];
+                if (![testMe isKindOfClass:[NSDictionary class]] || [testMe count] != 1)
+                    return NO;
                 keys = [testMe allKeys];
                 testKey = [keys objectAtIndex:0];
                 pieces = [testKey componentsSeparatedByString:@" "];
@@ -230,14 +243,17 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
             }
             
             if ([testString isEqualToString:@"world"]) {
-                [self importWorldFile:filename];
+                return [self importWorldFile:filename];
             }
             else if ([testString isEqualToString:@"shortcut"]) {
                 NSDictionary *shortcut = [testMe objectForKey:testKey];
+                if (![shortcut isKindOfClass:[NSDictionary class]])
+                    return NO;
                 NSString *worldUUID = [shortcut objectForKey:@"world"];
                 NSString *charUUID = [shortcut objectForKey:@"character"];
                 
-                if (worldUUID) {
+                if ([worldUUID isKindOfClass:[NSString class]] &&
+                    (!charUUID || [charUUID isKindOfClass:[NSString class]])) {
                     RDAtlantisWorldPreferences *pref = [_rdWorlds worldForUUID:worldUUID];
                     if (pref) {
                         NSString *character = nil;
@@ -257,11 +273,13 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
                             [[RDAtlantisWorldInstance alloc] initWithWorld:pref forCharacter:character withBasePath:[pref basePathForCharacter:character]];
                             
                         [charInstance connect];
+                        return YES;
                     }
                 }
             }
         }
     }
+    return NO;
 }
 
 - (void) application:(NSApplication *)app openFiles:(NSArray *)filenames
