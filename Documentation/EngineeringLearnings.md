@@ -24,11 +24,15 @@ for detailed design and test instructions.
   first became reachable, hosted tests exposed that the editor released a
   collection its setter had only borrowed. Retain the replacement before
   releasing the previous collection so reassignment is safe.
-- Test owner teardown both directly and through its container. The
-  [Address Book removal test](WarningResolutionWorkplan.md#batch-88-address-book-configuration-removal)
-  checks that configuration editors and their pages are released. The
-  formatting and spawn pages keep the state used by their final commits
-  alive until superclass teardown completes.
+- AppKit can keep an editor or page alive until an autorelease pool drains.
+  For destructive removal, explicitly finish editing and detach preference
+  observers before deleting the underlying data. `WorldConfigurationEditor`
+  commits its pages while their preferences still exist, then detaches them.
+  Standalone formatting and spawn pages keep the inputs to their final
+  commit alive through superclass teardown. The
+  [hosted Address Book test](../Tests/AtlantisTests/AddressBookTests.swift)
+  checks immediate tab and cache removal, archive deletion, and eventual
+  release of the model, editors, views, and pages with weak references.
 - An AppKit view hosted in SwiftUI can carry field-editing state, selection,
   scrollback, and responder relationships. Retain the native view instance
   across SwiftUI updates when those behaviors matter. The spawn tests

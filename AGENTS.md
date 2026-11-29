@@ -29,6 +29,10 @@ setup.
   migrations, characterize the old behavior before replacing it. Exercise
   the actual hosted window or editor for layout, focus, and responder changes.
   Use temporary defaults suites and archive paths for persistence tests.
+- When changing editor teardown, trace ownership through containers,
+  views, delegates, and observers. Check release with weak references
+  after the relevant autorelease pool drains, and verify final writes
+  before deleting preferences or archives.
 - Put standalone warning-resolution unit tests in `Tests/WarningResolution`. Run
   them when verifying warning fixes or tracing regressions from that work.
   Routine verification for new Atlantis features uses the relevant app
@@ -89,7 +93,8 @@ fix, stop before committing and consult the user. Keep agreed deferrals in
 `Documentation/DiscoveredBugs.md` or the relevant workplan section, and
 link them from the handoff when they affect the remaining sites. Check
 usage before choosing another batch. Stop when the five-hour window has
-8% or less remaining.
+8% or less remaining or the weekly window has less than 5% remaining.
+Check in with the user at the end of each increment.
 Compare fresh build diagnostics between batches. Run
 [`Tests/Smoke/run.py`](Tests/Smoke/run.py) on the Debug
 `build-for-testing` products as described in the workplan. Keep the
@@ -103,7 +108,8 @@ that instance through Launch Services.
 - Stage explicit task files and verify the staged diff. Treat a request for
   a commit message preview as a review step.
 - Follow [the commit template](.gitcommit) using a concise
-  `type(scope): subject`.
+  `type(scope): subject` and a short paragraph below it explaining the
+  change and why it was needed.
 - Do not attribute work to an AI agent. Leave out agent
   `Co-Authored-By` trailers, "Generated with" footers, and other agent
   or tool credits from commit messages and from pull request titles,
@@ -116,9 +122,8 @@ that instance through Launch Services.
 
 - [Durable engineering learnings](Documentation/EngineeringLearnings.md)
 - [Warning resolution handoff](Documentation/WarningResolutionHandoff.md#resume-here)
-  records the verified baseline through batch 79 of increment 4 (API
-  contracts and nullability), the remaining warning groups, and the open
-  world configuration teardown issue.
+  records the latest verified revision, test evidence, and remaining
+  warning groups.
 - [Preferences architecture](Documentation/AtlantisPreferences.md) and
   [pane migration record](Documentation/PreferencePaneWorkplan.md)
 - [Spawn architecture and editor integration](Documentation/RDAtlantisSpawn.md)

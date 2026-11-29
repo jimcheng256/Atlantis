@@ -3,16 +3,26 @@
 ## Resume here
 
 - Increment 4 is through [batch 88](WarningResolutionWorkplan.md#batch-88-address-book-configuration-removal)
-  on `warning-resolution`. Build and test artifacts are in
-  `/tmp/atlantis-removal.z1p4ys`. The fresh universal Debug build and
-  final incremental build show 515 Atlantis diagnostic lines and 698
-  Lemuria lines after removing the two nil callback sites on both
-  architectures. The hosted removal tests verify that the deleted
-  preferences, views, editors, and pages are released. All 153 standalone
-  tests and the numeric alias check passed. The final disposable profile
-  run passed all 91 Intel hosted smoke tests.
-- Check current usage before selecting batch 89. Remaining diagnostics include nil arguments to nonnull APIs and
-  Objective-C selector contracts.
+  at `93129ee` on `warning-resolution`. The user asked to stop after
+  this batch. Batch 89 is unstarted. When resuming, check `HEAD`, the
+  working tree, and current usage before selecting the next batch.
+- The universal Debug comparison against batch 87 removed both Address
+  Book nil callback sites on arm64 and x86_64. The resulting comparison
+  counts were 515 Atlantis warning lines and 698 Lemuria lines. The
+  fresh `build.log` and final incremental `lifetime-build.log` are in
+  `/tmp/atlantis-removal.z1p4ys`. Regenerate a fresh capture from the
+  verified code revision if those temporary artifacts are gone.
+- The final smoke log, capture, and XCTest result bundle are under
+  `/tmp/atlantis-removal.z1p4ys/lifetime-smoke`. All 91 hosted tests
+  passed on Intel. The lifetime test verified release of the deleted
+  preferences, configuration views, editors, and pages. All 153
+  standalone tests and the numeric alias check passed. The smoke
+  capture records the pre-commit `HEAD` (`5111347`) because it was run
+  against the pending changes that became `93129ee`.
+- Remaining candidates include nil selection callbacks in Spawn,
+  Highlights, Events, and Aliases, along with other nil arguments
+  to nonnull APIs and Objective-C selector contracts. Check the
+  declarations and call sites before choosing a group.
 
 ## Batch 87 checkpoint
 
