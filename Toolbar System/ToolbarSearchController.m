@@ -64,15 +64,21 @@ NSMenu *g_searchMenu = nil;
     }        
 }
 
-- (void) controlTextDidCommitText:(NSNotification *) notification
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)textView doCommandBySelector:(SEL)command
 {
+    if (control != _rdSearchField || ![_rdSearchField requireEnterCommit] ||
+        command != @selector(insertNewline:)) {
+        return NO;
+    }
+
     id <RDNestedViewDescriptor> curView = [[RDNestedViewManager manager] currentFocusedView];
 
     if (curView && [(NSObject *)curView isKindOfClass:[RDAtlantisSpawn class]]) {
         RDAtlantisSpawn *spawn = (RDAtlantisSpawn *)curView;
         
         [spawn searchForString:_rdSearchField];
-    }    
+    }
+    return YES;
 }
 
 @end
