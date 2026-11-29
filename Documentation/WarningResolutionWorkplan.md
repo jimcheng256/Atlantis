@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 69**,
-stored proxy selectors. See the
+Status as of 2026-11-28 is **increment 3 through batch 70**,
+decoded line offsets. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1567,6 +1567,33 @@ with no new source diagnostics. It captured 647 Atlantis warning lines
 (617 app, 30 test target), 698 Lemuria lines, and 1,355 total, with
 8 distinct Atlantis narrowing sites. All 139 standalone tests, the
 numeric alias check, and 77 Intel hosted smoke tests passed.
+
+### Batch 70, incoming decoded-line offsets
+
+The decoded receive loop keeps its UTF-16 length and cursor as
+`NSUInteger`, matching Foundation ranges. When there is no next
+newline, it saves the remainder and exits without advancing the cursor
+using the `NSNotFound` result. Stream decoding and MCP framing remain
+separate work.
+
+The focused probe passed on both revisions for complete lines, empty
+lines, multibyte text, and unterminated remainders. With a synthetic
+string of length 2³² + 8, the original code searched only eight UTF-16
+units and resumed at offset four. The revised code searches the full
+range, resumes at 2³² + 4, and saves the remaining four units.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_decoded_line_offsets.py -v
+```
+
+The comparison against `508af2a` removed all three sites on arm64
+and x86_64 with no new source diagnostics. The fresh Debug build
+captured 641 Atlantis warning lines (611 app, 30 test target), 698
+Lemuria lines, and 1,349 total, with five distinct Atlantis narrowing
+sites. All 140 standalone tests, the numeric alias check, and 77
+Intel hosted smoke tests passed. Artifacts are in
+`/tmp/atlantis-decoded-lines-build.1o2bv8`.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate
