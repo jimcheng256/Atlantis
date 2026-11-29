@@ -2,7 +2,7 @@
 #import "RDAtlantisTextInputView.h"
 #import "RDAtlantisApplication.h"
 
-@protocol RDTextInputViewDelegate
+@protocol RDTextInputViewDelegate <NSTextViewDelegate>
 - (void) textView:(NSTextView *)view committedInput:(NSAttributedString *)string;
 @end
 
@@ -32,9 +32,10 @@
     if ([currentEvent modifierFlags] & NSEventModifierFlagShift)
         rawEnter = NO;
 
-    if (rawEnter && [[self delegate] respondsToSelector:@selector(textView:committedInput:)]) {
+    id<RDTextInputViewDelegate> delegate = (id<RDTextInputViewDelegate>)[self delegate];
+    if (rawEnter && [delegate respondsToSelector:@selector(textView:committedInput:)]) {
         NSAttributedString *currentString = [[NSAttributedString alloc] initWithAttributedString:[self textStorage]];
-        [[self delegate] textView:self committedInput:currentString];
+        [delegate textView:self committedInput:currentString];
         if ([RDAtlantisDefaults() boolForKey:@"atlantis.text.retainOnCommit"]) {
             [self setSelectedRange:NSMakeRange(0,[[self textStorage] length])];
         }
