@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 4 through batch 74**,
-rendered link wrapper ownership. See the
+Status as of 2026-11-28 is **increment 4 through batch 75**,
+file-open validation and world persistence. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1704,14 +1704,41 @@ build captured 627 Atlantis warning lines, 698 Lemuria lines, and
 77 Intel hosted smoke tests passed. Artifacts are in
 `/tmp/atlantis-link-contract.pQkJNS`.
 
-### AppKit file-open reply review
+### Batch 75, file-open validation and world persistence
 
-`application:openFile:` returns `void`, but AppKit expects `BOOL`.
-The import helper currently reports failure through an alert and has
-no return value. The multi-file delegate calls the single-file method
-and supplies no aggregate reply. Changing the signature requires
-deciding how import failures and unresolved shortcuts are reported
-and how mixed results across multiple files are handled.
+The single-file delegate returns AppKit's `BOOL` result. A world
+import succeeds after the archive is written and the world is added
+to the collection. Malformed worlds and storage failures display
+distinct modal alerts. The importer encodes the existing archive
+format and writes atomically before publishing the world.
+
+Reject empty top-level XML tags before indexing the token. Validate
+world and shortcut field types and check the legacy wrapper before
+reading its first key. A shortcut succeeds when a saved world resolves
+and Atlantis starts the connection attempt. The multi-file delegate
+continues processing files individually. Aggregate reply behavior
+remains a separate decision.
+
+The parser probe runs the legacy parser against empty and whitespace-only
+tags, missing input, and a valid world. The original implementation
+crashed on the empty tag. The hosted Address Book tests cover malformed
+field types, malformed legacy wrappers and shortcuts, and the archive
+write failure and successful retry with a temporary storage directory.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_xml_empty_tag.py -v
+```
+
+The fresh arm64 and x86_64 Debug build removed the delegate return
+type and archive API warnings. It captured 623 Atlantis warning lines,
+698 Lemuria lines, and 1,331 total, with no new source diagnostics
+against `1453259`. All 145 standalone tests, the numeric alias check,
+and 80 Intel hosted smoke tests passed. Build and hosted artifacts are
+in `/tmp/atlantis-file-open-verified.N64cb9`. The initial smoke run
+passed the Address Book tests and hit the intermittent Spawn input
+test failure documented in the handoff. Its smoke artifacts and the
+standalone logs are in `/tmp/atlantis-file-open.0GBEhy`.
 
 ## Between-increment gate
 

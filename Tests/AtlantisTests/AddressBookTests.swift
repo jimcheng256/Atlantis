@@ -21,7 +21,7 @@ final class AddressBookTests: XCTestCase {
         }
         RunLoop.main.add(dismissAlert, forMode: .modalPanel)
         defer { dismissAlert.invalidate() }
-        controller.perform(NSSelectorFromString("application:openFile:"), with: NSApp, with: empty.path)
+        XCTAssertEqual((controller as NSApplicationDelegate).application?(NSApp, openFile: empty.path), false)
         XCTAssertFalse(dismissAlert.isValid, "The invalid file should open a modal alert")
 
         let archives = directory.appendingPathComponent("worlds")
@@ -34,6 +34,99 @@ final class AddressBookTests: XCTestCase {
             .write(to: valid)
         XCTAssertNotNil(collection.importWorldXML(valid.path))
         XCTAssertEqual(collection.count(), 1)
+    }
+
+    @MainActor
+    func testMalformedWorldFieldsAndEmptyTagLeaveCollectionUnchanged() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let collection = try XCTUnwrap(WorldCollection(worldDirectory: directory.appendingPathComponent("worlds").path))
+        let document = directory.appendingPathComponent("fixture.axworld")
+        let fields = "<name>Fixture</name><host>localhost</host>"
+        let valid = "<world>\(fields)<port>12345</port></world>"
+        let malformed = [
+            "<>",
+            "<world>\(fields)<port><nested>12345</nested></port></world>",
+            "<world>\(fields)<port>12345</port><linetype><nested>mud</nested></linetype></world>",
+            "<world>\(fields)<port>12345</port><guest>text</guest></world>",
+        ]
+        for xml in malformed {
+            try Data(xml.utf8).write(to: document)
+            XCTAssertNil(collection.importWorldXML(document.path), xml)
+            XCTAssertEqual(collection.count(), 0, xml)
+        }
+        try Data(valid.utf8).write(to: document)
+        XCTAssertNotNil(collection.importWorldXML(document.path))
+        XCTAssertEqual(collection.count(), 1)
+    }
+
+    @MainActor
+    func testRejectsMalformedLegacyWrappersAndShortcuts() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let document = directory.appendingPathComponent("fixture.atlantis")
+        let delegate = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let malformed = [
+            "<doctype world>text</doctype world>",
+            "<doctype world>",
+            "<shortcut>text</shortcut>",
+            "<shortcut><world><nested>bad</nested></world></shortcut>",
+            "<shortcut><world>missing</world><character><nested>bad</nested></character></shortcut>",
+        ]
+        for xml in malformed {
+            try Data(xml.utf8).write(to: document)
+            XCTAssertEqual((delegate as NSApplicationDelegate).application?(NSApp, openFile: document.path), false, xml)
+        }
+    }
+
+    @MainActor
+    func testWorldArchiveDestinationFailureShowsSaveAlertAndAllowsRetry() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let document = directory.appendingPathComponent("fixture.axworld")
+        let name = "Import \(UUID().uuidString)"
+        try Data("<world><name>\(name)</name><host>localhost</host><port>12345</port></world>".utf8).write(to: document)
+        let blocked = directory.appendingPathComponent("worlds")
+        try FileManager.default.createDirectory(at: blocked, withIntermediateDirectories: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: blocked.path)
+
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let delegate = controller as NSApplicationDelegate
+        let collection = try XCTUnwrap(controller.worlds())
+        let originalDirectory = try XCTUnwrap(collection.value(forKey: "worldDirectory") as? String)
+        collection.setValue(blocked.path, forKey: "worldDirectory")
+        defer { collection.setValue(originalDirectory, forKey: "worldDirectory") }
+
+        let dismissAlert = Timer(timeInterval: 0.05, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                @MainActor func containsSaveTitle(_ view: NSView) -> Bool {
+                    if (view as? NSTextField)?.stringValue == "Couldn’t Save Imported World" {
+                        return true
+                    }
+                    return view.subviews.contains(where: containsSaveTitle)
+                }
+                XCTAssertTrue(NSApp.modalWindow?.contentView.map(containsSaveTitle) == true)
+                NSApp.stopModal()
+            }
+        }
+        RunLoop.main.add(dismissAlert, forMode: .modalPanel)
+        defer { dismissAlert.invalidate() }
+        XCTAssertEqual(delegate.application?(NSApp, openFile: document.path), false)
+        XCTAssertFalse(dismissAlert.isValid)
+        XCTAssertNil(collection.world(forName: name))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: blocked.path)
+        XCTAssertEqual(delegate.application?(NSApp, openFile: document.path), true)
+        let imported = try XCTUnwrap(collection.world(forName: name))
+        defer { collection.removeWorld(imported) }
+        let archive = blocked.appendingPathComponent(try XCTUnwrap(imported.uuid())).appendingPathExtension("awd")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: archive.path))
+        let reopened = try XCTUnwrap(WorldCollection(worldDirectory: blocked.path))
+        reopened.loadAllWorlds()
+        XCTAssertNotNil(reopened.world(forName: name))
     }
 
     @MainActor
