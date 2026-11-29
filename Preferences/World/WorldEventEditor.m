@@ -73,9 +73,10 @@
     if ([self shouldUpdateForNotification:notification]) {
         EventCollection *collection = [[self preferences] preferenceForKey:@"atlantis.events" withCharacter:[self character] fallback:NO];
         if (collection && (collection != _rdEvents)) {
-            [_rdEventEditor setDataRepresentation:_rdEvents];
+            [collection retain];
             [_rdEvents release];
-            _rdEvents = [collection retain];
+            _rdEvents = collection;
+            [_rdEventEditor setDataRepresentation:_rdEvents];
         }
     }
 }

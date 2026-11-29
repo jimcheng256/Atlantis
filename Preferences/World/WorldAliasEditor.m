@@ -73,9 +73,10 @@
     if ([self shouldUpdateForNotification:notification]) {
         EventCollection *collection = [[self preferences] preferenceForKey:@"atlantis.aliases" withCharacter:[self character] fallback:NO];
         if (collection && (collection != _rdAliases)) {
-            [_rdEventEditor setDataRepresentation:_rdAliases];
+            [collection retain];
             [_rdAliases release];
-            _rdAliases = [collection retain];
+            _rdAliases = collection;
+            [_rdEventEditor setDataRepresentation:_rdAliases];
         }
     }
 }
