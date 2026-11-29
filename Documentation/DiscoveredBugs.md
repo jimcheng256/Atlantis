@@ -59,12 +59,11 @@ implementation caught `NSInvalidArgumentException` for that selector
 before any system shortcut registration. The local script shortcut
 branch bypasses that initializer.
 
-The current hotkey center stores successful registrations by name.
-Review how scripted registrations get distinct names, how conflicts
-are handled, and how script cleanup unregisters the shortcut before
-switching to the current initializer and setter API. Verify that
-local shortcuts and configured app hotkeys retain their behavior.
-The probe is in `/tmp/atlantis-batch83.Qp7Jil/hotkey-initializer.m`.
+[Batch 84](WarningResolutionWorkplan.md#batch-84-scripted-global-hotkey-registration)
+assigns each scripted registration a unique name and retains it only
+after it succeeds. Script cleanup releases its own registration.
+The original probe is in
+`/tmp/atlantis-batch83.Qp7Jil/hotkey-initializer.m`.
 
 ## Evaluate persistent per-world command history and search
 

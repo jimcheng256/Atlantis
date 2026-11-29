@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-29 is **increment 4 through batch 83**,
-hotkey notification symbol visibility. See the
+Status as of 2026-11-29 is **increment 4 through batch 84**,
+scripted global hotkey registration. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1933,6 +1933,30 @@ the numeric alias check, and 88 Intel hosted smoke tests passed.
 Review paused before batch 84 after a probe confirmed the
 [scripted global hotkey initializer failure](DiscoveredBugs.md#registering-a-scripted-global-hotkey-calls-a-missing-initializer).
 Artifacts are in `/tmp/atlantis-batch83.Qp7Jil`.
+
+### Batch 84, scripted global hotkey registration
+
+The scripting bridge used an initializer absent from the bundled
+`PTHotKey`. Script actions now configure the supported initializer with
+a unique name, the key combination, and the existing callback. The
+action owns its registration only after the center accepts it.
+Rejected combinations leave the existing registration alone and
+never enter the scripted event list. Script unload and action teardown
+release the owned registration. Local script hotkeys still bypass the
+registration center.
+
+The focused standalone test compiles the production action and controller
+methods with the bundled key and combination classes and a deterministic
+registration center. The baseline at `957003f` passed the local test and
+raised the missing-selector exception in the global test. With the fix
+both tests pass, covering success, conflict, invalid combinations,
+duplicate disable calls, retry, and teardown.
+
+The fresh arm64 and x86_64 Debug build removed two missing-selector
+warning lines and added no source diagnostics. It captured 527 Atlantis
+warning lines, 698 Lemuria lines, and 1,235 total. All 151 standalone
+tests, the numeric alias check, and 88 Intel hosted smoke tests passed.
+Artifacts are in `/tmp/atlantis-batch84.uSGnWN`.
 
 ## Between-increment gate
 
