@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-29 is **increment 4 through batch 85**,
-spawn input delegate dispatch. See the
+Status as of 2026-11-29 is **increment 4 through batch 86**,
+blocking outline click dispatch. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1973,6 +1973,25 @@ two selector warning lines with no new diagnostics. It captured
 525 Atlantis warning lines, 698 Lemuria lines, and 1,233 total.
 All 151 standalone tests, the numeric alias check, and 88 Intel
 hosted smoke tests passed. Artifacts are in `/tmp/atlantis-batch85.C4IP0b`.
+
+### Batch 86, blocking outline click delegate
+
+The outline view checks whether its delegate handles
+`outlineView:clickedItem:inColumn:` and uses the Boolean result
+to decide whether to forward the click to AppKit. The private
+callback declaration now lives in a delegate protocol, and the
+guarded call uses that protocol so Clang sees the correct return
+type. The selector and runtime capability check remain the same.
+
+The four focused outline assertions passed before and after the
+change. They cover both Boolean results, drag forwarding, missing
+row and column indexes, and wide indexes. The hosted World Defaults
+test checks the actual item and column sent from the spawn outline.
+The fresh universal build removed two selector warning lines and
+added no source diagnostics. It captured 523 Atlantis warning lines,
+698 Lemuria lines after rejoining a split diagnostic, and 1,231 total.
+All 151 standalone tests, the numeric alias check, and 88 Intel
+hosted smoke tests passed. Artifacts are in `/tmp/atlantis-batch86.ftJQix`.
 
 ## Between-increment gate
 

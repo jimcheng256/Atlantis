@@ -51,7 +51,12 @@ static MouseQueue *queue;
 - (void)mouseDown:(NSEvent *)event { self.fallbackClicks++; }
 @end
 
-@interface OutlineProbe : OutlineFixture
+@class OutlineProbe;
+@protocol RDBlockingOutlineViewDelegate <NSObject>
+- (BOOL)outlineView:(OutlineProbe *)outline clickedItem:(id)item inColumn:(ColumnFixture *)column;
+@end
+
+@interface OutlineProbe : OutlineFixture <RDBlockingOutlineViewDelegate>
 @property NSInteger row;
 @property NSInteger column;
 @property NSInteger itemRow;
