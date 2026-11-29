@@ -41,6 +41,12 @@ See the original classes and XIBs in Git history for individual hookups. A pane 
 adopt SwiftUI by returning an `NSHostingView` through the same protocol
 and retaining its existing commit callback until its callers are migrated.
 
+`EventEditor` owns the top-level objects from its nib and holds a typed,
+zeroing weak delegate. The World Events and Aliases tabs own their editors
+and serve as their delegates. The Hotkeys and Toolbar Events panes own
+their editors and their Swift delegates directly. Both Lemuria chain views
+retain a forwarding target that weakly references the editor.
+
 ## Tests
 
 Run the `Atlantis` scheme's hosted `AtlantisTests` target in Xcode.

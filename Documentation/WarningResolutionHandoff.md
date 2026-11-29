@@ -2,14 +2,20 @@
 
 ## Resume here
 
-- Increment 4 is through [batch 78](WarningResolutionWorkplan.md#batch-78-mutable-event-line-reset).
-  The fresh baseline is `/tmp/atlantis-event-line-build.tclN5e/build.log`.
+- Increment 4 is through [batch 79](WarningResolutionWorkplan.md#batch-79-event-editor-delegate-ownership).
+  The fresh baseline is `/tmp/atlantis-editor-complete.e06cDg/build.log`.
+  The universal Debug build captured 615 Atlantis warning lines.
+  All 149 standalone tests, the numeric alias check, and 84 Intel
+  hosted smoke tests passed.
+- The Event Editor delegate cycle is resolved. The
+  [configuration container leak](DiscoveredBugs.md#world-configuration-retains-its-tabs-after-teardown)
+  requires a separate teardown audit.
+- [Batch 78](WarningResolutionWorkplan.md#batch-78-mutable-event-line-reset)
+  is committed at `3dc03e8`. Its baseline is
+  `/tmp/atlantis-event-line-build.tclN5e/build.log`.
   The universal Debug build captured 619 Atlantis warning lines.
   All 148 standalone tests, the numeric alias check, and 81 Intel
   hosted smoke tests passed.
-- The [Event Editor delegate contract review](WarningResolutionWorkplan.md#event-editor-delegate-contract-review)
-  found a retain cycle in the World Events and Aliases tabs. Review
-  delegate ownership with the user before beginning that batch.
 - [Batch 77](WarningResolutionWorkplan.md#batch-77-spawn-editor-path-contract)
   is committed at `57612ae`. Its baseline is
   `/tmp/atlantis-spawn-save-build.dgmh50/build.log`.

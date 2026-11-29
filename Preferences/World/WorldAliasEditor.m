@@ -15,6 +15,9 @@
 #import "ActionClasses.h"
 #import "RDAtlantisMainController.h"
 
+@interface WorldAliasEditor () <EventEditorDelegate>
+@end
+
 @implementation WorldAliasEditor
 
 + (BOOL) globalTab
@@ -45,7 +48,10 @@
 
 - (void) dealloc
 {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [self finalCommit];
     [_rdAliases release];
+    _rdAliases = nil;
     [_rdEventEditor release];
     [super dealloc];
 }
@@ -93,7 +99,7 @@
 
 - (NSArray *) actions
 {
-    return [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeAlias];
+    return [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeAlias] ?: @[];
 }
 
 
@@ -125,7 +131,9 @@
 
 - (void) finalCommit
 {
-    if (_rdAliases && [[_rdAliases events] count])
+    if (!_rdAliases)
+        return;
+    if ([[_rdAliases events] count])
         [[self preferences] setPreference:_rdAliases forKey:@"atlantis.aliases" withCharacter:[self character]];
     else
         [[self preferences] removePreferenceForKey:@"atlantis.aliases" withCharacter:[self character]];

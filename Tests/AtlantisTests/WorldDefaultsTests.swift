@@ -4,6 +4,43 @@ import XCTest
 
 final class WorldDefaultsTests: XCTestCase {
     @MainActor
+    func testEventAndAliasTabsReleaseTheirEditors() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        weak var eventsTab: NSObject?
+        weak var aliasesTab: NSObject?
+        weak var eventsEditor: EventEditor?
+        weak var aliasesEditor: EventEditor?
+
+        try autoreleasepool {
+            let events = try XCTUnwrap(WorldEventEditor(world: preferences, forCharacter: nil))
+            let aliases = try XCTUnwrap(WorldAliasEditor(world: preferences, forCharacter: nil))
+            for tab in [events, aliases] as [WorldConfigurationTab] {
+                let table = try XCTUnwrap(testPreferenceTable(in: tab.configTabView()))
+                let editor = try XCTUnwrap(table.dataSource as? EventEditor)
+                XCTAssertTrue((editor.delegate() as? NSObject) === tab)
+
+                editor.addEvent(nil)
+                XCTAssertEqual(table.numberOfRows, 1)
+                if tab === events {
+                    eventsTab = tab
+                    eventsEditor = editor
+                } else {
+                    aliasesTab = tab
+                    aliasesEditor = editor
+                }
+            }
+        }
+        XCTAssertNil(eventsTab)
+        XCTAssertNil(aliasesTab)
+        XCTAssertNil(eventsEditor)
+        XCTAssertNil(aliasesEditor)
+        for key in ["atlantis.events", "atlantis.aliases"] {
+            let events = preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? EventCollection
+            XCTAssertEqual(events?.eventsCount(), 1, key)
+        }
+    }
+
+    @MainActor
     func testGlobalEditorKeepsSharedTabsInTheirOriginalOrder() throws {
         let pane = WorldDefaults()
         let view = try XCTUnwrap(pane.preferencePaneView() as? NSTabView)

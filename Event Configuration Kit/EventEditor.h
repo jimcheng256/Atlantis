@@ -8,6 +8,7 @@
 
 #import <Cocoa/Cocoa.h>
 #import <Lemuria/Lemuria.h>
+#import "EventEditorDelegate.h"
 
 @class EventCollection;
 @protocol EventDataProtocol;
@@ -33,8 +34,6 @@
     NSTabViewItem                    *_rdCondItem;
 
     EventCollection                  *_rdEventData;
-
-    id                                _rdDelegate;
 
     BOOL                              _rdNoRedraw;
 
@@ -64,8 +63,9 @@
 - (void) selectEvent:(id <EventDataProtocol>) event;
 
 
-- (id) delegate;
-- (void) setDelegate:(id) delegate;
+// The owner keeps the delegate alive. The editor clears its reference when the delegate is released.
+- (id<EventEditorDelegate>) delegate;
+- (void) setDelegate:(id<EventEditorDelegate>) delegate;
 
 - (void) setNameColumnTitle:(NSString *) title;
 - (void) setDescriptionColumnTitle:(NSString *) title;

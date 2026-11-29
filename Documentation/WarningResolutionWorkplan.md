@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 4 through batch 78**,
-mutable event line reset. See the
+Status as of 2026-11-28 is **increment 4 through batch 79**,
+Event Editor delegate ownership. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1801,7 +1801,7 @@ x86_64 with no new source diagnostics against `57612ae`. It captured
 standalone tests, the numeric alias check, and 81 Intel hosted smoke
 tests passed. Artifacts are in `/tmp/atlantis-event-line-build.tclN5e`.
 
-### Event Editor delegate contract review
+### Batch 79, Event Editor delegate ownership
 
 The delegate's `actions` selector is sent through an untyped receiver.
 Clang resolves it to an incompatible declaration when checking the
@@ -1815,9 +1815,35 @@ ownership pattern observed neither object deallocating after releasing
 the owner. Both deallocated after detaching the delegate and releasing
 the probe's editor reference. The probe is in
 `/tmp/atlantis-event-line-build.tclN5e/delegate-cycle.m`.
-Review the lifetime contract with the user before changing it. Hosted
-coverage should verify teardown of the two Objective-C tabs and
-preserve the Swift delegates' lifetime through picker callbacks.
+The editor now uses a typed, zeroing weak delegate. The Swift panes
+own their delegates directly. A forwarding target breaks the retained
+link from the Lemuria chain views to the editor, and the editor owns
+its nib's top-level objects explicitly. The World Events and Aliases
+tabs commit their collections while those collections are still alive.
+See the [bug record](DiscoveredBugs.md#event-editor-delegate-retain-cycle)
+for the ownership and teardown details.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_event_editor_delegate_ownership.py -v
+```
+
+The standalone probe reproduced the old delegate retain and now
+verifies zeroing and menu setup. The baseline hosted tests reproduced
+the retained world tabs, editors, and Swift delegates. The final hosted
+tests release the world tabs directly and verify final commits, and
+exercise the Swift panes' picker actions and delegate teardown.
+The separate [configuration container leak](DiscoveredBugs.md#world-configuration-retains-its-tabs-after-teardown)
+remains open.
+
+The clean arm64 and x86_64 Debug build removed the picker argument
+and nib loader warnings with no new source diagnostics against
+`3dc03e8`. It captured 615 Atlantis warning lines, 698 Lemuria lines,
+and 1,323 total. All 149 standalone tests, the numeric alias check,
+and 84 Intel hosted smoke tests passed. The final build and hosted
+artifacts are in `/tmp/atlantis-editor-complete.e06cDg`. Standalone
+logs are in `/tmp/atlantis-editor-lifecycle.F1sXlR` and the baseline
+hosted run is in `/tmp/atlantis-editor-baseline.mwMhbw`.
 
 ## Between-increment gate
 

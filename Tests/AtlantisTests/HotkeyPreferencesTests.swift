@@ -4,6 +4,30 @@ import XCTest
 
 final class HotkeyPreferencesTests: XCTestCase {
     @MainActor
+    func testPaneKeepsDelegateAliveForActionPicking() throws {
+        let collection = HotkeyCollection()
+        let event = HotkeyEvent()
+        event.setKeyCombo(PTKeyCombo(keyCode: 12, modifiers: 256))
+        collection.addEvent(event)
+        let archive = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        weak var releasedDelegate: NSObject?
+
+        try autoreleasepool {
+            let pane = HotkeyPreferences(collection: collection, archiveURL: archive)
+            let table = try XCTUnwrap(testPreferenceTable(in: pane.preferencePaneView()))
+            let editor = try XCTUnwrap(table.dataSource as? EventEditor)
+            releasedDelegate = try XCTUnwrap(editor.delegate() as? NSObject)
+            editor.selectEvent(event)
+            let item = NSMenuItem()
+            item.representedObject = BaseAction.self
+            editor.addAction(item)
+            XCTAssertEqual(event.eventActions()?.count, 1)
+            withExtendedLifetime(pane) {}
+        }
+        XCTAssertNil(releasedDelegate)
+    }
+
+    @MainActor
     func testKeyCaptureAddsOnlyValidCombinationsAndSelectsTheNewRow() throws {
         let collection = HotkeyCollection()
         let editor = EventEditor()

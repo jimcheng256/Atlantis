@@ -17,6 +17,10 @@ FIXTURE = r'''
 
 typedef NSObject BaseAction;
 typedef NSObject BaseCondition;
+@protocol EventEditorDelegate <NSObject>
+- (void)newConditionPicked:(BaseCondition *)item context:(void *)event;
+- (void)newActionPicked:(BaseAction *)item context:(void *)event;
+@end
 static NSImage *s_upArrow, *s_downArrow;
 
 @interface RDAtlantisConditionItem : NSView
@@ -38,7 +42,7 @@ static NSImage *s_upArrow, *s_downArrow;
 
 static NSInteger row, mode;
 
-@interface Fixture : NSObject
+@interface Fixture : NSObject <EventEditorDelegate>
 @end
 @implementation Fixture
 - (NSInteger)selectedRow { return row; }
@@ -53,8 +57,8 @@ static NSInteger row, mode;
 - (void)eventSetConditionsAnded:(BOOL)anded { printf("anded %d\n", (int)anded); }
 - (NSArray *)eventConditions { return nil; }
 - (NSArray *)eventActions { return nil; }
-- (void)newConditionPicked:(id)item context:(id)event { puts("add condition"); [item release]; }
-- (void)newActionPicked:(id)item context:(id)event { puts("add action"); [item release]; }
+- (void)newConditionPicked:(BaseCondition *)item context:(void *)event { puts("add condition"); [item release]; }
+- (void)newActionPicked:(BaseAction *)item context:(void *)event { puts("add action"); [item release]; }
 - (void)removeEvent:(id)event { puts("remove"); }
 - (void)removeAllItems { puts("clear"); }
 - (void)setNeedsDisplay:(BOOL)display {}
@@ -68,7 +72,8 @@ static NSInteger row, mode;
     NSTableView *_rdTableView;
     EventCollection *_rdEventData;
     NSPopUpButton *_rdConditionType;
-    id _rdDelegate, _rdConditionChainView, _rdActionChainView;
+    id<EventEditorDelegate> _rdDelegate;
+    id _rdConditionChainView, _rdActionChainView, _rdChainTarget;
     NSTabView *_rdTabView;
     NSTabViewItem *_rdCondItem;
     NSControl *_rdRemoveActionButton, *_rdRemoveConditionButton;

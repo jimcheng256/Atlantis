@@ -1,5 +1,35 @@
 # Discovered Atlantis bugs
 
+## Event Editor delegate retain cycle
+
+The World Events and Aliases tabs each allocate an `EventEditor` and
+register themselves as its delegate. The editor retained its delegate,
+so releasing the configuration could leave both the tab and its editor
+alive. Lemuria's chain views also retain their selection delegate,
+which kept the editor reachable through the view hierarchy. The Swift
+Hotkeys and Toolbar panes used the editor's retain to keep their
+delegates alive.
+
+[Batch 79](WarningResolutionWorkplan.md#batch-79-event-editor-delegate-ownership)
+gives the editor a zeroing weak delegate. The Swift panes own their
+delegates directly. A weak forwarding target preserves Lemuria's
+selection and move callbacks, and the world tabs commit their
+collections before releasing them during teardown. The first revised
+hosted run reached the editor's deallocator and exposed an unmatched
+release of its event collection. The editor now retains the collection
+when it accepts it and releases it on replacement or teardown.
+
+## World configuration retains its tabs after teardown
+
+`WorldConfigurationEditor` adds newly allocated tab objects to its
+retaining array without balancing the creation ownership. The
+world-specific initializer also retains each tab explicitly. A
+hosted probe confirmed that Events and Aliases tabs stayed alive
+after releasing the configuration, even with the editor's weak
+delegate. Review all world tabs' teardown and final commits before
+balancing the container's ownership. The delegate regression tests
+exercise the real tabs in isolation.
+
 ## Evaluate persistent per-world command history and search
 
 - [ ] Consider retaining command history when a world closes and

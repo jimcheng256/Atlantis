@@ -3,7 +3,8 @@ import AppKit
 @MainActor
 @objc(ToolbarEventPreferences)
 final class ToolbarEventPreferences: NSObject, @preconcurrency AtlantisPreferencePane {
-    private let editor = EventEditor()
+    private let editor: EventEditor
+    private let editorDelegate: ToolbarEventEditorDelegate
     private let save: () -> Void
 
     @objc(initForEvents:)
@@ -12,6 +13,9 @@ final class ToolbarEventPreferences: NSObject, @preconcurrency AtlantisPreferenc
     }
 
     init(collection: ToolbarCollection, save: @escaping () -> Void) {
+        let editor = EventEditor()
+        self.editor = editor
+        editorDelegate = ToolbarEventEditorDelegate(editor: editor, collection: collection)
         self.save = save
         super.init()
 
@@ -21,7 +25,7 @@ final class ToolbarEventPreferences: NSObject, @preconcurrency AtlantisPreferenc
         editor.setExtraDataColumn("eventIcon", isEditable: false)
         editor.editorView().frame = NSRect(x: 0, y: 0, width: 800, height: 500)
         editor.setDataRepresentation(collection)
-        editor.setDelegate(ToolbarEventEditorDelegate(editor: editor, collection: collection))
+        editor.setDelegate(editorDelegate)
         editor.setForEventType(ToolbarUserEvent())
     }
 
@@ -35,7 +39,7 @@ final class ToolbarEventPreferences: NSObject, @preconcurrency AtlantisPreferenc
 }
 
 @MainActor
-final class ToolbarEventEditorDelegate: PreferenceEventEditorDelegate {
+final class ToolbarEventEditorDelegate: PreferenceEventEditorDelegate, EventEditorDelegate {
     private let collection: ToolbarCollection
 
     init(editor: EventEditor, collection: ToolbarCollection) {
