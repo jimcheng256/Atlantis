@@ -65,6 +65,31 @@ after it succeeds. Script cleanup releases its own registration.
 The original probe is in
 `/tmp/atlantis-batch83.Qp7Jil/hotkey-initializer.m`.
 
+## Duplicate hotkeys are accepted and shadow later entries
+
+Hotkeys Preferences accepts a valid combination even when another
+event already uses it. New events are appended, and local dispatch
+stops at the first enabled match in collection order. Configured
+hotkeys are checked before scripted hotkeys. A later duplicate can
+therefore appear enabled but never run while the earlier match is
+enabled. Review how to surface conflicts during creation and editing,
+and how to handle duplicates already present in saved profiles.
+
+## Configured global hotkeys ignore registration failures and lack names
+
+`HotkeyEvent` ignores the return value from `registerHotKey:`.
+If macOS rejects a combination, the event can still appear enabled
+even though it has no global registration. The success path has a
+separate issue: `HotkeyEvent` leaves the `PTHotKey` name unset, and
+the registration center uses that name as a dictionary key after
+registering with macOS. The missing key can raise an exception after
+the system registration succeeds.
+
+Review registration names, failure reporting, and cleanup together
+with the [scripted global hotkey initializer failure](#registering-a-scripted-global-hotkey-calls-a-missing-initializer).
+Verify that a failed registration leaves an existing shortcut
+usable and that disabling an event releases only its own registration.
+
 ## Evaluate persistent per-world command history and search
 
 - [ ] Consider retaining command history when a world closes and
