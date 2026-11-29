@@ -64,6 +64,36 @@ for detailed design and test instructions.
   logs. Exercise the real filesystem with disposable fixtures, including
   a failed swap after successful preparation.
 
+## Network streams and text processing
+
+- Keep stream byte counts unsigned and read or write results signed
+  until checking for errors. A writable stream can still fail on the
+  write itself. Consume only bytes confirmed written, and route failures
+  through the connection's existing error handling. Ignore callbacks
+  from streams detached by a synchronous disconnect.
+- Preserve the position in the receive pipeline when feeding data from
+  a timer. MCCP2 catch-up output resumes after the decompressor and
+  includes any plain bytes following the compressed stream. Bound zlib
+  input and output counts before converting to `uInt`, and test the
+  delivered bytes when draining with no further socket reads.
+- A stream read can end in the middle of a protocol message. Separate
+  framing from validation. Ordinary MUD prompts can be emitted without
+  a newline, so MCP framing requires a rule for partial protocol
+  prefixes. For complete malformed messages, validate tokens before
+  touching packet state and keep credentials out of diagnostics.
+- Keep UTF-16 offsets and counts at Foundation width. In MUSH export,
+  `%c` truncates UTF-16 units. Use Unicode formatting for individual
+  units and preserve surrogate pairs when copying supplementary
+  characters. Test exact output for combining marks, CJK, emoji, and
+  repeated characters as well as ASCII.
+- Guard both ends of a Foundation string scan. Check for `NSNotFound`
+  before advancing past a delimiter and check for offset zero before
+  stepping backward. Exercise empty lines, unterminated remainders,
+  and synthetic offsets above 32 bits.
+- Keep a proxy setting at its defaults API width when boxing it for
+  Foundation. The SOCKS stream dictionary takes an `NSNumber`.
+  Cover transport validation separately from the stored-value conversion.
+
 ## Building, testing, and publishing
 
 - An AppKit menu tag can represent an ID whose archived type is narrower
@@ -76,6 +106,10 @@ for detailed design and test instructions.
   and distinguish an explicit zero from a missing item. The restoration
   and stream-decoding paths are tracked in the
   [codepage follow-up](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids).
+- A thrown exception in a file-open delegate can abort the import while
+  AppKit keeps the process running. Verify both the user-visible outcome
+  and persistence, then open a valid file in the same disposable
+  instance to confirm recovery.
 - A length limit needs a documented unit. Template expansion counts
   grapheme clusters, while formatted-log wrapping budgets UTF-16 units
   and breaks on composed-character boundaries. Test exact output for
@@ -101,6 +135,10 @@ for detailed design and test instructions.
   32-bit range cannot rename a valid event through truncation. In the
   Address Book connection column lookup, check Foundation's `NSNotFound`
   before converting the array index for AppKit.
+- Carry palette tags and indexes through selection and export at native
+  width. In the MUSH editor, truncating `NSNotFound` caused export to
+  treat an unmatched palette color as a color change. Test the missing
+  sentinel and compare exact export output across attributed runs.
 - When a popup index maps to a persisted choice, validate the signed
   AppKit index against the supported choices before converting it to the
   archive's numeric type. In Set Variable, a wide synthetic index
