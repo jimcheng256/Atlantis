@@ -620,7 +620,7 @@
                                 repeatString = @"\\)";
                             }
                             else {
-                                repeatString = [NSString stringWithFormat:@"%c", lastChar];
+                                repeatString = [NSString stringWithFormat:@"%C", lastChar];
                             }
                             
                             if ((runLength > 8) || ((lastChar == ' ') && (runLength > 4))) {
@@ -692,8 +692,14 @@
                                 if ([currentColor length] && (showType == 2) && (currentChar == ',')) {
                                     charString = @"\\,";
                                 }
+                                else if (CFStringIsSurrogateHighCharacter(currentChar) &&
+                                         position + 1 < [currentBlock length] &&
+                                         CFStringIsSurrogateLowCharacter([currentBlock characterAtIndex:position + 1])) {
+                                    charString = [currentBlock substringWithRange:NSMakeRange(position, 2)];
+                                    position++;
+                                }
                                 else {
-                                    charString = [NSString stringWithFormat:@"%c",currentChar];
+                                    charString = [NSString stringWithFormat:@"%C", currentChar];
                                 }
                                 
                                 [escaped appendString:charString];
@@ -722,7 +728,7 @@
                         repeatString = @"\\)";
                     }
                     else {
-                        repeatString = [NSString stringWithFormat:@"%c", lastChar];
+                        repeatString = [NSString stringWithFormat:@"%C", lastChar];
                     }
                     
                     if (runLength > 8) {

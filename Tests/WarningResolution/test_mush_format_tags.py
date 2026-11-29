@@ -44,7 +44,7 @@ SAVE
 EXPORT
 @end
 
-int main(void) {
+int main(int argc, char **argv) {
     @autoreleasepool {
         NSString *suite = [@"Atlantis.MUSHFormatTags." stringByAppendingString:NSUUID.UUID.UUIDString];
         defaults = [[NSUserDefaults alloc] initWithSuiteName:suite];
@@ -52,7 +52,7 @@ int main(void) {
         Probe *probe = [Probe new];
         probe->_rdAnsiTypePicker = probe;
         probe->_rdEditorView = probe;
-        probe->_storage = [[NSAttributedString alloc] initWithString:@"AB"
+        probe->_storage = [[NSAttributedString alloc] initWithString:(argc > 1 ? @"éé猫🙂e\u0301界界" : @"AB")
             attributes:@{@"RDAnsiForegroundColor": @1}];
         for (NSNumber *tag in @[@0, @1, @2, @3, @(-1), @4294967298LL]) {
             probe->_tag = tag.integerValue;
@@ -85,6 +85,13 @@ class MUSHFormatTagTests(unittest.TestCase):
             binary = path.with_suffix("")
             subprocess.run(["xcrun", "clang", "-framework", "AppKit", str(path), "-o", str(binary)], check=True)
             lines = subprocess.check_output([binary], text=True).splitlines()
+            unicode_lines = subprocess.check_output([binary, "unicode"], text=True).splitlines()
+        self.assertEqual(unicode_lines[:4], [
+            "0 0 %cn%créé猫🙂e\u0301界界%cn",
+            "1 1 %xn%xréé猫🙂e\u0301界界%xn",
+            "2 2 [ansi(r,éé猫🙂e\u0301界界)]",
+            "3 3 éé猫🙂e\u0301界界",
+        ])
         self.assertEqual(lines, [
             "0 0 %cn%crAB%cn",
             "1 1 %xn%xrAB%xn",
