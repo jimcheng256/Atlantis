@@ -30,6 +30,25 @@ delegate. Review all world tabs' teardown and final commits before
 balancing the container's ownership. The delegate regression tests
 exercise the real tabs in isolation.
 
+## Toolbar Search uses an incompatible AppKit command callback
+
+The Toolbar Search nib uses `RDTextField`, an `NSSearchField` subclass.
+The subclass implements `textView:doCommandBySelector:` with a
+`void` return. The SDK declares the text view delegate method with a
+`BOOL` return that tells AppKit whether the command was handled.
+For commands it does not handle directly, the override calls the same
+selector on its superclass, whose public header does not declare it.
+
+A runtime probe on Intel macOS 26.7.3 confirmed the superclass
+implementation returns `BOOL` and the Atlantis override returns
+`void`. The probe source and output are in
+`/tmp/atlantis-batch81.EOuxgG/search-selector.m` and
+`/tmp/atlantis-batch81.EOuxgG/search-selector.log`.
+Review moving Enter-only search to the public control text editing
+delegate callback. Characterize Return, Escape, ordinary editing
+commands, and focus in the live toolbar search field before changing
+command routing.
+
 ## Evaluate persistent per-world command history and search
 
 - [ ] Consider retaining command history when a world closes and

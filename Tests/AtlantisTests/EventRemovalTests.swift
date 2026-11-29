@@ -266,6 +266,7 @@ private func testHostWindow(for view: NSView) -> NSWindow {
     return window
 }
 
+@MainActor
 private func testAlertMessage(in view: NSView?) -> String? {
     guard let view else { return nil }
     if let field = view as? NSTextField, field.stringValue.hasPrefix("Are you sure") {
@@ -274,11 +275,13 @@ private func testAlertMessage(in view: NSView?) -> String? {
     return view.subviews.lazy.compactMap { testAlertMessage(in: $0) }.first
 }
 
+@MainActor
 private func testTabView(in view: NSView) -> NSTabView? {
     if let tabs = view as? NSTabView { return tabs }
     return view.subviews.lazy.compactMap { testTabView(in: $0) }.first
 }
 
+@MainActor
 private func testChainedListView(in view: NSView) -> RDChainedListView? {
     if let chain = view as? RDChainedListView { return chain }
     return view.subviews.lazy.compactMap { testChainedListView(in: $0) }.first

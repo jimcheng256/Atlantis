@@ -313,6 +313,7 @@ final class WorldDefaultsTests: XCTestCase {
         XCTAssertEqual(bolding.state, .off)
     }
 
+    @MainActor
     private func descendants(of view: NSView) -> [NSView] {
         view.subviews.flatMap { [$0] + descendants(of: $0) }
     }

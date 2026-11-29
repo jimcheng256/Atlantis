@@ -99,7 +99,7 @@ struct GeneralPreferencesForm: View {
     @ObservedObject var settings: GeneralPreferences.Settings
     var sectionFrameChanged: ((String, CGRect) -> Void)? = nil
     @FocusState private var editingURLLength: Bool
-    private static let viewport = "General preferences viewport"
+    nonisolated private static let viewport = "General preferences viewport"
 
     var body: some View {
         ScrollView {
