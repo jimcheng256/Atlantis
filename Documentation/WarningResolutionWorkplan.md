@@ -75,6 +75,43 @@ The second increment deferred
 [MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
 Review those verification notes when taking up the deferred work.
 
+### Pending fixes that overlap warning batches
+
+The links below were checked against the batch 88 diagnostics and the
+rebased source. GitHub listed all 47 issues linked from the
+[discovered bugs list](DiscoveredBugs.md) as open on 2026-11-29.
+Before editing, confirm the diagnostic in a fresh capture. Bring any
+proposed behavior change to review under the rules above.
+
+| Warning work | Pending overlap and verification |
+| --- | --- |
+| Increment 5, world archive loading | [World root validation](DiscoveredBugs.md#validate-world-archive-roots-before-startup-sorting) and [secure coding](DiscoveredBugs.md#adopt-secure-coding-for-archives) share the deprecated reader in `WorldCollection.loadAllWorlds`. Plan a world archive batch around valid legacy files, mixed directories, rejected roots, default seeding, and recovery. Handle hotkeys, toolbar events, and global settings with their own archive fixtures. |
+| Increment 5, MUSH pasteboard | The MUSH pasteboard portion of [secure coding](DiscoveredBugs.md#adopt-secure-coding-for-archives) shares the deprecated `NSArchiver` and `NSUnarchiver` calls. The pasteboard type rename should preserve exact `RDTextType` bytes and Unicode plain text. If the archive format changes, verify that the new reader accepts legacy fixtures and that styled text survives a round trip. |
+| Increment 5, outgoing URL shortening | [Autoshrink behavior](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting), [the URL ownership portion of the leak report](DiscoveredBugs.md#fix-small-leaks-in-url-shortening-and-the-script-action), and [transport and failure handling](DiscoveredBugs.md#account-for-app-transport-security-in-url-shortening) share the deprecated fetch and escaping calls in all three shortening entry points. Review behavior and ownership across the filter, event action, and input view before choosing a replacement. Use controlled responses for successful, invalid, and failed requests and check the resulting command text. |
+| Increment 5, incoming link lookup | [Clickable schemes](DiscoveredBugs.md#limit-clickable-schemes-in-incoming-links) shares the deprecated `LSGetApplicationForURL` call and its ownership problem. Review the scheme policy before replacing the lookup. Keep the existing end-of-string coverage and check how allowed and disallowed schemes render. |
+| Increment 5, date expansion | The `NSCalendarDate` portion of the [API review](DiscoveredBugs.md#replace-deprecated-apis-found-in-the-review) maps to `expandWithDataIn:`. Compare date expansion with fixed inputs and time zones. Coordinate with [script argument handling](DiscoveredBugs.md#keep-mud-output-out-of-script-source) if that work changes which callers still use expansion. |
+
+The API review's obsolete certificate message belongs with
+[direct TLS trust](DiscoveredBugs.md#review-certificate-trust-for-direct-tls-connections).
+The batch 88 log records no diagnostic for the message itself.
+
+The remaining increment 4 editor-selection diagnostics concern AppKit
+callback and selection state. [Event initialization](DiscoveredBugs.md#event-creation-skips-initialization-and-loses-the-world-idle-default)
+concerns subclass defaults and ownership during object creation. Use the
+linked hosted probe when a future picker change touches those creation
+paths. The configured [hotkey registration bug](DiscoveredBugs.md#configured-global-hotkeys-ignore-registration-failures-and-lack-names)
+is still open after batch 84 fixed scripted registration. Consult it if
+increment 5 changes registration behavior in the shared hotkey center.
+The [MCP session-key issue](DiscoveredBugs.md#generate-unguessable-mcp-session-keys)
+touches authorization. The deferred MCP editor warning calls for window
+lifecycle and ownership coverage.
+
+The completed Address Book and Event Editor teardown fixes, Toolbar
+Search callback fix, and scripted hotkey initializer fix are recorded in
+the [discovered bugs list](DiscoveredBugs.md). The other open findings
+remain tracked there. Revisit them if a warning batch changes the same
+behavior or API contract.
+
 ## Between-increment gate
 
 1. After profile support is accepted and before the first increment,
