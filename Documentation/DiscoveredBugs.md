@@ -211,11 +211,13 @@ focused probe used the production exporter and color methods with
 an in-memory attributed string. Its source and captured output are
 in `/tmp/atlantis-mush-review.fdB7oK`.
 
-The same review verified that `idForColor:` narrows `NSNotFound` to
-`-1` while callers compare against the full-width sentinel. Review
-missing palette colors alongside export state transitions. Cover
-foreground, background, style changes, and exact output for both
-persistent color-code formats and the `ansi()` format.
+The same review found that `idForColor:` narrowed `NSNotFound` to
+`-1` while callers compared against the full-width sentinel.
+[Batch 72](WarningResolutionWorkplan.md#batch-72-mush-editor-palette-indexes)
+preserves the sentinel and checks exact output for a missing palette
+color. The run wrapper fix still needs foreground, background, and
+style transition coverage for the persistent color-code formats
+and the `ansi()` format.
 
 ## Evaluate stacked-command send limits and partial execution
 

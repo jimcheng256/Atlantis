@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 71**,
-SOCKS proxy port settings. See the
+Status as of 2026-11-28 is **increment 3 through batch 72**,
+MUSH editor palette indexes. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1624,6 +1624,35 @@ Lemuria lines, and 1,347 total, with four distinct Atlantis narrowing
 sites. All 141 standalone tests, the numeric alias check, and 77
 Intel hosted smoke tests passed. Artifacts are in
 `/tmp/atlantis-socks-port-build.XnRTKv`.
+
+### Batch 72, MUSH editor palette indexes
+
+The MUSH editor uses native-width AppKit tags and palette indexes
+through color selection, attributed-text metadata, and export. A
+missing palette color now reaches the existing `NSNotFound` checks
+intact, so the exporter retains its default foreground and background
+for that run. The [ANSI function run wrapper issue](DiscoveredBugs.md#preserve-color-across-mush-ansi-function-export-runs)
+remains separate.
+
+The focused probe verifies actual palette lookup and picker dispatch
+with ordinary and synthetic tags above 2³². It also compares exact
+export bytes. A normal red run exports the same bytes on both
+revisions. The original inserted a redundant white code when a
+missing palette color preceded a default white run. The revised
+export retains the default color throughout.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_mush_palette_indexes.py -v
+```
+
+The comparison against `d6ba5bc` removed the three sites on arm64
+and x86_64 with no new source diagnostics. The fresh Debug build
+captured 633 Atlantis warning lines (603 app, 30 test target), 698
+Lemuria lines, and 1,341 total, with one distinct Atlantis narrowing
+site. All 142 standalone tests, the numeric alias check, and 77
+Intel hosted smoke tests passed. Artifacts are in
+`/tmp/atlantis-mush-palette-build.jgttUL`.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate
