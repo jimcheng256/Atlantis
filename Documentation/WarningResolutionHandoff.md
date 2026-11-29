@@ -2,6 +2,21 @@
 
 ## Resume here
 
+- Increment 4 is through [batch 80](WarningResolutionWorkplan.md#batch-80-global-world-editor-bridge)
+  on `warning-resolution`. The fresh baseline is
+  `/tmp/atlantis-batch80.ubjA0P/build.log`. Xcode 26.6 (17F113) and
+  the macOS 26.5 SDK compiled the Debug test products for arm64 and
+  x86_64. The build captured 559 Atlantis warning lines, 698 Lemuria
+  lines, and 1,267 total. All 149 standalone tests, the numeric alias
+  check, and 87 Intel hosted smoke tests passed.
+- Check current usage before selecting batch 81. Remaining increment
+  4 diagnostics include calls passing nil to nonnull APIs, Swift
+  actor isolation, ambiguous Objective-C selectors, and the legacy
+  symbol visibility declaration. The earlier Event Removal change
+  added actor isolation diagnostics in its hosted test helpers.
+
+## Batch 79 checkpoint
+
 - Increment 4 is through [batch 79](WarningResolutionWorkplan.md#batch-79-event-editor-delegate-ownership),
   committed at `f251702` on `warning-resolution`. At this checkpoint
   the working tree was clean and the branch was six commits ahead of

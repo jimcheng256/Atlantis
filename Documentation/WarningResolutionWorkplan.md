@@ -1845,6 +1845,31 @@ artifacts are in `/tmp/atlantis-editor-complete.e06cDg`. Standalone
 logs are in `/tmp/atlantis-editor-lifecycle.F1sXlR` and the baseline
 hosted run is in `/tmp/atlantis-editor-baseline.mwMhbw`.
 
+### Batch 80, global world editor bridge
+
+The World Defaults pane's Swift initializer takes a nonoptional editor.
+The Objective-C bridge creates that editor using `initWithGlobalWorld`,
+which initializes its tab view and configuration pages without a
+recoverable failure path. The bridge now declares a nonnull result so
+Swift imports the contract explicitly. Its retained return and the
+legacy initializer are unchanged.
+
+The existing hosted World Defaults tests exercise the production
+factory through the pane initializer and check the shared tab order,
+the selected tab, and the view's size and identity.
+
+The regenerated batch 79 build reproduced its 615 Atlantis warning
+lines, 698 Lemuria lines, and 1,323 total. The fresh arm64 and x86_64
+Debug build with Xcode 26.6 (17F113) removed all 66 occurrences of the
+bridge warning, including diagnostic echoes. The intervening removal
+confirmation commit added 10 actor isolation warnings in its hosted
+tests. The resulting capture has 559 Atlantis warning lines,
+698 Lemuria lines, and 1,267 total. All 149 standalone tests and the
+numeric alias check passed after the independent chain removal probe
+fixture repair at `6a32f3d`.
+The regenerated baseline passed 84 Intel hosted smoke tests and the
+final build passed 87. Artifacts are in `/tmp/atlantis-batch80.ubjA0P`.
+
 ## Between-increment gate
 
 1. After profile support is accepted and before the first increment,
