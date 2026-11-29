@@ -33,29 +33,6 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
-		A71A5000000000000000002A /* SpawnView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000022 /* SpawnView.swift */; };
-		A71A50000000000000000029 /* SpawnTerminal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000021 /* SpawnTerminal.swift */; };
-		A71A50000000000000000028 /* SpawnController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000020 /* SpawnController.swift */; };
-		A71A5000000000000000001C /* Lemuria.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 53E1940122110F4E00A0B0BE /* Lemuria.framework */; };
-		A71A50000000000000000010 /* RDAtlantisSpawnTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000011 /* RDAtlantisSpawnTests.swift */; };
-		A71A500000000000000000D9 /* AtlantisNotificationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000DA /* AtlantisNotificationsTests.swift */; };
-		A71A500000000000000000B0 /* AtlantisPreferenceControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000B1 /* AtlantisPreferenceControllerTests.swift */; };
-		A71A500000000000000000B6 /* GeneralPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000B7 /* GeneralPreferencesTests.swift */; };
-		A71A500000000000000000C3 /* ToolbarEventPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000C4 /* ToolbarEventPreferencesTests.swift */; };
-		A71A50000000000000000103 /* EventRemovalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000104 /* EventRemovalTests.swift */; };
-		A71A50000000000000000105 /* JSScriptingEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000106 /* JSScriptingEngineTests.swift */; };
-		A71A50000000000000000140 /* ANSIColorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000141 /* ANSIColorTests.swift */; };
-		A71A50000000000000000216 /* AddressBookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000217 /* AddressBookTests.swift */; };
-		A71A50000000000000000204 /* AtlantisProfileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000205 /* AtlantisProfileTests.swift */; };
-		A71A50000000000000000206 /* ApplicationSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000207 /* ApplicationSmokeTests.swift */; };
-		A71A500000000000000000BF /* HotkeyPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000C0 /* HotkeyPreferencesTests.swift */; };
-		A71A500000000000000000BC /* WorldDefaultsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000BD /* WorldDefaultsTests.swift */; };
-		A71A5E000000000000000062 /* PartialLineMatchingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A5E000000000000000063 /* PartialLineMatchingTests.swift */; };
-		A71A500000000000000000BA /* WindowingPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000BB /* WindowingPreferencesTests.swift */; };
-		A71A50000000000000000F12 /* WorldCollectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000F13 /* WorldCollectionTests.swift */; };
-		A71A50000000000000000F10 /* SpawnListSidebarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000F11 /* SpawnListSidebarTests.swift */; };
-		A71A500000000000000000B8 /* NetworkPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000B9 /* NetworkPreferencesTests.swift */; };
-		A71A50000000000000000001 /* RDAtlantisSpawnInterop.m in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000002 /* RDAtlantisSpawnInterop.m */; };
 		3226D1242EE14D110016D727 /* JSScriptingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3226D1222EE14B9C0016D727 /* JSScriptingEngine.swift */; };
 		3226D1272EE1537C0016D727 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3226D1262EE1537C0016D727 /* SwiftUI.framework */; };
 		5303ACB925413BF100565FBD /* ActionConf_SendText.xib in Resources */ = {isa = PBXBuildFile; fileRef = 5303ACB825413BF100565FBD /* ActionConf_SendText.xib */; };
@@ -114,12 +91,35 @@
 		8B42786829122717005EFEA6 /* WorldNotepad.xib in Resources */ = {isa = PBXBuildFile; fileRef = 8B42786729122717005EFEA6 /* WorldNotepad.xib */; };
 		8B4842E62FEB8C24009C86D9 /* RDMultibyteFilter.m in Sources */ = {isa = PBXBuildFile; fileRef = 8B4842E52FEB8C1F009C86D9 /* RDMultibyteFilter.m */; };
 		8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 089C165CFE840E0CC02AAC07 /* InfoPlist.strings */; };
-		A71A50000000000000000201 /* AtlantisProfile.m in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000202 /* AtlantisProfile.m */; };
 		8D11072D0486CEB800E47090 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 29B97316FDCFA39411CA2CEA /* main.m */; settings = {ATTRIBUTES = (); }; };
 		8D11072F0486CEB800E47090 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */; };
-		FF00C31209E1F90600083573 /* AtlantisPreferenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF00C31009E1F90600083573 /* AtlantisPreferenceController.swift */; };
+		A71A50000000000000000001 /* RDAtlantisSpawnInterop.m in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000002 /* RDAtlantisSpawnInterop.m */; };
+		A71A50000000000000000010 /* RDAtlantisSpawnTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000011 /* RDAtlantisSpawnTests.swift */; };
+		A71A5000000000000000001C /* Lemuria.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 53E1940122110F4E00A0B0BE /* Lemuria.framework */; };
+		A71A50000000000000000028 /* SpawnController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000020 /* SpawnController.swift */; };
+		A71A50000000000000000029 /* SpawnTerminal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000021 /* SpawnTerminal.swift */; };
+		A71A5000000000000000002A /* SpawnView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000022 /* SpawnView.swift */; };
+		A71A500000000000000000B0 /* AtlantisPreferenceControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000B1 /* AtlantisPreferenceControllerTests.swift */; };
 		A71A500000000000000000B2 /* PreferencesPaneHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000B3 /* PreferencesPaneHost.swift */; };
+		A71A500000000000000000B6 /* GeneralPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000B7 /* GeneralPreferencesTests.swift */; };
+		A71A500000000000000000B8 /* NetworkPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000B9 /* NetworkPreferencesTests.swift */; };
+		A71A5E000000000000000062 /* PartialLineMatchingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A5E000000000000000063 /* PartialLineMatchingTests.swift */; };
+		A71A500000000000000000BA /* WindowingPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000BB /* WindowingPreferencesTests.swift */; };
+		A71A500000000000000000BC /* WorldDefaultsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000BD /* WorldDefaultsTests.swift */; };
+		A71A500000000000000000BF /* HotkeyPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000C0 /* HotkeyPreferencesTests.swift */; };
 		A71A500000000000000000C1 /* PreferenceEventEditorDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000C2 /* PreferenceEventEditorDelegate.swift */; };
+		A71A500000000000000000C3 /* ToolbarEventPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000C4 /* ToolbarEventPreferencesTests.swift */; };
+		A71A500000000000000000D7 /* AtlantisNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000D8 /* AtlantisNotifications.swift */; };
+		A71A500000000000000000D9 /* AtlantisNotificationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000DA /* AtlantisNotificationsTests.swift */; };
+		A71A50000000000000000101 /* RemovalConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000102 /* RemovalConfirmation.swift */; };
+		A71A50000000000000000103 /* EventRemovalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000104 /* EventRemovalTests.swift */; };
+		A71A50000000000000000105 /* JSScriptingEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000106 /* JSScriptingEngineTests.swift */; };
+		A71A50000000000000000140 /* ANSIColorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000141 /* ANSIColorTests.swift */; };
+		A71A50000000000000000201 /* Core/AtlantisProfile.m in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000202 /* Core/AtlantisProfile.m */; };
+		A71A50000000000000000204 /* AtlantisProfileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000205 /* AtlantisProfileTests.swift */; };
+		A71A50000000000000000206 /* ApplicationSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000207 /* ApplicationSmokeTests.swift */; };
+		A71A50000000000000000216 /* AddressBookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000217 /* AddressBookTests.swift */; };
+		FF00C31209E1F90600083573 /* AtlantisPreferenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF00C31009E1F90600083573 /* AtlantisPreferenceController.swift */; };
 		FF0226360C94AA310049BE2B /* HIDIdleTime.m in Sources */ = {isa = PBXBuildFile; fileRef = FF0226340C94AA310049BE2B /* HIDIdleTime.m */; };
 		FF0355B409D755B900243A78 /* Action-TextSpawn.m in Sources */ = {isa = PBXBuildFile; fileRef = FF0355B209D755B900243A78 /* Action-TextSpawn.m */; };
 		FF0355E509D75C2000243A78 /* Condition-SpawnActivity.m in Sources */ = {isa = PBXBuildFile; fileRef = FF0355E309D75C2000243A78 /* Condition-SpawnActivity.m */; };
@@ -137,7 +137,6 @@
 		FF191CFB09F33C7C0071917F /* Action-GlobalDisconnect.m in Sources */ = {isa = PBXBuildFile; fileRef = FF191CF909F33C7C0071917F /* Action-GlobalDisconnect.m */; };
 		FF1A2A640C43692D00F88216 /* Action-ShrinkURL.m in Sources */ = {isa = PBXBuildFile; fileRef = FF1A2A620C43692D00F88216 /* Action-ShrinkURL.m */; };
 		FF1C9D3609B68B6100E55E57 /* EventEditor.m in Sources */ = {isa = PBXBuildFile; fileRef = FF1C9D3309B68B6100E55E57 /* EventEditor.m */; settings = {COMPILER_FLAGS = "-fobjc-weak"; }; };
-		A71A50000000000000000101 /* RemovalConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000102 /* RemovalConfirmation.swift */; };
 		FF1C9D4109B68B8700E55E57 /* EventCollection.m in Sources */ = {isa = PBXBuildFile; fileRef = FF1C9D3F09B68B8700E55E57 /* EventCollection.m */; };
 		FF1C9D5D09B68C3100E55E57 /* BaseAction.m in Sources */ = {isa = PBXBuildFile; fileRef = FF1C9D5B09B68C3100E55E57 /* BaseAction.m */; };
 		FF1C9D6509B68D0700E55E57 /* AtlantisState.m in Sources */ = {isa = PBXBuildFile; fileRef = FF1C9D6309B68D0700E55E57 /* AtlantisState.m */; };
@@ -357,18 +356,12 @@
 		FFFE675409A4197B003F118B /* RDLogCloser.m in Sources */ = {isa = PBXBuildFile; fileRef = FFFE675209A4197B003F118B /* RDLogCloser.m */; };
 		FFFE6AEE09A45192003F118B /* Variables.txt in Resources */ = {isa = PBXBuildFile; fileRef = FFFE6AED09A45192003F118B /* Variables.txt */; };
 		FFFF6CE40999E0DA00E56390 /* atlantis-logo.icns in Resources */ = {isa = PBXBuildFile; fileRef = FFFF6CE30999E0DA00E56390 /* atlantis-logo.icns */; };
-		A71A500000000000000000D7 /* AtlantisNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000D8 /* AtlantisNotifications.swift */; };
 		FFFF6D280999E54E00E56390 /* RDAtlantisMainController.m in Sources */ = {isa = PBXBuildFile; fileRef = FFFF6D260999E54E00E56390 /* RDAtlantisMainController.m */; };
+		A71A50000000000000000F12 /* WorldCollectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000F13 /* WorldCollectionTests.swift */; };
+		A71A50000000000000000F10 /* SpawnListSidebarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000F11 /* SpawnListSidebarTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		A71A50000000000000000018 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 29B97313FDCFA39411CA2CEA /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 8D1107260486CEB800E47090;
-			remoteInfo = Atlantis;
-		};
 		53E1940022110F4E00A0B0BE /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 53E193FC22110F4E00A0B0BE /* Lemuria.xcodeproj */;
@@ -382,6 +375,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 8DC2EF4F0486A6940098B216;
 			remoteInfo = Lemuria;
+		};
+		A71A50000000000000000018 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 29B97313FDCFA39411CA2CEA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8D1107260486CEB800E47090;
+			remoteInfo = Atlantis;
 		};
 		FF5E92D709C966CF00B263C5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -440,49 +440,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		A71A50000000000000000022 /* SpawnView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnView.swift; sourceTree = "<group>"; };
-		A71A50000000000000000021 /* SpawnTerminal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnTerminal.swift; sourceTree = "<group>"; };
-		A71A50000000000000000020 /* SpawnController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnController.swift; sourceTree = "<group>"; };
-		A71A50000000000000000005 /* RDAtlantisSpawn.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = RDAtlantisSpawn.md; path = Documentation/RDAtlantisSpawn.md; sourceTree = "<group>"; };
-		A71A500000000000000000B4 /* AtlantisPreferences.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = AtlantisPreferences.md; path = Documentation/AtlantisPreferences.md; sourceTree = "<group>"; };
-		A71A500000000000000000BE /* PreferencePaneWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = PreferencePaneWorkplan.md; path = Documentation/PreferencePaneWorkplan.md; sourceTree = "<group>"; };
-		A71A5D000000000000000001 /* Atlantis Guide.pages */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = "Atlantis Guide.pages"; path = "Documentation/Atlantis Guide.pages"; sourceTree = "<group>"; };
-		A71A5D000000000000000002 /* AtlantisNotifications.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = AtlantisNotifications.md; path = Documentation/AtlantisNotifications.md; sourceTree = "<group>"; };
-		A71A5D000000000000000005 /* EngineeringLearnings.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = EngineeringLearnings.md; path = Documentation/EngineeringLearnings.md; sourceTree = "<group>"; };
-		A71A5D000000000000000006 /* JavaScriptScripting.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = JavaScriptScripting.md; path = Documentation/JavaScriptScripting.md; sourceTree = "<group>"; };
-		A71A5D000000000000000007 /* TruecolorWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = TruecolorWorkplan.md; path = Documentation/TruecolorWorkplan.md; sourceTree = "<group>"; };
-		A71A5D000000000000000008 /* LemuriaMigrationPlan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = LemuriaMigrationPlan.md; path = Documentation/LemuriaMigrationPlan.md; sourceTree = "<group>"; };
-		A71A5D000000000000000100 /* AML.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AML.md; sourceTree = "<group>"; };
-		A71A5D000000000000000102 /* StyledTextProposal.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = StyledTextProposal.md; sourceTree = "<group>"; };
-		A71A50000000000000000007 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
-		A71A5D000000000000000200 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
-		A71A5D000000000000000201 /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
-		A71A50000000000000000011 /* RDAtlantisSpawnTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RDAtlantisSpawnTests.swift; sourceTree = "<group>"; };
-		A71A500000000000000000DA /* AtlantisNotificationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlantisNotificationsTests.swift; sourceTree = "<group>"; };
-		A71A500000000000000000B1 /* AtlantisPreferenceControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlantisPreferenceControllerTests.swift; sourceTree = "<group>"; };
-		A71A500000000000000000B7 /* GeneralPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralPreferencesTests.swift; sourceTree = "<group>"; };
-		A71A500000000000000000C4 /* ToolbarEventPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarEventPreferencesTests.swift; sourceTree = "<group>"; };
-		A71A50000000000000000104 /* EventRemovalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventRemovalTests.swift; sourceTree = "<group>"; };
-		A71A50000000000000000106 /* JSScriptingEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSScriptingEngineTests.swift; sourceTree = "<group>"; };
-		A71A50000000000000000141 /* ANSIColorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ANSIColorTests.swift; sourceTree = "<group>"; };
-		A71A50000000000000000217 /* AddressBookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressBookTests.swift; sourceTree = "<group>"; };
-		A71A50000000000000000205 /* AtlantisProfileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlantisProfileTests.swift; sourceTree = "<group>"; };
-		A71A50000000000000000207 /* ApplicationSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationSmokeTests.swift; sourceTree = "<group>"; };
-		A71A500000000000000000C0 /* HotkeyPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyPreferencesTests.swift; sourceTree = "<group>"; };
-		A71A500000000000000000BD /* WorldDefaultsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldDefaultsTests.swift; sourceTree = "<group>"; };
-		A71A5E000000000000000063 /* PartialLineMatchingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartialLineMatchingTests.swift; sourceTree = "<group>"; };
-		A71A500000000000000000BB /* WindowingPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowingPreferencesTests.swift; sourceTree = "<group>"; };
-		A71A50000000000000000F13 /* WorldCollectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldCollectionTests.swift; sourceTree = "<group>"; };
-		A71A50000000000000000F11 /* SpawnListSidebarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnListSidebarTests.swift; sourceTree = "<group>"; };
-		A71A500000000000000000B9 /* NetworkPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkPreferencesTests.swift; sourceTree = "<group>"; };
-		A71A50000000000000000012 /* AtlantisTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = AtlantisTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		A71A50000000000000000002 /* RDAtlantisSpawnInterop.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = RDAtlantisSpawnInterop.m; path = RDAtlantisSpawnInterop.m; sourceTree = "<group>"; };
-		A71A50000000000000000003 /* RDAtlantisSpawnInterop.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = RDAtlantisSpawnInterop.h; path = RDAtlantisSpawnInterop.h; sourceTree = "<group>"; };
 		089C165DFE840E0CC02AAC07 /* English */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = English; path = English.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = /System/Library/Frameworks/Cocoa.framework; sourceTree = "<absolute>"; };
 		13E42FB307B3F0F600E4EEF1 /* CoreData.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreData.framework; path = /System/Library/Frameworks/CoreData.framework; sourceTree = "<absolute>"; };
-		A71A50000000000000000202 /* AtlantisProfile.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Core/AtlantisProfile.m; sourceTree = "<group>"; };
-		A71A50000000000000000203 /* AtlantisProfile.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Core/AtlantisProfile.h; sourceTree = "<group>"; };
 		29B97316FDCFA39411CA2CEA /* main.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		29B97324FDCFA39411CA2CEA /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = /System/Library/Frameworks/AppKit.framework; sourceTree = "<absolute>"; };
 		29B97325FDCFA39411CA2CEA /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = /System/Library/Frameworks/Foundation.framework; sourceTree = "<absolute>"; };
@@ -547,10 +507,54 @@
 		8B55F9182EE94D070085B611 /* Atlantis-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Atlantis-Bridging-Header.h"; sourceTree = "<group>"; };
 		8D1107310486CEB800E47090 /* Info.plist */ = {isa = PBXFileReference; explicitFileType = text.plist; fileEncoding = 4; path = Info.plist; sourceTree = "<group>"; };
 		8D1107320486CEB800E47090 /* Atlantis.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Atlantis.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A71A50000000000000000002 /* RDAtlantisSpawnInterop.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RDAtlantisSpawnInterop.m; sourceTree = "<group>"; };
+		A71A50000000000000000003 /* RDAtlantisSpawnInterop.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RDAtlantisSpawnInterop.h; sourceTree = "<group>"; };
+		A71A50000000000000000005 /* RDAtlantisSpawn.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = RDAtlantisSpawn.md; path = Documentation/RDAtlantisSpawn.md; sourceTree = "<group>"; };
+		A71A50000000000000000007 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		A71A50000000000000000011 /* RDAtlantisSpawnTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RDAtlantisSpawnTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000012 /* AtlantisTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = AtlantisTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A71A50000000000000000020 /* SpawnController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnController.swift; sourceTree = "<group>"; };
+		A71A50000000000000000021 /* SpawnTerminal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnTerminal.swift; sourceTree = "<group>"; };
+		A71A50000000000000000022 /* SpawnView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnView.swift; sourceTree = "<group>"; };
+		A71A500000000000000000B1 /* AtlantisPreferenceControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlantisPreferenceControllerTests.swift; sourceTree = "<group>"; };
+		A71A500000000000000000B3 /* PreferencesPaneHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PreferencesPaneHost.swift; path = Preferences/Application/PreferencesPaneHost.swift; sourceTree = "<group>"; };
+		A71A500000000000000000B4 /* AtlantisPreferences.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = AtlantisPreferences.md; path = Documentation/AtlantisPreferences.md; sourceTree = "<group>"; };
+		A71A500000000000000000B7 /* GeneralPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralPreferencesTests.swift; sourceTree = "<group>"; };
+		A71A500000000000000000B9 /* NetworkPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkPreferencesTests.swift; sourceTree = "<group>"; };
+		A71A5E000000000000000063 /* PartialLineMatchingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartialLineMatchingTests.swift; sourceTree = "<group>"; };
+		A71A500000000000000000BB /* WindowingPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowingPreferencesTests.swift; sourceTree = "<group>"; };
+		A71A500000000000000000BD /* WorldDefaultsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldDefaultsTests.swift; sourceTree = "<group>"; };
+		A71A500000000000000000BE /* PreferencePaneWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = PreferencePaneWorkplan.md; path = Documentation/PreferencePaneWorkplan.md; sourceTree = "<group>"; };
+		A71A500000000000000000C0 /* HotkeyPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyPreferencesTests.swift; sourceTree = "<group>"; };
+		A71A500000000000000000C2 /* PreferenceEventEditorDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PreferenceEventEditorDelegate.swift; path = Preferences/Application/PreferenceEventEditorDelegate.swift; sourceTree = "<group>"; };
+		A71A500000000000000000C4 /* ToolbarEventPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarEventPreferencesTests.swift; sourceTree = "<group>"; };
+		A71A500000000000000000D8 /* AtlantisNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AtlantisNotifications.swift; path = Core/AtlantisNotifications.swift; sourceTree = "<group>"; };
+		A71A500000000000000000DA /* AtlantisNotificationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlantisNotificationsTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000102 /* RemovalConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RemovalConfirmation.swift; path = Misc/RemovalConfirmation.swift; sourceTree = "<group>"; };
+		A71A50000000000000000104 /* EventRemovalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventRemovalTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000106 /* JSScriptingEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSScriptingEngineTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000141 /* ANSIColorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ANSIColorTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000202 /* Core/AtlantisProfile.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Core/AtlantisProfile.m; sourceTree = "<group>"; };
+		A71A50000000000000000203 /* Core/AtlantisProfile.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Core/AtlantisProfile.h; sourceTree = "<group>"; };
+		A71A50000000000000000205 /* AtlantisProfileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlantisProfileTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000207 /* ApplicationSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationSmokeTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000217 /* AddressBookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressBookTests.swift; sourceTree = "<group>"; };
+		A71A59000000000000000101 /* EventEditorDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = EventEditorDelegate.h; path = "Event Configuration Kit/EventEditorDelegate.h"; sourceTree = "<group>"; };
+		A71A5D000000000000000001 /* Documentation/Atlantis Guide.pages */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = "Documentation/Atlantis Guide.pages"; sourceTree = "<group>"; };
+		A71A5D000000000000000002 /* Documentation/AtlantisNotifications.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/AtlantisNotifications.md; sourceTree = "<group>"; };
+		A71A5D000000000000000003 /* Documentation/AtlantisProfiles.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/AtlantisProfiles.md; sourceTree = "<group>"; };
+		A71A5D000000000000000004 /* Documentation/DiscoveredBugs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/DiscoveredBugs.md; sourceTree = "<group>"; };
+		A71A5D000000000000000005 /* Documentation/EngineeringLearnings.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/EngineeringLearnings.md; sourceTree = "<group>"; };
+		A71A5D000000000000000006 /* Documentation/JavaScriptScripting.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/JavaScriptScripting.md; sourceTree = "<group>"; };
+		A71A5D000000000000000007 /* Documentation/TruecolorWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/TruecolorWorkplan.md; sourceTree = "<group>"; };
+		A71A5D000000000000000008 /* Documentation/WarningResolutionHandoff.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/WarningResolutionHandoff.md; sourceTree = "<group>"; };
+		A71A5D000000000000000009 /* Documentation/WarningResolutionWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/WarningResolutionWorkplan.md; sourceTree = "<group>"; };
+		A71A5D000000000000000100 /* AML.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AML.md; sourceTree = "<group>"; };
+		A71A5D000000000000000102 /* StyledTextProposal.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = StyledTextProposal.md; sourceTree = "<group>"; };
+		A71A5D000000000000000200 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
+		A71A5D000000000000000201 /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 		FF00C30F09E1F90600083573 /* AtlantisPreferenceController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = AtlantisPreferenceController.h; path = Preferences/Application/AtlantisPreferenceController.h; sourceTree = "<group>"; };
 		FF00C31009E1F90600083573 /* AtlantisPreferenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AtlantisPreferenceController.swift; path = Preferences/Application/AtlantisPreferenceController.swift; sourceTree = "<group>"; };
-		A71A500000000000000000B3 /* PreferencesPaneHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PreferencesPaneHost.swift; path = Preferences/Application/PreferencesPaneHost.swift; sourceTree = "<group>"; };
-		A71A500000000000000000C2 /* PreferenceEventEditorDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PreferenceEventEditorDelegate.swift; path = Preferences/Application/PreferenceEventEditorDelegate.swift; sourceTree = "<group>"; };
 		FF0226330C94AA310049BE2B /* HIDIdleTime.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = HIDIdleTime.h; path = "Utility Classes/HIDIdleTime.h"; sourceTree = "<group>"; };
 		FF0226340C94AA310049BE2B /* HIDIdleTime.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = HIDIdleTime.m; path = "Utility Classes/HIDIdleTime.m"; sourceTree = "<group>"; };
 		FF0355B109D755B900243A78 /* Action-TextSpawn.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = "Action-TextSpawn.h"; path = "Event System/Actions/Action-TextSpawn.h"; sourceTree = "<group>"; };
@@ -585,9 +589,7 @@
 		FF1A2A610C43692D00F88216 /* Action-ShrinkURL.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = "Action-ShrinkURL.h"; path = "Event System/Actions/Action-ShrinkURL.h"; sourceTree = "<group>"; };
 		FF1A2A620C43692D00F88216 /* Action-ShrinkURL.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = "Action-ShrinkURL.m"; path = "Event System/Actions/Action-ShrinkURL.m"; sourceTree = "<group>"; };
 		FF1C9D3209B68B6100E55E57 /* EventEditor.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = EventEditor.h; path = "Event Configuration Kit/EventEditor.h"; sourceTree = "<group>"; };
-		A71A59000000000000000101 /* EventEditorDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = EventEditorDelegate.h; path = "Event Configuration Kit/EventEditorDelegate.h"; sourceTree = "<group>"; };
 		FF1C9D3309B68B6100E55E57 /* EventEditor.m */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.objc; name = EventEditor.m; path = "Event Configuration Kit/EventEditor.m"; sourceTree = "<group>"; };
-		A71A50000000000000000102 /* RemovalConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RemovalConfirmation.swift; path = Misc/RemovalConfirmation.swift; sourceTree = "<group>"; };
 		FF1C9D3809B68B7B00E55E57 /* EventActionProtocol.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = EventActionProtocol.h; path = "Event Configuration Kit/EventActionProtocol.h"; sourceTree = "<group>"; };
 		FF1C9D3909B68B7B00E55E57 /* EventConditionProtocol.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = EventConditionProtocol.h; path = "Event Configuration Kit/EventConditionProtocol.h"; sourceTree = "<group>"; };
 		FF1C9D3A09B68B7B00E55E57 /* EventDataProtocol.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = EventDataProtocol.h; path = "Event Configuration Kit/EventDataProtocol.h"; sourceTree = "<group>"; };
@@ -849,7 +851,7 @@
 		FF966AB9099A752E005886F4 /* RDAtlantisWorldPreferences.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = RDAtlantisWorldPreferences.h; path = Worlds/RDAtlantisWorldPreferences.h; sourceTree = "<group>"; };
 		FF966ABA099A752E005886F4 /* RDAtlantisWorldPreferences.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = RDAtlantisWorldPreferences.m; path = Worlds/RDAtlantisWorldPreferences.m; sourceTree = "<group>"; };
 		FF966B0B099A8C6A005886F4 /* RDAtlantisSpawn.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = RDAtlantisSpawn.h; path = ../RDAtlantisSpawn.h; sourceTree = "<group>"; };
-		FF966B0C099A8C6A005886F4 /* RDAtlantisSpawn.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = RDAtlantisSpawn.swift; path = RDAtlantisSpawn.swift; sourceTree = "<group>"; };
+		FF966B0C099A8C6A005886F4 /* RDAtlantisSpawn.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RDAtlantisSpawn.swift; sourceTree = "<group>"; };
 		FF966B21099ABBF1005886F4 /* RDAtlantisWorldInstance.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = RDAtlantisWorldInstance.h; path = Worlds/RDAtlantisWorldInstance.h; sourceTree = "<group>"; };
 		FF966B22099ABBF1005886F4 /* RDAtlantisWorldInstance.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = RDAtlantisWorldInstance.m; path = Worlds/RDAtlantisWorldInstance.m; sourceTree = "<group>"; };
 		FF966CE7099ADC12005886F4 /* RDAtlantisTextInputView.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = RDAtlantisTextInputView.h; path = Misc/RDAtlantisTextInputView.h; sourceTree = "<group>"; };
@@ -995,26 +997,12 @@
 		FFFE6AED09A45192003F118B /* Variables.txt */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = text; path = Variables.txt; sourceTree = "<group>"; };
 		FFFF6CE30999E0DA00E56390 /* atlantis-logo.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = "atlantis-logo.icns"; path = "Core/atlantis-logo.icns"; sourceTree = "<group>"; };
 		FFFF6D250999E54E00E56390 /* RDAtlantisMainController.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = RDAtlantisMainController.h; path = Core/RDAtlantisMainController.h; sourceTree = "<group>"; };
-		A71A500000000000000000D8 /* AtlantisNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AtlantisNotifications.swift; path = Core/AtlantisNotifications.swift; sourceTree = "<group>"; };
 		FFFF6D260999E54E00E56390 /* RDAtlantisMainController.m */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.objc; name = RDAtlantisMainController.m; path = Core/RDAtlantisMainController.m; sourceTree = "<group>"; };
-		A71A5D000000000000000001 /* Atlantis Guide.pages */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Documentation/Atlantis Guide.pages"; sourceTree = "<group>"; };
-		A71A5D000000000000000002 /* AtlantisNotifications.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/AtlantisNotifications.md"; sourceTree = "<group>"; };
-		A71A5D000000000000000003 /* AtlantisProfiles.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/AtlantisProfiles.md"; sourceTree = "<group>"; };
-		A71A5D000000000000000004 /* DiscoveredBugs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/DiscoveredBugs.md"; sourceTree = "<group>"; };
-		A71A5D000000000000000005 /* EngineeringLearnings.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/EngineeringLearnings.md"; sourceTree = "<group>"; };
-		A71A5D000000000000000006 /* JavaScriptScripting.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/JavaScriptScripting.md"; sourceTree = "<group>"; };
-		A71A5D000000000000000007 /* TruecolorWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/TruecolorWorkplan.md"; sourceTree = "<group>"; };
-		A71A5D000000000000000008 /* WarningResolutionHandoff.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/WarningResolutionHandoff.md"; sourceTree = "<group>"; };
-		A71A5D000000000000000009 /* WarningResolutionWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/WarningResolutionWorkplan.md"; sourceTree = "<group>"; };
+		A71A50000000000000000F13 /* WorldCollectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldCollectionTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000F11 /* SpawnListSidebarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnListSidebarTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		A71A5000000000000000001B /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (A71A5000000000000000001C /* Lemuria.framework in Frameworks */,);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		8D11072E0486CEB800E47090 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -1033,55 +1021,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A71A5000000000000000001B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A71A5000000000000000001C /* Lemuria.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		A71A50000000000000000004 /* Spawn */ = {
-			isa = PBXGroup;
-			children = (
-				FF966B0C099A8C6A005886F4 /* RDAtlantisSpawn.swift */,
-				A71A50000000000000000022 /* SpawnView.swift */,
-				A71A50000000000000000021 /* SpawnTerminal.swift */,
-				A71A50000000000000000020 /* SpawnController.swift */,
-				FF966B0B099A8C6A005886F4 /* RDAtlantisSpawn.h */,
-				A71A50000000000000000003 /* RDAtlantisSpawnInterop.h */,
-				A71A50000000000000000002 /* RDAtlantisSpawnInterop.m */,
-			);
-			name = Spawn;
-			path = Worlds/Spawn;
-			sourceTree = "<group>";
-		};
-		A71A50000000000000000013 /* Tests */ = {
-			isa = PBXGroup;
-			children = (A71A50000000000000000006 /* AtlantisTests */,);
-			path = Tests;
-			sourceTree = "<group>";
-		};
-		A71A50000000000000000006 /* AtlantisTests */ = {
-			isa = PBXGroup;
-			children = (
-				A71A50000000000000000011 /* RDAtlantisSpawnTests.swift */,
-				A71A500000000000000000DA /* AtlantisNotificationsTests.swift */,
-				A71A500000000000000000B1 /* AtlantisPreferenceControllerTests.swift */,
-				A71A500000000000000000B7 /* GeneralPreferencesTests.swift */,
-				A71A500000000000000000C4 /* ToolbarEventPreferencesTests.swift */,
-				A71A50000000000000000104 /* EventRemovalTests.swift */,
-				A71A50000000000000000106 /* JSScriptingEngineTests.swift */,
-				A71A50000000000000000141 /* ANSIColorTests.swift */,
-				A71A50000000000000000217 /* AddressBookTests.swift */,
-				A71A50000000000000000205 /* AtlantisProfileTests.swift */,
-				A71A50000000000000000207 /* ApplicationSmokeTests.swift */,
-				A71A500000000000000000C0 /* HotkeyPreferencesTests.swift */,
-				A71A500000000000000000BD /* WorldDefaultsTests.swift */,
-				A71A5E000000000000000063 /* PartialLineMatchingTests.swift */,
-				A71A500000000000000000BB /* WindowingPreferencesTests.swift */,
-				A71A50000000000000000F13 /* WorldCollectionTests.swift */,
-				A71A50000000000000000F11 /* SpawnListSidebarTests.swift */,
-				A71A500000000000000000B9 /* NetworkPreferencesTests.swift */,
-			);
-			path = AtlantisTests;
-			sourceTree = "<group>";
-		};
 		080E96DDFE201D6D7F000001 /* Classes */ = {
 			isa = PBXGroup;
 			children = (
@@ -1164,8 +1114,8 @@
 			isa = PBXGroup;
 			children = (
 				8B55F9182EE94D070085B611 /* Atlantis-Bridging-Header.h */,
-				A71A50000000000000000202 /* AtlantisProfile.m */,
-				A71A50000000000000000203 /* AtlantisProfile.h */,
+				A71A50000000000000000202 /* Core/AtlantisProfile.m */,
+				A71A50000000000000000203 /* Core/AtlantisProfile.h */,
 				29B97316FDCFA39411CA2CEA /* main.m */,
 			);
 			name = "Other Sources";
@@ -1225,6 +1175,54 @@
 				53E1940122110F4E00A0B0BE /* Lemuria.framework */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A71A50000000000000000004 /* Spawn */ = {
+			isa = PBXGroup;
+			children = (
+				FF966B0C099A8C6A005886F4 /* RDAtlantisSpawn.swift */,
+				A71A50000000000000000022 /* SpawnView.swift */,
+				A71A50000000000000000021 /* SpawnTerminal.swift */,
+				A71A50000000000000000020 /* SpawnController.swift */,
+				FF966B0B099A8C6A005886F4 /* RDAtlantisSpawn.h */,
+				A71A50000000000000000003 /* RDAtlantisSpawnInterop.h */,
+				A71A50000000000000000002 /* RDAtlantisSpawnInterop.m */,
+			);
+			name = Spawn;
+			path = Worlds/Spawn;
+			sourceTree = "<group>";
+		};
+		A71A50000000000000000006 /* AtlantisTests */ = {
+			isa = PBXGroup;
+			children = (
+				A71A50000000000000000F13 /* WorldCollectionTests.swift */,
+				A71A50000000000000000F11 /* SpawnListSidebarTests.swift */,
+				A71A50000000000000000011 /* RDAtlantisSpawnTests.swift */,
+				A71A500000000000000000DA /* AtlantisNotificationsTests.swift */,
+				A71A500000000000000000B1 /* AtlantisPreferenceControllerTests.swift */,
+				A71A500000000000000000B7 /* GeneralPreferencesTests.swift */,
+				A71A500000000000000000C4 /* ToolbarEventPreferencesTests.swift */,
+				A71A50000000000000000104 /* EventRemovalTests.swift */,
+				A71A50000000000000000106 /* JSScriptingEngineTests.swift */,
+				A71A50000000000000000141 /* ANSIColorTests.swift */,
+				A71A50000000000000000217 /* AddressBookTests.swift */,
+				A71A50000000000000000205 /* AtlantisProfileTests.swift */,
+				A71A50000000000000000207 /* ApplicationSmokeTests.swift */,
+				A71A500000000000000000C0 /* HotkeyPreferencesTests.swift */,
+				A71A500000000000000000BD /* WorldDefaultsTests.swift */,
+				A71A5E000000000000000063 /* PartialLineMatchingTests.swift */,
+				A71A500000000000000000BB /* WindowingPreferencesTests.swift */,
+				A71A500000000000000000B9 /* NetworkPreferencesTests.swift */,
+			);
+			path = AtlantisTests;
+			sourceTree = "<group>";
+		};
+		A71A50000000000000000013 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				A71A50000000000000000006 /* AtlantisTests */,
+			);
+			path = Tests;
 			sourceTree = "<group>";
 		};
 		FF0C2B9E0A279E17002484B9 /* Toolbar System */ = {
@@ -1958,24 +1956,18 @@
 		FFFE64BE09A3D54B003F118B /* Documentation */ = {
 			isa = PBXGroup;
 			children = (
-				A71A5D000000000000000001 /* Atlantis Guide.pages */,
-				A71A5D000000000000000002 /* AtlantisNotifications.md */,
-				A71A5D000000000000000003 /* AtlantisProfiles.md */,
-				A71A5D000000000000000004 /* DiscoveredBugs.md */,
-				A71A5D000000000000000005 /* EngineeringLearnings.md */,
-				A71A5D000000000000000006 /* JavaScriptScripting.md */,
-				A71A5D000000000000000007 /* TruecolorWorkplan.md */,
-				A71A5D000000000000000008 /* WarningResolutionHandoff.md */,
-				A71A5D000000000000000009 /* WarningResolutionWorkplan.md */,
+				A71A5D000000000000000001 /* Documentation/Atlantis Guide.pages */,
+				A71A5D000000000000000002 /* Documentation/AtlantisNotifications.md */,
+				A71A5D000000000000000003 /* Documentation/AtlantisProfiles.md */,
+				A71A5D000000000000000004 /* Documentation/DiscoveredBugs.md */,
+				A71A5D000000000000000005 /* Documentation/EngineeringLearnings.md */,
+				A71A5D000000000000000006 /* Documentation/JavaScriptScripting.md */,
+				A71A5D000000000000000007 /* Documentation/TruecolorWorkplan.md */,
+				A71A5D000000000000000008 /* Documentation/WarningResolutionHandoff.md */,
+				A71A5D000000000000000009 /* Documentation/WarningResolutionWorkplan.md */,
 				A71A50000000000000000005 /* RDAtlantisSpawn.md */,
 				A71A500000000000000000B4 /* AtlantisPreferences.md */,
 				A71A500000000000000000BE /* PreferencePaneWorkplan.md */,
-				A71A5D000000000000000001 /* Atlantis Guide.pages */,
-				A71A5D000000000000000002 /* AtlantisNotifications.md */,
-				A71A5D000000000000000005 /* EngineeringLearnings.md */,
-				A71A5D000000000000000006 /* JavaScriptScripting.md */,
-				A71A5D000000000000000007 /* TruecolorWorkplan.md */,
-				A71A5D000000000000000008 /* LemuriaMigrationPlan.md */,
 				A71A5D000000000000000101 /* Developers */,
 				FF84284609C68D5A008071F3 /* atlantis_versions.plist */,
 				FFFE64C609A3D579003F118B /* TODO.txt */,
@@ -2012,16 +2004,6 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A71A50000000000000000014 /* AtlantisTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = A71A50000000000000000015 /* Build configuration list for AtlantisTests */;
-			buildPhases = (A71A50000000000000000016 /* Sources */, A71A5000000000000000001B /* Frameworks */,);
-			dependencies = (A71A50000000000000000017 /* PBXTargetDependency */,);
-			name = AtlantisTests;
-			productName = AtlantisTests;
-			productReference = A71A50000000000000000012 /* AtlantisTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
 		8D1107260486CEB800E47090 /* Atlantis */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = C01FCF4A08A954540054247B /* Build configuration list for PBXNativeTarget "Atlantis" */;
@@ -2045,6 +2027,23 @@
 			productName = Atlantis;
 			productReference = 8D1107320486CEB800E47090 /* Atlantis.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A71A50000000000000000014 /* AtlantisTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A71A50000000000000000015 /* Build configuration list for PBXNativeTarget "AtlantisTests" */;
+			buildPhases = (
+				A71A50000000000000000016 /* Sources */,
+				A71A5000000000000000001B /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A71A50000000000000000017 /* PBXTargetDependency */,
+			);
+			name = AtlantisTests;
+			productName = AtlantisTests;
+			productReference = A71A50000000000000000012 /* AtlantisTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -2223,36 +2222,11 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A71A50000000000000000016 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				A71A50000000000000000010 /* RDAtlantisSpawnTests.swift in Sources */,
-				A71A500000000000000000D9 /* AtlantisNotificationsTests.swift in Sources */,
-				A71A500000000000000000B0 /* AtlantisPreferenceControllerTests.swift in Sources */,
-				A71A500000000000000000B6 /* GeneralPreferencesTests.swift in Sources */,
-				A71A500000000000000000C3 /* ToolbarEventPreferencesTests.swift in Sources */,
-				A71A50000000000000000103 /* EventRemovalTests.swift in Sources */,
-				A71A50000000000000000105 /* JSScriptingEngineTests.swift in Sources */,
-				A71A50000000000000000140 /* ANSIColorTests.swift in Sources */,
-				A71A50000000000000000216 /* AddressBookTests.swift in Sources */,
-				A71A50000000000000000204 /* AtlantisProfileTests.swift in Sources */,
-				A71A50000000000000000206 /* ApplicationSmokeTests.swift in Sources */,
-				A71A500000000000000000BF /* HotkeyPreferencesTests.swift in Sources */,
-				A71A500000000000000000BC /* WorldDefaultsTests.swift in Sources */,
-				A71A5E000000000000000062 /* PartialLineMatchingTests.swift in Sources */,
-				A71A500000000000000000BA /* WindowingPreferencesTests.swift in Sources */,
-				A71A50000000000000000F12 /* WorldCollectionTests.swift in Sources */,
-				A71A50000000000000000F10 /* SpawnListSidebarTests.swift in Sources */,
-				A71A500000000000000000B8 /* NetworkPreferencesTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		8D11072C0486CEB800E47090 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A71A50000000000000000201 /* AtlantisProfile.m in Sources */,
+				A71A50000000000000000201 /* Core/AtlantisProfile.m in Sources */,
 				8D11072D0486CEB800E47090 /* main.m in Sources */,
 				A71A500000000000000000D7 /* AtlantisNotifications.swift in Sources */,
 				FFFF6D280999E54E00E56390 /* RDAtlantisMainController.m in Sources */,
@@ -2465,18 +2439,43 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A71A50000000000000000016 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A71A50000000000000000F12 /* WorldCollectionTests.swift in Sources */,
+				A71A50000000000000000F10 /* SpawnListSidebarTests.swift in Sources */,
+				A71A50000000000000000010 /* RDAtlantisSpawnTests.swift in Sources */,
+				A71A500000000000000000D9 /* AtlantisNotificationsTests.swift in Sources */,
+				A71A500000000000000000B0 /* AtlantisPreferenceControllerTests.swift in Sources */,
+				A71A500000000000000000B6 /* GeneralPreferencesTests.swift in Sources */,
+				A71A500000000000000000C3 /* ToolbarEventPreferencesTests.swift in Sources */,
+				A71A50000000000000000103 /* EventRemovalTests.swift in Sources */,
+				A71A50000000000000000105 /* JSScriptingEngineTests.swift in Sources */,
+				A71A50000000000000000140 /* ANSIColorTests.swift in Sources */,
+				A71A50000000000000000216 /* AddressBookTests.swift in Sources */,
+				A71A50000000000000000204 /* AtlantisProfileTests.swift in Sources */,
+				A71A50000000000000000206 /* ApplicationSmokeTests.swift in Sources */,
+				A71A500000000000000000BF /* HotkeyPreferencesTests.swift in Sources */,
+				A71A500000000000000000BC /* WorldDefaultsTests.swift in Sources */,
+				A71A5E000000000000000062 /* PartialLineMatchingTests.swift in Sources */,
+				A71A500000000000000000BA /* WindowingPreferencesTests.swift in Sources */,
+				A71A500000000000000000B8 /* NetworkPreferencesTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		A71A50000000000000000017 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 8D1107260486CEB800E47090 /* Atlantis */;
-			targetProxy = A71A50000000000000000018 /* PBXContainerItemProxy */;
-		};
 		53E1940322110F5C00A0B0BE /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = Lemuria;
 			targetProxy = 53E1940222110F5C00A0B0BE /* PBXContainerItemProxy */;
+		};
+		A71A50000000000000000017 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8D1107260486CEB800E47090 /* Atlantis */;
+			targetProxy = A71A50000000000000000018 /* PBXContainerItemProxy */;
 		};
 		FF5E92D809C966CF00B263C5 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -2547,9 +2546,17 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_MODULES = YES;
-				FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(BUILT_PRODUCTS_DIR)", "$(SRCROOT)/Support");
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)",
+					"$(SRCROOT)/Support",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@loader_path/../Frameworks", "@executable_path/../Frameworks");
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/../Frameworks",
+					"@executable_path/../Frameworks",
+				);
 				MACOSX_DEPLOYMENT_TARGET = 13.5;
 				PRODUCT_BUNDLE_IDENTIFIER = org.riverdark.AtlantisTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2564,9 +2571,17 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_MODULES = YES;
-				FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(BUILT_PRODUCTS_DIR)", "$(SRCROOT)/Support");
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)",
+					"$(SRCROOT)/Support",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@loader_path/../Frameworks", "@executable_path/../Frameworks");
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/../Frameworks",
+					"@executable_path/../Frameworks",
+				);
 				MACOSX_DEPLOYMENT_TARGET = 13.5;
 				PRODUCT_BUNDLE_IDENTIFIER = org.riverdark.AtlantisTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2645,9 +2660,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				ENABLE_TESTABILITY = YES;
 				ARCHS = "$(ARCHS_STANDARD)";
 				CURRENT_PROJECT_VERSION = 106;
+				ENABLE_TESTABILITY = YES;
 				GCC_ENABLE_OBJC_EXCEPTIONS = YES;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES;
 				GCC_WARN_ALLOW_INCOMPLETE_PROTOCOL = NO;
@@ -2741,9 +2756,12 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A71A50000000000000000015 /* Build configuration list for AtlantisTests */ = {
+		A71A50000000000000000015 /* Build configuration list for PBXNativeTarget "AtlantisTests" */ = {
 			isa = XCConfigurationList;
-			buildConfigurations = (A71A50000000000000000019 /* Debug */, A71A5000000000000000001A /* Release */,);
+			buildConfigurations = (
+				A71A50000000000000000019 /* Debug */,
+				A71A5000000000000000001A /* Release */,
+			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
