@@ -20,8 +20,8 @@
 #import "Preferences/World/WorldUserconfEditor.h"
 
 // The zero-argument legacy initializer is distinct from NSObject's init.
-static inline WorldConfigurationEditor *RDCreateGlobalWorldConfigurationEditor(void) NS_RETURNS_RETAINED;
-static inline WorldConfigurationEditor *RDCreateGlobalWorldConfigurationEditor(void)
+static inline WorldConfigurationEditor * _Nonnull RDCreateGlobalWorldConfigurationEditor(void) NS_RETURNS_RETAINED;
+static inline WorldConfigurationEditor * _Nonnull RDCreateGlobalWorldConfigurationEditor(void)
 {
     return [[WorldConfigurationEditor alloc] initWithGlobalWorld];
 }
