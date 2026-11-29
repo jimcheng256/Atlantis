@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 68**,
-MUSH export offsets and repeat counts. See the
+Status as of 2026-11-28 is **increment 3 through batch 69**,
+stored proxy selectors. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1546,6 +1546,26 @@ The fresh universal Debug build removed the site on arm64 and x86_64
 with no new source diagnostics. It captured 651 Atlantis warning lines
 (621 app, 30 test target), 698 Lemuria lines, and 1,359 total, with
 10 distinct Atlantis narrowing sites. All 138 standalone tests, the
+numeric alias check, and 77 Intel hosted smoke tests passed.
+
+### Batch 69, stored proxy selectors
+
+Connection setup and the stream-open callback now read the stored
+proxy type as `NSInteger`, matching the defaults API. The focused
+probe preserves the handling of values 0 through 4 and verifies that
+wide positive and negative values no longer alias the HTTP modes.
+The HTTP parser, legacy type 4, and proxy modernization remain
+[separate follow-ups](DiscoveredBugs.md#buffer-http-proxy-responses-and-resolve-the-legacy-proxy-type).
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_proxy_type_width.py -v
+```
+
+The fresh universal Debug build removed both sites on arm64 and x86_64
+with no new source diagnostics. It captured 647 Atlantis warning lines
+(617 app, 30 test target), 698 Lemuria lines, and 1,355 total, with
+8 distinct Atlantis narrowing sites. All 139 standalone tests, the
 numeric alias check, and 77 Intel hosted smoke tests passed.
 
 Review each batch before taking on more AppKit indexes and counts. Keep

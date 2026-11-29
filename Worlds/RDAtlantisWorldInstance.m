@@ -1761,7 +1761,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
     NSString *newHost = hostName;
 
-    int proxyType = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyType"];
+    NSInteger proxyType = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyType"];
     if (proxyType) {
         if ((proxyType == 3) || (proxyType == 4)) {
             NSString *proxyServer = [RDAtlantisDefaults() stringForKey:@"atlantis.network.proxyHost"];
@@ -2224,7 +2224,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
         {
             if ([stream isKindOfClass:[NSInputStream class]]) {
             
-                int proxyType = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyType"];
+                NSInteger proxyType = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyType"];
                 if ((proxyType == 3) || (proxyType == 4)) {
                     NSString *hostName = [self preferenceForKey:@"atlantis.world.host"];
                     NSNumber *hostPort = [self preferenceForKey:@"atlantis.world.port"];
