@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 67**,
-legacy XML tag offsets. See the
+Status as of 2026-11-28 is **increment 3 through batch 68**,
+MUSH export offsets and repeat counts. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1528,6 +1528,25 @@ The fresh universal Debug build matched the batch 67 diagnostics.
 All 137 standalone tests, the numeric alias check, and 77 Intel
 hosted smoke tests passed. Artifacts are in
 `/tmp/atlantis-mush-unicode-build.ZL0Kub`.
+
+### Batch 68, MUSH export offsets and repeat counts
+
+The MUSH exporter now keeps attributed-run offsets, character positions,
+and repeat counts at Foundation width. A synthetic run endpoint above
+2³² previously wrapped to 11. The repeat formatter now emits the full
+decimal count. The existing format probe continues to check ordinary
+and Unicode output across the configured modes.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_mush_export_offsets.py -v
+```
+
+The fresh universal Debug build removed the site on arm64 and x86_64
+with no new source diagnostics. It captured 651 Atlantis warning lines
+(621 app, 30 test target), 698 Lemuria lines, and 1,359 total, with
+10 distinct Atlantis narrowing sites. All 138 standalone tests, the
+numeric alias check, and 77 Intel hosted smoke tests passed.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate
