@@ -2,8 +2,14 @@
 
 ## Resume here
 
-- Increment 4 is through [batch 75](WarningResolutionWorkplan.md#batch-75-file-open-validation-and-world-persistence).
-  The fresh baseline is `/tmp/atlantis-file-open-verified.N64cb9/build.log`.
+- Increment 4 is through [batch 76](WarningResolutionWorkplan.md#batch-76-multi-file-open-replies).
+  The fresh baseline is `/tmp/atlantis-open-files.7pCceq/build.log`.
+  The universal Debug build matched the batch 75 diagnostics.
+  All 146 standalone tests, the numeric alias check, and 81 Intel
+  hosted smoke tests passed.
+- [Batch 75](WarningResolutionWorkplan.md#batch-75-file-open-validation-and-world-persistence)
+  is committed at `d979d30`. Its baseline is
+  `/tmp/atlantis-file-open-verified.N64cb9/build.log`.
   The universal Debug build captured 623 Atlantis warning lines and
   removed the single-file delegate return type warning and the import
   archive API warning. All 145 standalone tests, the numeric alias
@@ -14,8 +20,6 @@
   The universal Debug build removed both pointer type sites, and all
   144 standalone tests, the numeric alias check, and 77 Intel hosted
   smoke tests passed.
-- The single-file reply is covered in batch 75. The multi-file
-  aggregate reply remains open.
 
 ## Increment 3 completion
 

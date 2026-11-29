@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 4 through batch 75**,
-file-open validation and world persistence. See the
+Status as of 2026-11-28 is **increment 4 through batch 76**,
+multi-file open replies. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1716,8 +1716,7 @@ Reject empty top-level XML tags before indexing the token. Validate
 world and shortcut field types and check the legacy wrapper before
 reading its first key. A shortcut succeeds when a saved world resolves
 and Atlantis starts the connection attempt. The multi-file delegate
-continues processing files individually. Aggregate reply behavior
-remains a separate decision.
+continues processing files individually.
 
 The parser probe runs the legacy parser against empty and whitespace-only
 tags, missing input, and a valid world. The original implementation
@@ -1739,6 +1738,30 @@ in `/tmp/atlantis-file-open-verified.N64cb9`. The initial smoke run
 passed the Address Book tests and hit the intermittent Spawn input
 test failure documented in the handoff. Its smoke artifacts and the
 standalone logs are in `/tmp/atlantis-file-open.0GBEhy`.
+
+### Batch 76, multi-file open replies
+
+The multi-file delegate attempts every file in input order and sends
+one AppKit reply after processing the batch. It reports failure if any
+file fails. Successful imports and connection attempts take effect
+as each file is processed.
+
+The same focused probe verifies order and reply timing for all-success,
+all-failure, and mixed batches. The original loop attempted every file
+and sent no reply. The hosted Address Book test exercises the delegate
+with temporary input files and captures the AppKit reply. It also
+checks that a valid file following a failed one imports successfully.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_open_files_reply.py -v
+```
+
+The fresh universal Debug build matched the batch 75 diagnostics,
+with 623 Atlantis warning lines, 698 Lemuria lines, and 1,331 total.
+All 146 standalone tests, the numeric alias check, and 81 Intel
+hosted smoke tests passed. Artifacts are in
+`/tmp/atlantis-open-files.7pCceq`.
 
 ## Between-increment gate
 

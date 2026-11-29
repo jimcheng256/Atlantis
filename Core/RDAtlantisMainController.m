@@ -282,14 +282,14 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     return NO;
 }
 
-- (void) application:(NSApplication *)app openFiles:(NSArray *)filenames
+- (void) application:(NSApplication *)app openFiles:(NSArray<NSString *> *)filenames
 {
-    NSEnumerator *fileEnum = [filenames objectEnumerator];
-    NSString *filename;
-    
-    while (filename = [fileEnum nextObject]) {
-        [self application:app openFile:filename];
+    NSApplicationDelegateReply reply = NSApplicationDelegateReplySuccess;
+    for (NSString *filename in filenames) {
+        if (![self application:app openFile:filename])
+            reply = NSApplicationDelegateReplyFailure;
     }
+    [app replyToOpenOrPrint:reply];
 }
 
 - (void) applicationWillFinishLaunching:(NSNotification *)notification
