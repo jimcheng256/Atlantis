@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 4 through batch 77**,
-Spawn editor path contract. See the
+Status as of 2026-11-28 is **increment 4 through batch 78**,
+mutable event line reset. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1781,6 +1781,43 @@ arm64 and x86_64, with no new diagnostics against `a69741b`. It captured
 621 Atlantis warning lines, 698 Lemuria lines, and 1,329 total. All 147
 standalone tests, the numeric alias check, and 81 Intel hosted smoke
 tests passed. Artifacts are in `/tmp/atlantis-spawn-save-build.dgmh50`.
+
+### Batch 78, mutable event line reset
+
+The state reset accepts the mutable attributed string passed by the
+world's receive path. It retains that object so actions can edit the
+same line later used for logging and display. The focused probe checks
+identity after reset, the plain and script text updates, and mutation
+of the caller's line on both revisions.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_event_state_line.py -v
+```
+
+The fresh universal Debug build removed the warning on arm64 and
+x86_64 with no new source diagnostics against `57612ae`. It captured
+619 Atlantis warning lines, 698 Lemuria lines, and 1,327 total. All 148
+standalone tests, the numeric alias check, and 81 Intel hosted smoke
+tests passed. Artifacts are in `/tmp/atlantis-event-line-build.tclN5e`.
+
+### Event Editor delegate contract review
+
+The delegate's `actions` selector is sent through an untyped receiver.
+Clang resolves it to an incompatible declaration when checking the
+argument to the action picker. The World Events and Aliases tabs each
+own their `EventEditor`, and the editor retains those tabs as delegates.
+The Swift Hotkey and Toolbar editors hand their delegates to the editor
+for ownership, with weak references back to it.
+
+A probe using the production setter and the Objective-C owners'
+ownership pattern observed neither object deallocating after releasing
+the owner. Both deallocated after detaching the delegate and releasing
+the probe's editor reference. The probe is in
+`/tmp/atlantis-event-line-build.tclN5e/delegate-cycle.m`.
+Review the lifetime contract with the user before changing it. Hosted
+coverage should verify teardown of the two Objective-C tabs and
+preserve the Swift delegates' lifetime through picker callbacks.
 
 ## Between-increment gate
 
