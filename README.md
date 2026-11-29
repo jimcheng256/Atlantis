@@ -1,24 +1,111 @@
-# Atlantis 1
+# Atlantis
 
-This is the original version of Atlantis, modified and updated to be able to compile under Xcode 10 and later. It still needs a lot of work at present. Codesigning is almost certainly not going to work, as it's currently tied to my account.
+Atlantis is a MUD/MUSH client for macOS, originally built by Rachel Blackman and
+released as open source at [OpenAtlantis/Atlantis](https://github.com/OpenAtlantis/Atlantis).
 
-To build Atlantis, you will want to make an overall directory to contain both the Atlantis project and Lemuria (the windowing toolkit on which Atlantis is built); I use `~/Source/Riverdark` myself, because Riverdark is where I've always hosted Atlantis.
+This fork is an independent work-in-progress containing a number of updates
+built on top of the original Objective-C codebase to run on current macOS
+versions, add some desired new features and bug fixes, and investigate a
+migration to Swift and SwiftUI. Much of this work was done with assistance
+from LLM coding models.
 
-Go to that directory, and execute the following; change the repo URLs as appropriate if you've forked.
+This version is not production-ready. It is shared in source-only form for
+testing and development, and is intended for developers. If you are looking
+for a stable release of Atlantis for gameplay, download the latest release
+from the [Atlantis downloads page](https://riverdark.net/atlantis/downloads/).
 
+## Major changes in this fork
+
+- **Platform:** The app targets macOS 13.5 (Ventura) or later and has been
+  modernized to build as a Universal Binary supporting both Intel and Apple
+  Silicon.
+
+- **Notifications:** Notification Center replaces the deprecated Growl
+  integration. Existing Growl event actions are converted when loaded.
+
+- **JavaScript scripting:** A new JavaScriptCore-based scripting engine runs
+  `.js` files from `~/Library/Atlantis/Scripts`. It supports the Web API
+  `setTimeout` and `setInterval` timers and the old Atlantis script bridging
+  API. Enable it in **Preferences → General → Experimental**.
+
+- **Terminal and protocol support:**
+  - Improved ANSI handling and Truecolor support
+  - MTTS terminal-type negotiation
+  - UTF-8 is now the default server encoding
+
+- **Interface:**
+  - Spawn views and preference panes now use Swift and SwiftUI.
+  - Atlantis asks for confirmation before removing events, conditions,
+    actions, highlights, and variables to reduce accidental data loss.
+  - Dock badges use native handling instead of third-party libraries.
+
+- **Profiles:** A `--profile-directory` launch flag allows worlds, logs, and
+  preferences to be loaded from a specified directory rather than the default.
+
+- **Modernization:** Many compiler warnings and incidental bugs have been fixed.
+
+- **Cleanup:** Unused source files, nibs, and assets have been removed.
+
+See `Changelog.txt` for the original release history and `git log` for a more
+detailed change history of this fork.
+
+## Checking out
+
+Atlantis uses the Lemuria windowing toolkit and expects to find it in a
+sibling directory. Clone both repositories into the same parent directory:
+
+```sh
+git clone https://github.com/jimcheng256/Atlantis.git
+git clone https://github.com/jimcheng256/Lemuria.git
 ```
-git clone https://github.com/OpenAtlantis/Atlantis.git
-git clone https://github.com/OpenAtlantis/Lemuria.git
-cd Atlantis
-git config --local include.path ../.gitconfig
-cd ../Lemuria
-git config --local include.path ../.gitconfig
+
+The Xcode project refers to Lemuria at `../Lemuria/Lemuria.xcodeproj`, so
+both repositories must sit side by side.
+
+## Building
+
+You need macOS with a full Xcode installation that has the macOS 13.5 SDK or
+later. Open `Atlantis.xcodeproj` and build the shared **Atlantis** scheme.
+This project is currently built on Xcode 26.6, but newer versions should work.
+
+The project doesn't currently set a development team. Builds are signed ad hoc
+for local use. To distribute a build, choose your own team. Code signing can be
+disabled for command-line builds with the following command:
+
+```sh
+xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
+  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
-This will ensure you have both projects checked out where Atlantis expects to find Lemuria, and will include the repository git configuration for each. 
+## Testing
 
-The repository configuration only presently defines a git commit template, but I'd appreciate it if folks stuck with that template overall; it makes the commit history easier to read.
+To run the hosted XCTest suite in `Tests/AtlantisTests`, replace `build` with
+`test` in the command above. The `Tests/` directory also has a smoke-test
+runner and focused regression tests written during the migration to modern
+macOS conventions and the Xcode 26 SDK.
 
-Once that's done, open the `Atlantis/Atlantis.xcodeproj` file, and you should be able to build.
+## Contributing
 
-There will be many warnings. So very many warnings. This codebase is Not Modernized. But at least it should build.
+Commits in this fork follow the
+[Conventional Commits](https://www.conventionalcommits.org/) style
+(`type(scope): summary`), per the original project.
+
+This is currently a hobby project worked on as time permits. Pull requests
+and bug reports are welcome, but reviews and replies may be slow. You will
+likely have better luck asking on the Atlantis Discord server.
+
+## Agents
+
+Instructions for AI coding agents are in [AGENTS.md](AGENTS.md).
+
+## Development documentation
+
+`Documentation/` has notes on specific features and work in progress:
+
+- [JavaScript scripting](Documentation/JavaScriptScripting.md)
+- [Notifications](Documentation/AtlantisNotifications.md)
+- [Profile directories](Documentation/AtlantisProfiles.md)
+- [Preferences](Documentation/AtlantisPreferences.md)
+- [Spawn views](Documentation/RDAtlantisSpawn.md)
+- [Warning resolution plan](Documentation/WarningResolutionWorkplan.md)
+  and [Discovered bugs](Documentation/DiscoveredBugs.md)
