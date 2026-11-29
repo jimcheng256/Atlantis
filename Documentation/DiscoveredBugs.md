@@ -1,5 +1,14 @@
 # Discovered Atlantis bugs
 
+## Events and Aliases can keep editing a replaced collection
+
+When preferences supplied a replacement collection to an open tab,
+the tab adopted it for saving while its embedded editor still displayed
+the old collection. An edit changed the old row and was lost on save.
+The tabs now give the editor the replacement collection. The hosted
+`WorldDefaultsTests.testEventAndAliasTabsEditTheReplacementCollection`
+checks the row, action details, and saved edit in both tabs.
+
 ## Event Editor delegate retain cycle
 
 The World Events and Aliases tabs each allocate an `EventEditor` and

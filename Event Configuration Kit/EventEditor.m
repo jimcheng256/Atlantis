@@ -151,6 +151,7 @@ static NSImage *s_downArrow;
 
 - (void) setDataRepresentation:(EventCollection *) eventData
 {
+    BOOL replacingCollection = _rdEventData && _rdEventData != eventData;
     [eventData retain];
     [_rdEventData release];
     _rdEventData = eventData;
@@ -163,6 +164,8 @@ static NSImage *s_downArrow;
 
     // Reload data
     [_rdTableView reloadData];
+    if (replacingCollection)
+        [self resynchChainedView];
 }
 
 - (void) updateDataRepresentation

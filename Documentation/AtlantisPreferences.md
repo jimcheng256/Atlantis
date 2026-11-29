@@ -47,6 +47,11 @@ and serve as their delegates. The Hotkeys and Toolbar Events panes own
 their editors and their Swift delegates directly. Both Lemuria chain views
 retain a forwarding target that weakly references the editor.
 
+When world preferences replace an Events or Aliases collection, the tab
+passes that collection to its embedded editor after adopting it for
+saving. The editor reloads the table and refreshes its action and
+condition details from the resulting selection.
+
 ## Tests
 
 Run the `Atlantis` scheme's hosted `AtlantisTests` target in Xcode.

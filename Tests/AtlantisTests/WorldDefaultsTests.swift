@@ -41,6 +41,75 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
+    func testEventAndAliasTabsEditTheReplacementCollection() throws {
+        for key in ["atlantis.events", "atlantis.aliases"] {
+            func makeTab(_ preferences: RDAtlantisWorldPreferences) throws -> WorldConfigurationTab {
+                if key == "atlantis.events" {
+                    return try XCTUnwrap(WorldEventEditor(world: preferences, forCharacter: nil))
+                }
+                return try XCTUnwrap(WorldAliasEditor(world: preferences, forCharacter: nil))
+            }
+
+            func addEvent(to tab: WorldConfigurationTab, in preferences: RDAtlantisWorldPreferences,
+                          name: String) throws -> (EventCollection, BaseEvent) {
+                let table = try XCTUnwrap(testPreferenceTable(in: tab.configTabView()))
+                let editor = try XCTUnwrap(table.dataSource as? EventEditor)
+                editor.addEvent(nil)
+                tab.finalCommit()
+                let collection = try XCTUnwrap(
+                    preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? EventCollection)
+                let event = try XCTUnwrap(collection.events()?.first as? BaseEvent)
+                event.eventSetName(name)
+                return (collection, event)
+            }
+
+            let preferences = RDAtlantisWorldPreferences()
+            let tab = try makeTab(preferences)
+            let (_, oldEvent) = try addEvent(to: tab, in: preferences, name: "original")
+            let donorPreferences = RDAtlantisWorldPreferences()
+            let donor = try makeTab(donorPreferences)
+            let (replacement, newEvent) = try addEvent(to: donor, in: donorPreferences, name: "replacement")
+            let view = try XCTUnwrap(tab.configTabView())
+            let table = try XCTUnwrap(testPreferenceTable(in: view))
+            let dataSource = try XCTUnwrap(table.dataSource)
+            let column = try XCTUnwrap(table.tableColumns.first { $0.identifier.rawValue == "eventName" })
+            let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = view
+            window.orderFront(nil)
+            defer { window.close() }
+            let editor = try XCTUnwrap(dataSource as? EventEditor)
+            editor.selectEvent(oldEvent)
+            XCTAssertEqual(table.numberOfRows, 1, key)
+            XCTAssertEqual(table.selectedRow, 0, key)
+            XCTAssertEqual(dataSource.tableView?(table, objectValueFor: column, row: 0) as? String, "original", key)
+            let actionsTab = try XCTUnwrap(descendants(of: view).compactMap { $0 as? NSTabView }.first)
+            actionsTab.selectTabViewItem(withIdentifier: "eventActs")
+            let actionView = try XCTUnwrap(actionsTab.selectedTabViewItem?.view)
+            let chain = try XCTUnwrap(descendants(of: actionView).compactMap { $0 as? RDChainedListView }.first)
+            let actionPick = NSMenuItem()
+            actionPick.representedObject = BaseAction.self
+            editor.addAction(actionPick)
+            XCTAssertEqual(oldEvent.eventActions()?.count, 1, key)
+            XCTAssertNotNil(chain.item(atPosition: 0), key)
+
+            preferences.setPreference(replacement, forKey: key, withCharacter: nil)
+            XCTAssertEqual(table.numberOfRows, 1, key)
+            XCTAssertEqual(dataSource.tableView?(table, objectValueFor: column, row: 0) as? String, "replacement", key)
+            XCTAssertNil(chain.item(atPosition: 0), key)
+
+            table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            dataSource.tableView?(table, setObjectValue: "edited", for: column, row: 0)
+            tab.finalCommit()
+
+            let saved = preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? EventCollection
+            XCTAssertTrue(saved === replacement, key)
+            XCTAssertEqual(oldEvent.eventName(), "original", key)
+            XCTAssertEqual(newEvent.eventName(), "edited", key)
+        }
+    }
+
+    @MainActor
     func testGlobalEditorKeepsSharedTabsInTheirOriginalOrder() throws {
         let pane = WorldDefaults()
         let view = try XCTUnwrap(pane.preferencePaneView() as? NSTabView)
