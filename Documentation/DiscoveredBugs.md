@@ -398,3 +398,244 @@ be recognized across reads. Decide how to treat prefix-only and
 partial input, and preserve the normal prompt behavior for MUD
 worlds. Batch 56 preserves extraction behavior while widening the
 prefix lengths.
+
+## Escape outgoing telnet IAC bytes without throwing
+
+At `f251702`, the outgoing pass of the
+[telnet filter](../Filter%20System/RDTelnetFilter.m) copies the bytes
+before each IAC (0xFF) using `lastPtr - ptr` as the length. The
+operands are reversed, so any IAC after the first byte produces a
+negative length that wraps to a huge unsigned value. A standalone
+copy of the loop given `61 62 FF 63` requested 18446744073709551614
+bytes and raised `NSMallocException` (`Failed to grow buffer to -2`).
+The probe is in
+`/private/tmp/claude-501/-Users-jcheng-Developer-Atlantis/860d8cbb-5bca-4ef3-9aca-9221343b39d3/scratchpad/iac`.
+
+`sendData:` runs every outgoing command through this filter, so a
+user can hit it by typing a character that encodes to 0xFF in the
+world's codepage, such as `я` in Windows-1251 or `ÿ` in ISO Latin-1.
+UTF-8 output never contains 0xFF. The loop also drops the original
+IAC and appends one, so correcting the subtraction alone still sends
+an unescaped IAC. Telnet requires a literal 0xFF data byte to be sent
+as `IAC IAC`.
+
+The same file's `findCharInBlock` loops while
+`ptr <= haystack + length` and reads one byte past the buffer. Both
+directions use it.
+
+The code is unchanged since the `d889c18` Subversion import, and no
+test covers `filterOutput:`. Add hosted or focused coverage that
+compares exact bytes for empty input, a leading, trailing, and
+repeated 0xFF, and input without IAC. Then send `я` through a
+Windows-1251 world to a local fixture server.
+
+## Keep MUD output out of script source
+
+The [script action](../Event%20System/Actions/Action-PerlEval.m)
+expands `%{…}` variables into the script text with
+`expandWithDataIn:` and then runs the result in Perl or JavaScript.
+The event data includes server-controlled values such as the
+matched line and regex captures. A trigger such as `print "%{1}"`
+lets anyone whose text the trigger matches, including other players,
+end the string literal and run arbitrary code with the user's
+privileges. Nothing escapes the expanded values, and the
+[JavaScript scripting guide](JavaScriptScripting.md) does not
+mention the risk.
+
+Evaluate passing event data to scripts as values, for example
+through the existing `AtlantisState` object, and keeping
+expansion for non-script actions. Decide how to migrate saved
+script actions that rely on expansion, and document the safe
+pattern. Verify with a local fixture server sending a payload that
+breaks a quoted literal in each supported language.
+
+## Keep TLS when connecting through an HTTP proxy
+
+[Connection setup](../Worlds/RDAtlantisWorldInstance.m) applies the
+SSL stream settings only when the proxy type is neither 3 nor 4.
+A world configured for SSL behind an HTTP proxy therefore connects
+in plaintext without telling the user. The automatic login then
+sends the character password unencrypted. The connection message
+reports the actual security level, but nothing marks the
+downgrade as unexpected.
+
+This differs from the
+[certificate trust review](#review-certificate-trust-for-direct-tls-connections),
+which covers validation when TLS is used. Decide whether to run TLS
+over the CONNECT tunnel or to refuse the connection, and include
+this in the
+[proxy options evaluation](#evaluate-updated-proxy-options-for-world-connections).
+Verify with a local CONNECT proxy and a disposable TLS endpoint.
+
+## Preserve telnet parse state across reads
+
+The incoming pass of the
+[telnet filter](../Filter%20System/RDTelnetFilter.m) keeps its scan
+state, current option, and subnegotiation buffer in local variables.
+A command or subnegotiation split across TCP reads loses its state
+at the read boundary. The rest of the sequence is then treated as
+text, which can break MCCP, NAWS, TTYPE, and CHARSET negotiation
+on fragmented packets.
+
+Move the parse state into the filter instance and reset it on
+connect. Verify exact bytes and negotiation replies with a local
+fixture server that splits each sequence at every byte position.
+
+## Release MCCP decompressor state
+
+The [compression filter](../Filter%20System/RDCompressionFilter.m)
+calls `inflateEnd` only after `Z_STREAM_END` or an inflate error.
+A normal disconnect while compression is active, and the filter's
+`dealloc`, free the `z_stream` without `inflateEnd`, leaking zlib's
+internal state each time a compressed session ends that way. Each
+inflate pass also allocates an unchecked output buffer of 200 times
+the input, up to 12.8 MB.
+
+Verify with a local MCCP fixture that disconnects mid-stream, and
+check allocations across repeated sessions. Consider a fixed output
+buffer that inflate drains in a loop.
+
+## Generate unguessable MCP session keys
+
+The [world instance](../Worlds/RDAtlantisWorldInstance.m) uses the
+connection time in whole seconds since 2001 as the MCP 2.1
+authentication key. The key exists so that out-of-band lines from
+other users cannot spoof MCP messages, and the specification
+expects it to be hard to guess. The
+[MCP filter](../Filter%20System/RDMCPFilter.m) also accepts the
+legacy MCP 1.0 `#$# edit` command with no key, which opens a local
+editor.
+
+Generate the key from a secure random source. Decide whether to keep
+legacy MCP 1.0 editing, and whether to restrict it to worlds that
+opt in. Verify negotiation with a local MCP fixture.
+
+## Format HTTP CONNECT requests correctly
+
+The HTTP proxy path in the
+[world instance](../Worlds/RDAtlantisWorldInstance.m) sends
+`CONNECT host:port HTTP/1.1\n\n`. HTTP requires CRLF line endings
+and a `Host` header with HTTP/1.1. The request goes through
+`sendString:`, which appends the world's line ending and runs the
+output filters, including URL autoshrink and telnet escaping. IPv6
+literal hosts are not bracketed.
+
+Send the request directly to the output stream. Handle this
+together with
+[buffering the proxy response](#buffer-http-proxy-responses-and-resolve-the-legacy-proxy-type),
+and verify the exact request bytes against a local proxy fixture.
+
+## Bound script execution time
+
+The [JavaScript engine](../Scripting/JSScriptingEngine.swift) and
+the [Perl engine](../Scripting/PerlScriptingEngine.m) evaluate
+scripts on the main thread with no time limit. A runaway loop in a
+trigger hangs Atlantis, and the user can only force-quit.
+
+Evaluate a JavaScriptCore execution time limit, how to report a
+terminated script, and the options for Perl. Verify that a looping
+script is stopped and that the world keeps receiving data
+afterward.
+
+## Convert curly quotes in HTML logs
+
+The [HTML log writer](../Log%20System/RDHTMLLog.m) builds its
+curly-quote search strings with `%c` and values such as `0x201c`.
+`%c` truncates to a single byte, so the writer replaces control
+characters 0x18, 0x19, 0x1C, and 0x1D with quote entities and never
+converts real curly quotes. Both copies of the conversion are
+affected. `%C` takes a UTF-16 unit.
+
+Compare exact log output for curly quotes and those control
+characters before and after the change.
+
+## Limit clickable schemes in incoming links
+
+The [incoming link filter](../Filter%20System/RDURLFilter.m) treats
+any text containing `://` as a link when some application claims
+the scheme. Server output can therefore present clickable `file://`
+URLs or URLs for other installed applications. The filter also
+uses the deprecated `LSGetApplicationForURL` and never releases the
+application URL it returns. That variable starts uninitialized.
+
+Decide which schemes to link and whether others need confirmation
+before opening. Replace the lookup with
+`NSWorkspace URLForApplicationToOpenURL:`. Keep the existing
+end-of-string truncation coverage.
+
+## Fix small leaks in URL shortening and the script action
+
+- The three `shrinkURL:` copies return a string they never release:
+  the [outgoing URL filter](../Filter%20System/RDURLFilter.m), the
+  [Shrink URL action](../Event%20System/Actions/Action-ShrinkURL.m),
+  and the [input view](../Misc/RDAtlantisTextInputView.m).
+- `Action_PerlEval -initWithString:` retains its copied string a
+  second time and assigns `_rdLanguage` again after `init` already
+  retained it, in the
+  [script action](../Event%20System/Actions/Action-PerlEval.m).
+
+## Account for App Transport Security in URL shortening
+
+All three URL shortening entry points fetch
+`http://tinyurl.com/api-create.php` synchronously with
+`resourceDataUsingCache:`. `Info.plist` declares no App Transport
+Security exception, so the request is likely blocked and the result
+is nil. This has not been verified in a running build. Include the
+[Shrink URL action](../Event%20System/Actions/Action-ShrinkURL.m) and
+the [input view](../Misc/RDAtlantisTextInputView.m) in the
+[outgoing URL autoshrink review](#review-outgoing-url-autoshrink-and-command-rewriting),
+along with HTTPS, asynchronous requests, and failure handling.
+
+## Move stored passwords to the Keychain
+
+The [World Main editor](../Preferences/World/WorldMainEditor.m)
+stores character passwords in the world archive, and the network
+preferences keep the SOCKS proxy password in user defaults. Both
+are plaintext on disk. Evaluate Keychain storage, migration of
+existing archives and profiles, behavior when Keychain access is
+denied, and how disposable test profiles isolate their items.
+
+## Adopt secure coding for archives
+
+The [main controller](../Core/RDAtlantisMainController.m) loads
+hotkeys, toolbar events, and global settings with
+`NSKeyedUnarchiver unarchiveObjectWithFile:`. The
+[world collection](../Worlds/WorldCollection.m) loads world archives
+the same way. The [MUSH text view](../Misc/RDMUSHTextView.m) reads
+pasteboard data with `NSUnarchiver`. None of these restrict the
+decoded classes, which matters once users import world files from
+other people.
+
+Handle this with
+[validating world archive roots](#validate-world-archive-roots-before-startup-sorting).
+Decide on the allowed class set for each archive, keep existing
+archives readable, and verify loading copied fixtures in disposable
+profiles.
+
+## Tie delayed login sends to the connection
+
+`sendLogin` in the [world instance](../Worlds/RDAtlantisWorldInstance.m)
+sends the character name and password for MUD and IRE worlds with
+`performSelector:afterDelay:`. If the world disconnects and
+reconnects within the delay, the queued sends reach the new
+connection, possibly alongside a second login. The login event state
+stays alive through a delayed `autorelease`.
+
+Cancel pending login sends on disconnect, or check that they belong
+to the current connection. Verify with a local fixture that drops
+and accepts a connection within the delay.
+
+## Replace deprecated APIs found in the review
+
+- `NSCalendarDate` in [`expandWithDataIn:`](../Extensions/NSStringExtensions.m)
+- `resourceDataUsingCache:` and
+  `CFURLCreateStringByAddingPercentEscapes` in the three URL shortening
+  entry points
+- `LSGetApplicationForURL` in the
+  [incoming link filter](../Filter%20System/RDURLFilter.m)
+- The Mac OS X 10.3 self-signed certificate message in
+  `handleStreamError:` in the
+  [world instance](../Worlds/RDAtlantisWorldInstance.m)
+
+Check these against the warning workplan before scheduling them, since
+some may already belong to a planned batch.

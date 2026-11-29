@@ -997,6 +997,15 @@
 		FFFF6D250999E54E00E56390 /* RDAtlantisMainController.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = RDAtlantisMainController.h; path = Core/RDAtlantisMainController.h; sourceTree = "<group>"; };
 		A71A500000000000000000D8 /* AtlantisNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AtlantisNotifications.swift; path = Core/AtlantisNotifications.swift; sourceTree = "<group>"; };
 		FFFF6D260999E54E00E56390 /* RDAtlantisMainController.m */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.objc; name = RDAtlantisMainController.m; path = Core/RDAtlantisMainController.m; sourceTree = "<group>"; };
+		A71A5D000000000000000001 /* Atlantis Guide.pages */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Documentation/Atlantis Guide.pages"; sourceTree = "<group>"; };
+		A71A5D000000000000000002 /* AtlantisNotifications.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/AtlantisNotifications.md"; sourceTree = "<group>"; };
+		A71A5D000000000000000003 /* AtlantisProfiles.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/AtlantisProfiles.md"; sourceTree = "<group>"; };
+		A71A5D000000000000000004 /* DiscoveredBugs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/DiscoveredBugs.md"; sourceTree = "<group>"; };
+		A71A5D000000000000000005 /* EngineeringLearnings.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/EngineeringLearnings.md"; sourceTree = "<group>"; };
+		A71A5D000000000000000006 /* JavaScriptScripting.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/JavaScriptScripting.md"; sourceTree = "<group>"; };
+		A71A5D000000000000000007 /* TruecolorWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/TruecolorWorkplan.md"; sourceTree = "<group>"; };
+		A71A5D000000000000000008 /* WarningResolutionHandoff.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/WarningResolutionHandoff.md"; sourceTree = "<group>"; };
+		A71A5D000000000000000009 /* WarningResolutionWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "Documentation/WarningResolutionWorkplan.md"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1949,6 +1958,15 @@
 		FFFE64BE09A3D54B003F118B /* Documentation */ = {
 			isa = PBXGroup;
 			children = (
+				A71A5D000000000000000001 /* Atlantis Guide.pages */,
+				A71A5D000000000000000002 /* AtlantisNotifications.md */,
+				A71A5D000000000000000003 /* AtlantisProfiles.md */,
+				A71A5D000000000000000004 /* DiscoveredBugs.md */,
+				A71A5D000000000000000005 /* EngineeringLearnings.md */,
+				A71A5D000000000000000006 /* JavaScriptScripting.md */,
+				A71A5D000000000000000007 /* TruecolorWorkplan.md */,
+				A71A5D000000000000000008 /* WarningResolutionHandoff.md */,
+				A71A5D000000000000000009 /* WarningResolutionWorkplan.md */,
 				A71A50000000000000000005 /* RDAtlantisSpawn.md */,
 				A71A500000000000000000B4 /* AtlantisPreferences.md */,
 				A71A500000000000000000BE /* PreferencePaneWorkplan.md */,
