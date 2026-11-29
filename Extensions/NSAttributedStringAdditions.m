@@ -473,7 +473,7 @@
             [textblock replaceOccurrencesOfString:@"\r" withString:@"<BR/>" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
 
             if (link) {
-                textblock = [[NSString stringWithFormat:@"<link %@>%@</link>", link, textblock] retain];
+                [textblock setString:[NSString stringWithFormat:@"<link %@>%@</link>", link, textblock]];
             }
 
             [result appendString:textblock];

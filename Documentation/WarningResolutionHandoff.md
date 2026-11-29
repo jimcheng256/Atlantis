@@ -2,6 +2,16 @@
 
 ## Resume here
 
+- Increment 4 is through [batch 74](WarningResolutionWorkplan.md#batch-74-rendered-link-wrapper-ownership).
+  The fresh baseline is `/tmp/atlantis-link-contract.pQkJNS/build.log`.
+  The universal Debug build removed both pointer type sites, and all
+  144 standalone tests, the numeric alias check, and 77 Intel hosted
+  smoke tests passed.
+- The [AppKit file-open reply](WarningResolutionWorkplan.md#appkit-file-open-reply-review)
+  needs behavior review before changing its delegate signature.
+
+## Increment 3 completion
+
 - Increment 3 is complete through batch 73, outgoing URL scheme
   offsets, on `warning-resolution`. The fresh comparison baseline is
   `/tmp/atlantis-outgoing-url-build.xzfqNy/build.log`. Debug
@@ -20,8 +30,6 @@
   and [outgoing URL rewriting follow-up](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting)
   are in the discovered bugs record. See the batch 69 checkpoint for
   earlier follow-ups.
-- The next workplan increment covers API contracts and nullability.
-  Consult the user before starting it.
 
 ## Batch 69 checkpoint
 
