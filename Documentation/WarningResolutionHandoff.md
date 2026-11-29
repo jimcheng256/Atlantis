@@ -2,6 +2,19 @@
 
 ## Resume here
 
+- Increment 4 is through [batch 82](WarningResolutionWorkplan.md#batch-82-toolbar-search-command-callback)
+  on `warning-resolution`. The fresh universal Debug baseline is
+  `/tmp/atlantis-batch82.ulDazg/build.log`. Xcode 26.6 (17F113)
+  with the macOS 26.5 SDK captured 533 Atlantis warning lines,
+  698 Lemuria lines, and 1,241 total. All 149 standalone tests,
+  the numeric alias check, and 88 Intel hosted smoke tests passed.
+  The toolbar search regression also passed before the fix.
+- Check current usage before selecting batch 83. Remaining contract
+  diagnostics include nil arguments to nonnull APIs, Objective-C
+  selector contracts, and legacy symbol visibility.
+
+## Batch 81 checkpoint
+
 - Increment 4 is through [batch 81](WarningResolutionWorkplan.md#batch-81-swift-actor-isolation)
   on `warning-resolution`. The fresh baseline is
   `/tmp/atlantis-batch81.EOuxgG/build.log`. Xcode 26.6 (17F113)

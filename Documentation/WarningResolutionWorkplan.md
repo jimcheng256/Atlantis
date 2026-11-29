@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-29 is **increment 4 through batch 81**,
-Swift actor isolation. See the
+Status as of 2026-11-29 is **increment 4 through batch 82**,
+the toolbar search command callback. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1889,6 +1889,29 @@ diagnostics. It captured 537 Atlantis warning lines, 698 Lemuria
 lines, and 1,245 total. All 149 standalone tests, the numeric alias
 check, and 87 Intel hosted smoke tests passed. Artifacts are in
 `/tmp/atlantis-batch81.EOuxgG`.
+
+### Batch 82, toolbar search command callback
+
+The toolbar search field returned `void` from an AppKit command
+callback that expects `BOOL`. The controller now uses the public
+control text-editing delegate and handles only `insertNewline:` for
+its configured search field. It still passes the field to the
+focused spawn's `searchForString:` entry point. The search field's
+runtime class and nib wiring are unchanged.
+
+The hosted `testToolbarSearchFindsOneMatchPerReturnInFocusedSpawn`
+loads the actual toolbar item's nib, types into its field editor, and
+checks the result in a real spawn's output selection. It verifies an
+ordinary cursor move, sequential matches on repeated Return, and
+field editor focus after each search. The same assertions passed
+against `8cff750` before the fix.
+
+The fresh arm64 and x86_64 Debug build removed both callback
+diagnostics on each architecture and added no source diagnostics.
+It captured 533 Atlantis warning lines, 698 Lemuria lines, and
+1,241 total. All 149 standalone tests, the numeric alias check,
+and 88 Intel hosted smoke tests passed. Artifacts are in
+`/tmp/atlantis-batch82.ulDazg`.
 
 ## Between-increment gate
 

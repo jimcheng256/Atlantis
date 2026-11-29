@@ -22,6 +22,11 @@ Atlantis creates one `RDAtlantisSpawn` for each main or secondary world view. Ob
 
 Keep editor identity stable during status updates and window moves. A future replacement can implement the corresponding input or output operations at the controller boundary. The spawn facade keeps the same entry points for scripts, events, toolbars, and Lemuria.
 
+The toolbar search controller handles Return through the AppKit control
+text-editing delegate. It passes the search field to the focused spawn so
+the output editor can read the query and return focus to the same field.
+Other editing commands continue through AppKit.
+
 ## Former Interface Builder wiring
 
 `SpawnView.xib` was removed from the app target. The following table maps its previous owner outlets and cross-editor connections to their current implementations.

@@ -44,10 +44,11 @@ implementation returns `BOOL` and the Atlantis override returns
 `void`. The probe source and output are in
 `/tmp/atlantis-batch81.EOuxgG/search-selector.m` and
 `/tmp/atlantis-batch81.EOuxgG/search-selector.log`.
-Review moving Enter-only search to the public control text editing
-delegate callback. Characterize Return, Escape, ordinary editing
-commands, and focus in the live toolbar search field before changing
-command routing.
+[Batch 82](WarningResolutionWorkplan.md#batch-82-toolbar-search-command-callback)
+moved Return handling to the public control text-editing delegate.
+The hosted test verifies the search results, repeated Return,
+ordinary cursor movement, and focus with the original and revised
+implementations.
 
 ## Evaluate persistent per-world command history and search
 

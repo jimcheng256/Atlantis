@@ -111,6 +111,47 @@ final class RDAtlantisSpawnTests: XCTestCase {
     }
 
     @MainActor
+    func testToolbarSearchFindsOneMatchPerReturnInFocusedSpawn() throws {
+        try withSpawn { spawn, _ in
+            let toolbarType = try XCTUnwrap(NSClassFromString("ToolbarSearch") as? NSObject.Type)
+            let toolbar = toolbarType.init()
+            let item = try XCTUnwrap(toolbar.perform(NSSelectorFromString("toolbarItemForState:"), with: nil)?
+                .takeUnretainedValue() as? NSToolbarItem)
+            let searchView = try XCTUnwrap(item.view)
+            let field = try XCTUnwrap(searchView.subviews.compactMap { $0 as? NSSearchField }.first)
+            let window = try XCTUnwrap(spawn.view().window)
+            let content = try XCTUnwrap(window.contentView)
+            content.addSubview(searchView)
+            defer { searchView.removeFromSuperview() }
+
+            let output = spawn.controller.outputView
+            spawn.appendStringNoTimestamp(NSAttributedString(string: "needle separator needle\n"))
+            _ = output.commit()
+            let text = output.string as NSString
+            let first = text.range(of: "needle")
+            let second = text.range(of: "needle", options: .backwards)
+            XCTAssertNotEqual(first, second)
+            output.setSelectedRange(NSRange(location: 0, length: 0))
+
+            XCTAssertTrue(window.makeFirstResponder(field))
+            let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            editor.insertText("needle", replacementRange: editor.selectedRange())
+            editor.doCommand(by: #selector(NSResponder.moveLeft(_:)))
+            XCTAssertEqual(editor.selectedRange(), NSRange(location: 5, length: 0))
+            XCTAssertEqual(output.selectedRange().length, 0)
+
+            editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+            XCTAssertEqual(output.selectedRange(), first)
+            XCTAssertTrue(field.currentEditor() === window.firstResponder)
+
+            let nextEditor = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            nextEditor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+            XCTAssertEqual(output.selectedRange(), second)
+            XCTAssertTrue(field.currentEditor() === window.firstResponder)
+        }
+    }
+
+    @MainActor
     func testEditorsRouteTypingAndScrolling() throws {
         try withSpawn { spawn, _ in
             let input = spawn.controller.inputView
