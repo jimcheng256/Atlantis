@@ -8,9 +8,12 @@
   the macOS 26.5 SDK captured 519 Atlantis warning lines, 698 Lemuria
   lines, and 1,227 total. All 153 standalone tests, the numeric alias
   check, and 88 Intel hosted smoke tests passed.
-- Check current usage before selecting batch 88. Remaining contract
-  diagnostics include nil arguments to nonnull APIs and Objective-C
-  selector contracts.
+- Paused before batch 88 after confirming that
+  [Address Book world removal leaves its editor visible](DiscoveredBugs.md#removing-an-address-book-world-leaves-its-editor-visible).
+  Review editor teardown and final commits before changing the
+  removal callbacks. Check current usage before resuming. Remaining
+  contract diagnostics include nil arguments to nonnull APIs and
+  Objective-C selector contracts.
 
 ## Batch 86 checkpoint
 
