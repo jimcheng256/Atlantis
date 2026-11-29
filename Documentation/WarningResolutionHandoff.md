@@ -2,10 +2,12 @@
 
 ## Resume here
 
-- Increment 4 is through [batch 88](WarningResolutionArchive.md#batch-88-address-book-configuration-removal)
-  at `93129ee` on `warning-resolution`. The user asked to stop after
-  this batch. Batch 89 is unstarted. When resuming, check `HEAD`, the
-  working tree, and current usage before selecting the next batch.
+- Increment 4 is through [batch 88](WarningResolutionArchive.md#batch-88-address-book-configuration-removal),
+  verified before the rebase at `93129ee` and replayed as `a81a7bb`
+  on `warning-resolution`. The user asked to stop after this batch.
+  Batch 89 is unstarted. When resuming, check `HEAD`, the working
+  tree, and current usage, and capture diagnostics on the rebased
+  branch before editing.
 - The universal Debug comparison against batch 87 removed both Address
   Book nil callback sites on arm64 and x86_64. The resulting comparison
   counts were 515 Atlantis warning lines and 698 Lemuria lines. The
@@ -23,6 +25,9 @@
   Highlights, Events, and Aliases, along with other nil arguments
   to nonnull APIs and Objective-C selector contracts. Check the
   declarations and call sites before choosing a group.
+- The [workplan's issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+  records the confirmed overlap with deprecated APIs and the boundaries
+  for editor selection, hotkey registration, and MCP editor work.
 
 ## Batch 87 checkpoint
 

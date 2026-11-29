@@ -780,8 +780,9 @@ GitHub issue: [#38](https://github.com/jimcheng256/Atlantis/issues/38)
   `handleStreamError:` in the
   [world instance](../Worlds/RDAtlantisWorldInstance.m)
 
-Check these against the warning workplan before scheduling them, since
-some may already belong to a planned batch.
+The [warning workplan](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+maps the compile diagnostics to increment 5 and tracks the obsolete
+certificate message with the TLS trust review.
 
 ## AML color tags throw on missing or invalid arguments
 
@@ -832,8 +833,9 @@ GitHub issue: [#44](https://github.com/jimcheng256/Atlantis/issues/44)
 reads the first eight characters of an unset variable's name before
 checking for `command.` or `temp.`. Unset names shorter than eight
 characters, such as `temp.hp`, raise `NSInvalidArgumentException`.
-The variable expansion crash for short names is fixed at `795469f`;
-this condition has the same pattern and isn't.
+The variable expansion path was fixed in the text expansion ranges
+batch (rebased commit `e2984b6`). The condition still has the unchecked
+substring.
 
 ## Reset quote state when parsing alias options
 
