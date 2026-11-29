@@ -130,6 +130,66 @@ final class AddressBookTests: XCTestCase {
     }
 
     @MainActor
+    func testOpeningMultipleFilesReportsOneReplyAndKeepsSuccessfulImports() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let delegate = controller as NSApplicationDelegate
+        let collection = try XCTUnwrap(controller.worlds())
+        let originalDirectory = try XCTUnwrap(collection.value(forKey: "worldDirectory") as? String)
+        collection.setValue(directory.appendingPathComponent("worlds").path, forKey: "worldDirectory")
+        defer { collection.setValue(originalDirectory, forKey: "worldDirectory") }
+        let names = (0..<4).map { _ in "Batch fixture \(UUID().uuidString)" }
+        defer {
+            for name in names {
+                if let world = collection.world(forName: name) {
+                    collection.removeWorld(world)
+                }
+            }
+        }
+        let valid = try names.map { name in
+            let path = directory.appendingPathComponent(name).appendingPathExtension("axworld")
+            try Data("<world><name>\(name)</name><host>localhost</host><port>12345</port></world>".utf8).write(to: path)
+            return path.path
+        }
+        let invalid = directory.appendingPathComponent("invalid.atlantis")
+        try Data("<shortcut>text</shortcut>".utf8).write(to: invalid)
+
+        var replies: [UInt] = []
+        let method = try XCTUnwrap(class_getInstanceMethod(
+            type(of: NSApp!), #selector(NSApplication.reply(toOpenOrPrint:))))
+        let captureReply: @convention(block) (NSApplication, UInt) -> Void = { _, reply in
+            replies.append(reply)
+        }
+        let replacement = imp_implementationWithBlock(captureReply)
+        let original = method_setImplementation(method, replacement)
+        defer {
+            method_setImplementation(method, original)
+            imp_removeBlock(replacement)
+        }
+
+        let initialCount = collection.count()
+        delegate.application?(NSApp, openFiles: [valid[0], valid[1]])
+        XCTAssertEqual(replies, [NSApplication.DelegateReply.success.rawValue])
+        XCTAssertEqual(collection.count(), initialCount + 2)
+
+        replies.removeAll()
+        delegate.application?(NSApp, openFiles: [invalid.path, invalid.path])
+        XCTAssertEqual(replies, [NSApplication.DelegateReply.failure.rawValue])
+        XCTAssertEqual(collection.count(), initialCount + 2)
+
+        replies.removeAll()
+        delegate.application?(NSApp, openFiles: [invalid.path, valid[2], invalid.path, valid[3]])
+        XCTAssertEqual(replies, [NSApplication.DelegateReply.failure.rawValue])
+        XCTAssertEqual(collection.count(), initialCount + 4)
+        for name in names {
+            XCTAssertNotNil(collection.world(forName: name))
+        }
+    }
+
+    @MainActor
     func testOutlineDisplaysWorldsAndTheirCharacters() throws {
         try withAddressBook { _, _, outline, _ in
             let dataSource = try XCTUnwrap(outline.dataSource)
