@@ -2,7 +2,7 @@
 
 ## Resume here
 
-- Increment 4 is through [batch 88](WarningResolutionWorkplan.md#batch-88-address-book-configuration-removal)
+- Increment 4 is through [batch 88](WarningResolutionArchive.md#batch-88-address-book-configuration-removal)
   at `93129ee` on `warning-resolution`. The user asked to stop after
   this batch. Batch 89 is unstarted. When resuming, check `HEAD`, the
   working tree, and current usage before selecting the next batch.
@@ -26,7 +26,7 @@
 
 ## Batch 87 checkpoint
 
-- The [Play Sound file picker batch](WarningResolutionWorkplan.md#batch-87-play-sound-file-picker)
+- The [Play Sound file picker batch](WarningResolutionArchive.md#batch-87-play-sound-file-picker)
   established a fresh universal Debug baseline at
   `/tmp/atlantis-batch87.csfhpq/build.log`. Xcode 26.6 (17F113) with
   the macOS 26.5 SDK captured 519 Atlantis warning lines, 698 Lemuria
@@ -37,7 +37,7 @@
 
 ## Batch 86 checkpoint
 
-- Increment 4 is through [batch 86](WarningResolutionWorkplan.md#batch-86-blocking-outline-click-delegate)
+- Increment 4 is through [batch 86](WarningResolutionArchive.md#batch-86-blocking-outline-click-delegate)
   on `warning-resolution`. The fresh universal Debug baseline is
   `/tmp/atlantis-batch86.ftJQix/build.log`. Xcode 26.6 (17F113) with
   the macOS 26.5 SDK captured 523 Atlantis warning lines, 698 Lemuria
@@ -50,7 +50,7 @@
 
 ## Batch 85 checkpoint
 
-- Increment 4 is through [batch 85](WarningResolutionWorkplan.md#batch-85-spawn-input-delegate-dispatch)
+- Increment 4 is through [batch 85](WarningResolutionArchive.md#batch-85-spawn-input-delegate-dispatch)
   on `warning-resolution`. The fresh universal Debug baseline is
   `/tmp/atlantis-batch85.C4IP0b/build.log`. Xcode 26.6 (17F113) with
   the macOS 26.5 SDK captured 525 Atlantis warning lines, 698 Lemuria
@@ -62,7 +62,7 @@
 
 ## Batch 84 checkpoint
 
-- Increment 4 is through [batch 84](WarningResolutionWorkplan.md#batch-84-scripted-global-hotkey-registration)
+- Increment 4 is through [batch 84](WarningResolutionArchive.md#batch-84-scripted-global-hotkey-registration)
   on `warning-resolution`. The fresh universal Debug baseline is
   `/tmp/atlantis-batch84.uSGnWN/build.log`. Xcode 26.6 (17F113) with
   the macOS 26.5 SDK captured 527 Atlantis warning lines, 698 Lemuria
@@ -74,7 +74,7 @@
 
 ## Batch 83 checkpoint
 
-- Increment 4 is through [batch 83](WarningResolutionWorkplan.md#batch-83-hotkey-notification-symbol-visibility)
+- Increment 4 is through [batch 83](WarningResolutionArchive.md#batch-83-hotkey-notification-symbol-visibility)
   on `warning-resolution`. The fresh universal Debug baseline is
   `/tmp/atlantis-batch83.Qp7Jil/build.log`. Xcode 26.6 (17F113)
   with the macOS 26.5 SDK captured 529 Atlantis warning lines,
@@ -88,7 +88,7 @@
 
 ## Batch 82 checkpoint
 
-- Increment 4 is through [batch 82](WarningResolutionWorkplan.md#batch-82-toolbar-search-command-callback)
+- Increment 4 is through [batch 82](WarningResolutionArchive.md#batch-82-toolbar-search-command-callback)
   on `warning-resolution`. The fresh universal Debug baseline is
   `/tmp/atlantis-batch82.ulDazg/build.log`. Xcode 26.6 (17F113)
   with the macOS 26.5 SDK captured 533 Atlantis warning lines,
@@ -101,7 +101,7 @@
 
 ## Batch 81 checkpoint
 
-- Increment 4 is through [batch 81](WarningResolutionWorkplan.md#batch-81-swift-actor-isolation)
+- Increment 4 is through [batch 81](WarningResolutionArchive.md#batch-81-swift-actor-isolation)
   on `warning-resolution`. The fresh baseline is
   `/tmp/atlantis-batch81.EOuxgG/build.log`. Xcode 26.6 (17F113)
   with the macOS 26.5 SDK compiled the Debug test products for arm64
@@ -116,7 +116,7 @@
 
 ## Batch 80 checkpoint
 
-- Increment 4 is through [batch 80](WarningResolutionWorkplan.md#batch-80-global-world-editor-bridge)
+- Increment 4 is through [batch 80](WarningResolutionArchive.md#batch-80-global-world-editor-bridge)
   on `warning-resolution`. The fresh baseline is
   `/tmp/atlantis-batch80.ubjA0P/build.log`. Xcode 26.6 (17F113) and
   the macOS 26.5 SDK compiled the Debug test products for arm64 and
@@ -131,7 +131,7 @@
 
 ## Batch 79 checkpoint
 
-- Increment 4 is through [batch 79](WarningResolutionWorkplan.md#batch-79-event-editor-delegate-ownership),
+- Increment 4 is through [batch 79](WarningResolutionArchive.md#batch-79-event-editor-delegate-ownership),
   committed at `f251702` on `warning-resolution`. At this checkpoint
   the working tree was clean and the branch was six commits ahead of
   `origin/warning-resolution` (`006c96c`).
@@ -156,32 +156,32 @@
   through the Swift panes. The editor owns its event collection and nib
   objects. Its delegate and the chain-view target's editor reference
   are zeroing weak.
-- [Batch 78](WarningResolutionWorkplan.md#batch-78-mutable-event-line-reset)
+- [Batch 78](WarningResolutionArchive.md#batch-78-mutable-event-line-reset)
   is committed at `3dc03e8`. Its baseline is
   `/tmp/atlantis-event-line-build.tclN5e/build.log`.
   The universal Debug build captured 619 Atlantis warning lines.
   All 148 standalone tests, the numeric alias check, and 81 Intel
   hosted smoke tests passed.
-- [Batch 77](WarningResolutionWorkplan.md#batch-77-spawn-editor-path-contract)
+- [Batch 77](WarningResolutionArchive.md#batch-77-spawn-editor-path-contract)
   is committed at `57612ae`. Its baseline is
   `/tmp/atlantis-spawn-save-build.dgmh50/build.log`.
   The universal Debug build captured 621 Atlantis warning lines.
   All 147 standalone tests, the numeric alias check, and 81 Intel
   hosted smoke tests passed.
-- [Batch 76](WarningResolutionWorkplan.md#batch-76-multi-file-open-replies)
+- [Batch 76](WarningResolutionArchive.md#batch-76-multi-file-open-replies)
   is committed at `a69741b`. Its baseline is
   `/tmp/atlantis-open-files.7pCceq/build.log`.
   The universal Debug build matched the batch 75 diagnostics.
   All 146 standalone tests, the numeric alias check, and 81 Intel
   hosted smoke tests passed.
-- [Batch 75](WarningResolutionWorkplan.md#batch-75-file-open-validation-and-world-persistence)
+- [Batch 75](WarningResolutionArchive.md#batch-75-file-open-validation-and-world-persistence)
   is committed at `d979d30`. Its baseline is
   `/tmp/atlantis-file-open-verified.N64cb9/build.log`.
   The universal Debug build captured 623 Atlantis warning lines and
   removed the single-file delegate return type warning and the import
   archive API warning. All 145 standalone tests, the numeric alias
   check, and 80 Intel hosted smoke tests passed.
-- [Batch 74](WarningResolutionWorkplan.md#batch-74-rendered-link-wrapper-ownership)
+- [Batch 74](WarningResolutionArchive.md#batch-74-rendered-link-wrapper-ownership)
   is committed at `1453259`.
   The fresh baseline is `/tmp/atlantis-link-contract.pQkJNS/build.log`.
   The universal Debug build removed both pointer type sites, and all
@@ -198,10 +198,10 @@
   (601 app, 30 test target), 698 Lemuria lines, and 1,339 total. There
   are zero Atlantis `-Wshorten-64-to-32` diagnostics. All 143 standalone
   tests, the numeric alias check, and 77 Intel hosted smoke tests passed.
-- The final four batches cover [decoded-line offsets](WarningResolutionWorkplan.md#batch-70-incoming-decoded-line-offsets)
-  at `22839ca`, [SOCKS port settings](WarningResolutionWorkplan.md#batch-71-socks-proxy-port-settings)
-  at `d6ba5bc`, [MUSH palette indexes](WarningResolutionWorkplan.md#batch-72-mush-editor-palette-indexes)
-  at `5d4b7d9`, and [outgoing URL scheme offsets](WarningResolutionWorkplan.md#batch-73-outgoing-url-scheme-offsets).
+- The final four batches cover [decoded-line offsets](WarningResolutionArchive.md#batch-70-incoming-decoded-line-offsets)
+  at `22839ca`, [SOCKS port settings](WarningResolutionArchive.md#batch-71-socks-proxy-port-settings)
+  at `d6ba5bc`, [MUSH palette indexes](WarningResolutionArchive.md#batch-72-mush-editor-palette-indexes)
+  at `5d4b7d9`, and [outgoing URL scheme offsets](WarningResolutionArchive.md#batch-73-outgoing-url-scheme-offsets).
   The workplan links the focused probes and lists their build artifacts.
 - The open SOCKS configuration behavior is recorded with batch 71.
   The remaining [MUSH ANSI wrapper issue](DiscoveredBugs.md#preserve-color-across-mush-ansi-function-export-runs)
@@ -239,7 +239,7 @@
     is deferred.
 - The MUSH Unicode export fix is committed separately at `cd2d5cb`. The invalid
   world XML import alert is committed separately at `6323207`. The
-  [MUD-mode MCP buffering follow-up](WarningResolutionWorkplan.md#mcp-required-tokens)
+  [MUD-mode MCP buffering follow-up](WarningResolutionArchive.md#mcp-required-tokens)
   is deferred. The separate
   MCCP2 catch-up delivery fix is at `ffc8dff`. The incoming
   link endpoint correction is at `e11709a`. The
@@ -367,7 +367,7 @@ directory contain the result bundles, captures, and test logs.
 The seven standalone format tests passed for the first-increment changes.
 The same harness rejected all seven original format calls at compile time
 on the pre-increment revision, `7b16ab8`. The
-[workplan](WarningResolutionWorkplan.md#first-increment-behavior) records
+[archive](WarningResolutionArchive.md#first-increment-behavior) records
 the command. The temporary probe logs retain the before-and-after output
 observations.
 
@@ -385,7 +385,7 @@ The 18 literal simplifications preserve the original string contents,
 including MUSH escaping, with ownership operations intact. The removed
 XML local had a constant initializer and no reads. The pasteboard
 replacement and the MCP editor initializer are deferred as described in
-the [workplan](WarningResolutionWorkplan.md#second-increment-scope).
+the [archive](WarningResolutionArchive.md#second-increment-scope).
 
 To reproduce the numeric alias check from the repository root, run:
 
@@ -427,7 +427,7 @@ passed for both pickers. The cases include a valid index above
 `UINT32_MAX`, `-1`, `NSNotFound` with a normal array count, an empty
 array, and an index equal to the array count.
 
-The [workplan](WarningResolutionWorkplan.md#third-increment-batches)
+The [archive](WarningResolutionArchive.md#third-increment-batches)
 records the test command. Before-and-after logs are in
 `/tmp/atlantis-increment3-pickers.3ldSoW`.
 
@@ -456,7 +456,7 @@ the baseline because the methods truncated wide indexes or Open Log
 attempted an invalid lookup. All five editor tests passed on the revised
 sources, along with the eleven existing Python tests.
 
-The [workplan](WarningResolutionWorkplan.md#third-increment-batches)
+The [archive](WarningResolutionArchive.md#third-increment-batches)
 records the test command. Logs are in
 `/tmp/atlantis-increment3-editors.gjQ8r6`.
 
@@ -485,7 +485,7 @@ truncated in the row label and metadata lookup. On the revised sources,
 all four tests passed, including the selected-log close and removal
 assertions. All 20 Python standalone tests passed.
 
-The [workplan](WarningResolutionWorkplan.md#third-increment-batches)
+The [archive](WarningResolutionArchive.md#third-increment-batches)
 records the run command. Before-and-after logs are in
 `/tmp/atlantis-increment3-log-closer.D5Y9Ps`.
 
@@ -514,7 +514,7 @@ signatures disagreed with AppKit, and it truncated wide indexes during
 lookup, editing, and selection. All four cases passed after the change.
 All 24 Python standalone tests and the numeric alias check passed.
 
-The [workplan](WarningResolutionWorkplan.md#third-increment-batches)
+The [archive](WarningResolutionArchive.md#third-increment-batches)
 records the test command. Artifacts are in
 `/tmp/atlantis-increment3-user-variables.4JH5MQ`.
 
@@ -545,7 +545,7 @@ compile the production table and action methods with synthetic indexes.
 All four normal menu choices passed on the baseline. Six baseline
 subcases failed across the runtime signatures, wide rows, the missing
 Add index, and invalid menu selections. The
-[workplan](WarningResolutionWorkplan.md#third-increment-batches) records
+[archive](WarningResolutionArchive.md#third-increment-batches) records
 the test command. Artifacts are in
 `/tmp/atlantis-increment3-highlights.sxCEEb`.
 
@@ -577,7 +577,7 @@ compile the production mouse handler with synthetic events and indexes.
 The baseline passed the ordinary click, drag, and missing-row cases.
 It truncated both wide indexes and tried to look up a column when
 AppKit returned its missing-column sentinel. The
-[workplan](WarningResolutionWorkplan.md#third-increment-batches) records
+[archive](WarningResolutionArchive.md#third-increment-batches) records
 the test command. Artifacts are in
 `/tmp/atlantis-increment3-outline-clicks.xLOOi8`.
 
@@ -607,7 +607,7 @@ compile the production callbacks and actions with synthetic indexes.
 The baseline preserved ordinary rows and the missing and out-of-range
 cases. The signature check and the wide-index subcase failed on the
 baseline. The
-[workplan](WarningResolutionWorkplan.md#third-increment-batches) records
+[archive](WarningResolutionArchive.md#third-increment-batches) records
 the test command. Artifacts are in
 `/tmp/atlantis-increment3-spawn-outline.WPjSfq`.
 
@@ -638,7 +638,7 @@ compile the production callbacks and actions with synthetic indexes.
 The baseline passed ordinary reads, edits, and actions. Nine subcases
 failed across the protocol signatures, wide rows, and the missing
 index after Add. The
-[workplan](WarningResolutionWorkplan.md#third-increment-batches) records
+[archive](WarningResolutionArchive.md#third-increment-batches) records
 the test command. Artifacts are in
 `/tmp/atlantis-increment3-spawn-patterns.o1NTfP`.
 
@@ -668,7 +668,7 @@ run the production action and callback across an autorelease pool
 boundary. The original code passed ordinary confirmation, cancellation,
 and missing selection. It truncated both wide rows to row 2 and tried
 to start a sheet in the detached case. The
-[workplan](WarningResolutionWorkplan.md#third-increment-batches) records
+[archive](WarningResolutionArchive.md#third-increment-batches) records
 the test command. Artifacts are in
 `/tmp/atlantis-increment3-spawn-removal.BZN1Ln`.
 
@@ -699,7 +699,7 @@ compile the production callbacks with synthetic world and character
 collections. The baseline passed ordinary, empty, and missing cases.
 Three subcases failed across the signatures, wide lookup, and wide
 out-of-range lookup. The
-[workplan](WarningResolutionWorkplan.md#third-increment-batches) records
+[archive](WarningResolutionArchive.md#third-increment-batches) records
 the test command. Artifacts are in
 `/tmp/atlantis-increment3-address-book-outline.ETrX3P`.
 
@@ -731,7 +731,7 @@ compile the production methods with synthetic outline rows and tabs.
 The baseline passed ordinary selection, missing outline selection, and
 a missing row after reload. Six subcases failed across wide indexes and
 tabs that could not be restored. The
-[workplan](WarningResolutionWorkplan.md#third-increment-batches) records
+[archive](WarningResolutionArchive.md#third-increment-batches) records
 the test command. Artifacts are in
 `/tmp/atlantis-increment3-address-book-selection.ZEPgep`.
 
@@ -760,7 +760,7 @@ lookup returns `-1`.
 The [standalone Address Book action tests](../Tests/WarningResolution/test_address_book_action_indexes.py)
 compile the production actions with synthetic row lookups. The baseline
 passed ordinary and missing rows. All four wide-row subcases truncated
-the result. The [workplan](WarningResolutionWorkplan.md#third-increment-batches)
+the result. The [archive](WarningResolutionArchive.md#third-increment-batches)
 records the command. Artifacts are in
 `/tmp/atlantis-increment3-address-book-actions.R4ipKj`.
 
@@ -790,7 +790,7 @@ The [standalone Address Book lookup tests](../Tests/WarningResolution/test_addre
 compile the production lookups with synthetic indexes. The baseline
 passed ordinary lookups and added a tab in the missing-tab cases.
 Three subcases failed across the missing column and wide column and tab
-indexes. The [workplan](WarningResolutionWorkplan.md#third-increment-batches)
+indexes. The [archive](WarningResolutionArchive.md#third-increment-batches)
 records the command. Artifacts are in
 `/tmp/atlantis-increment3-address-book-lookups.N5liwd`.
 
@@ -1164,7 +1164,7 @@ All 68 hosted smoke tests passed on Intel in `smoke-current-user`.
 The fresh capture and the separate overwrite-alert probe are in
 `/tmp/atlantis-log-modal.dnvcYz`. The overwrite and append paths need
 review before batch 33. See the
-[workplan](WarningResolutionWorkplan.md#third-increment-batches).
+[archive](WarningResolutionArchive.md#third-increment-batches).
 
 ## Third increment, log save-panel replacement and append
 
@@ -1174,7 +1174,7 @@ The save panel now waits for the confirmed URL, then uses an explicit
 full-width response. Create and Replace prepare a sibling file and
 publish it atomically. Append uses an identity-checked descriptor
 opened in append mode. Cooperative locks protect active Atlantis logs.
-See the [workplan](WarningResolutionWorkplan.md#third-increment-batches)
+See the [archive](WarningResolutionArchive.md#third-increment-batches)
 for the transaction and the original reproduction.
 
 The capture is in `/tmp/atlantis-log-replace.yu2imC`. The focused
@@ -1301,7 +1301,7 @@ preserve the mode, and a wide checkbox state can no longer alias On.
 The focused probe at
 `Tests/WarningResolution/test_world_autoconnect_selection.py` exercises
 72 cases. Twenty-nine failed on the baseline and all passed after
-the fix. See the [workplan](WarningResolutionWorkplan.md#third-increment-batches)
+the fix. See the [archive](WarningResolutionArchive.md#third-increment-batches)
 for the command and preference mapping.
 
 Xcode 26.6 (17F113) and the macOS 26.5 SDK built arm64 and x86_64.
@@ -1417,7 +1417,7 @@ The four range sites at `c340f8a` narrowed UTF-16 offsets in
 `expandWithDataIn:`. The standalone probe exercises the production
 method with a synthetic wide template, temporary variable lookups,
 negative limits, and grapheme-aware truncation. The
-[workplan](WarningResolutionWorkplan.md#third-increment-batches) and
+[archive](WarningResolutionArchive.md#third-increment-batches) and
 [scripting guide](JavaScriptScripting.md#template-expansion-length-limits)
 record the resulting behavior. The Dock label cap was committed
 separately at `1fe2018`.

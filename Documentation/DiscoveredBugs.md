@@ -10,7 +10,7 @@ which kept the editor reachable through the view hierarchy. The Swift
 Hotkeys and Toolbar panes used the editor's retain to keep their
 delegates alive.
 
-[Batch 79](WarningResolutionWorkplan.md#batch-79-event-editor-delegate-ownership)
+[Batch 79](WarningResolutionArchive.md#batch-79-event-editor-delegate-ownership)
 gives the editor a zeroing weak delegate. The Swift panes own their
 delegates directly. A weak forwarding target preserves Lemuria's
 selection and move callbacks, and the world tabs commit their
@@ -21,14 +21,14 @@ when it accepts it and releases it on replacement or teardown.
 
 ## World configuration retains its tabs after teardown
 
-Resolved in [batch 88](WarningResolutionWorkplan.md#batch-88-address-book-configuration-removal).
+Resolved in [batch 88](WarningResolutionArchive.md#batch-88-address-book-configuration-removal).
 The configuration editor held extra creation references to its pages.
 The hosted removal test tracks the pages through the Address Book and
 verifies their release when the configuration is removed.
 
 ## Removing an Address Book world leaves its editor visible
 
-Resolved in [batch 88](WarningResolutionWorkplan.md#batch-88-address-book-configuration-removal).
+Resolved in [batch 88](WarningResolutionArchive.md#batch-88-address-book-configuration-removal).
 Confirming removal previously cleared the outline while leaving the
 deleted world and its character editors in the configuration. The
 confirmation callbacks now release those editors before removing the
@@ -49,7 +49,7 @@ implementation returns `BOOL` and the Atlantis override returns
 `void`. The probe source and output are in
 `/tmp/atlantis-batch81.EOuxgG/search-selector.m` and
 `/tmp/atlantis-batch81.EOuxgG/search-selector.log`.
-[Batch 82](WarningResolutionWorkplan.md#batch-82-toolbar-search-command-callback)
+[Batch 82](WarningResolutionArchive.md#batch-82-toolbar-search-command-callback)
 moved Return handling to the public control text-editing delegate.
 The hosted test verifies the search results, repeated Return,
 ordinary cursor movement, and focus with the original and revised
@@ -64,7 +64,7 @@ implementation caught `NSInvalidArgumentException` for that selector
 before any system shortcut registration. The local script shortcut
 branch bypasses that initializer.
 
-[Batch 84](WarningResolutionWorkplan.md#batch-84-scripted-global-hotkey-registration)
+[Batch 84](WarningResolutionArchive.md#batch-84-scripted-global-hotkey-registration)
 assigns each scripted registration a unique name and retains it only
 after it succeeds. Script cleanup releases its own registration.
 The original probe is in
@@ -141,7 +141,7 @@ the picker has no matching entry. Identify the historical meaning of
 The [outgoing URL filter](../Filter%20System/RDURLFilter.m) scans raw
 command text for `://` or `www.`. These strings can appear outside
 URLs and trigger unintended rewriting.
-[Batch 73](WarningResolutionWorkplan.md#batch-73-outgoing-url-scheme-offsets)
+[Batch 73](WarningResolutionArchive.md#batch-73-outgoing-url-scheme-offsets)
 fixed the backward-scan exception for a command beginning with `://`.
 
 The filter sends the detected URL to a hard-coded TinyURL HTTP endpoint
@@ -308,7 +308,7 @@ in `/tmp/atlantis-mush-review.fdB7oK`.
 
 The same review found that `idForColor:` narrowed `NSNotFound` to
 `-1` while callers compared against the full-width sentinel.
-[Batch 72](WarningResolutionWorkplan.md#batch-72-mush-editor-palette-indexes)
+[Batch 72](WarningResolutionArchive.md#batch-72-mush-editor-palette-indexes)
 preserves the sentinel and checks exact output for a missing palette
 color. The run wrapper fix still needs foreground, background, and
 style transition coverage for the persistent color-code formats
