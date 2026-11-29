@@ -49,6 +49,14 @@ setup.
 
 ## Verification
 
+When Xcode MCP is available, use `XcodeListWindows` to locate the Atlantis
+project and prefer MCP for routine builds, focused hosted tests, and diagnostics.
+Use the shared `Atlantis` scheme and verify that the active destination and
+test plan match the check. Use full Xcode through `xcodebuild` when MCP is
+unavailable or the check requires explicit build settings, fresh Derived Data,
+or a disposable profile and staged test host. Keep the warning comparison
+and smoke commands below for reproducible captures.
+
 Run the smallest relevant checks first, then the shared hosted suite when
 changing window, pane, or editor behavior.
 
