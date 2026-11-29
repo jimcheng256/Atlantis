@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 4 through batch 76**,
-multi-file open replies. See the
+Status as of 2026-11-28 is **increment 4 through batch 77**,
+Spawn editor path contract. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1762,6 +1762,25 @@ with 623 Atlantis warning lines, 698 Lemuria lines, and 1,331 total.
 All 146 standalone tests, the numeric alias check, and 81 Intel
 hosted smoke tests passed. Artifacts are in
 `/tmp/atlantis-open-files.7pCceq`.
+
+### Batch 77, Spawn editor path contract
+
+The Spawn editor's dictionary builder accepts an immutable
+`NSString` path. The root caller passes a string literal, and
+recursive calls append each component to a mutable copy. The same
+probe verifies an empty root, siblings, nested paths, and a Unicode
+component on both revisions.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_spawn_save_paths.py -v
+```
+
+The fresh universal Debug build removed the pointer type warning on
+arm64 and x86_64, with no new diagnostics against `a69741b`. It captured
+621 Atlantis warning lines, 698 Lemuria lines, and 1,329 total. All 147
+standalone tests, the numeric alias check, and 81 Intel hosted smoke
+tests passed. Artifacts are in `/tmp/atlantis-spawn-save-build.dgmh50`.
 
 ## Between-increment gate
 

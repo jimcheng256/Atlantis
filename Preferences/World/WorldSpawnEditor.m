@@ -615,7 +615,7 @@
     [super finalCommit];
 }
 
-- (void) buildSpawnDictionary:(NSMutableDictionary *)dict atPath:(NSMutableString *)path withSpawn:(WorldSpawnRecord *)spawn
+- (void) buildSpawnDictionary:(NSMutableDictionary *)dict atPath:(NSString *)path withSpawn:(WorldSpawnRecord *)spawn
 {
     if (spawn != _rdRootSpawn) {
         RDSpawnConfigRecord *realSpawn;
