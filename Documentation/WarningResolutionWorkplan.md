@@ -1,8 +1,10 @@
 # Atlantis warning resolution workplan
 
 Status as of 2026-11-29 is **increment 4 through batch 88**,
-Address Book configuration removal. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
+Address Book configuration removal, verified at `93129ee`. Work paused
+before batch 89 at the user's request. The
+[handoff](WarningResolutionHandoff.md#resume-here) records the baseline
+and the remaining diagnostic groups.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
 2,182 captured warning lines, including repeats, dependency diagnostics, and
@@ -55,6 +57,10 @@ environment diagnostics separately from the Atlantis warning counts.
   cases and add a separate regression assertion for the agreed correction.
   A newly passing test on the revised implementation alone is insufficient
   evidence for an equivalence claim.
+- When a warning fix changes editor teardown, use the real hosted
+  removal path. Verify selection and persistence immediately, then test
+  object release after draining the autorelease pool. Exercise normal
+  navigation, cancellation, and any surviving editors.
 
 ## Prerequisite: optional profile directory
 
@@ -2020,9 +2026,11 @@ while the preferences still exist. The callbacks share the selection
 update with the outline delegate, replacing both calls that passed nil
 as the selection-change notification.
 
-The hosted Address Book regressions reproduced stale tabs on the
-baseline. They cover removal of the last world, cancellation and
-removal with another world present, and removal of a character.
+The [hosted Address Book regressions](../Tests/AtlantisTests/AddressBookTests.swift)
+reproduced stale tabs on `5111347`. They cover removal of the last world,
+cancellation and removal with another world present, and removal of a
+character. The existing add, focus, and tab-switch tests cover normal
+editor use.
 Last-world coverage uses weak references to check release of the
 preferences, editors, configuration views, and pages after AppKit's
 autorelease pool drains. It also checks that the archive remains
@@ -2030,7 +2038,10 @@ absent after closing the Address Book. The editor finishes committing
 and detaches its pages from preferences before archive deletion, even
 when AppKit temporarily keeps a page alive. The universal Debug build
 comparison removed four warnings and left 515 Atlantis warning lines
-and 698 Lemuria lines. Artifacts are in `/tmp/atlantis-removal.z1p4ys`.
+and 698 Lemuria lines. The final app and tests compiled for arm64 and
+x86_64. All 91 Intel hosted smoke tests, 153 standalone tests, and the
+numeric alias check passed. The build and smoke logs are listed in
+the [handoff](WarningResolutionHandoff.md#resume-here).
 
 ## Between-increment gate
 
