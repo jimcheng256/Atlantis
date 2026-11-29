@@ -129,6 +129,18 @@ xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
 
 ## Automated application smoke tests
 
+For manual smoke checks, launch the executable with
+`--profile-directory <path>` and a fresh directory.
+
+```sh
+profile_dir="$(mktemp -d /tmp/atlantis-profile.XXXXXX)"
+"/path/to/Atlantis.app/Contents/MacOS/Atlantis" --profile-directory "$profile_dir"
+```
+
+The flag isolates Atlantis preferences, worlds, hotkeys, and default logs
+from your regular profile. Reuse the same directory to check persistence
+across launches. [Atlantis profile directories](AtlantisProfiles.md)
+
 Run from the current macOS user context. The runner stages the Debug
 products from `build-for-testing` and starts the hosted XCTest app with
 a temporary bundle identifier and a new Atlantis profile. The original
