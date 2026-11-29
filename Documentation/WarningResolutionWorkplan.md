@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-29 is **increment 4 through batch 86**,
-blocking outline click dispatch. See the
+Status as of 2026-11-29 is **increment 4 through batch 87**,
+the Play Sound file picker. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1992,6 +1992,24 @@ added no source diagnostics. It captured 523 Atlantis warning lines,
 698 Lemuria lines after rejoining a split diagnostic, and 1,231 total.
 All 151 standalone tests, the numeric alias check, and 88 Intel
 hosted smoke tests passed. Artifacts are in `/tmp/atlantis-batch86.ftJQix`.
+
+### Batch 87, Play Sound file picker
+
+Accepting an audio file used an `NSMovie` initializer that is absent
+on the current runtime. The action's picker completion now uses
+the same `AVAudioPlayer` initializer as archive loading and playback.
+The picker, selected path, and stored directory are unchanged.
+
+The focused probe ran the production completion against a disposable
+WAV file and an isolated defaults suite. Cancel preserved the old
+selection before and after the change. Accept raised an unrecognized
+selector exception on the baseline and loaded a nonempty audio
+player afterward. The probe exercises file loading without sending
+audio to the system. The fresh universal Debug build removed four
+warning lines and added no source diagnostics. It captured 519 Atlantis
+warning lines, 698 Lemuria lines, and 1,227 total. All 153 standalone
+tests, the numeric alias check, and 88 Intel hosted smoke tests passed.
+Artifacts are in `/tmp/atlantis-batch87.csfhpq`.
 
 ## Between-increment gate
 
