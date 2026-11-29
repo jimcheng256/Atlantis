@@ -71,3 +71,6 @@ separately when they differ.
   [pane migration record](Documentation/PreferencePaneWorkplan.md)
 - [Spawn architecture and editor integration](Documentation/RDAtlantisSpawn.md)
 - [AML markup format](Documentation/Developers/AML.md)
+- [Event system](Documentation/Developers/EventSystem.md),
+  [conditions](Documentation/Developers/EventConditions.md), and
+  [actions](Documentation/Developers/EventActions.md)

@@ -45,7 +45,9 @@ ScriptBridge.registerFunctionForLinePatternWithLanguageInWorld(
 
 During a call, `AtlantisState` is a snapshot of the current event. The keys
 depend on the event and include `world.name`, `event.cause`, `event.line`,
-`event.spawn`, and `event.uuid`. Use bracket notation for dotted keys.
+`event.spawn`, and `event.uuid`. The
+[event system](Developers/EventSystem.md#variables) lists the others. Use
+bracket notation for dotted keys.
 Global temporary variables appear under `temp.<key>`. Use `ScriptBridge` to
 change Atlantis data. At file load time the snapshot is empty. A call can
 return a JavaScript value to the native caller. An exception or an

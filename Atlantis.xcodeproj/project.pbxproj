@@ -446,6 +446,9 @@
 		A71A5D000000000000000007 /* TruecolorWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = TruecolorWorkplan.md; path = Documentation/TruecolorWorkplan.md; sourceTree = "<group>"; };
 		A71A5D000000000000000100 /* AML.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AML.md; sourceTree = "<group>"; };
 		A71A5D000000000000000102 /* StyledTextProposal.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = StyledTextProposal.md; sourceTree = "<group>"; };
+		A71A5D000000000000000103 /* EventActions.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = EventActions.md; sourceTree = "<group>"; };
+		A71A5D000000000000000104 /* EventConditions.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = EventConditions.md; sourceTree = "<group>"; };
+		A71A5D000000000000000105 /* EventSystem.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = EventSystem.md; sourceTree = "<group>"; };
 		A71A50000000000000000007 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		A71A5D000000000000000200 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		A71A5D000000000000000201 /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
@@ -1945,6 +1948,9 @@
 			children = (
 				A71A5D000000000000000100 /* AML.md */,
 				A71A5D000000000000000102 /* StyledTextProposal.md */,
+				A71A5D000000000000000103 /* EventActions.md */,
+				A71A5D000000000000000104 /* EventConditions.md */,
+				A71A5D000000000000000105 /* EventSystem.md */,
 			);
 			name = Developers;
 			path = Documentation/Developers;
