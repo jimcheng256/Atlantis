@@ -2015,11 +2015,10 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
             
             [tempString replaceOccurrencesOfString:@"\r" withString:@"" options:0 range:NSMakeRange(0,[tempString length])];
                         
-            unsigned curPos = 0;
-            unsigned length = [tempString length];
-            BOOL done = NO;
+            NSUInteger curPos = 0;
+            NSUInteger length = [tempString length];
             
-            while (!done && (curPos < length)) {
+            while (curPos < length) {
                 NSString *temporaryString = nil;
             
                 NSRange nextLinebreak = [tempString rangeOfCharacterFromSet:cset options:NSLiteralSearch range:NSMakeRange(curPos,length - curPos)];
@@ -2031,8 +2030,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
                 else {
                     NSRange getme = NSMakeRange(curPos,length - curPos);                
                     _rdHoldoverBlock = [[[tempString substringWithRange:getme] dataUsingEncoding:_rdInputEncoding] retain];
-                    curPos = nextLinebreak.location + nextLinebreak.length;
-                    done = YES;
+                    break;
                 }
             
                 if (temporaryString) {
