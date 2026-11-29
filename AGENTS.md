@@ -108,8 +108,9 @@ that instance through Launch Services.
 
 - [Durable engineering learnings](Documentation/EngineeringLearnings.md)
 - [Warning resolution handoff](Documentation/WarningResolutionHandoff.md#resume-here)
-  records the verified baseline through batch 73. Increment 3 (integer
-  narrowing) is complete. Increment 4 covers API contracts and nullability.
+  records the verified baseline through batch 79 of increment 4 (API
+  contracts and nullability), the remaining warning groups, and the open
+  world configuration teardown issue.
 - [Preferences architecture](Documentation/AtlantisPreferences.md) and
   [pane migration record](Documentation/PreferencePaneWorkplan.md)
 - [Spawn architecture and editor integration](Documentation/RDAtlantisSpawn.md)

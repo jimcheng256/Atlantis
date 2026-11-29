@@ -20,7 +20,15 @@ for detailed design and test instructions.
   act as their own delegates. Lemuria's chain views retain a forwarding
   target with a weak editor reference. When breaking a retain cycle,
   exercise teardown as well as live callbacks. The world tabs need
-  their event collections available during the final commit.
+  their event collections available during the final commit. When teardown
+  first became reachable, hosted tests exposed that the editor released a
+  collection its setter had only borrowed. Retain the replacement before
+  releasing the previous collection so reassignment is safe.
+- Test owner teardown both directly and through its container. The
+  [world configuration container](DiscoveredBugs.md#world-configuration-retains-its-tabs-after-teardown)
+  still holds extra references to its tabs. Direct hosted tests verified
+  Event Editor teardown and final commits once the tabs themselves were
+  released.
 - An AppKit view hosted in SwiftUI can carry field-editing state, selection,
   scrollback, and responder relationships. Retain the native view instance
   across SwiftUI updates when those behaviors matter. The spawn tests

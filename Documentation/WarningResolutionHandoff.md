@@ -2,14 +2,31 @@
 
 ## Resume here
 
-- Increment 4 is through [batch 79](WarningResolutionWorkplan.md#batch-79-event-editor-delegate-ownership).
+- Increment 4 is through [batch 79](WarningResolutionWorkplan.md#batch-79-event-editor-delegate-ownership),
+  committed at `f251702` on `warning-resolution`. At this checkpoint
+  the working tree was clean and the branch was six commits ahead of
+  `origin/warning-resolution` (`006c96c`).
   The fresh baseline is `/tmp/atlantis-editor-complete.e06cDg/build.log`.
-  The universal Debug build captured 615 Atlantis warning lines.
+  Xcode 26.6 (17F113), macOS 26.5 SDK, and the Debug build-for-testing
+  action covered arm64 and x86_64. The build captured 615 Atlantis
+  warning lines, 698 Lemuria lines, and 1,323 total.
   All 149 standalone tests, the numeric alias check, and 84 Intel
-  hosted smoke tests passed.
+  hosted smoke tests passed. If the temporary baseline is gone,
+  regenerate it at `f251702` with fresh Derived Data and the workplan's
+  build-for-testing settings before comparing diagnostics.
+- Work stopped at 8% remaining in the five-hour window. Check current
+  usage before selecting batch 80. Remaining increment 4 diagnostics
+  include the global-world editor bridge's nullability, calls passing
+  nil to nonnull APIs, Swift actor isolation, ambiguous Objective-C
+  selectors, and the legacy symbol visibility declaration. Check the
+  saved diagnostics by site and choose a batch that shares one contract.
 - The Event Editor delegate cycle is resolved. The
   [configuration container leak](DiscoveredBugs.md#world-configuration-retains-its-tabs-after-teardown)
-  requires a separate teardown audit.
+  requires a separate teardown audit. Hosted tests verify the real
+  Events and Aliases tabs in isolation and exercise picker callbacks
+  through the Swift panes. The editor owns its event collection and nib
+  objects. Its delegate and the chain-view target's editor reference
+  are zeroing weak.
 - [Batch 78](WarningResolutionWorkplan.md#batch-78-mutable-event-line-reset)
   is committed at `3dc03e8`. Its baseline is
   `/tmp/atlantis-event-line-build.tclN5e/build.log`.
