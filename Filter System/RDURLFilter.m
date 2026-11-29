@@ -51,8 +51,8 @@ static NSString *s_eightSpaces = @"        ";
             int loop;
             for (loop = 0; loop < 2; loop++) {
                 if (foundRanges[loop].length) {
-                    if (loop == 0) {
-                        int pos = foundRanges[0].location - 1;
+                    if (loop == 0 && foundRanges[0].location > 0) {
+                        NSUInteger pos = foundRanges[0].location - 1;
                         
                         while (pos && isalpha([searchString characterAtIndex:pos]))
                             pos--;

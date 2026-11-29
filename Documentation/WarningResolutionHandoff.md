@@ -2,23 +2,62 @@
 
 ## Resume here
 
-- Increment 3 is through batch 69, stored proxy selectors, on
-  `warning-resolution`. The fresh comparison baseline is
+- Increment 3 is complete through batch 73, outgoing URL scheme
+  offsets, on `warning-resolution`. The fresh comparison baseline is
+  `/tmp/atlantis-outgoing-url-build.xzfqNy/build.log`. Debug
+  build-for-testing with Xcode 26.6 (17F113) and the macOS 26.5 SDK
+  compiled for arm64 and x86_64. It captured 631 Atlantis warning lines
+  (601 app, 30 test target), 698 Lemuria lines, and 1,339 total. There
+  are zero Atlantis `-Wshorten-64-to-32` diagnostics. All 143 standalone
+  tests, the numeric alias check, and 77 Intel hosted smoke tests passed.
+- The final four batches cover [decoded-line offsets](WarningResolutionWorkplan.md#batch-70-incoming-decoded-line-offsets)
+  at `22839ca`, [SOCKS port settings](WarningResolutionWorkplan.md#batch-71-socks-proxy-port-settings)
+  at `d6ba5bc`, [MUSH palette indexes](WarningResolutionWorkplan.md#batch-72-mush-editor-palette-indexes)
+  at `5d4b7d9`, and [outgoing URL scheme offsets](WarningResolutionWorkplan.md#batch-73-outgoing-url-scheme-offsets).
+  The workplan links the focused probes and lists their build artifacts.
+- The open SOCKS configuration behavior is recorded with batch 71.
+  The remaining [MUSH ANSI wrapper issue](DiscoveredBugs.md#preserve-color-across-mush-ansi-function-export-runs)
+  and [outgoing URL rewriting follow-up](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting)
+  are in the discovered bugs record. See the batch 69 checkpoint for
+  earlier follow-ups.
+- The next workplan increment covers API contracts and nullability.
+  Consult the user before starting it.
+
+## Batch 69 checkpoint
+
+- Increment 3 is through batch 69, stored proxy selectors, committed at
+  `508af2a` on `warning-resolution`. The fresh comparison baseline is
   `/tmp/atlantis-proxy-types-build.RFn4lB/build.log`. Xcode 26.6 (17F113)
   Debug build-for-testing with macOS 26.5 SDK covered arm64 and x86_64.
   It captured 647 Atlantis warning lines (617 app, 30 test target),
   698 Lemuria lines, and 1,355 total. There are 8 distinct Atlantis
   narrowing sites. All 139 standalone tests, the numeric alias check,
   and 77 Intel hosted smoke tests passed.
-- Review the fresh diagnostics before selecting batch 70. The MUSH
-  Unicode export fix is committed separately at `cd2d5cb`. The invalid
+- The five-hour window crossed the stop threshold during batch 69.
+  The user authorized finishing that batch. Check current usage before
+  starting batch 70. The working tree was clean after the batch commit.
+- The eight remaining sites in the verified build are:
+  - `RDAtlantisWorldInstance.m` lines 2019, 2029, and 2034, incoming
+    decoded-line length and cursor. Keep the deferred stream-decoding
+    and MCP framing changes separate from the offset review.
+  - `RDAtlantisWorldInstance.m` line 1808, SOCKS proxy port defaults
+    to the stream settings dictionary. Check the port contract and
+    leave the [HTTP parser and legacy type](DiscoveredBugs.md#buffer-http-proxy-responses-and-resolve-the-legacy-proxy-type)
+    and [proxy modernization](DiscoveredBugs.md#evaluate-updated-proxy-options-for-world-connections)
+    as separate follow-ups.
+  - `MUSHTextEditor.m` lines 69, 148, and 312, palette tags and lookup
+    results. Review the native-width missing-color sentinel alongside
+    the [existing palette and ANSI export follow-up](DiscoveredBugs.md#preserve-color-across-mush-ansi-function-export-runs).
+  - `RDURLFilter.m` line 55, outgoing URL scan cursor. The
+    [outgoing URL rewriting review](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting)
+    is deferred.
+- The MUSH Unicode export fix is committed separately at `cd2d5cb`. The invalid
   world XML import alert is committed separately at `6323207`. The
   [MUD-mode MCP buffering follow-up](WarningResolutionWorkplan.md#mcp-required-tokens)
   is deferred. The separate
   MCCP2 catch-up delivery fix is at `ffc8dff`. The incoming
   link endpoint correction is at `e11709a`. The
-  [outgoing URL rewriting review](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting)
-  is deferred. The `lineCount` caller comment and spawn input diagnostics
+  `lineCount` caller comment and spawn input diagnostics
   are committed separately at `eb95a15` and `61187a1`.
 - Follow-ups include [Grab and FugueEdit read boundaries](DiscoveredBugs.md#review-newline-and-read-boundaries-in-grab-and-fugueedit),
   [unterminated AML tags](DiscoveredBugs.md#handle-unterminated-aml-tags-without-throwing),
