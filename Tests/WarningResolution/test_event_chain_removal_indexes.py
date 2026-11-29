@@ -39,6 +39,7 @@ static BOOL active;
         [NSException raise:NSRangeException format:@"Invalid chain index %lu", (unsigned long)index];
     return self;
 }
+- (NSUInteger)indexOfObjectIdenticalTo:(id)object { return object == self ? 0 : NSNotFound; }
 - (RDChainedListItem *)currentActiveItem { return active ? self : nil; }
 - (unsigned)positionOfItem:(RDChainedListItem *)item { return position; }
 - (NSWindow *)window { return (NSWindow *)self; }
@@ -49,6 +50,24 @@ static BOOL active;
 - (void)setNeedsDisplay:(BOOL)flag { printf("redraw %s\n", self.label.UTF8String); }
 @end
 
+typedef Fixture RDChainedListView;
+
+@interface RemovalConfirmation : NSObject
++ (void)presentForWindow:(NSWindow *)window
+                itemType:(NSString *)itemType
+                itemName:(NSString *)itemName
+               onConfirm:(void (^)(void))onConfirm;
+@end
+@implementation RemovalConfirmation
++ (void)presentForWindow:(NSWindow *)window
+                itemType:(NSString *)itemType
+                itemName:(NSString *)itemName
+               onConfirm:(void (^)(void))onConfirm
+{
+    [NSException raise:NSInternalInconsistencyException format:@"Unexpected confirmation in the immediate removal probe"];
+}
+@end
+
 @interface Probe : NSObject {
 @public
     NSTableView *_rdTableView;
@@ -56,6 +75,8 @@ static BOOL active;
     Fixture *_rdConditionChainView;
     Fixture *_rdActionChainView;
 }
+@property BOOL confirmsConditionRemoval;
+@property BOOL confirmsActionRemoval;
 @end
 @implementation Probe
 '''
