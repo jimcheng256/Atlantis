@@ -4,6 +4,31 @@ import XCTest
 
 final class ToolbarEventPreferencesTests: XCTestCase {
     @MainActor
+    func testPaneKeepsDelegateAliveForActionAndConditionPicking() throws {
+        let collection = ToolbarCollection()
+        weak var releasedDelegate: NSObject?
+
+        try autoreleasepool {
+            let pane = ToolbarEventPreferences(collection: collection, save: {})
+            let table = try XCTUnwrap(testPreferenceTable(in: pane.preferencePaneView()))
+            let editor = try XCTUnwrap(table.dataSource as? EventEditor)
+            releasedDelegate = try XCTUnwrap(editor.delegate() as? NSObject)
+            editor.addEvent(nil)
+            let event = try XCTUnwrap(collection.events()?.first as? ToolbarUserEvent)
+            let action = NSMenuItem()
+            action.representedObject = BaseAction.self
+            editor.addAction(action)
+            let condition = NSMenuItem()
+            condition.representedObject = BaseCondition.self
+            editor.addCondition(condition)
+            XCTAssertEqual(event.eventActions()?.count, 1)
+            XCTAssertEqual(event.eventConditions()?.count, 1)
+            withExtendedLifetime(pane) {}
+        }
+        XCTAssertNil(releasedDelegate)
+    }
+
+    @MainActor
     func testNewEventUsesSharedCollectionAndAndsConditions() throws {
         let collection = ToolbarCollection()
         let editor = EventEditor()

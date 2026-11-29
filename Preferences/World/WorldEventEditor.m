@@ -48,7 +48,10 @@
 
 - (void) dealloc
 {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [self finalCommit];
     [_rdEvents release];
+    _rdEvents = nil;
     [_rdEventEditor release];
     [super dealloc];
 }
@@ -103,12 +106,12 @@
 
 - (NSArray *) conditions
 {
-    return [[[RDAtlantisMainController controller] eventConditions] conditionsForType:AtlantisTypeEvent];
+    return [[[RDAtlantisMainController controller] eventConditions] conditionsForType:AtlantisTypeEvent] ?: @[];
 }
 
 - (NSArray *) actions
 {
-    return [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeEvent];
+    return [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeEvent] ?: @[];
 }
 
 - (void) addEventAction:(id <EventDataProtocol>)event
@@ -149,7 +152,9 @@
 
 - (void) finalCommit
 {
-    if (_rdEvents && [[_rdEvents events] count])
+    if (!_rdEvents)
+        return;
+    if ([[_rdEvents events] count])
         [[self preferences] setPreference:_rdEvents forKey:@"atlantis.events" withCharacter:[self character]];
     else
         [[self preferences] removePreferenceForKey:@"atlantis.events" withCharacter:[self character]];

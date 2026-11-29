@@ -15,10 +15,12 @@ for detailed design and test instructions.
   The typed bridges in `Atlantis-Bridging-Header.h` preserve both calls.
   Hosted tests verify the application singleton identity and the real
   global editor's tabs.
-- Legacy `EventEditor` retains its delegate. The Swift preferences
-  delegates hold the editor weakly so the editor can release them at
-  teardown. Event picker callbacks still receive a legacy context pointer
-  to the intended event.
+- `EventEditor` borrows its typed delegate through a zeroing weak
+  reference. Swift panes keep their delegates alive and world tabs
+  act as their own delegates. Lemuria's chain views retain a forwarding
+  target with a weak editor reference. When breaking a retain cycle,
+  exercise teardown as well as live callbacks. The world tabs need
+  their event collections available during the final commit.
 - An AppKit view hosted in SwiftUI can carry field-editing state, selection,
   scrollback, and responder relationships. Retain the native view instance
   across SwiftUI updates when those behaviors matter. The spawn tests

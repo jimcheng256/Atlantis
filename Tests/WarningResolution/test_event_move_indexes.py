@@ -95,7 +95,8 @@ class EventMoveIndexTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory(prefix="atlantis-event-moves.")
         cls.addClassCleanup(temp.cleanup)
         source = Path(temp.name) / "probe.m"
-        methods = re.findall(r"^- \(void\) move(?:Up|Down):.*?^}", SOURCE.read_text(), re.M | re.S)
+        implementation = SOURCE.read_text().split("@implementation EventEditor\n", 1)[1]
+        methods = re.findall(r"^- \(void\) move(?:Up|Down):.*?^}", implementation, re.M | re.S)
         if len(methods) != 2:
             raise ValueError("Expected both Event Editor move actions")
         source.write_text(FIXTURES + "\n".join(methods) + DRIVER)

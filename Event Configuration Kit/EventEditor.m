@@ -26,16 +26,48 @@
 #import <objc/message.h>
 
 
-@interface EventEditorDelegate
-- (void) addEvent;
-- (NSArray *) actions;
-- (NSArray *) conditions;
-- (void) newActionPicked:(BaseAction *)action context:(void *)context;
-- (void) newConditionPicked:(BaseCondition *)condition context:(void *)context;
+@interface EventEditorChainTarget : NSObject {
+    __weak EventEditor *_editor;
+}
+- (instancetype)initWithEditor:(EventEditor *)editor;
 @end
 
-@interface EventEditor (TableDelegate)
+@interface EventEditor () {
+    __weak id<EventEditorDelegate> _rdDelegate;
+    NSArray *_rdNibObjects;
+    EventEditorChainTarget *_rdChainTarget;
+}
 - (void) eventDoubleClicked:(id) sender;
+- (void) chainedListViewSelectionDidChange:(RDChainedListView *)chainView;
+- (void) moveUp:(id)sender;
+- (void) moveDown:(id)sender;
+@end
+
+@implementation EventEditorChainTarget
+
+- (instancetype)initWithEditor:(EventEditor *)editor
+{
+    self = [super init];
+    if (self)
+        _editor = editor;
+    return self;
+}
+
+- (void)chainedListViewSelectionDidChange:(RDChainedListView *)chainView
+{
+    [_editor chainedListViewSelectionDidChange:chainView];
+}
+
+- (void)moveUp:(id)sender
+{
+    [_editor moveUp:sender];
+}
+
+- (void)moveDown:(id)sender
+{
+    [_editor moveDown:sender];
+}
+
 @end
 
 static NSImage *s_upArrow;
@@ -49,7 +81,10 @@ static NSImage *s_downArrow;
 {
     self = [super init];
     if (self) {
-        if (![NSBundle loadNibNamed:@"EventEditor" owner:self]) {
+        NSArray *topLevelObjects = nil;
+        if ([[NSBundle mainBundle] loadNibNamed:@"EventEditor" owner:self topLevelObjects:&topLevelObjects]) {
+            _rdNibObjects = [topLevelObjects retain];
+        } else {
             NSLog(@"Editor view could not load its own NIB!");
         }
         
@@ -67,16 +102,19 @@ static NSImage *s_downArrow;
 
 - (void) awakeFromNib
 {
+    // Lemuria retains its chain-view delegate, and option buttons borrow that target.
+    _rdChainTarget = [[EventEditorChainTarget alloc] initWithEditor:self];
+
     // Setup Condition chain view
     [_rdConditionChainView setBackground:[NSColor whiteColor]];
     [_rdConditionChainView setFrame:[[_rdConditionScrollView contentView] bounds]];
-    [_rdConditionChainView setDelegate:self];
+    [_rdConditionChainView setDelegate:_rdChainTarget];
     [_rdConditionChainView setAutocollapse:YES];
 
     // Setup Action chain view
     [_rdActionChainView setBackground:[NSColor whiteColor]];
     [_rdActionChainView setFrame:[[_rdActionScrollView contentView] bounds]];
-    [_rdActionChainView setDelegate:self];
+    [_rdActionChainView setDelegate:_rdChainTarget];
     [_rdActionChainView setAutocollapse:YES];
     
     // We have no event data
@@ -98,8 +136,9 @@ static NSImage *s_downArrow;
 - (void) dealloc
 {
     [_rdCondItem release];
-    [_rdDelegate release];
     [_rdEventData release];
+    [_rdNibObjects release];
+    [_rdChainTarget release];
     [super dealloc];
 }
 
@@ -112,7 +151,8 @@ static NSImage *s_downArrow;
 
 - (void) setDataRepresentation:(EventCollection *) eventData
 {
-    // Update instance variables
+    [eventData retain];
+    [_rdEventData release];
     _rdEventData = eventData;
 
     id <EventDataProtocol> tempEvent = [_rdEventData eventAtIndex:0];
@@ -368,8 +408,8 @@ static NSImage *s_downArrow;
                 [newItem setItemCondition:conditionWalk];
                 [newItem resynch];
                 
-                RDChainedListButton *upButton = [[RDChainedListButton alloc] initWithImage:s_upArrow action:@selector(moveUp:) target:self];
-                RDChainedListButton *downButton = [[RDChainedListButton alloc] initWithImage:s_downArrow action:@selector(moveDown:) target:self];
+                RDChainedListButton *upButton = [[RDChainedListButton alloc] initWithImage:s_upArrow action:@selector(moveUp:) target:_rdChainTarget];
+                RDChainedListButton *downButton = [[RDChainedListButton alloc] initWithImage:s_downArrow action:@selector(moveDown:) target:_rdChainTarget];
                 
                 [newItem addOptionButton:downButton];
                 [newItem addOptionButton:upButton];
@@ -401,8 +441,8 @@ static NSImage *s_downArrow;
                 [newItem setItemAction:actionWalk];
                 [newItem resynch];
 
-                RDChainedListButton *upButton = [[RDChainedListButton alloc] initWithImage:s_upArrow action:@selector(moveUp:) target:self];
-                RDChainedListButton *downButton = [[RDChainedListButton alloc] initWithImage:s_downArrow action:@selector(moveDown:) target:self];
+                RDChainedListButton *upButton = [[RDChainedListButton alloc] initWithImage:s_upArrow action:@selector(moveUp:) target:_rdChainTarget];
+                RDChainedListButton *downButton = [[RDChainedListButton alloc] initWithImage:s_downArrow action:@selector(moveDown:) target:_rdChainTarget];
                 
                 [newItem addOptionButton:downButton];
                 [newItem addOptionButton:upButton];
@@ -598,6 +638,10 @@ static NSImage *s_downArrow;
 
 - (void) addCondition:(id) sender
 {
+    id<EventEditorDelegate> delegate = _rdDelegate;
+    if (![delegate respondsToSelector:@selector(newConditionPicked:context:)])
+        return;
+
     id <EventDataProtocol> event = nil;
     NSInteger selected = [_rdTableView selectedRow];
     
@@ -611,8 +655,8 @@ static NSImage *s_downArrow;
             condition = (BaseCondition *)class_createInstance(aClass,0);
         }        
         
-        if (event && condition && _rdDelegate) {
-            [_rdDelegate newConditionPicked:condition context:event];
+        if (event && condition) {
+            [delegate newConditionPicked:condition context:event];
         }
     }
 }
@@ -702,17 +746,19 @@ static NSImage *s_downArrow;
 
 #pragma mark Delegate
 
-- (void) setDelegate:(id) delegate
+- (void) setDelegate:(id<EventEditorDelegate>)delegate
 {
-    [delegate retain];
-    [_rdDelegate release];
     _rdDelegate = delegate;
     
-    [_rdAddActionButton setMenu:[[ActionPicker sharedPanel] menuForActions:[_rdDelegate actions] withTarget:self] forSegment:0];
-    [_rdAddConditionButton setMenu:[[ConditionPicker sharedPanel] menuForConditions:[_rdDelegate conditions] withTarget:self] forSegment:0];
+    NSMenu *actions = delegate ? [[ActionPicker sharedPanel] menuForActions:[delegate actions] withTarget:self] : nil;
+    NSMenu *conditions = delegate ? [[ConditionPicker sharedPanel] menuForConditions:[delegate conditions] withTarget:self] : nil;
+    [_rdAddActionButton setMenu:actions forSegment:0];
+    [_rdAddConditionButton setMenu:conditions forSegment:0];
+    [actions release];
+    [conditions release];
 }
 
-- (id) delegate
+- (id<EventEditorDelegate>)delegate
 {
     return _rdDelegate;
 }
