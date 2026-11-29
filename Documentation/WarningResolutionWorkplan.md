@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 4 through batch 79**,
-Event Editor delegate ownership. See the
+Status as of 2026-11-29 is **increment 4 through batch 81**,
+Swift actor isolation. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1869,6 +1869,26 @@ numeric alias check passed after the independent chain removal probe
 fixture repair at `6a32f3d`.
 The regenerated baseline passed 84 Intel hosted smoke tests and the
 final build passed 87. Artifacts are in `/tmp/atlantis-batch80.ubjA0P`.
+
+### Batch 81, Swift actor isolation
+
+The General Preferences form uses an immutable string as the shared
+coordinate-space name in the view and its sendable geometry transform.
+The string is explicitly nonisolated so the transform can read it
+without accessing actor-isolated state.
+
+The hosted AppKit helpers in General Preferences, World Defaults, and
+Event Removal now declare the main-actor requirement of the view,
+window, and text-field operations they perform. Their callers already
+run on the main actor. Existing hosted assertions cover scroll layout,
+world tab interaction, and removal confirmation.
+
+Compared with `ff5451a`, the fresh arm64 and x86_64 Debug build
+removed 22 actor-isolation warning lines and added no source
+diagnostics. It captured 537 Atlantis warning lines, 698 Lemuria
+lines, and 1,245 total. All 149 standalone tests, the numeric alias
+check, and 87 Intel hosted smoke tests passed. Artifacts are in
+`/tmp/atlantis-batch81.EOuxgG`.
 
 ## Between-increment gate
 

@@ -2,6 +2,21 @@
 
 ## Resume here
 
+- Increment 4 is through [batch 81](WarningResolutionWorkplan.md#batch-81-swift-actor-isolation)
+  on `warning-resolution`. The fresh baseline is
+  `/tmp/atlantis-batch81.EOuxgG/build.log`. Xcode 26.6 (17F113)
+  with the macOS 26.5 SDK compiled the Debug test products for arm64
+  and x86_64. The build captured 537 Atlantis warning lines, 698
+  Lemuria lines, and 1,245 total. All 149 standalone tests, the
+  numeric alias check, and 87 Intel hosted smoke tests passed.
+- Paused before batch 82 for review of the
+  [Toolbar Search command callback](DiscoveredBugs.md#toolbar-search-uses-an-incompatible-appkit-command-callback).
+  Remaining contract diagnostics include nil arguments to nonnull
+  APIs, ambiguous Objective-C selectors, and legacy symbol visibility.
+  Check current usage before resuming.
+
+## Batch 80 checkpoint
+
 - Increment 4 is through [batch 80](WarningResolutionWorkplan.md#batch-80-global-world-editor-bridge)
   on `warning-resolution`. The fresh baseline is
   `/tmp/atlantis-batch80.ubjA0P/build.log`. Xcode 26.6 (17F113) and
