@@ -72,6 +72,8 @@ The original probe is in
 
 ## Duplicate hotkeys are accepted and shadow later entries
 
+GitHub issue: [#6](https://github.com/jimcheng256/Atlantis/issues/6)
+
 Hotkeys Preferences accepts a valid combination even when another
 event already uses it. New events are appended, and local dispatch
 stops at the first enabled match in collection order. Configured
@@ -81,6 +83,8 @@ enabled. Review how to surface conflicts during creation and editing,
 and how to handle duplicates already present in saved profiles.
 
 ## Configured global hotkeys ignore registration failures and lack names
+
+GitHub issue: [#7](https://github.com/jimcheng256/Atlantis/issues/7)
 
 `HotkeyEvent` ignores the return value from `registerHotKey:`.
 If macOS rejects a combination, the event can still appear enabled
@@ -97,6 +101,8 @@ usable and that disabling an event releases only its own registration.
 
 ## Evaluate persistent per-world command history and search
 
+GitHub issue: [#8](https://github.com/jimcheng256/Atlantis/issues/8)
+
 - [ ] Consider retaining command history when a world closes and
   restoring it when the world reopens, including after relaunching
   Atlantis. Evaluate search within a world's history alongside
@@ -105,6 +111,8 @@ usable and that disabling an event releases only its own registration.
   commands.
 
 ## Buffer HTTP proxy responses and resolve the legacy proxy type
+
+GitHub issue: [#9](https://github.com/jimcheng256/Atlantis/issues/9)
 
 The [HTTP CONNECT reader](../Worlds/RDAtlantisWorldInstance.m) treats
 each stream read as a complete response. TCP can split a valid status
@@ -127,6 +135,8 @@ the picker has no matching entry. Identify the historical meaning of
 
 ## Evaluate updated proxy options for world connections
 
+GitHub issue: [#10](https://github.com/jimcheng256/Atlantis/issues/10)
+
 - [ ] Reassess which proxy options Atlantis should support for TCP
   world connections. Evaluate HTTPS proxies (TLS to the proxy),
   authenticated HTTP CONNECT, HTTP/2 CONNECT, and integration with
@@ -137,6 +147,8 @@ the picker has no matching entry. Identify the historical meaning of
   [HTTP CONNECT parser and legacy proxy type fixes](#buffer-http-proxy-responses-and-resolve-the-legacy-proxy-type).
 
 ## Review outgoing URL autoshrink and command rewriting
+
+GitHub issue: [#11](https://github.com/jimcheng256/Atlantis/issues/11)
 
 The [outgoing URL filter](../Filter%20System/RDURLFilter.m) scans raw
 command text for `://` or `www.`. These strings can appear outside
@@ -155,6 +167,8 @@ Outgoing rewriting is deferred. The incoming link filter's separate
 end-of-string truncation has focused regression coverage.
 
 ## Event creation skips initialization and loses the World Idle default
+
+GitHub issue: [#12](https://github.com/jimcheng256/Atlantis/issues/12)
 
 The **World Idle** condition becomes true when a world is connected and
 the time since its last network activity reaches the configured threshold.
@@ -187,6 +201,8 @@ starting state. The lifecycle fix is deferred to separate work.
 
 ## Review certificate trust for direct TLS connections
 
+GitHub issue: [#13](https://github.com/jimcheng256/Atlantis/issues/13)
+
 The [direct TLS setup](../Worlds/RDAtlantisWorldInstance.m) disables
 certificate-chain validation and allows expired certificates and arbitrary
 roots. Review server identity and certificate validation as separate work.
@@ -195,6 +211,8 @@ trust, then verify trusted, untrusted, expired, and hostname-mismatched
 certificates with disposable test endpoints.
 
 ## Investigate the zero-version startup preferences reset
+
+GitHub issue: [#14](https://github.com/jimcheng256/Atlantis/issues/14)
 
 [Startup migration](../Core/RDAtlantisMainController.m) uses a zero
 `RDAtlantisVersion` in standard defaults as a trigger to reset defaults
@@ -220,6 +238,8 @@ Test with copied fixtures and disposable profiles.
 
 ## Investigate the unreachable saved view-weight fallback
 
+GitHub issue: [#15](https://github.com/jimcheng256/Atlantis/issues/15)
+
 In Atlantis's [view-weight delegate](../Core/RDAtlantisMainController.m),
 paths without a colon use an empty string as the spawn path. Paths with a
 colon use a substring. For ordinary paths with a world name, both cases
@@ -238,6 +258,8 @@ change when a real parent replaces the placeholder. Exercise those cases
 with actual nested views and windows.
 
 ## Restore saved codepages with high-bit IDs
+
+GitHub issue: [#16](https://github.com/jimcheng256/Atlantis/issues/16)
 
 The [World Formatting editor](../Preferences/World/WorldFormattingEditor.m)
 builds the codepage menu from Foundation's available string encodings.
@@ -281,6 +303,8 @@ Discussion and investigation notes are in the
 
 ## Preserve color across MUSH ANSI function export runs
 
+GitHub issue: [#17](https://github.com/jimcheng256/Atlantis/issues/17)
+
 At `baf24e6`, the [MUSH Text Editor exporter](../Misc/MUSHTextEditor.m)
 tracks foreground and background transitions across attributed runs.
 The **Use ansi() for color** format wraps each run independently.
@@ -316,6 +340,8 @@ and the `ansi()` format.
 
 ## Evaluate stacked-command send limits and partial execution
 
+GitHub issue: [#18](https://github.com/jimcheng256/Atlantis/issues/18)
+
 The [stacked-command parser](../Command%20System/StackedCommand.m)
 sends each segment as soon as it encounters the next repeat count.
 A probe of `9f4d272` with a recording world and signed-overflow
@@ -340,6 +366,8 @@ worked example and document the execution limits and error behavior
 in effect when the guide is written.
 
 ## Validate world archive roots before startup sorting
+
+GitHub issue: [#19](https://github.com/jimcheng256/Atlantis/issues/19)
 
 At `79af4f0`, [`WorldCollection.loadAllWorlds`](../Worlds/WorldCollection.m)
 adds every non-nil object decoded from an `.awd` file to the world
@@ -380,6 +408,8 @@ for recovery and verify loading existing world archives.
 
 ## Handle unterminated AML tags without throwing
 
+GitHub issue: [#20](https://github.com/jimcheng256/Atlantis/issues/20)
+
 At `b792ed6`, the [AML parser](../Extensions/NSAttributedStringAdditions.m)
 detects a missing closing `>` but continues into the tag extraction.
 The failed search leaves `NSNotFound` in the end range. Subtraction
@@ -398,6 +428,8 @@ through spawn output, status text, and event-line replacement. Keep
 the valid markup and entity-decoding cases covered.
 
 ## Clarify whether the spawn status-text API accepts AML
+
+GitHub issue: [#21](https://github.com/jimcheng256/Atlantis/issues/21)
 
 The [JavaScript scripting guide](JavaScriptScripting.md) describes
 `setStatusBarTextForSpawnInWorld(text, spawn, world)` as setting
@@ -418,6 +450,8 @@ compatibility and verify the actual status bar for both plain text
 and markup before changing the contract.
 
 ## Review newline and read boundaries in Grab and FugueEdit
+
+GitHub issue: [#22](https://github.com/jimcheng256/Atlantis/issues/22)
 
 At `e8a3724`, both editing paths in
 [`handleOutput:`](../Worlds/RDAtlantisWorldInstance.m) subtract one
@@ -466,6 +500,8 @@ prefix lengths.
 
 ## Escape outgoing telnet IAC bytes without throwing
 
+GitHub issue: [#23](https://github.com/jimcheng256/Atlantis/issues/23)
+
 At `f251702`, the outgoing pass of the
 [telnet filter](../Filter%20System/RDTelnetFilter.m) copies the bytes
 before each IAC (0xFF) using `lastPtr - ptr` as the length. The
@@ -496,6 +532,8 @@ Windows-1251 world to a local fixture server.
 
 ## Keep MUD output out of script source
 
+GitHub issue: [#24](https://github.com/jimcheng256/Atlantis/issues/24)
+
 The [script action](../Event%20System/Actions/Action-PerlEval.m)
 expands `%{…}` variables into the script text with
 `expandWithDataIn:` and then runs the result in Perl or JavaScript.
@@ -516,6 +554,8 @@ breaks a quoted literal in each supported language.
 
 ## Keep TLS when connecting through an HTTP proxy
 
+GitHub issue: [#25](https://github.com/jimcheng256/Atlantis/issues/25)
+
 [Connection setup](../Worlds/RDAtlantisWorldInstance.m) applies the
 SSL stream settings only when the proxy type is neither 3 nor 4.
 A world configured for SSL behind an HTTP proxy therefore connects
@@ -534,6 +574,8 @@ Verify with a local CONNECT proxy and a disposable TLS endpoint.
 
 ## Preserve telnet parse state across reads
 
+GitHub issue: [#26](https://github.com/jimcheng256/Atlantis/issues/26)
+
 The incoming pass of the
 [telnet filter](../Filter%20System/RDTelnetFilter.m) keeps its scan
 state, current option, and subnegotiation buffer in local variables.
@@ -548,6 +590,8 @@ fixture server that splits each sequence at every byte position.
 
 ## Release MCCP decompressor state
 
+GitHub issue: [#27](https://github.com/jimcheng256/Atlantis/issues/27)
+
 The [compression filter](../Filter%20System/RDCompressionFilter.m)
 calls `inflateEnd` only after `Z_STREAM_END` or an inflate error.
 A normal disconnect while compression is active, and the filter's
@@ -561,6 +605,8 @@ check allocations across repeated sessions. Consider a fixed output
 buffer that inflate drains in a loop.
 
 ## Generate unguessable MCP session keys
+
+GitHub issue: [#28](https://github.com/jimcheng256/Atlantis/issues/28)
 
 The [world instance](../Worlds/RDAtlantisWorldInstance.m) uses the
 connection time in whole seconds since 2001 as the MCP 2.1
@@ -577,6 +623,8 @@ opt in. Verify negotiation with a local MCP fixture.
 
 ## Format HTTP CONNECT requests correctly
 
+GitHub issue: [#29](https://github.com/jimcheng256/Atlantis/issues/29)
+
 The HTTP proxy path in the
 [world instance](../Worlds/RDAtlantisWorldInstance.m) sends
 `CONNECT host:port HTTP/1.1\n\n`. HTTP requires CRLF line endings
@@ -592,6 +640,8 @@ and verify the exact request bytes against a local proxy fixture.
 
 ## Bound script execution time
 
+GitHub issue: [#30](https://github.com/jimcheng256/Atlantis/issues/30)
+
 The [JavaScript engine](../Scripting/JSScriptingEngine.swift) and
 the [Perl engine](../Scripting/PerlScriptingEngine.m) evaluate
 scripts on the main thread with no time limit. A runaway loop in a
@@ -604,6 +654,8 @@ afterward.
 
 ## Convert curly quotes in HTML logs
 
+GitHub issue: [#31](https://github.com/jimcheng256/Atlantis/issues/31)
+
 The [HTML log writer](../Log%20System/RDHTMLLog.m) builds its
 curly-quote search strings with `%c` and values such as `0x201c`.
 `%c` truncates to a single byte, so the writer replaces control
@@ -615,6 +667,8 @@ Compare exact log output for curly quotes and those control
 characters before and after the change.
 
 ## Limit clickable schemes in incoming links
+
+GitHub issue: [#32](https://github.com/jimcheng256/Atlantis/issues/32)
 
 The [incoming link filter](../Filter%20System/RDURLFilter.m) treats
 any text containing `://` as a link when some application claims
@@ -630,6 +684,8 @@ end-of-string truncation coverage.
 
 ## Fix small leaks in URL shortening and the script action
 
+GitHub issue: [#33](https://github.com/jimcheng256/Atlantis/issues/33)
+
 - The three `shrinkURL:` copies return a string they never release:
   the [outgoing URL filter](../Filter%20System/RDURLFilter.m), the
   [Shrink URL action](../Event%20System/Actions/Action-ShrinkURL.m),
@@ -641,17 +697,22 @@ end-of-string truncation coverage.
 
 ## Account for App Transport Security in URL shortening
 
-All three URL shortening entry points fetch
-`http://tinyurl.com/api-create.php` synchronously with
-`resourceDataUsingCache:`. `Info.plist` declares no App Transport
-Security exception, so the request is likely blocked and the result
-is nil. This has not been verified in a running build. Include the
+GitHub issue: [#34](https://github.com/jimcheng256/Atlantis/issues/34)
+
+All three URL shortening entry points fetch the TinyURL API
+synchronously with `resourceDataUsingCache:`. The outgoing URL filter
+and the input view use `http://tinyurl.com/api-create.php`; the Shrink
+URL action uses HTTPS. `Info.plist` declares no App Transport
+Security exception, so the HTTP requests are likely blocked and the
+result is nil. This has not been verified in a running build. Include the
 [Shrink URL action](../Event%20System/Actions/Action-ShrinkURL.m) and
 the [input view](../Misc/RDAtlantisTextInputView.m) in the
 [outgoing URL autoshrink review](#review-outgoing-url-autoshrink-and-command-rewriting),
 along with HTTPS, asynchronous requests, and failure handling.
 
 ## Move stored passwords to the Keychain
+
+GitHub issue: [#35](https://github.com/jimcheng256/Atlantis/issues/35)
 
 The [World Main editor](../Preferences/World/WorldMainEditor.m)
 stores character passwords in the world archive, and the network
@@ -661,6 +722,8 @@ existing archives and profiles, behavior when Keychain access is
 denied, and how disposable test profiles isolate their items.
 
 ## Adopt secure coding for archives
+
+GitHub issue: [#36](https://github.com/jimcheng256/Atlantis/issues/36)
 
 The [main controller](../Core/RDAtlantisMainController.m) loads
 hotkeys, toolbar events, and global settings with
@@ -679,6 +742,8 @@ profiles.
 
 ## Tie delayed login sends to the connection
 
+GitHub issue: [#37](https://github.com/jimcheng256/Atlantis/issues/37)
+
 `sendLogin` in the [world instance](../Worlds/RDAtlantisWorldInstance.m)
 sends the character name and password for MUD and IRE worlds with
 `performSelector:afterDelay:`. If the world disconnects and
@@ -691,6 +756,8 @@ to the current connection. Verify with a local fixture that drops
 and accepts a connection within the delay.
 
 ## Replace deprecated APIs found in the review
+
+GitHub issue: [#38](https://github.com/jimcheng256/Atlantis/issues/38)
 
 - `NSCalendarDate` in [`expandWithDataIn:`](../Extensions/NSStringExtensions.m)
 - `resourceDataUsingCache:` and
