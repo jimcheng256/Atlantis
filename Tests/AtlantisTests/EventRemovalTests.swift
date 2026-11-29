@@ -131,4 +131,155 @@ final class EventRemovalTests: XCTestCase {
         window.endSheet(confirmSheet, returnCode: .alertSecondButtonReturn)
         XCTAssertEqual(collection.eventsCount(), 0)
     }
+
+    @MainActor
+    func testToolbarChainRemovalsWaitForConfirmation() throws {
+        let collection = ToolbarCollection()
+        let pane = ToolbarEventPreferences(collection: collection, save: {})
+        try assertChainRemovalsWaitForConfirmation(
+            in: pane.preferencePaneView(), supportsConditions: true,
+            addEvent: { $0.addEvent(nil) },
+            event: { try XCTUnwrap(collection.events()?.first as? EventDataProtocol) }
+        )
+    }
+
+    @MainActor
+    func testHotkeyChainRemovalsWaitForConfirmation() throws {
+        let collection = HotkeyCollection()
+        let archive = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString).appendingPathExtension("akb")
+        defer { try? FileManager.default.removeItem(at: archive) }
+        let pane = HotkeyPreferences(collection: collection, archiveURL: archive)
+        try assertChainRemovalsWaitForConfirmation(
+            in: pane.preferencePaneView(), supportsConditions: false,
+            addEvent: { addTestHotkey(to: $0) },
+            event: { try XCTUnwrap(collection.events()?.first as? EventDataProtocol) }
+        )
+    }
+
+    @MainActor
+    func testPaneRemoveEventWaitsForConfirmation() throws {
+        let toolbar = ToolbarCollection()
+        let archive = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString).appendingPathExtension("akb")
+        defer { try? FileManager.default.removeItem(at: archive) }
+        let hotkeys = HotkeyCollection()
+        let toolbarPane = ToolbarEventPreferences(collection: toolbar, save: {})
+        let hotkeyPane = HotkeyPreferences(collection: hotkeys, archiveURL: archive)
+        defer { withExtendedLifetime((toolbarPane, hotkeyPane)) {} }
+        let cases: [(NSView, EventCollection, (EventEditor) -> Void)] = [
+            (toolbarPane.preferencePaneView(), toolbar, { $0.addEvent(nil) }),
+            (hotkeyPane.preferencePaneView(), hotkeys, addTestHotkey),
+        ]
+        for (view, collection, addEvent) in cases {
+            let editor = try XCTUnwrap(testPreferenceTable(in: view)?.dataSource as? EventEditor)
+            let window = testHostWindow(for: view)
+            defer { window.close() }
+
+            addEvent(editor)
+            XCTAssertEqual(collection.eventsCount(), 1)
+            editor.removeEvent(nil)
+            let cancelSheet = try XCTUnwrap(window.attachedSheet)
+            window.endSheet(cancelSheet, returnCode: .alertFirstButtonReturn)
+            XCTAssertEqual(collection.eventsCount(), 1)
+            editor.removeEvent(nil)
+            let confirmSheet = try XCTUnwrap(window.attachedSheet)
+            window.endSheet(confirmSheet, returnCode: .alertSecondButtonReturn)
+            XCTAssertEqual(collection.eventsCount(), 0)
+        }
+    }
+
+    @MainActor
+    private func assertChainRemovalsWaitForConfirmation(
+        in view: NSView,
+        supportsConditions: Bool,
+        addEvent: (EventEditor) -> Void,
+        event currentEvent: () throws -> EventDataProtocol
+    ) throws {
+        let table = try XCTUnwrap(testPreferenceTable(in: view))
+        let editor = try XCTUnwrap(table.dataSource as? EventEditor)
+        let window = testHostWindow(for: view)
+        defer { window.close() }
+
+        addEvent(editor)
+        let event = try currentEvent()
+        let conditionPick = NSMenuItem()
+        conditionPick.representedObject = BaseCondition.self
+        editor.addCondition(conditionPick)
+        let actionPick = NSMenuItem()
+        actionPick.representedObject = BaseAction.self
+        editor.addAction(actionPick)
+
+        let tabs = try XCTUnwrap(testTabView(in: view))
+        var cases: [(String, String, () -> Int, (Any?) -> Void)] = [
+            ("eventActs", "action", { event.eventActions()?.count ?? -1 }, editor.removeAction),
+        ]
+        if supportsConditions {
+            cases.insert(("eventConds", "condition", { event.eventConditions()?.count ?? -1 }, editor.removeCondition), at: 0)
+        } else {
+            XCTAssertEqual(tabs.indexOfTabViewItem(withIdentifier: "eventConds"), NSNotFound)
+        }
+        for (tab, type, count, remove) in cases {
+            tabs.selectTabViewItem(withIdentifier: tab)
+            let chain = try XCTUnwrap(testChainedListView(in: try XCTUnwrap(tabs.selectedTabViewItem?.view)))
+            let item = try XCTUnwrap(chain.item(atPosition: 0))
+            XCTAssertEqual(count(), 1)
+
+            remove(nil)
+            XCTAssertNil(window.attachedSheet, "No active \(type) item means nothing to remove")
+
+            let point = item.convert(NSPoint(x: item.bounds.midX, y: item.bounds.midY), to: nil)
+            let click = try XCTUnwrap(NSEvent.mouseEvent(
+                with: .leftMouseDown, location: point, modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ))
+            chain.mouseDown(with: click)
+            XCTAssertTrue(chain.currentActiveItem() === item)
+
+            remove(nil)
+            let cancelSheet = try XCTUnwrap(window.attachedSheet)
+            XCTAssertEqual(testAlertMessage(in: cancelSheet.contentView), "Are you sure you want to remove this \(type)?")
+            window.endSheet(cancelSheet, returnCode: .alertFirstButtonReturn)
+            XCTAssertEqual(count(), 1)
+            XCTAssertEqual(chain.position(of: item), 0)
+
+            remove(nil)
+            let confirmSheet = try XCTUnwrap(window.attachedSheet)
+            window.endSheet(confirmSheet, returnCode: .alertSecondButtonReturn)
+            XCTAssertEqual(count(), 0)
+            XCTAssertEqual(chain.position(of: item), UInt32.max)
+        }
+    }
+}
+
+@MainActor
+private func addTestHotkey(to editor: EventEditor) {
+    (editor.delegate() as? HotkeyEditorDelegate)?.addKey(PTKeyCombo(keyCode: 12, modifiers: 256))
+}
+
+@MainActor
+private func testHostWindow(for view: NSView) -> NSWindow {
+    let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.contentView = view
+    window.orderFront(nil)
+    return window
+}
+
+private func testAlertMessage(in view: NSView?) -> String? {
+    guard let view else { return nil }
+    if let field = view as? NSTextField, field.stringValue.hasPrefix("Are you sure") {
+        return field.stringValue
+    }
+    return view.subviews.lazy.compactMap { testAlertMessage(in: $0) }.first
+}
+
+private func testTabView(in view: NSView) -> NSTabView? {
+    if let tabs = view as? NSTabView { return tabs }
+    return view.subviews.lazy.compactMap { testTabView(in: $0) }.first
+}
+
+private func testChainedListView(in view: NSView) -> RDChainedListView? {
+    if let chain = view as? RDChainedListView { return chain }
+    return view.subviews.lazy.compactMap { testChainedListView(in: $0) }.first
 }

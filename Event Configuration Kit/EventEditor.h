@@ -42,6 +42,8 @@
 - (NSView *) editorView;
 
 @property (nonatomic) BOOL confirmsEventRemoval;
+@property (nonatomic) BOOL confirmsConditionRemoval;
+@property (nonatomic) BOOL confirmsActionRemoval;
 
 - (IBAction) addEvent:(id) sender;
 - (IBAction) removeEvent:(id) sender;

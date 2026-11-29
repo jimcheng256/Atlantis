@@ -40,6 +40,8 @@
         
         _rdEventEditor = [[EventEditor alloc] init];
         _rdEventEditor.confirmsEventRemoval = YES;
+        _rdEventEditor.confirmsConditionRemoval = YES;
+        _rdEventEditor.confirmsActionRemoval = YES;
         [_rdEventEditor setDataRepresentation:_rdEvents];
         [_rdEventEditor setDelegate:self];
     }
