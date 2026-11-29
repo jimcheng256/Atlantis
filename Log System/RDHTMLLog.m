@@ -612,7 +612,7 @@
             }
             
             if (link) {
-                textblock = [[NSString stringWithFormat:@"<a href=\"%@\">%@</a>", link, textblock] retain];
+                [textblock setString:[NSString stringWithFormat:@"<a href=\"%@\">%@</a>", link, textblock]];
             }
             [result appendString:wholeBlock];
             [result appendString:textblock];

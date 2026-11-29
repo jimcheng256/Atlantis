@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 complete through batch 73**,
-outgoing URL scheme offsets. See the
+Status as of 2026-11-28 is **increment 4 through batch 74**,
+rendered link wrapper ownership. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1681,6 +1681,37 @@ Intel hosted smoke tests passed. Artifacts are in
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate
 batches.
+
+## Fourth-increment batches
+
+### Batch 74, rendered link wrapper ownership
+
+The attributed-string AML renderer and HTML log renderer now wrap
+links in their existing mutable buffer. The old assignment stored an
+immutable string in a mutable variable and lost the owned buffer.
+The same focused probe verifies exact UTF-8 output before and after
+the edit, with plain and linked text containing escaped markup and CJK.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_rendered_link_wrappers.py -v
+```
+
+The comparison against `006c96c` removed both incompatible-pointer
+sites on arm64 and x86_64 with no new source diagnostics. The fresh
+build captured 627 Atlantis warning lines, 698 Lemuria lines, and
+1,335 total. All 144 standalone tests, the numeric alias check, and
+77 Intel hosted smoke tests passed. Artifacts are in
+`/tmp/atlantis-link-contract.pQkJNS`.
+
+### AppKit file-open reply review
+
+`application:openFile:` returns `void`, but AppKit expects `BOOL`.
+The import helper currently reports failure through an alert and has
+no return value. The multi-file delegate calls the single-file method
+and supplies no aggregate reply. Changing the signature requires
+deciding how import failures and unresolved shortcuts are reported
+and how mixed results across multiple files are handled.
 
 ## Between-increment gate
 
