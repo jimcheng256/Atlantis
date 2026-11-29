@@ -14,8 +14,8 @@
 #import "RDMonospaceLayoutManager.h"
 
 @interface MUSHTextEditor (Private)
-- (NSColor *) colorForId:(int) colorId;
-- (void) colorPickedId:(int) colorId background:(BOOL) isBG;
+- (NSColor *) colorForId:(NSInteger) colorId;
+- (void) colorPickedId:(NSInteger) colorId background:(BOOL) isBG;
 - (NSString *) editorAsMUSHText;
 @end
 
@@ -135,7 +135,7 @@
     }
 }
 
-- (int) idForColor:(NSColor *)color
+- (NSInteger) idForColor:(NSColor *)color
 {
     NSArray *colors;
     if (_rdWorld) {
@@ -148,7 +148,7 @@
     return [colors indexOfObject:color];
 }
 
-- (NSColor *) colorForId:(int) colorId
+- (NSColor *) colorForId:(NSInteger) colorId
 {
     NSArray *colors;
     if (_rdWorld) {
@@ -222,8 +222,8 @@
 
     NSDictionary *result = 
         [NSDictionary dictionaryWithObjectsAndKeys:
-                        [NSNumber numberWithInt:_rdForegroundColor],@"RDAnsiForegroundColor",
-                        [NSNumber numberWithInt:_rdBackgroundColor],@"RDAnsiBackgroundColor",
+                        [NSNumber numberWithInteger:_rdForegroundColor],@"RDAnsiForegroundColor",
+                        [NSNumber numberWithInteger:_rdBackgroundColor],@"RDAnsiBackgroundColor",
                         [self colorForId:_rdForegroundColor],fgAttrName,
                         _rdBackgroundColor ? [self colorForId:_rdBackgroundColor] : [NSColor blackColor], bgAttrName,
                         [NSNumber numberWithBool:inverted], @"RDAnsiInverseToggle",
@@ -234,7 +234,7 @@
     return result;
 }
 
-- (void) colorPickedId:(int) colorId background:(BOOL)isBG
+- (void) colorPickedId:(NSInteger) colorId background:(BOOL)isBG
 {
     if (isBG) {
         if (colorId > 7)
@@ -309,7 +309,7 @@
 
 - (void) colorPicked:(id) sender
 {
-    int tag = [[sender selectedCell] tag];
+    NSInteger tag = [[sender selectedCell] tag];
     
     [self colorPickedId:tag background:_rdIsBackground];
 }
@@ -350,15 +350,15 @@
 {
     NSNumber *fgNumber = [attrDict objectForKey:@"RDAnsiForegroundColor"];
     if (fgNumber) {
-        if ([fgNumber intValue] > 7)
+        if ([fgNumber integerValue] > 7)
             return YES;
     }
     else {
-        int color = -1;
+        NSInteger color = -1;
     
         NSColor *testMe = [attrDict objectForKey:NSForegroundColorAttributeName];
         if (testMe) {
-            int test = [self idForColor:testMe];
+            NSInteger test = [self idForColor:testMe];
             if (test != NSNotFound) {
                 color = test;
             }
@@ -376,15 +376,15 @@
 - (NSString *) bgColorForAttributes:(NSDictionary *) attrDict
 {
     NSNumber *bgNumber = [attrDict objectForKey:@"RDAnsiBackgroundColor"];
-    int color = -1;
+    NSInteger color = -1;
     
     if (bgNumber) {
-        color = [bgNumber intValue];
+        color = [bgNumber integerValue];
     } 
     else {
         NSColor *testMe = [attrDict objectForKey:NSBackgroundColorAttributeName];
         if (testMe) {
-            int test = [self idForColor:testMe];
+            NSInteger test = [self idForColor:testMe];
             if (test != NSNotFound) {
                 color = test;
             }
@@ -420,17 +420,17 @@
 {
     NSNumber *fgNumber = [attrDict objectForKey:@"RDAnsiForegroundColor"];
     
-    int color = -1;
+    NSInteger color = -1;
     
     if (fgNumber) {
-        color = [fgNumber intValue];
+        color = [fgNumber integerValue];
         if (color > 7)
             color -= 8;
     } 
     else {
         NSColor *testMe = [attrDict objectForKey:NSForegroundColorAttributeName];
         if (testMe) {
-            int test = [self idForColor:testMe];
+            NSInteger test = [self idForColor:testMe];
             if (test != NSNotFound) {
                 color = test;
                 if (color > 7)
@@ -474,8 +474,8 @@
     BOOL wasUnderlined = NO;
     BOOL wasInverted = NO;
     
-    int  lastFg = 7;
-    int  lastBg = 0;
+    NSInteger lastFg = 7;
+    NSInteger lastBg = 0;
     
     switch (showType) {
         case 0:
@@ -514,31 +514,31 @@
                 BOOL isUnderlined = [self isUnderlinedInAttributes:attrs];
                 BOOL isInverted = [self isInvertedInAttributes:attrs];
                 
-                int currentFg = 7;
-                int currentBg = 0;
+                NSInteger currentFg = 7;
+                NSInteger currentBg = 0;
                 
                 NSNumber *fgNumber = [attrs objectForKey:@"RDAnsiForegroundColor"];
                 NSNumber *bgNumber = [attrs objectForKey:@"RDAnsiBackgroundColor"];
                 
                 if (fgNumber) {
-                    currentFg = [fgNumber intValue];
+                    currentFg = [fgNumber integerValue];
                 }
                 else {
                     NSColor *testMe = [attrs objectForKey:NSForegroundColorAttributeName];
                     if (testMe) {
-                        int test = [self idForColor:testMe];
+                        NSInteger test = [self idForColor:testMe];
                         if (test != NSNotFound) {
                             currentFg = test;
                         }
                     }
                 }
                 if (bgNumber) {
-                    currentBg = [bgNumber intValue];
+                    currentBg = [bgNumber integerValue];
                 }
                 else {
                     NSColor *testMe = [attrs objectForKey:NSBackgroundColorAttributeName];
                     if (testMe) {
-                        int test = [self idForColor:testMe];
+                        NSInteger test = [self idForColor:testMe];
                         if (test != NSNotFound) {
                             currentBg = test;
                         }
