@@ -106,7 +106,8 @@
         [_rdSoundFilename release];
         _rdSoundFilename = [[panel filename] retain];
         [_rdSound release];
-        _rdSound = [[NSMovie alloc] initWithURL:[NSURL fileURLWithPath:_rdSoundFilename] byReference:YES];
+        NSURL *fileURL = [NSURL fileURLWithPath:_rdSoundFilename];
+        _rdSound = [[AVAudioPlayer alloc] initWithContentsOfURL:fileURL error:nil];
         [_rdSoundFilenameField setStringValue:_rdSoundFilename];
     }    
     
