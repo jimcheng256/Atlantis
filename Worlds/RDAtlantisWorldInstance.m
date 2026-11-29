@@ -1805,7 +1805,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     
     if ((proxyType == 1) || (proxyType == 2)) {
         NSString *proxyServer = [RDAtlantisDefaults() stringForKey:@"atlantis.network.proxyHost"];
-        int proxyPort = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyPort"];
+        NSInteger proxyPort = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyPort"];
         NSString *proxyUser = [RDAtlantisDefaults() stringForKey:@"atlantis.network.proxyUser"];
         NSString *proxyPass = [RDAtlantisDefaults() stringForKey:@"atlantis.network.proxyPass"];
         NSMutableDictionary *settings = [[NSMutableDictionary alloc] init];
@@ -1817,7 +1817,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
                     // SOCKS5
                     [settings setObject:((proxyType == 1) ? NSStreamSOCKSProxyVersion4 : NSStreamSOCKSProxyVersion5) forKey:NSStreamSOCKSProxyVersionKey];
                     [settings setObject:proxyServer forKey:NSStreamSOCKSProxyHostKey];
-                    [settings setObject:[NSNumber numberWithInt:proxyPort] forKey:NSStreamSOCKSProxyPortKey];
+                    [settings setObject:[NSNumber numberWithInteger:proxyPort] forKey:NSStreamSOCKSProxyPortKey];
                     if (proxyUser && proxyPass && [proxyUser length] && [proxyPass length]) {
                         [settings setObject:proxyUser forKey:NSStreamSOCKSProxyUserKey];
                         [settings setObject:proxyPass forKey:NSStreamSOCKSProxyPasswordKey];
