@@ -78,12 +78,17 @@ Limit changes to Atlantis and keep Lemuria in the integration build.
 Group sites that share a contract and verify and commit each batch before
 starting the next. If a noteworthy bug needs more than a small mechanical
 fix, stop before committing and consult the user. Keep agreed deferrals in
-`Documentation/DiscoveredBugs.md`. Stop if the five-hour usage window has
-less than 8% remaining.
+`Documentation/DiscoveredBugs.md` or the relevant workplan section, and
+link them from the handoff when they affect the remaining sites. Check
+usage before choosing another batch. Stop when the five-hour window has
+8% or less remaining.
 Compare fresh build diagnostics between batches. Run
 [`Tests/Smoke/run.py`](Tests/Smoke/run.py) on the Debug
 `build-for-testing` products as described in the workplan. Keep the
 smoke capture, test log, and XCTest result bundle outside the checkout.
+For live file-open verification, launch a disposable copy with its own
+bundle identifier and `--profile-directory`, then send the document to
+that instance through Launch Services.
 
 ## Git and pull requests
 
@@ -103,7 +108,8 @@ smoke capture, test log, and XCTest result bundle outside the checkout.
 
 - [Durable engineering learnings](Documentation/EngineeringLearnings.md)
 - [Warning resolution handoff](Documentation/WarningResolutionHandoff.md#resume-here)
-  records the latest verified baseline and where to resume the workplan.
+  records the verified baseline through batch 73. Increment 3 (integer
+  narrowing) is complete. Increment 4 covers API contracts and nullability.
 - [Preferences architecture](Documentation/AtlantisPreferences.md) and
   [pane migration record](Documentation/PreferencePaneWorkplan.md)
 - [Spawn architecture and editor integration](Documentation/RDAtlantisSpawn.md)
