@@ -199,6 +199,15 @@ the warning-resolution effort. Integer narrowing affects which event
 receives a condition. Initialization determines that condition's
 starting state. The lifecycle fix is deferred to separate work.
 
+A later hosted probe of every registered class found more lost
+defaults: editor-created Timers start at 0 seconds, Negated Conditions
+have no child and are always true, Complex Conditions discard added
+sub-conditions until reloaded, Copy or Move to Spawn defaults to Move,
+and Open Specific Logfile has no log type. The
+[issue comment](https://github.com/jimcheng256/Atlantis/issues/12#issuecomment-7262213019)
+lists them. All eleven `class_createInstance` call sites are unchanged
+at `795469f`.
+
 ## Review certificate trust for direct TLS connections
 
 GitHub issue: [#13](https://github.com/jimcheng256/Atlantis/issues/13)
@@ -425,7 +434,9 @@ With `hello <b`, it raised `NSInvalidArgumentException` from
 
 Decide how to handle the unfinished tail and test the chosen behavior
 through spawn output, status text, and event-line replacement. Keep
-the valid markup and entity-decoding cases covered.
+the valid markup and entity-decoding cases covered. Harden the color
+tags at the same time
+([missing or invalid arguments](#aml-color-tags-throw-on-missing-or-invalid-arguments)).
 
 ## Clarify whether the spawn status-text API accepts AML
 
@@ -771,3 +782,136 @@ GitHub issue: [#38](https://github.com/jimcheng256/Atlantis/issues/38)
 
 Check these against the warning workplan before scheduling them, since
 some may already belong to a planned batch.
+
+## AML color tags throw on missing or invalid arguments
+
+GitHub issue: [#40](https://github.com/jimcheng256/Atlantis/issues/40)
+
+The [AML parser](../Extensions/NSAttributedStringAdditions.m) reads
+color tag arguments without checking them. `<ansi>`, `<ansi_bg>`,
+`<color>`, and `<bg>` without an argument, including `</ansi>`, raise
+`NSRangeException`. So does `<color -1>` before any `<ansi>` tag or
+after an out-of-range one. `colorWithWebCode:` raises
+`NSInvalidArgumentException` for three-digit codes and short color
+names. A focused probe reproduced each case at `795469f`. Fix this with
+[unterminated tags](#handle-unterminated-aml-tags-without-throwing) so
+the parser never throws.
+
+## Initialize style flags when converting text to AML
+
+GitHub issue: [#41](https://github.com/jimcheng256/Atlantis/issues/41)
+
+`stringAsAML` leaves `newItalic` and `newBold` uninitialized for runs
+without a font, so it can emit stray `<b>` or `<i>` tags. A probe
+converted a plain `nofont` string to `<b>nofont` at `795469f`.
+
+## Make the AML round trip lossless
+
+GitHub issue: [#42](https://github.com/jimcheng256/Atlantis/issues/42)
+
+Text that passes through `event.script.lineAML` and line replacement
+loses tooltips containing `<` or `>`, carriage returns written as
+`<BR/>`, colors outside the 16-color palette, and line properties set
+after the first character. The tooltip and `<BR/>` cases need fixes in
+both the serializer and the parser. The color loss needs the ANSI
+filter to record which kind of color it applied.
+
+## Fix the Lua status-bar wrapper
+
+GitHub issue: [#43](https://github.com/jimcheng256/Atlantis/issues/43)
+
+`Atlantis:setStatusText` in [`Atlantis.lua`](../Scripting/Atlantis.lua)
+calls `setStatusBarText_forSpawn` with three arguments. The bridge
+method is `setStatusBarText:forSpawn:inWorld:`. Found by inspection.
+
+## Check variable name lengths in Variable: Matches Pattern
+
+GitHub issue: [#44](https://github.com/jimcheng256/Atlantis/issues/44)
+
+[`Condition_VariableMatch`](../Event%20System/Conditions/Condition-VariableMatch.m)
+reads the first eight characters of an unset variable's name before
+checking for `command.` or `temp.`. Unset names shorter than eight
+characters, such as `temp.hp`, raise `NSInvalidArgumentException`.
+The variable expansion crash for short names is fixed at `795469f`;
+this condition has the same pattern and isn't.
+
+## Reset quote state when parsing alias options
+
+GitHub issue: [#45](https://github.com/jimcheng256/Atlantis/issues/45)
+
+`optionsFromString` in
+[`NSStringExtensions.m`](../Extensions/NSStringExtensions.m) never
+clears `inQuote`. After a quoted value, the next unquoted value runs to
+the end of the input, so `-name "Bob" -v 3 hi` sets `v` to `3 hi` and
+leaves `command.data` empty.
+
+## Skip disabled world aliases
+
+GitHub issue: [#46](https://github.com/jimcheng256/Atlantis/issues/46)
+
+The world alias lookup in
+[`processInputString:onSpawn:`](../Worlds/RDAtlantisWorldInstance.m)
+doesn't check `isEnabled`, so disabled world aliases still run and
+shadow global ones. Global aliases are checked. Found by inspection.
+
+## Match "is" patterns against lines without their newline
+
+GitHub issue: [#47](https://github.com/jimcheng256/Atlantis/issues/47)
+
+Server lines reach events with their trailing newline, so **Text:
+Matches Pattern** with the **is** type never matches a complete line.
+Check highlights, which share `RDStringPattern`, when changing this.
+
+## Fire line events once per line
+
+GitHub issue: [#48](https://github.com/jimcheng256/Atlantis/issues/48)
+
+`handleOutput:` fires highlights and events once for each spawn
+configuration a line matches. A line routed to two spawns runs every
+matching event twice. Found by inspection.
+
+## Resolve relative targets in Delete all Scrollback
+
+GitHub issue: [#49](https://github.com/jimcheng256/Atlantis/issues/49)
+
+[`Action_ClearSpawn`](../Event%20System/Actions/Action-ClearSpawn.m)
+builds a world-prefixed path for a relative target but looks up the
+original target again, so names without the world prefix never
+resolve. Found by inspection.
+
+## Track copy or move per target spawn
+
+GitHub issue: [#50](https://github.com/jimcheng256/Atlantis/issues/50)
+
+[`Action_TextSpawn`](../Event%20System/Actions/Action-TextSpawn.m)
+stores one `RDExtraSpawnMove` flag per line, so the last **Copy or Move
+to Spawn** action's choice applies to every target. Found by
+inspection.
+
+## Recompute offsets between regex substitutions
+
+GitHub issue: [#51](https://github.com/jimcheng256/Atlantis/issues/51)
+
+[`Action_Substitute`](../Event%20System/Actions/Action-Substitute.m)
+uses the ranges recorded when the regex condition matched. A
+replacement that changes the line's length shifts later registers, so
+a second substitution in the same event replaces the wrong text. Found
+by inspection.
+
+## Log the configured spawn's scrollback
+
+GitHub issue: [#52](https://github.com/jimcheng256/Atlantis/issues/52)
+
+With **For spawn** and **Log scrollback** set,
+[`Action_OpenLog`](../Event%20System/Actions/Action-OpenLog.m) writes
+the event spawn's scrollback rather than the configured spawn's, and
+it doesn't expand the configured spawn path. Found by inspection.
+
+## Run every due /wait send in its tick
+
+GitHub issue: [#53](https://github.com/jimcheng256/Atlantis/issues/53)
+
+`fireTimerEvents` removes due events from `_rdDelayQueue` while
+enumerating it. A Foundation probe of the same loop visited two of
+three due items, so some sends run a tick late. Pending sends also run
+only while the world is connected.
