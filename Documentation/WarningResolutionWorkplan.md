@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 70**,
-decoded line offsets. See the
+Status as of 2026-11-28 is **increment 3 through batch 71**,
+SOCKS proxy port settings. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1594,6 +1594,36 @@ Lemuria lines, and 1,349 total, with five distinct Atlantis narrowing
 sites. All 140 standalone tests, the numeric alias check, and 77
 Intel hosted smoke tests passed. Artifacts are in
 `/tmp/atlantis-decoded-lines-build.1o2bv8`.
+
+### Batch 71, SOCKS proxy port settings
+
+The SOCKS setup keeps the saved port as `NSInteger` through boxing
+for the stream settings dictionary. `NSUserDefaults` supplies
+`NSInteger`, and the Foundation SDK declares the dictionary port
+value as `NSNumber`. Both SOCKS versions retain their configuration
+at ordinary ports and the range endpoints 1 and 65535. The original
+boxing aliased both synthetic wide values in the probe to 1080.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_socks_proxy_port_width.py -v
+```
+
+Connection handling for missing or invalid SOCKS settings is deferred.
+A loopback probe with SOCKS5 selected and a saved port of zero
+delivered bytes directly to the destination. The zero port skipped
+stream configuration. The narrowing in the original code produced
+the same result for a synthetic port of 2³². A separate change can
+decide how to handle invalid settings and failed stream configuration.
+Probe artifacts are in `/tmp/atlantis-socks-routing.wBeeSz`.
+
+The comparison against `22839ca` removed the site on arm64 and
+x86_64 with no new source diagnostics. The fresh Debug build
+captured 639 Atlantis warning lines (609 app, 30 test target), 698
+Lemuria lines, and 1,347 total, with four distinct Atlantis narrowing
+sites. All 141 standalone tests, the numeric alias check, and 77
+Intel hosted smoke tests passed. Artifacts are in
+`/tmp/atlantis-socks-port-build.XnRTKv`.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate
