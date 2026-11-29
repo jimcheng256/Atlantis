@@ -2,15 +2,15 @@
 
 ## Resume here
 
-- Increment 3 is through batch 68, MUSH export offsets and repeat counts, on
+- Increment 3 is through batch 69, stored proxy selectors, on
   `warning-resolution`. The fresh comparison baseline is
-  `/tmp/atlantis-mush-offsets-build.BiT0Xw/build.log`. Xcode 26.6 (17F113)
+  `/tmp/atlantis-proxy-types-build.RFn4lB/build.log`. Xcode 26.6 (17F113)
   Debug build-for-testing with macOS 26.5 SDK covered arm64 and x86_64.
-  It captured 651 Atlantis warning lines (621 app, 30 test target),
-  698 Lemuria lines, and 1,359 total. There are 10 distinct Atlantis
-  narrowing sites. All 138 standalone tests, the numeric alias check,
+  It captured 647 Atlantis warning lines (617 app, 30 test target),
+  698 Lemuria lines, and 1,355 total. There are 8 distinct Atlantis
+  narrowing sites. All 139 standalone tests, the numeric alias check,
   and 77 Intel hosted smoke tests passed.
-- Review the fresh diagnostics before selecting batch 69. The MUSH
+- Review the fresh diagnostics before selecting batch 70. The MUSH
   Unicode export fix is committed separately at `cd2d5cb`. The invalid
   world XML import alert is committed separately at `6323207`. The
   [MUD-mode MCP buffering follow-up](WarningResolutionWorkplan.md#mcp-required-tokens)
