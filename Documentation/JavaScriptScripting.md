@@ -183,6 +183,10 @@ numeric arguments, including `"1"` and `"0"` for the global hotkey flag.
 | `registerTimerWithLanguageInWorldWithIntervalRepeats(script, language, world, seconds, repeats)` | Timer interval and repeat count. Use `"-1"` to repeat indefinitely. |
 | `registerHotkeyFunctionWithKeyCodeModifiersGloballyWithLanguage(script, keyCode, modifiers, globally, language)` | Local or global shortcut using the native key code and modifier mask. |
 
+If macOS rejects a scripted global shortcut, Atlantis leaves the existing
+registration in place and does not install a local shortcut as a fallback.
+Unloading the script's events releases their global registrations.
+
 ## Template expansion length limits
 
 In text templates that support variable expansion, `%{name:N}` keeps up

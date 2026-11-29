@@ -1667,7 +1667,10 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     ScriptEventAction *newAction;
     
     newAction = [[ScriptEventAction alloc] initForHotkey:combo globally:registerGlobally withLanguage:language inWorld:world withFunction:function withInterval:0];
-    [_rdScriptedEvents addObject:newAction];
+    [combo release];
+    if (newAction) {
+        [_rdScriptedEvents addObject:newAction];
+    }
     [newAction release];
 }
 
