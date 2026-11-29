@@ -2,18 +2,28 @@
 
 ## Resume here
 
-- Increment 4 is through [batch 87](WarningResolutionWorkplan.md#batch-87-play-sound-file-picker)
-  on `warning-resolution`. The fresh universal Debug baseline is
+- Increment 4 is through [batch 88](WarningResolutionWorkplan.md#batch-88-address-book-configuration-removal)
+  on `warning-resolution`. Build and test artifacts are in
+  `/tmp/atlantis-removal.z1p4ys`. The fresh universal Debug build and
+  final incremental build show 515 Atlantis diagnostic lines and 698
+  Lemuria lines after removing the two nil callback sites on both
+  architectures. The hosted removal tests verify that the deleted
+  preferences, views, editors, and pages are released. All 153 standalone
+  tests and the numeric alias check passed. The final disposable profile
+  run passed all 91 Intel hosted smoke tests.
+- Check current usage before selecting batch 89. Remaining diagnostics include nil arguments to nonnull APIs and
+  Objective-C selector contracts.
+
+## Batch 87 checkpoint
+
+- The [Play Sound file picker batch](WarningResolutionWorkplan.md#batch-87-play-sound-file-picker)
+  established a fresh universal Debug baseline at
   `/tmp/atlantis-batch87.csfhpq/build.log`. Xcode 26.6 (17F113) with
   the macOS 26.5 SDK captured 519 Atlantis warning lines, 698 Lemuria
   lines, and 1,227 total. All 153 standalone tests, the numeric alias
   check, and 88 Intel hosted smoke tests passed.
-- Paused before batch 88 after confirming that
-  [Address Book world removal leaves its editor visible](DiscoveredBugs.md#removing-an-address-book-world-leaves-its-editor-visible).
-  Review editor teardown and final commits before changing the
-  removal callbacks. Check current usage before resuming. Remaining
-  contract diagnostics include nil arguments to nonnull APIs and
-  Objective-C selector contracts.
+- Review paused before batch 88 when hosted tests showed that
+  [removing the last Address Book world left its editor visible](DiscoveredBugs.md#removing-an-address-book-world-leaves-its-editor-visible).
 
 ## Batch 86 checkpoint
 

@@ -82,6 +82,15 @@ values editable again.
 
 ## Address Book removal confirmation
 
+The Address Book asks for confirmation before removing a world or character.
+On confirmation, it removes the affected configuration tabs and releases their
+cached editors while the preferences still exist for final commits. Each page
+then unregisters from preference notifications and releases its preference
+reference so deferred AppKit releases cannot commit again. Removing a world
+does this for all of its characters before deleting the archive. The last
+world leaves an empty configuration area. Hosted tests cover cancellation,
+navigation after removal, and release of the removed configuration.
+
 The Events, Aliases, Highlights, and User Variables tabs use the shared Swift
 `RemovalConfirmation` sheet. Callers supply the item type and display name.
 The Highlights tab uses the pattern as the name and commits the deletion

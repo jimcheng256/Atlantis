@@ -36,11 +36,27 @@
 - (void) dealloc
 {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
-    [self finalCommit];
+    [self commitOnTeardown];
 
     [_rdPrefs release];
     [_rdCharacter release];
     [super dealloc];
+}
+
+// The configuration editor has already committed the page.
+- (void) finishEditing
+{
+    _rdEditingFinished = YES;
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [_rdPrefs release];
+    _rdPrefs = nil;
+}
+
+- (void) commitOnTeardown
+{
+    if (!_rdEditingFinished) {
+        [self finalCommit];
+    }
 }
 
 - (void) characterWasUpdated:(NSNotification *)notification

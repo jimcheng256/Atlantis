@@ -21,31 +21,19 @@ when it accepts it and releases it on replacement or teardown.
 
 ## World configuration retains its tabs after teardown
 
-`WorldConfigurationEditor` adds newly allocated tab objects to its
-retaining array without balancing the creation ownership. The
-world-specific initializer also retains each tab explicitly. A
-hosted probe confirmed that Events and Aliases tabs stayed alive
-after releasing the configuration, even with the editor's weak
-delegate. Review all world tabs' teardown and final commits before
-balancing the container's ownership. The delegate regression tests
-exercise the real tabs in isolation.
+Resolved in [batch 88](WarningResolutionWorkplan.md#batch-88-address-book-configuration-removal).
+The configuration editor held extra creation references to its pages.
+The hosted removal test tracks the pages through the Address Book and
+verifies their release when the configuration is removed.
 
 ## Removing an Address Book world leaves its editor visible
 
-Confirming removal of the last world clears the outline and leaves
-its former world editor selected. The character editor for that
-world also remains in the configuration tab view. A hosted probe
-confirmed this through the actual confirmation sheet in a disposable
-profile. Its source is in
-`/tmp/atlantis-batch87.csfhpq/address-book-removal-probe.swift`.
-
-The world and character removal callbacks update the world collection
-and outline records but leave their entries in the configuration
-tab view and the editor cache. Review the order of final commits,
-archive deletion, and editor teardown before removing those entries.
-Cover removal with another world selected afterward, removal of the
-last world, and removal of a character. Coordinate with the
-[configuration container ownership audit](#world-configuration-retains-its-tabs-after-teardown).
+Resolved in [batch 88](WarningResolutionWorkplan.md#batch-88-address-book-configuration-removal).
+Confirming removal previously cleared the outline while leaving the
+deleted world and its character editors in the configuration. The
+confirmation callbacks now release those editors before removing the
+preferences. Hosted tests exercise last-world removal, removal with
+another world still present, and character removal.
 
 ## Toolbar Search uses an incompatible AppKit command callback
 
