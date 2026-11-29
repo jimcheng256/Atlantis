@@ -1514,6 +1514,21 @@ with no new source diagnostics. It captured 653 Atlantis warning lines
 11 distinct Atlantis narrowing sites. All 137 standalone tests, the
 numeric alias check, and 77 Intel hosted smoke tests passed.
 
+### MUSH editor Unicode export
+
+The MUSH exporter previously used `%c` for UTF-16 text. That only
+preserved the low byte of each code unit. For example, `猫` exported
+as `+` even in plain-text mode. Export now preserves UTF-16 units
+and copies surrogate pairs together, while retaining the existing
+MUSH escapes and repeat formatting. The focused format test checks
+accented text, CJK, emoji, combining marks, and repeated characters
+in all four configured export modes.
+
+The fresh universal Debug build matched the batch 67 diagnostics.
+All 137 standalone tests, the numeric alias check, and 77 Intel
+hosted smoke tests passed. Artifacts are in
+`/tmp/atlantis-mush-unicode-build.ZL0Kub`.
+
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate
 batches.
