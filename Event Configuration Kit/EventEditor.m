@@ -663,32 +663,53 @@ static NSImage *s_downArrow;
 
 - (void) removeCondition: (id) sender
 {
-    id <EventDataProtocol> event = nil;
     NSInteger selected = [_rdTableView selectedRow];
-    
-    if (selected >= 0 && selected < [_rdEventData eventsCount]) {
-        event = [_rdEventData eventAtIndex:(NSUInteger)selected];
-        
-        if (event) {
-            id <EventConditionProtocol> condition = nil;
-            
-            RDChainedListItem *item = [_rdConditionChainView currentActiveItem];
-            if (item) {
-                unsigned itemPos = [_rdConditionChainView positionOfItem:item];
-                
-                NSArray *conditions = [event eventConditions];
-                if (itemPos != UINT_MAX && itemPos < [conditions count]) {
-                    condition = [conditions objectAtIndex:itemPos];
-                    
-                    if (condition) {
-                        [[_rdTableView window] makeFirstResponder:[_rdTableView window]];
-                        [event eventRemoveCondition:condition];
-                        [_rdConditionChainView removeItem:item];
-                        [_rdConditionChainView setNeedsDisplay:YES];
-                    }
-                }
-            }
+    EventCollection *collection = _rdEventData;
+    id <EventDataProtocol> event = selected >= 0 && selected < [collection eventsCount]
+        ? [collection eventAtIndex:(NSUInteger)selected] : nil;
+    if (!event) {
+        return;
+    }
+
+    RDChainedListView *chainView = _rdConditionChainView;
+    RDChainedListItem *item = [chainView currentActiveItem];
+    if (!item) {
+        return;
+    }
+
+    unsigned itemPos = [chainView positionOfItem:item];
+    NSArray *conditions = [event eventConditions];
+    if (itemPos == UINT_MAX || itemPos >= [conditions count]) {
+        return;
+    }
+
+    id <EventConditionProtocol> condition = [conditions objectAtIndex:itemPos];
+    NSWindow *window = [_rdTableView window];
+    if (!condition || (self.confirmsConditionRemoval && !window)) {
+        return;
+    }
+
+    void (^removeSelectedCondition)(void) = ^{
+        if (_rdEventData != collection || _rdConditionChainView != chainView) {
+            return;
         }
+        if ([[event eventConditions] indexOfObjectIdenticalTo:condition] == NSNotFound
+            || [chainView positionOfItem:item] == UINT_MAX) {
+            return;
+        }
+        [[_rdTableView window] makeFirstResponder:[_rdTableView window]];
+        [event eventRemoveCondition:condition];
+        [chainView removeItem:item];
+        [chainView setNeedsDisplay:YES];
+    };
+
+    if (self.confirmsConditionRemoval) {
+        [RemovalConfirmation presentForWindow:window
+                                       itemType:@"condition"
+                                       itemName:nil
+                                      onConfirm:removeSelectedCondition];
+    } else {
+        removeSelectedCondition();
     }
 }
 
@@ -715,32 +736,53 @@ static NSImage *s_downArrow;
 
 - (void) removeAction:(id) sender
 {
-    id <EventDataProtocol> event = nil;
     NSInteger selected = [_rdTableView selectedRow];
-    
-    if (selected >= 0 && selected < [_rdEventData eventsCount]) {
-        event = [_rdEventData eventAtIndex:(NSUInteger)selected];
-        
-        if (event) {
-            id <EventActionProtocol> action = nil;
-            
-            RDChainedListItem *item = [_rdActionChainView currentActiveItem];
-            if (item) {
-                unsigned itemPos = [_rdActionChainView positionOfItem:item];
-                
-                NSArray *actions = [event eventActions];
-                if (itemPos != UINT_MAX && itemPos < [actions count]) {
-                    action = [actions objectAtIndex:itemPos];
-                    
-                    if (action) {
-                        [[_rdTableView window] makeFirstResponder:[_rdTableView window]];
-                        [event eventRemoveAction:action];
-                        [_rdActionChainView removeItem:item];
-                        [_rdActionChainView setNeedsDisplay:YES];
-                    }
-                }
-            }
+    EventCollection *collection = _rdEventData;
+    id <EventDataProtocol> event = selected >= 0 && selected < [collection eventsCount]
+        ? [collection eventAtIndex:(NSUInteger)selected] : nil;
+    if (!event) {
+        return;
+    }
+
+    RDChainedListView *chainView = _rdActionChainView;
+    RDChainedListItem *item = [chainView currentActiveItem];
+    if (!item) {
+        return;
+    }
+
+    unsigned itemPos = [chainView positionOfItem:item];
+    NSArray *actions = [event eventActions];
+    if (itemPos == UINT_MAX || itemPos >= [actions count]) {
+        return;
+    }
+
+    id <EventActionProtocol> action = [actions objectAtIndex:itemPos];
+    NSWindow *window = [_rdTableView window];
+    if (!action || (self.confirmsActionRemoval && !window)) {
+        return;
+    }
+
+    void (^removeSelectedAction)(void) = ^{
+        if (_rdEventData != collection || _rdActionChainView != chainView) {
+            return;
         }
+        if ([[event eventActions] indexOfObjectIdenticalTo:action] == NSNotFound
+            || [chainView positionOfItem:item] == UINT_MAX) {
+            return;
+        }
+        [[_rdTableView window] makeFirstResponder:[_rdTableView window]];
+        [event eventRemoveAction:action];
+        [chainView removeItem:item];
+        [chainView setNeedsDisplay:YES];
+    };
+
+    if (self.confirmsActionRemoval) {
+        [RemovalConfirmation presentForWindow:window
+                                       itemType:@"action"
+                                       itemName:nil
+                                      onConfirm:removeSelectedAction];
+    } else {
+        removeSelectedAction();
     }
 }
 

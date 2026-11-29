@@ -89,6 +89,14 @@ after the user chooses Remove.
 The User Variables tab uses the variable name and saves deletions through
 the editor's normal commit path.
 
+`EventEditor` asks for confirmation before **Remove Event**,
+**Remove Condition**, and **Remove Action** when `confirmsEventRemoval`,
+`confirmsConditionRemoval`, and `confirmsActionRemoval` are set. The Address
+Book Events and Aliases tabs and the global Toolbar Events and Hotkeys panes
+set all three. Hotkey events have no Conditions tab. Event sheets name the
+event; condition and action sheets ask about "this condition" or
+"this action".
+
 ## Highlight matching
 
 The Address Book’s Highlights tab uses **is** to color each occurrence of

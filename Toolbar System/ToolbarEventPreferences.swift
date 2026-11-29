@@ -19,6 +19,9 @@ final class ToolbarEventPreferences: NSObject, @preconcurrency AtlantisPreferenc
         self.save = save
         super.init()
 
+        editor.confirmsEventRemoval = true
+        editor.confirmsConditionRemoval = true
+        editor.confirmsActionRemoval = true
         editor.setNameColumnTitle("Label")
         editor.setDescriptionColumnTitle("Palette Label")
         editor.addExtraDataColumn("eventIcon", withTitle: "Icon", andCell: NSImageCell(), at: 1)

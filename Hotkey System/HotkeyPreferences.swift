@@ -28,6 +28,9 @@ final class HotkeyPreferences: NSObject, @preconcurrency AtlantisPreferencePane 
         cell.setButtonType(.switch)
         cell.imagePosition = .imageOnly
         cell.type = .imageCellType
+        editor.confirmsEventRemoval = true
+        editor.confirmsConditionRemoval = true
+        editor.confirmsActionRemoval = true
         editor.setNameColumnTitle("Key")
         editor.addExtraDataColumn("eventGlobal", withTitle: "Global", andCell: cell, at: 1)
         editor.setDataRepresentation(collection)
