@@ -133,10 +133,15 @@ General preferences, any input is checked as one:
 The text after the command name is parsed into options for `command.*`.
 Options come first, as `-name value`, `-name "quoted value"`, or
 `-name=value`, and everything after them is `command.data`. Options after
-the main text are treated as part of the text. A flag with no value is
-stored as empty, which expands as `0`, so `%{command.quiet}` reads the
-same whether or not `-quiet` was given. A trailing flag with no value is
-dropped.
+the main text are treated as part of the text.
+
+An option always takes the next word as its value, so `/cmd -quiet hi`
+sets `quiet` to `hi`. An option is empty only when another option follows
+it, as in `-quiet -v 2 go`. An empty value expands as `0`, so
+`%{command.quiet}` reads the same whether or not `-quiet` was given. A
+trailing option with no value is dropped. After a quoted value, the next
+unquoted value runs to the end of the input; see
+[Known issues](#known-issues).
 
 ### Hotkeys, toolbar items, and menus
 
@@ -267,8 +272,13 @@ created items.
 
 ## Known issues
 
-These were confirmed with focused probes against the production code and
-a temporary hosted test.
+These were confirmed with focused probes against the production code.
+`Tests/AtlantisTests/EventSystemTests.m` pins the current behavior of
+most of them, so a fix needs a matching test update.
+
+- **Quoted options break later ones.** `optionsFromString` never clears
+  its in-quote flag. In `-name "Bob Smith" -v 3 hi`, `-v` becomes `3 hi`
+  and `command.data` is empty.
 
 - **Variable expansion throws** for an unknown name shorter than five
   characters, such as `%{x}` or `%{}`. The `temp.` prefix check reads

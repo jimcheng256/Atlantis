@@ -94,6 +94,7 @@
 		8D11072F0486CEB800E47090 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */; };
 		A71A50000000000000000001 /* RDAtlantisSpawnInterop.m in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000002 /* RDAtlantisSpawnInterop.m */; };
 		A71A50000000000000000010 /* RDAtlantisSpawnTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000011 /* RDAtlantisSpawnTests.swift */; };
+		A71A50000000000000000310 /* EventSystemTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000311 /* EventSystemTests.m */; };
 		A71A5000000000000000001C /* Lemuria.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 53E1940122110F4E00A0B0BE /* Lemuria.framework */; };
 		A71A50000000000000000028 /* SpawnController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000020 /* SpawnController.swift */; };
 		A71A50000000000000000029 /* SpawnTerminal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000021 /* SpawnTerminal.swift */; };
@@ -510,6 +511,7 @@
 		A71A50000000000000000005 /* RDAtlantisSpawn.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = RDAtlantisSpawn.md; path = Documentation/RDAtlantisSpawn.md; sourceTree = "<group>"; };
 		A71A50000000000000000007 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		A71A50000000000000000011 /* RDAtlantisSpawnTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RDAtlantisSpawnTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000311 /* EventSystemTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EventSystemTests.m; sourceTree = "<group>"; };
 		A71A50000000000000000012 /* AtlantisTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = AtlantisTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A71A50000000000000000020 /* SpawnController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnController.swift; sourceTree = "<group>"; };
 		A71A50000000000000000021 /* SpawnTerminal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnTerminal.swift; sourceTree = "<group>"; };
@@ -1202,6 +1204,7 @@
 				A71A50000000000000000F13 /* WorldCollectionTests.swift */,
 				A71A50000000000000000F11 /* SpawnListSidebarTests.swift */,
 				A71A50000000000000000011 /* RDAtlantisSpawnTests.swift */,
+				A71A50000000000000000311 /* EventSystemTests.m */,
 				A71A500000000000000000DA /* AtlantisNotificationsTests.swift */,
 				A71A500000000000000000B1 /* AtlantisPreferenceControllerTests.swift */,
 				A71A500000000000000000B7 /* GeneralPreferencesTests.swift */,
@@ -2442,6 +2445,7 @@
 				A71A50000000000000000F12 /* WorldCollectionTests.swift in Sources */,
 				A71A50000000000000000F10 /* SpawnListSidebarTests.swift in Sources */,
 				A71A50000000000000000010 /* RDAtlantisSpawnTests.swift in Sources */,
+				A71A50000000000000000310 /* EventSystemTests.m in Sources */,
 				A71A500000000000000000D9 /* AtlantisNotificationsTests.swift in Sources */,
 				A71A500000000000000000B0 /* AtlantisPreferenceControllerTests.swift in Sources */,
 				A71A500000000000000000B6 /* GeneralPreferencesTests.swift in Sources */,
