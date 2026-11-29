@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-28 is **increment 3 through batch 72**,
-MUSH editor palette indexes. See the
+Status as of 2026-11-28 is **increment 3 complete through batch 73**,
+outgoing URL scheme offsets. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1653,6 +1653,30 @@ Lemuria lines, and 1,341 total, with one distinct Atlantis narrowing
 site. All 142 standalone tests, the numeric alias check, and 77
 Intel hosted smoke tests passed. Artifacts are in
 `/tmp/atlantis-mush-palette-build.jgttUL`.
+
+### Batch 73, outgoing URL scheme offsets
+
+The outgoing URL scanner uses a Foundation-width cursor for the
+backward scan from the scheme separator. A separator at offset zero
+needs no backward scan. The focused probe preserves ordinary ranges
+with an ASCII or Unicode command prefix, verifies the range at zero,
+and exercises a synthetic offset above 2³². The original code read
+before the start of the string at zero and produced a range starting
+at 8 instead of 2³² + 4 in the wide case.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_outgoing_url_offsets.py -v
+```
+
+The comparison against `5d4b7d9` removed the last Atlantis narrowing
+site on arm64 and x86_64 with no new source diagnostics. The fresh
+Debug build captured 631 Atlantis warning lines (601 app, 30 test
+target), 698 Lemuria lines, and 1,339 total. The comparison against
+batch 69 accounts for all eight sites and their 16 architecture-specific
+warning lines. All 143 standalone tests, the numeric alias check, and 77
+Intel hosted smoke tests passed. Artifacts are in
+`/tmp/atlantis-outgoing-url-build.xzfqNy`.
 
 Review each batch before taking on more AppKit indexes and counts. Keep
 networking, compression, and other byte-level conversions in separate

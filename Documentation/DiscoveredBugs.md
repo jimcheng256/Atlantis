@@ -45,9 +45,9 @@ the picker has no matching entry. Identify the historical meaning of
 
 The [outgoing URL filter](../Filter%20System/RDURLFilter.m) scans raw
 command text for `://` or `www.`. These strings can appear outside
-URLs and trigger unintended rewriting. A command beginning with
-`://` can also raise an exception because the backward scan attempts
-to read before the start of the string.
+URLs and trigger unintended rewriting.
+[Batch 73](WarningResolutionWorkplan.md#batch-73-outgoing-url-scheme-offsets)
+fixed the backward-scan exception for a command beginning with `://`.
 
 The filter sends the detected URL to a hard-coded TinyURL HTTP endpoint
 and blocks command submission while it waits. It uses the response as
