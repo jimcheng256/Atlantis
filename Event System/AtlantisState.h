@@ -43,7 +43,7 @@
 -(NSDictionary *) scriptSafeData;
 
 - (void) resetForSpawn:(RDAtlantisSpawn *)spawn;
-- (void) resetForString:(NSAttributedString *)string;
+- (void) resetForString:(NSMutableAttributedString *)string;
 
 // Convenience options
 - (BOOL) textToWorld:(NSString *) text;

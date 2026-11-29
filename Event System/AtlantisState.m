@@ -182,7 +182,7 @@
     }
 }
 
-- (void) resetForString:(NSAttributedString *)string
+- (void) resetForString:(NSMutableAttributedString *)string
 {
     NSAttributedString *oldString = _rdEventLine;
     
