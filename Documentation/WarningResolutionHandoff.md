@@ -2,8 +2,14 @@
 
 ## Resume here
 
-- Increment 4 is through [batch 76](WarningResolutionWorkplan.md#batch-76-multi-file-open-replies).
-  The fresh baseline is `/tmp/atlantis-open-files.7pCceq/build.log`.
+- Increment 4 is through [batch 77](WarningResolutionWorkplan.md#batch-77-spawn-editor-path-contract).
+  The fresh baseline is `/tmp/atlantis-spawn-save-build.dgmh50/build.log`.
+  The universal Debug build captured 621 Atlantis warning lines.
+  All 147 standalone tests, the numeric alias check, and 81 Intel
+  hosted smoke tests passed.
+- [Batch 76](WarningResolutionWorkplan.md#batch-76-multi-file-open-replies)
+  is committed at `a69741b`. Its baseline is
+  `/tmp/atlantis-open-files.7pCceq/build.log`.
   The universal Debug build matched the batch 75 diagnostics.
   All 146 standalone tests, the numeric alias check, and 81 Intel
   hosted smoke tests passed.
