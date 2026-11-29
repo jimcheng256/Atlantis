@@ -2,6 +2,20 @@
 
 ## Resume here
 
+- Increment 4 is through [batch 83](WarningResolutionWorkplan.md#batch-83-hotkey-notification-symbol-visibility)
+  on `warning-resolution`. The fresh universal Debug baseline is
+  `/tmp/atlantis-batch83.Qp7Jil/build.log`. Xcode 26.6 (17F113)
+  with the macOS 26.5 SDK captured 529 Atlantis warning lines,
+  698 Lemuria lines, and 1,237 total. All 149 standalone tests,
+  the numeric alias check, and 88 Intel hosted smoke tests passed.
+- Paused before batch 84 for review of the
+  [scripted global hotkey registration failure](DiscoveredBugs.md#registering-a-scripted-global-hotkey-calls-a-missing-initializer).
+  Remaining contract diagnostics include nil arguments to nonnull
+  APIs and Objective-C selector contracts. Check current usage
+  before selecting the next batch.
+
+## Batch 82 checkpoint
+
 - Increment 4 is through [batch 82](WarningResolutionWorkplan.md#batch-82-toolbar-search-command-callback)
   on `warning-resolution`. The fresh universal Debug baseline is
   `/tmp/atlantis-batch82.ulDazg/build.log`. Xcode 26.6 (17F113)

@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-29 is **increment 4 through batch 82**,
-the toolbar search command callback. See the
+Status as of 2026-11-29 is **increment 4 through batch 83**,
+hotkey notification symbol visibility. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the resume point.
 
 The starting point is `warning-resolution` at `ee9deed`. The fresh Debug build succeeded with
@@ -1912,6 +1912,27 @@ It captured 533 Atlantis warning lines, 698 Lemuria lines, and
 1,241 total. All 149 standalone tests, the numeric alias check,
 and 88 Intel hosted smoke tests passed. Artifacts are in
 `/tmp/atlantis-batch82.ulDazg`.
+
+### Batch 83, hotkey notification symbol visibility
+
+The hotkey broadcaster defines `PTKeyBroadcasterKeyEvent` and posts
+it as a notification name. The key capture panel uses the same
+symbol to observe that notification. Both files are linked into the
+app. An `extern` declaration with hidden visibility replaces the
+deprecated `__private_extern__` spelling while preserving linkage.
+
+The symbol check uses `nm -arch <architecture> -m` on each
+architecture's broadcaster object, panel object, and linked app.
+It compares the definition, reference, and linked visibility
+with `36967ea`. All three matched on arm64 and x86_64. The
+fresh Debug build removed four visibility warning lines and added
+no source diagnostics. It captured 529 Atlantis warning lines,
+698 Lemuria lines, and 1,237 total. All 149 standalone tests,
+the numeric alias check, and 88 Intel hosted smoke tests passed.
+
+Review paused before batch 84 after a probe confirmed the
+[scripted global hotkey initializer failure](DiscoveredBugs.md#registering-a-scripted-global-hotkey-calls-a-missing-initializer).
+Artifacts are in `/tmp/atlantis-batch83.Qp7Jil`.
 
 ## Between-increment gate
 
