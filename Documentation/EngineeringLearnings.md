@@ -37,6 +37,18 @@ for detailed design and test instructions.
   former key could contain an automatically resized pane frame. Hosted
   tests cover first open, resizing, pane switching, and frame restoration.
 
+## Legacy AppKit drawing
+
+- Since the macOS 14 SDK, `NSView.clipsToBounds` defaults to `NO`. Legacy
+  views that fill their whole dirty rect can then paint over neighboring
+  views. Lemuria's split view panes did this, and the content pane covered
+  the whole sidebar in gray. Lemuria's `RBSplitSubview` now clips to its
+  bounds.
+- To find what covers a view, render the parent and the child separately
+  with `cacheDisplay(in:to:)` and compare pixels. A child that renders
+  correctly alone but not in its parent is being overdrawn. Check layer
+  frames that are larger than their views.
+
 ## Building, testing, and publishing
 
 - A runtime nib lookup can resolve to a resource compiled from a same-named

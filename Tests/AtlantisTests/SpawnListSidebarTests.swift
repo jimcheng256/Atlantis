@@ -85,6 +85,44 @@ final class SpawnListSidebarTests: XCTestCase {
         }
     }
 
+    // MARK: - Drawing
+
+    /// Since macOS 14, views no longer clip drawing to their bounds by default. The content
+    /// pane's background fill then covered the whole sidebar, which showed as plain gray.
+    @MainActor
+    func testSidebarDrawsAboveContentPane() throws {
+        for sidebarClass in sidebarClasses {
+            try withSidebarWindow(sidebarClass) { window, view, sidebar in
+                for pane in view.subviews {
+                    XCTAssertTrue(pane.clipsToBounds, "\(sidebarClass) \(type(of: pane))")
+                }
+                window.orderFrontRegardless()
+                window.displayIfNeeded()
+
+                let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+                view.cacheDisplay(in: view.bounds, to: rep)
+                let scale = CGFloat(rep.pixelsWide) / view.bounds.width
+                func color(at point: NSPoint) throws -> NSColor {
+                    // Bitmap rows run from the top.
+                    let y = view.isFlipped ? point.y : view.bounds.height - point.y
+                    let pixel = rep.colorAt(x: Int(point.x * scale), y: Int(y * scale))
+                    return try XCTUnwrap(pixel?.usingColorSpace(.sRGB), "\(sidebarClass) \(point)")
+                }
+
+                let midY = view.bounds.midY
+                let background = try color(at: NSPoint(x: sidebar.frame.maxX + 200, y: midY))
+                let list = try color(at: NSPoint(x: sidebar.frame.midX, y: midY))
+                let bottomBarY: CGFloat = view.isFlipped ? view.bounds.maxY - 12 : 12
+                let bottomBar = try color(at: NSPoint(x: sidebar.frame.midX, y: bottomBarY))
+
+                // The list draws a light blue background; the content pane is the split view's gray.
+                XCTAssertGreaterThan(list.blueComponent - list.redComponent, 0.02, "\(sidebarClass) list \(list)")
+                XCTAssertGreaterThan(abs(list.redComponent - background.redComponent), 0.1, "\(sidebarClass) list \(list) vs \(background)")
+                XCTAssertGreaterThan(abs(bottomBar.redComponent - background.redComponent), 0.1, "\(sidebarClass) bar \(bottomBar) vs \(background)")
+            }
+        }
+    }
+
     // MARK: - Window menu
 
     @MainActor
