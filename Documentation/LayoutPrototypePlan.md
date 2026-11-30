@@ -996,6 +996,12 @@ cite the rule IDs.
   changes. Tests.
 - Nothing is contradicted or uncertain.
 
+**Later changes**
+
+- `73cf176`: the store now reports a duplicate path before a duplicate
+  ID, because hosts such as Atlantis derive IDs from paths. Adding the
+  same view twice is now a duplicate path. See the stage 3 notes.
+
 **Open items**
 
 - `nodeInserted` names only the inserted subtree's root, and events
@@ -1116,6 +1122,14 @@ the stage 2 tests, which cite the rule IDs.
   view in its `lemuria_window:` window. Tests.
 - **A8 intended difference implemented.** Tests.
 
+**Later changes**
+
+- `73cf176`: the Platform behavior item above is wrong. Deleting the
+  plist does not stop it from coming back. The check ran two seconds
+  after the run, before the preferences daemon's deferred write landed.
+  Test suites now live in the temporary directory. See the stage 3
+  notes.
+
 **Open items**
 
 - Stage 4 and 6 UI: a moved placeholder that merges into the target's
@@ -1128,3 +1142,138 @@ the stage 2 tests, which cite the rule IDs.
 - Stage 7: preferences and remembered mappings already use Lemuria's
   keys, so only frames, sidebar widths, and expansion state need
   importing.
+
+### Stage 3: Activity, focus, and close semantics (2026-11-29)
+
+Commit `73cf176`.
+
+**Toolchain**
+
+- No new problems. Stage 0's Xcode requirement still applies.
+
+**Process**
+
+- The model tests were written first and failed to compile before the
+  implementation existed. The app-side tests were written with their
+  code.
+- Eleven earlier tests compared exact event lists and failed once the
+  store added derived events and W5. Each failure was read before its
+  test changed. Ten were the new events or a window closing when it
+  emptied. The eleventh, a scattered move, now asserts directly that A6
+  creates no window. Test helpers `structural` and `derived` split the
+  events.
+- Five deliberate bugs were each caught, with all 159 tests running each
+  time: focus ignoring app activation, focused output counting, no W5,
+  tabs preferring the next tab, and close requests ignoring
+  `lemuria.askViewClose`.
+
+**Platform behavior**
+
+- The preferences daemon writes an emptied suite to disk a few seconds
+  after `removePersistentDomain(forName:)`, even after the test process
+  exits. Leaked files appeared in one burst 2 to 4 seconds after each
+  run ended, in multiples of 29. `synchronize()` did not prevent it.
+  Verified by comparing file modification times with run end times
+  across runs.
+- `UserDefaults(suiteName:)` accepts an absolute path. Values read back,
+  a second instance with the same name sees them, removal works, and
+  the file is written to that path rather than `~/Library/Preferences`.
+  Verified with a probe program, then with three full runs that left
+  nothing in `~/Library/Preferences`.
+- Swift Testing interleaves main-actor tests on the main thread. A test
+  that waited a fixed 400 ms for a main-actor task to send traffic saw
+  none in 2 of 4 runs, because other tests kept the main actor busy.
+  Waiting for the first line with a deadline passed five runs in a row.
+- A window's autosaved frame overrides `setContentSize(_:)` in its
+  initializer. The control panel opened at its stage 0 size, widened to
+  its new minimum. Observed at launch.
+- `NSApp.sendAction(_:to:from:)` reaches an action method on a window
+  controller. Verified by the Command-W test.
+
+**Fixed in review**
+
+- Removing a window's last view reported a selection change to `nil`
+  just before the window closed. The fallback now skips windows that
+  emptied.
+- The store reported an ID clash when a path was reopened, because the
+  panel, like Atlantis, derives IDs from paths. It now reports the
+  duplicate path first.
+- The flaky traffic test and the leaked suite files, as above.
+
+**Departures from the plan**
+
+- The store settles derived state after every command: W5, selection,
+  titles, and focus. Focus is computed from the key window, its
+  selection, and app activation, rather than set by display events.
+- The store reads the display style to choose a fallback selection,
+  because D1 and D3 differ.
+- `selectView(_:)` asks for its window to become key (V2). Next and
+  Previous View do not, because they act within a window.
+- Confirmation wording lives in `LayoutUI` as `ConfirmationText`, so the
+  control panel now and the window sheets in stage 4 share it. The host
+  supplies a real view's explanation, as Lemuria's `closeInfoString`
+  did. The spike uses Atlantis's wording for world views.
+- The control panel confirms with SwiftUI alerts until stage 4 adds
+  window sheets.
+- The panel's view IDs are `spike:<path>`.
+- Simulate Relaunch stays in stage 7, where the plan uses it.
+- The rule text for W1, W5, V3, V4, V6, Y1, and D1 is updated for the
+  intended differences, as is the test defaults instruction.
+
+**Lemuria behaviors**
+
+"Source" means reading `RDNestedViewManager.m` and the display classes.
+"Tests" means the stage 3 tests, which cite the rule IDs.
+
+- **V1 confirmed.** `viewRequestedClose:` skips the sheet when
+  `lemuria.askViewClose` is set or the view is not live. A spawn is
+  live if it or a descendant is connected. A placeholder is live through
+  its children. Source and tests.
+- **V2 confirmed.** `selectView:` selects in the display and calls
+  `makeKeyAndOrderFront:`. Source and tests.
+- **V3 confirmed, with an intended difference.** On a key window change,
+  `windowBecameKey:` sets the current view before calling
+  `viewReceivedFocus:`, so the unfocus reaches the new view. Source.
+- **V4 confirmed, with an intended difference.** Display selection
+  callbacks focus the view even in a window that is not key. Source.
+- **V6 confirmed, with an intended difference.** The source style's
+  `nextView` can wrap to a placeholder row. Source.
+- **V7 confirmed.** `selectNextActiveView` takes the first entry of the
+  active view array, which grows as activity begins. Source and tests.
+- **W1 confirmed, with an intended difference.** Source and tests.
+- **W5 confirmed.** Its exceptions cannot arise in the prototype. Source.
+- **W6 confirmed.** `windowShouldClose:` asks when any top-level view is
+  live, and closing the window closes every view in it. Source and
+  tests.
+- **Y1 confirmed.** Output on the focused view while the app is active
+  takes the clearing branch of `view:hasActivity:`. Source and tests.
+- **Y2 confirmed.** Lemuria updates the display before posting the
+  has-activity notification, matching the event order. Source and
+  tests.
+- **Y3 confirmed.** Counts recurse through each node's subviews,
+  including placeholders. Source and tests.
+- **Y5 confirmed.** `removeView:` clears activity before closing. Source
+  and tests.
+- **D1 and D3 selection fallback confirmed.** The tab bar selects the
+  previous tab, or the second when the first closes. The source style's
+  fallback is the first real view. Source and tests.
+- **Uncertain:** when a tab's subtree closes, Lemuria removes its tabs
+  one at a time, children first, and each removal can move the
+  selection. Its final selection may differ from the store's nearest
+  tab outside the subtree. Source only.
+
+**Open items**
+
+- Stage 4: replace the app's fixed `lemuria_main` container window with
+  windows that follow the store. Route the close button through
+  `requestCloseWindow(_:)` with a sheet using `ConfirmationText`. Act on
+  `keyWindowRequested`, set titles from `titleChanged`, and validate the
+  toolbar when focus changes (V3).
+- Stage 5: pass the outline's visible rows to Next and Previous View
+  (V6).
+- Stage 6: still check A6's timing in Atlantis.
+- Stage 7: build Simulate Relaunch.
+- The event log publishes on every store event, so random traffic
+  refreshes the panel at the traffic rate. Fine for the spike. Not
+  measured.
+- `defaults delete LayoutSpike` resets the control panel's saved size.
