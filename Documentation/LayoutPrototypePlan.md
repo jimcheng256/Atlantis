@@ -977,3 +977,123 @@ cite the rule IDs.
   stage 3.
 - Lookups scan every window and the registry. This is fine for dozens of
   views and has not been measured.
+
+### Stage 2: Window assignment and persistence (2026-11-29)
+
+Commit `0c0fac9`.
+
+**Toolchain**
+
+- No new problems. Stage 0's Xcode requirement still applies.
+
+**Process**
+
+- The tests were written first this time. They failed to compile before
+  the implementation existed, then all passed on the first run.
+- Five deliberate bugs were introduced one at a time, and every run
+  executed all 97 tests. Four were caught:
+  - Checking a remembered ancestor before an open one failed the A4
+    nearest-ancestor cases.
+  - Breaking ties toward the latest window failed the A8 test and the
+    placeholder-sibling test.
+  - Counting the moved view's own subtree in A6 failed three tests.
+  - Never collapsing a new scattered window failed the A3 test.
+- The fifth bug, counting empty windows as open, is equivalent to the
+  real code. The most-populated search only replaces its candidate with
+  a window that has strictly more nodes, starting from zero, so an empty
+  window never wins. The explicit filter stays, because it keeps empty
+  windows out of the snapshot.
+- One test expectation was wrong while written: placeholders default to
+  weight 1 (H2), so `*Avalon` sorts above `Brigadoon`. The code was
+  right.
+
+**Platform behavior**
+
+- `UserDefaults.removePersistentDomain(forName:)` clears a suite's values
+  but leaves an empty plist in `~/Library/Preferences`. The first runs
+  left 178 empty suite files. `TemporaryDefaults` now deletes the file
+  too, and a full run leaves no files or domains behind. Verified with
+  `plutil` and `defaults domains`. The 178 empty files were deleted
+  after checking that each was empty. The plan's instruction for test
+  defaults now says to delete the file.
+- Stage 0's UI tests leave no autosave keys in the test process's
+  `swiftpm-testing-helper` domain. Verified with `defaults read`.
+- A `@MainActor` protocol can be satisfied by `UserDefaults`, whose
+  methods are nonisolated, with no warnings. Verified by the compiler.
+
+**Fixed in review**
+
+- Temporary suites left empty plists, as above.
+- `moveSubtree(_:to:)` did not document that moving to a window ID that
+  is not open creates that window.
+
+**Departures from the plan**
+
+- The model's move command, `moveSubtree(_:to:)`, is built here rather
+  than in stage 6, because stage 2's A6 tests need moved subtrees. Stage
+  6 keeps the drag and menu UI and the drop point frame. The stage 6 and
+  architecture text are updated.
+- `LayoutDefaults` reads through a small `KeyValueStoring` protocol.
+  `UserDefaults` conforms, and an in-memory store is the default, so
+  stores in tests that do not need persistence need no suite.
+- Assignment ignores windows with no nodes, as if W5 had closed them.
+  This settles stage 1's open item for assignment. W5 itself is still
+  stage 3.
+- `addView(_:to:)` bypasses assignment and emits no `viewPlaced` event.
+  `addView(_:)` assigns.
+- New events: `viewPlaced` with the assignment reason,
+  `subtreeMoved`, and `rememberedWindowChanged`.
+- A3 and A6 intended differences, described in their updated rule
+  text.
+
+**Lemuria behaviors**
+
+"Source" means reading Lemuria's `RDNestedViewManager.m`. "Tests" means
+the stage 2 tests, which cite the rule IDs.
+
+- **A1 confirmed.** `addView:` reads `lemuria.viewWindow.<viewPath>`
+  before any policy, for real views only, with the path's exact case.
+  Source and tests.
+- **A2 confirmed.** Source and tests.
+- **A3 confirmed, with an intended difference.** Lemuria's
+  `windowForView:` collapses the scattered window's view list on every
+  call, including for existing windows. The prototype collapses it only
+  on creation. Source and tests. Lemuria also over-releases the
+  scattered window name there (`[windowName autorelease]` on an
+  autoreleased string). This is a memory bug and not replicated. Source.
+- **A4 confirmed.** The open-ancestor check uses `viewByPath:`, which
+  ignores case and skips placeholders. The remembered-ancestor key keeps
+  the view's own case. Source and tests. As a result, a placeholder
+  ancestor does not attract its siblings: with `Avalon:chat` open under a
+  placeholder `Avalon`, a new `Avalon:ooc` goes to the most-populated
+  window. Tests. When an ancestor is open but its view is in no window,
+  Lemuria skips that ancestor's mapping and continues up. Every open
+  view has a window in the store, so this cannot occur. Source.
+- **A5 confirmed.** Tests.
+- **A6 confirmed, with differences.** No window is created, as intended.
+  Tests. Lemuria computes the policy during the drop, after drag start
+  removed the moved views from the source window and before they are
+  inserted into the target. A moved child then finds its parent open but
+  in no window, so Lemuria likely stores an explicit mapping for each
+  moved descendant. The prototype computes after the move, so a child
+  follows its parent and its mapping is cleared. Both reopen the child in
+  the same window. They differ if the parent later moves elsewhere.
+  Source only, so uncertain. The prototype also leaves the moved view's
+  own subtree out of the counts. Placeholders that the move created in
+  the target still count, which only matters when no ancestor resolves.
+- **A7 confirmed.** A new store with the same defaults reopens a moved
+  view in its `lemuria_window:` window. Tests.
+- **A8 intended difference implemented.** Tests.
+
+**Open items**
+
+- Stage 4 and 6 UI: a moved placeholder that merges into the target's
+  matching node disappears without its own insert event. The source's
+  `nodeRemoved` event covers it.
+- Stage 6: check A6's timing difference in Atlantis. Drag a world with
+  children into a new window, then read its `lemuria.viewWindow.*` keys.
+- Stage 3: the control panel's placeholder weight closure should answer
+  0 for unknown paths, as Atlantis does.
+- Stage 7: preferences and remembered mappings already use Lemuria's
+  keys, so only frames, sidebar widths, and expansion state need
+  importing.
