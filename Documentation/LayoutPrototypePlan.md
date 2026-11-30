@@ -1,0 +1,586 @@
+# Layout prototype plan
+
+This plan describes a standalone prototype of a window and view layout
+system to replace Lemuria's Nested View System. It covers the view
+hierarchy, the three window grouping policies, the three display styles,
+tabs, detaching and reattaching views, windows, activity, focus, and
+persistence. A coding agent should follow the stages in order.
+
+The prototype informs increments 4 and 5 of the
+[Lemuria migration plan](LemuriaMigrationPlan.md). It does not change the
+Atlantis app.
+
+## Status as of 2026-11-29
+
+| Stage | Status | Verification |
+| --- | --- | --- |
+| 0. Scaffold | Not started | |
+| 1. Hierarchy model | Not started | |
+| 2. Window assignment and persistence | Not started | |
+| 3. Activity, focus, and close semantics | Not started | |
+| 4. Windows and the source style | Not started | |
+| 5. Outline and tabbed styles | Not started | |
+| 6. Detach and reattach | Not started | |
+| 7. Relaunch and legacy defaults | Not started | |
+| 8. Native window tabbing experiment | Not started | |
+| 9. Findings | Not started | |
+
+The agent updates this table at the end of each stage.
+
+## Scope
+
+In scope:
+
+- A Foundation-only model of the view hierarchy, windows, assignment,
+  activity, focus, and persistence.
+- An AppKit window layer with the source, outline, and tabbed display
+  styles, live style switching, and drag between windows.
+- A control panel that drives the model the way Atlantis would.
+
+Out of scope:
+
+- World connections, MUD protocols, output filtering, and scripting.
+- Styled spawn input and output. Each view's content is a mock described
+  below.
+- The Event Editor and the chained list.
+- Objective-C interop with Atlantis. Keep the model's public API simple
+  enough to bridge later. Do not add `@objc` names yet.
+- Localization and final visual design.
+
+## Project layout
+
+Build the prototype as a Swift package in `Prototypes/LayoutSpike/`. It is
+intentionally not referenced by `Atlantis.xcodeproj` and does not link
+Lemuria. Open it in Xcode with `Package.swift`, or build it from the
+command line.
+
+```text
+Prototypes/LayoutSpike/
+  Package.swift
+  Sources/
+    LayoutModel/      Foundation only, no AppKit or SwiftUI imports
+    LayoutUI/         AppKit window, display, and drag layer
+    LayoutSpike/      Executable: app delegate, menus, control panel, mocks
+  Tests/
+    LayoutModelTests/
+    LayoutUITests/
+  README.md           How to build, run, and test the prototype
+```
+
+Package settings:
+
+- `swift-tools-version` 5.9 or later, with `platforms: [.macOS(.v13)]`.
+- Mark UI types `@MainActor`. Keep model types `Sendable` value types
+  where practical, with a `@MainActor` store that owns mutable state.
+- The executable sets up `NSApplication` in code, uses the regular
+  activation policy, and builds its main menu in code. It needs no
+  Info.plist or bundle.
+
+Commands:
+
+```sh
+cd Prototypes/LayoutSpike
+swift build
+swift test
+swift run LayoutSpike
+```
+
+If `swift test` cannot run XCTest with the active developer directory,
+use full Xcode, either by opening the package or by running
+`xcodebuild test -scheme LayoutSpike-Package -destination 'platform=macOS'`.
+Record which one worked in the package README.
+
+## Mock content
+
+Each real view's content is a `MockContentViewController`:
+
+- A vertical `NSSplitView` with an output `NSTextView` above an input
+  `NSTextView`. Both are plain and unstyled, in scroll views.
+- The output is read-only. Pressing Return in the input appends
+  `> <text>` to the output and clears the input.
+- `appendOutput(_:)` appends a line and scrolls to the end.
+- Focusing the view makes the input the first responder.
+- The controller creates its view once. The window layer must reparent
+  this same `NSView` instance and never recreate it.
+
+## Control panel
+
+The executable opens a SwiftUI control panel in its own window. It is not
+a container window, so making it key clears the focused view, as Lemuria
+does for non-container windows. The panel provides:
+
+- Add a world, with optional character, which creates a top-level view.
+  Add a spawn under any path, such as `Avalon:chat` or
+  `Avalon:chat:ooc`.
+- For each real view: set the weight, toggle whether it is live, send a
+  line of output, select it, and request a close.
+- Start and stop random traffic. A timer sends output to random views at
+  a configurable rate.
+- Preferences: display style, grouping policy, dragging, small icons,
+  traffic icon, and skipping close confirmation.
+- An inspector that shows each window's tree, the selected and focused
+  view, activity counts, remembered mappings, and the count of active
+  views that Atlantis would show as a Dock badge.
+- An event log of model events.
+- **Simulate relaunch**, which closes every window without closing the
+  views' sessions, then adds the same views again in their original
+  order.
+- **Reset defaults**, which clears the prototype's defaults suite.
+
+The prototype uses its own defaults suite, `LayoutSpike`, with the same
+key names as Lemuria. Tests use a temporary suite for each test case.
+
+## Behavior specification
+
+These rules describe Lemuria's current behavior unless marked as an
+intended difference. Tests cite rule IDs. When source inspection is
+uncertain, the rule says what to verify.
+
+### Hierarchy
+
+- **H1.** A view path is a colon-separated list of names. The first
+  component is the world. Atlantis uses the world's display name or the
+  world and character name. Children are spawns and other views, such as
+  `Avalon:Notepad` or `Avalon:chat`. Deeper levels are allowed.
+- **H2.** Each window holds its own forest of nodes. When a view arrives
+  in a window that lacks its ancestors, the window creates placeholder
+  nodes for them. A placeholder is a folder with a generated UID, the
+  last path component as its name, and a weight from the weight
+  provider. It cannot be selected and appears disabled.
+- **H3.** When a real view arrives for a path that holds a placeholder,
+  the real view replaces the placeholder and adopts its children.
+- **H4.** Lemuria merges a second real view with the same path into the
+  first one and closes the second. Atlantis never does this on purpose.
+  Intended difference: the model rejects a duplicate real path and
+  emits an error event.
+- **H5.** Removing a view removes and closes its subtree. Placeholders
+  left with no children are removed, repeating up the tree.
+- **H6.** Siblings and top-level nodes sort by weight, highest first,
+  then by name in ascending order. Lemuria's name comparison is
+  case-sensitive. A weight provider supplies weights. Atlantis returns
+  the spawn's configured weight, or `atlantis.mainview.weight` for a
+  world, and 0 by default. Changing a weight re-sorts.
+- **H7.** Finding a real view by path across all windows is
+  case-insensitive. Finding a node by path within a window's tree is
+  case-sensitive. Preserve both, and list the difference in the
+  findings.
+- **H8.** A view's UID is stable and separate from its path.
+
+### Window assignment
+
+The policy is stored in `lemuria.window.behavior`. Its values are
+`default`, shown as automatic, `contained`, and `scattered`. The
+default is `default`.
+
+- **A1.** A real view's remembered mapping, `lemuria.viewWindow.<path>`,
+  wins under every policy.
+- **A2.** `contained` places the view in the window `lemuria_main`.
+- **A3.** `scattered` places the view in the window `window:<viewUID>`.
+  A window created this way starts with its view list collapsed.
+- **A4.** `default` walks up the view's ancestors, nearest first. For
+  each ancestor, if a real view with that path is open, use its window.
+  Otherwise, if the ancestor path has a remembered mapping, use that
+  window. If no ancestor resolves, use the open window with the most
+  nodes, counting nested nodes and placeholders. If no window is open,
+  use `lemuria_main`.
+- **A5.** If the resolved window is not open, create it with that ID.
+- **A6.** After a move places view V in window W, for V and each real
+  descendant D, compute the window the policy would choose for D while
+  ignoring D's own mapping. If it is W, delete D's mapping. Otherwise
+  store W. Intended difference: this calculation must not create
+  windows. In scattered mode, Lemuria's calculation can create one.
+- **A7.** A window created by a drop gets a new unique ID with the
+  prefix `lemuria_window:`. The ID persists and is reused when the
+  remembered mappings name it after relaunch.
+- **A8.** Lemuria breaks ties for the most-populated window in
+  dictionary order, which is unspecified. Intended difference: the
+  earliest created window wins.
+
+### Windows
+
+- **W1.** The window title is `<name> - <view>` when the selected view
+  is top level, and `<name> - <world> (<view>)` when it is nested.
+  `<name>` is the custom name in `lemuria.windowName.<windowID>`, or the
+  app name if there is none. A Rename Window command sets the custom
+  name.
+- **W2.** Each window's frame persists by window ID. The default content
+  rect is 800 by 600 at (200, 300). Lemuria writes
+  `lemuria.windowPos.{x,y}.<id>` and
+  `lemuria.windowSize.{width,height}.<id>`, and also sets the frame
+  autosave name to the window ID. The prototype uses
+  `setFrameAutosaveName(_:)` and reads the legacy keys only when no
+  autosaved frame exists.
+- **W3.** Each window gets a toolbar from a toolbar provider, with the
+  window ID as its identifier and autosaved configuration. The mock
+  toolbar has Toggle View List, Previous View, Next View, Close View, and
+  Rename Window items.
+- **W4.** A new window becomes key only if no window is key. Otherwise
+  it is ordered front.
+- **W5.** A window with no nodes left closes itself. The exceptions are
+  a window that is the source of a drag in progress and a window that is
+  already closing.
+- **W6.** When the user closes a window that contains a live top-level
+  view, a sheet asks "Do you really want to close this window?" with
+  "Closing a window will close all the views within it." Confirming
+  closes every view in the window. Without live views the window closes
+  immediately.
+
+### Views and focus
+
+- **V1.** A close request closes the view at once when
+  `lemuria.askViewClose` is true or the view is not live. Despite its
+  name, a true value skips confirmation. Otherwise a sheet asks "Do you
+  really want to close this view?" with the view's close information
+  string. Atlantis does not expose this preference in its UI.
+- **V2.** Selecting a view selects it in its window, makes the window
+  key, and focuses the view.
+- **V3.** Focusing a view sends unfocus to the previous view and focus
+  to the new one, clears the new view's activity, updates the window
+  title, validates the toolbar, and posts a selection-changed event.
+- **V4.** When a container window becomes key, its selected view gains
+  focus. When another window becomes key, or the app resigns active, no
+  view has focus. When the app becomes active, the key container
+  window's selected view gains focus.
+- **V5.** A view's content `NSView` instance stays the same across
+  moves, style switches, and selection changes.
+- **V6.** Next and Previous View follow the window's display order and
+  wrap. In the source and outline styles, the order is the visible rows,
+  skipping placeholders, so children of collapsed rows are skipped. In
+  the tabbed style, it is tab order.
+- **V7.** Select Next Active View selects the view whose activity began
+  earliest.
+
+### Activity
+
+- **Y1.** Output counts as activity only when the view is not focused or
+  the app is inactive. Each counted event increments the view's count.
+- **Y2.** A view's first counted activity emits a has-activity event,
+  and clearing it emits a no-activity event. Atlantis's Dock badge is
+  the number of views with activity.
+- **Y3.** A view has activity if it or any descendant has activity. Its
+  total count is its own count plus its descendants' counts.
+- **Y4.** The source style shows the view's own count when its row is
+  expanded and the total when collapsed. The outline style shows a red
+  light for the view's own activity and a yellow light for a collapsed
+  row whose descendants have activity. Hovering the light shows a close
+  button, and clicking it requests a close. The tabbed style shows the
+  view's own count on its tab.
+- **Y5.** Closing a view clears its activity.
+
+### Display styles
+
+The style is stored in `lemuria.display.style`. Its values are `source`,
+`tabbed`, and `outline`. The default is `source`.
+
+- **D1. Source style.**
+  - A sidebar and a content area. The sidebar width persists in
+    `lemuria.outlineView.width.<windowID>`. The default is 200, and a
+    stored width of 0 means collapsed.
+  - Top-level rows are 32 points tall with 32-point icons, and nested
+    rows are 16 points. With `lemuria.display.smallicons` set, every row
+    is 16 points.
+  - A row's expansion state persists in
+    `lemuria.itemExpanded.<windowID>.<path>` and is reapplied as views
+    arrive. Selecting a nested view expands its ancestors.
+  - If the selection disappears, select the last selected view, or else
+    the first real view.
+  - Collapsing the view list shrinks the window by the sidebar width,
+    and expanding it grows the window, with a minimum sidebar width of
+    25 points. Native sidebar collapse does not resize the window, so
+    emulate this behavior.
+  - A key press in the sidebar that the sidebar does not handle moves
+    focus to the selected view and is sent there.
+- **D2. Outline style.** The same as the source style, but every row is
+  16 points tall. It adds the activity lights from Y4. With
+  `lemuria.display.trafficIcon` set, it shows a 16-point view icon in the
+  name column.
+- **D3. Tabbed style.**
+  - One tab per real view, in tree order. Placeholders have no tab.
+  - Each tab has a close button that requests a close, and shows the
+    count from Y4.
+  - Tabs can be dragged out. Tabs cannot be reordered, because order
+    follows weight.
+  - Closing the selected tab selects the previous tab, or the next tab
+    when it was first.
+  - Collapsing the view list hides the tab bar.
+  - Intended difference: Lemuria starts with the PSMTabBarControl style
+    but switches to a plain `NSTabView` after a display sync, such as a
+    small-icons change. The prototype uses one tab strip throughout.
+- **D4.** Changing the style rebuilds every window's display and keeps
+  its tree, selection, expansion state, and content views.
+
+### Detach and reattach
+
+- **G1.** A drag can start from any sidebar or outline row, including a
+  placeholder, or from a tab. The dragged node's whole subtree moves.
+- **G2.** Setting `lemuria.dragging.disabled` turns off dragging.
+- **G3.** Dropping on any container window moves the subtree there,
+  selects the dragged view, and makes that window key. If the target
+  holds placeholders for the same paths, H3 applies.
+- **G4.** Dropping anywhere else creates a new window at the drop point
+  with the source window's content size.
+- **G5.** Dropping on the source window changes nothing.
+- **G6.** If the move leaves the source window empty, the source window
+  closes after the drop.
+- **G7.** Intended difference: Lemuria removes the view from its source
+  window when the drag starts and uses `sleep(1)` for same-window drops.
+  The prototype leaves the source unchanged until the drop completes.
+- **G8.** Intended difference: canceling a drag, including with Escape,
+  changes nothing. Characterize Lemuria's cancel behavior in stage 6. Its
+  end-of-drag handler creates a window at the end point whatever the
+  drag operation was.
+- **G9.** Addition for keyboard and accessibility use: the view menu and
+  the sidebar context menu have Move to New Window and a Move to Window
+  submenu that lists the other windows by title. These commands use the
+  same model operation as a drop.
+
+## Architecture
+
+### LayoutModel
+
+- `ViewPath` is a value type. It has components, a parent, ancestors
+  nearest first, case-sensitive equality, and a case-insensitive lookup
+  key.
+- `ViewID` and `WindowID` are string-backed identifiers.
+- `ViewRecord` describes a real view: its ID, path, name, weight, live
+  state, and an opaque content token. The model never holds AppKit
+  objects.
+- `Node` is either a real view or a placeholder, with sorted children.
+- `WindowState` holds a window's ID, creation order, forest, selected
+  view, last selected view, view-list collapse state, and expanded
+  paths.
+- `LayoutStore` is `@MainActor` and owns every window, the view
+  registry, activity counts and order, the focused view, and whether the
+  app is active. All mutations go through commands:
+  - add view, remove view, request close, and confirm close
+  - move a subtree to a window, or to a new window with an optional
+    frame
+  - select, focus, record activity, and set app active
+  - request window close and confirm window close, rename window
+  - set style, set policy, set weight, and set live state
+  - next view, previous view, and select next active view
+- Each command returns and publishes `LayoutEvent` values, such as
+  window created, node inserted, node removed, selection changed,
+  activity changed, confirmation needed, title changed, and error. The
+  UI layer applies these events. Tests assert on them.
+- `WindowAssignment` is a pure function from a view path, the
+  `LayoutStore` state, preferences, and remembered mappings to an
+  existing or new window ID. It implements A1 through A8 and has no side
+  effects.
+- `LayoutDefaults` wraps an injected `UserDefaults` and reads and writes
+  the Lemuria key names used in this plan.
+- `WeightProvider` and `ToolbarProvider` are protocols supplied by the
+  host. The spike's control panel supplies them, as Atlantis's main
+  controller would.
+
+### LayoutUI
+
+- `WindowCoordinator` subscribes to the store's events. It creates and
+  closes one `ContainerWindowController` per `WindowState` and owns the
+  table of content view controllers by content token.
+- `ContainerWindowController` owns the `NSWindow`, its toolbar, its frame
+  autosave, its close confirmation sheet, and one display controller.
+  It sends focus, close, and key-window changes to the store.
+- `DisplayController` is a protocol that each style implements. It
+  applies inserts, removes, selection, and activity changes, reports
+  display order for V6, and supports collapsing and expanding the view
+  list.
+- `ContentHost` shows the selected view's content controller. It swaps
+  child view controllers and reparents their existing views.
+- Source and outline styles use an `NSSplitViewController` with a
+  sidebar item and a view-based `NSOutlineView` in source-list style.
+  Row content may be SwiftUI in an `NSHostingView`.
+- The tabbed style uses a custom tab strip view above the `ContentHost`.
+  `NSTabViewController` has no close buttons, badges, or drag out.
+- `DragController` starts an `NSDraggingSession` with a private
+  pasteboard type that carries the view ID. It hit-tests container
+  windows by window number at the drop point and sends a move command
+  to the store.
+
+Choose AppKit for windows, splits, the outline view, and drag. Use
+SwiftUI for the control panel and, optionally, for row and tab content.
+
+## Stages
+
+Each stage ends with `swift build` and `swift test` passing, the status
+table updated, and a local commit. Keep commits scoped to
+`Prototypes/LayoutSpike/` and this document.
+
+### 0. Scaffold
+
+Create the package, the three targets, the two test targets, and the
+README. The executable shows the control panel and one empty container
+window with the mock toolbar. Add `MockContentViewController` with a
+test that its view instance is created once.
+
+Exit: the app launches with `swift run LayoutSpike`, and an empty test
+in each target passes.
+
+### 1. Hierarchy model
+
+Implement `ViewPath`, `Node`, `WindowState`, the view registry, and the
+hierarchy commands for a single window. Cover H1 through H8 with
+table-driven tests, including:
+
+- A child arriving before its parent, then the parent arriving.
+- Three levels of placeholders that collapse after the leaf is removed.
+- Sorting with equal weights, mixed case names, and a weight change.
+- A duplicate real path.
+- Case-insensitive lookup across windows and case-sensitive lookup within
+  a window.
+
+Exit: the hierarchy tests pass without any AppKit import in
+`LayoutModel`.
+
+### 2. Window assignment and persistence
+
+Implement `WindowAssignment`, `LayoutDefaults`, multiple windows,
+and the remembered-mapping update from A6. Cover A1 through A8 under all
+three policies, including:
+
+- A remembered mapping beating each policy.
+- An ancestor open in one window and remembered in another.
+- No open ancestor, with a tie for the most-populated window.
+- Scattered window IDs and their initially collapsed view lists.
+- Mapping updates for a moved subtree, with and without a match to the
+  policy result.
+- A test that assignment creates no windows.
+
+Exit: the assignment tests pass against a temporary defaults suite.
+
+### 3. Activity, focus, and close semantics
+
+Implement V1 through V7, Y1 through Y3, Y5, W1, W5, and W6 in the
+model. Represent sheets as confirmation-needed events and confirm
+commands. Cover:
+
+- Activity on the focused view while the app is active and inactive.
+- Rolled-up counts and has-activity and no-activity event order.
+- Selecting the next active view.
+- Focus changes when the key window changes and the app's active state
+  changes.
+- Close confirmation with each combination of the live state and
+  `lemuria.askViewClose`.
+- Window close confirmation with live and non-live top-level views.
+- Title text for top-level and nested selections, with and without a
+  custom name.
+
+Exit: the model tests pass, and the control panel inspector shows
+activity and focus from the live store.
+
+### 4. Windows and the source style
+
+Implement `WindowCoordinator`, `ContainerWindowController`, `ContentHost`,
+and the source style from D1. Implement W2 through W4, toolbar actions,
+and the sheets from V1 and W6. Add hosted tests that create real
+windows and check:
+
+- Content view identity across selection changes, using V5.
+- Sidebar width and row expansion persistence.
+- Collapsing and expanding the view list, including the window width
+  change.
+- The title after each focus change.
+- An empty window closing itself.
+
+Manual check: add worlds and spawns from the control panel under each
+policy and confirm where they open.
+
+Exit: hosted tests pass, and the manual check matches A1 through A4.
+
+### 5. Outline and tabbed styles
+
+Implement D2, D3, the display parts of Y4, and live style switching
+from D4. Add hosted tests for:
+
+- Tab order and placeholder exclusion.
+- Selection after closing the first, middle, and last tab.
+- Next and Previous View in each style, including skipped rows under a
+  collapsed parent.
+- Badge and light state for own and descendant activity.
+- Switching styles with three windows open, keeping the tree, the
+  selection, expansion state, and content view instances.
+
+Exit: hosted tests pass in every style.
+
+### 6. Detach and reattach
+
+Implement `DragController`, G1 through G9, and the drop-time mapping
+updates from A6. Run the move logic through the same store command for
+drag and menu paths. Add hosted tests that call the move command
+directly for:
+
+- Moving a child to another window, which creates a placeholder parent
+  there.
+- Moving the parent after that, which replaces the placeholder (H3).
+- Moving to a new window, and an emptied source window closing.
+- Moving to the source window, which changes nothing.
+- Moving with dragging disabled, which the UI refuses and the command
+  still allows.
+
+Manual checklist, recorded in the findings:
+
+- Drag a row and a tab to another window, to the desktop, and back to
+  the source window.
+- Cancel a drag with Escape.
+- Drag the only view out of a window.
+- Use the Move to Window menu with only the keyboard.
+- If Lemuria's cancel behavior can be observed in Atlantis, record it
+  for G8.
+
+Exit: the hosted tests pass, and the manual checklist is complete.
+
+### 7. Relaunch and legacy defaults
+
+Use Simulate Relaunch to check that views return to the same windows,
+frames, sidebar widths, expansion states, and custom titles. Add an
+import command that reads a plist of Lemuria keys exported from
+Atlantis's defaults domain. Read it only, and never write to Atlantis's
+domain. Add tests that seed legacy frame keys and confirm the initial
+frame.
+
+Exit: a relaunch round trip test passes for each policy, and a manual
+import of a real Atlantis export places views as Atlantis does.
+
+### 8. Native window tabbing experiment
+
+This stage is optional and time-boxed. Behind a launch argument, try
+the tabbed style with native window tabbing, where each view is its own
+`NSWindow` and a model window maps to a tab group. Find out whether:
+
+- Tab group changes from native drag, merge, and Move Tab to New Window
+  can be observed reliably and mapped back to the model.
+- `NSWindowTab.accessoryView` can show activity counts.
+- Placeholders, the view hierarchy, and the remembered mappings still
+  work.
+
+Exit: a written result in the findings, with no requirement to keep the
+code.
+
+### 9. Findings
+
+Add a findings section to this document:
+
+- The behavior rules that were confirmed, changed, or found wrong, with
+  test names.
+- Every intended difference and whether it should ship.
+- Open questions, including H7 case handling and the A8 tie-break.
+- API changes needed to bridge `LayoutStore` to Objective-C callers such
+  as scripting, events, toolbars, and `RDAtlantisSpawn`.
+- A recommendation for increments 4 and 5 of the
+  [Lemuria migration plan](LemuriaMigrationPlan.md), including what code
+  can move into Atlantis.
+
+## Instructions for the coding agent
+
+- Work on the `lemuria-spike` branch. Do not modify the Atlantis app
+  target, its tests, or the Lemuria checkout.
+- Keep `LayoutModel` free of AppKit and SwiftUI imports.
+- Write the model tests for each stage before the implementation, and
+  cite rule IDs in test names or comments.
+- Use a temporary `UserDefaults` suite in each test, and remove it in
+  teardown.
+- Do not reproduce Lemuria defects. Implement the intended differences
+  as written. If another Lemuria behavior looks wrong, record it in the
+  findings and ask before changing it.
+- Follow the repository's commit conventions in [AGENTS.md](../AGENTS.md).
+  Stop and report when a stage's exit criteria cannot be met.

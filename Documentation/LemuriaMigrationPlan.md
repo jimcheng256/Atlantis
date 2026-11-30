@@ -226,6 +226,10 @@ conditions are added and removed.
 
 ### 4. Nested view model
 
+The [layout prototype plan](LayoutPrototypePlan.md) specifies the
+current behavior in detail and builds a standalone prototype of
+increments 4 and 5. Use its findings before starting this increment.
+
 Port the manager, cache, placeholder, and descriptor protocol to Swift in
 Atlantis. Keep the Objective-C runtime names and selectors. The model
 should own hierarchy, assignment, persistence, activity, and focus, and
