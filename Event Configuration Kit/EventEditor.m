@@ -202,7 +202,7 @@ static NSImage *s_downArrow;
     NSUInteger position = [_rdEventData indexOfEvent:event];
     
     if (position != NSNotFound && position < (NSUInteger)[_rdEventData eventsCount]) {
-        [_rdTableView selectRow:(NSInteger)position byExtendingSelection:NO];
+        [_rdTableView selectRowIndexes:[NSIndexSet indexSetWithIndex:position] byExtendingSelection:NO];
     }
 }
 
@@ -556,7 +556,8 @@ static NSImage *s_downArrow;
                 [_rdEventData moveEvent:event toIndex:(NSUInteger)newIndex];
                 [_rdTableView reloadData];
                 _rdNoRedraw = YES;
-                [_rdTableView selectRow:newIndex byExtendingSelection:NO];
+                [_rdTableView selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)newIndex]
+                          byExtendingSelection:NO];
                 _rdNoRedraw = NO;
             }
         }
@@ -580,7 +581,8 @@ static NSImage *s_downArrow;
                 [_rdEventData moveEvent:event toIndex:(NSUInteger)newIndex];
                 [_rdTableView reloadData];
                 _rdNoRedraw = YES;
-                [_rdTableView selectRow:newIndex byExtendingSelection:NO];
+                [_rdTableView selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)newIndex]
+                          byExtendingSelection:NO];
                 _rdNoRedraw = NO;
             }
         }

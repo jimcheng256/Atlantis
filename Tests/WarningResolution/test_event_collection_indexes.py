@@ -29,8 +29,12 @@ static NSUInteger size, itemIndex;
 - (void)exchangeObjectAtIndex:(NSUInteger)destination withObjectAtIndex:(NSUInteger)source {
     printf("move source: %lu destination: %lu\n", (unsigned long)source, (unsigned long)destination);
 }
+- (void)selectRowIndexes:(NSIndexSet *)indexes byExtendingSelection:(BOOL)extend {
+    printf("select: %lu count: %lu extend: %d\n",
+           (unsigned long)indexes.firstIndex, (unsigned long)indexes.count, extend);
+}
 - (void)selectRow:(NSInteger)row byExtendingSelection:(BOOL)extend {
-    printf("select: %ld\n", (long)row);
+    [self selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:extend];
 }
 @end
 
@@ -65,6 +69,8 @@ int main(void) {
         itemIndex = 1;
         [editor selectEvent:nil];
         itemIndex = NSNotFound;
+        [editor selectEvent:nil];
+        itemIndex = size;
         [editor selectEvent:nil];
         size = (NSUInteger)UINT_MAX + 3;
         itemIndex = (NSUInteger)UINT_MAX + 2;
@@ -105,8 +111,8 @@ class EventCollectionIndexTests(unittest.TestCase):
             )
             self.assertEqual(subprocess.check_output([executable], text=True).splitlines(), [
                 "count at INT_MAX + 1: 2147483648",
-                "select: 1",
-                "select: 4294967297",
+                "select: 1 count: 1 extend: 0",
+                "select: 4294967297 count: 1 extend: 0",
                 "move source: 4294967297 destination: 0",
                 "move source: 1 destination: 4294967297",
                 "requested row: 4294967297",

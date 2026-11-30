@@ -39,8 +39,12 @@ static BOOL missingEvent;
 }
 - (void)moveEvent:(id)event toIndex:(NSUInteger)index { printf("move %lu\n", (unsigned long)index); }
 - (void)reloadData { puts("reload"); }
+- (void)selectRowIndexes:(NSIndexSet *)indexes byExtendingSelection:(BOOL)extend {
+    printf("select %lu %lu %d %d\n", (unsigned long)indexes.firstIndex,
+           (unsigned long)indexes.count, extend, self.probe->_rdNoRedraw);
+}
 - (void)selectRow:(NSInteger)row byExtendingSelection:(BOOL)extend {
-    printf("select %ld %d %d\n", (long)row, extend, self.probe->_rdNoRedraw);
+    [self selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:extend];
 }
 @end
 
@@ -90,10 +94,10 @@ class EventReorderIndexTests(unittest.TestCase):
         self.assertEqual(output, f"focus\n{expected}redraw 0\n")
 
     def test_moves_and_reselects_the_same_destination(self):
-        self.check_move("up", 1, 3, "event 1\nmove 0\nreload\nselect 0 0 1\n")
-        self.check_move("down", 1, 3, "event 1\nmove 2\nreload\nselect 2 0 1\n")
+        self.check_move("up", 1, 3, "event 1\nmove 0\nreload\nselect 0 1 0 1\n")
+        self.check_move("down", 1, 3, "event 1\nmove 2\nreload\nselect 2 1 0 1\n")
         row = 2**31 - 3
-        self.check_move("down", row, row + 2, f"event {row}\nmove {row + 1}\nreload\nselect {row + 1} 0 1\n")
+        self.check_move("down", row, row + 2, f"event {row}\nmove {row + 1}\nreload\nselect {row + 1} 1 0 1\n")
 
     def test_endpoints_and_missing_event(self):
         self.check_move("up", 0, 3, "event 0\n")
