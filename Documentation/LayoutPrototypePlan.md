@@ -536,10 +536,14 @@ Each stage ends with:
   language mode. Check warnings with a clean build, because an
   incremental build reports them only for recompiled files.
 - A review of the stage's changes, with the problems it finds fixed.
-- An entry in [Stage notes](#stage-notes).
-- The status table updated.
-- A local commit. Keep commits scoped to `Prototypes/LayoutSpike/` and
-  this document.
+- Two local commits, in this order:
+  1. The stage's code and tests, with any plan text the stage changes and
+     the status table updated. Use the `feat`, `fix`, or `test` type.
+  2. The stage's entry in [Stage notes](#stage-notes), using the `docs`
+     type. The entry cites the first commit's hash.
+
+  Keep both commits scoped to `Prototypes/LayoutSpike/` and this
+  document.
 
 ### 0. Scaffold
 
@@ -762,13 +766,21 @@ to this document:
   Keep entries factual and brief. Say whether each finding was verified,
   and how. Do not repeat what the code comments or the package README
   already explain. Link to them instead.
+- Commit each stage in two steps. First commit the code, tests, plan
+  text changes, and status table. Then write the stage notes entry,
+  citing that commit's hash, and commit it separately. If a later fix
+  changes the stage's code, commit the fix first, then update the entry
+  with the fix's hash. Do not amend a code commit after its hash appears
+  in the notes.
 - Follow the repository's commit conventions in [AGENTS.md](../AGENTS.md).
   Stop and report when a stage's exit criteria cannot be met.
 
 ## Stage notes
 
-Each stage adds an entry here. Later stages read these notes before they
-start, and stage 9 compiles its findings from them.
+Each stage adds an entry here, in its own commit after the stage's code
+commit. Each entry cites that code commit's hash, so a finding can be
+traced to the code it describes. Later stages read these notes before
+they start, and stage 9 compiles its findings from them.
 
 ### Stage 0: Scaffold (2026-11-29)
 
