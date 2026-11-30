@@ -1478,3 +1478,128 @@ means a throwaway program.
 - Resolved here: stage 0's window that could not be reopened, stage 1's
   question about insert events, stage 2's vanishing merged placeholder,
   and stage 3's window wiring items.
+
+### Stage 5: Outline and tabbed styles (2026-11-29)
+
+Commit `36abd75`.
+
+**Toolchain**
+
+- Swift Testing cannot expand `#require` inside another `#require`. The
+  build fails with "recursive expansion of macro". Unwrap in two steps.
+- SwiftUI's `.selection` shape style needs macOS 14. A semantic AppKit
+  color through `Color(nsColor:)` works on macOS 13.
+
+**Process**
+
+- The model test for the style command was written in the same edit as
+  the implementation and never failed first. The hosted tests were
+  written after their code.
+- Six deliberate bugs were each caught by the test aimed at them:
+  ignoring expansion in the source badge, yellow for expanded rows, tabs
+  for placeholders, losing the frame on a style switch, dropping the
+  collapse state, and no activity refresh.
+- Repeated full runs found a truncated run and a leak, neither of which
+  a single suite showed.
+
+**Platform behavior**
+
+- A `swift test` run can stop partway and still exit 0. Full runs ended
+  after 63 to 151 of 235 results, with no summary line. Skipping suites,
+  then single tests, isolated a test that called `performClick(_:)` on
+  the outline's light. Sending the button's action instead gave four
+  complete runs out of four. The likely cause is the nested event loop
+  that `performClick(_:)` runs, which can run other tests' main-actor
+  work. Not proven. The agent instructions now say to check the summary
+  line and to avoid nested event loops.
+- Full runs leaked 474 autosave keys over 10 runs: split view frames,
+  outline expansion, and window frames. No suite leaked on its own. The
+  replaced displays and the windows tests closed themselves still had
+  deferred saves, which landed after cleanup in a busy full run. Cleanup
+  now turns off every autosave the fixture created, and 9 complete runs
+  after the fix left no keys.
+- `NSOutlineView.reloadData(forRowIndexes:columnIndexes:)` refreshes
+  badges and lights without changing selection or expansion. Verified by
+  the badge and light tests.
+- Setting a window's `contentViewController` resizes the window to the
+  view, so a style switch restores the frame. Verified by the switch
+  test.
+- Values passed as launch arguments, such as
+  `-lemuria.display.style tabbed`, reach the app's defaults suite.
+  Verified at launch.
+
+**Native components**
+
+The exit criterion asks why two parts are custom.
+
+- **Tab strip.** `NSTabView` and `NSTabViewController` offer tabs, but no
+  per-tab close button, count, or drag-out. Native window tabbing has
+  close buttons and drag-out, but each tab is a window, which stage 8
+  evaluates. The strip is SwiftUI built from `Button`, `Text`, `Image`,
+  and the `.bar` material. Each tab is a button with its name as the
+  label, its count as the value, and the selected trait. Its close button
+  is labeled "Close" and the view's name.
+- **Activity column.** `NSOutlineView` has no status light that turns
+  into a close button on hover. The light is a borderless `NSButton` with
+  SF Symbols, system colors, and a tracking area, inside a standard
+  `NSTableCellView`. AppKit also has no badge view for view-based source
+  lists, so the count is a small view that draws a capsule with semantic
+  colors. SwiftUI's `.badge(_:)` works only in a SwiftUI `List`, so a
+  SwiftUI sidebar would remove the need for the badge.
+
+**Fixed in review**
+
+- The old display's autosave could still save after a style switch and
+  overwrite the new display's restored layout. The old display now stops
+  autosaving first. This is a fix to the app, not only the tests.
+- The control panel's Preferences footer still promised the styles for
+  stage 5.
+- The status table first claimed 15 consecutive runs. It counted
+  deliberate-bug runs and runs from before the leak fix, and now says 9.
+
+**Departures from the plan**
+
+- The source and outline styles share one `SidebarDisplayController`
+  and its autosave names. The D4 rule text is updated.
+- The outline's light sits at the start of the row, where Lemuria's
+  activity column was. With no activity it shows nothing, but hovering
+  still shows the close button, as in Lemuria.
+- The tab strip scrolls horizontally when tabs overflow. Lemuria had no
+  overflow menu either.
+- Changing the small icons or traffic icon preference applies at the next
+  reload, not at once. Lemuria rebuilt its displays when small icons
+  changed. See open items.
+
+**Lemuria behaviors**
+
+"Source" means reading `RDNestedSourceView.m`, `RDNestedOutlineView.m`,
+and `RDNestedTabBarView.m`. "Tests" means the stage 5 tests, which cite
+the rule IDs.
+
+- **D2 confirmed.** Small rows, the lights, the hover close button, and
+  icons only with `lemuria.display.trafficIcon`. Source and tests.
+- **D3 confirmed.** Tabs in tree order without placeholders, a close
+  button that requests a close, counts, the selection after closing the
+  first, middle, and last tab, and collapse hiding the bar without
+  resizing the window. Source and tests. Dragging tabs out waits for
+  stage 6.
+- **D4 confirmed.** Tests, with three windows switched through all three
+  styles.
+- **Y4 confirmed.** The source cell shows the own count when expanded and
+  the total when collapsed. The outline shows red for own activity and
+  yellow for a collapsed row with active descendants, with red taking
+  precedence. Tabs show the own count. Source and tests.
+- **V6 confirmed in every style.** Tests.
+
+**Open items**
+
+- Make the small icons and traffic icon preferences apply at once, as
+  Lemuria does for small icons. The control panel writes them, but only
+  the store reaches the coordinator, so this needs a store command or a
+  display-options event.
+- Stage 6: drag rows and tabs out of windows. `DisplayContext` can carry
+  the drag actions.
+- Not tested: keyboard focus and full keyboard access in the tab strip.
+  Stage 6's VoiceOver and keyboard checklist covers them.
+- Stopping the old display's autosave on a style switch drops a divider
+  move made within the save delay just before the switch.
