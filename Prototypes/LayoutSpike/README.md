@@ -4,6 +4,11 @@ A standalone prototype of a replacement for Lemuria's Nested View System.
 The plan, behavior rules, and stage status are in
 [Documentation/LayoutPrototypePlan.md](../../Documentation/LayoutPrototypePlan.md).
 
+This is a proof of concept. It tests whether Lemuria's core behaviors can
+feasibly be reproduced with Swift, AppKit, and SwiftUI. It is not
+production code, and for now its tests do not cover light mode, dark
+mode, or increased contrast.
+
 This package is intentionally not part of `Atlantis.xcodeproj` and does not
 link Lemuria or Atlantis.
 

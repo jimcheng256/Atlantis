@@ -6,6 +6,13 @@ hierarchy, the three window grouping policies, the three display styles,
 tabs, detaching and reattaching views, windows, activity, focus, and
 persistence. A coding agent should follow the stages in order.
 
+The prototype is a proof of concept. Its purpose is to establish whether
+Lemuria's core behaviors can feasibly be reproduced with Swift, AppKit,
+and SwiftUI, and to find what that takes. It is not production code. For
+now, light mode, dark mode, and increased contrast are not a primary
+concern for testing. The UI still uses semantic colors, so those modes
+should work, but no stage waits on checking them.
+
 The prototype is written entirely in Swift. Its UI uses native AppKit
 and SwiftUI components and idiomatic platform patterns wherever they can
 express the required behavior. See
@@ -23,7 +30,7 @@ Atlantis app.
 | 1. Hierarchy model | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 56 tests. Three deliberate bugs were each caught. `LayoutModel` imports only Foundation. |
 | 2. Window assignment and persistence | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 97 tests against temporary defaults suites, leaving none behind. Four of five deliberate bugs were caught, and the fifth was equivalent. |
 | 3. Activity, focus, and close semantics | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 159 tests in five consecutive runs. Five deliberate bugs were each caught. The app launched with no console output. |
-| 4. Windows and the source style | Done; visual check pending | Clean `swift build --build-tests` with no warnings. `swift test` passed 186 tests in 17 consecutive runs, leaving no autosave keys or suite files. Six deliberate bugs were each caught. Placement under all three policies is covered by hosted tests. The app launched with sample views and no console output. The light, dark, and increased-contrast check needs a person. |
+| 4. Windows and the source style | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 186 tests in 17 consecutive runs, leaving no autosave keys or suite files. Six deliberate bugs were each caught. Placement under all three policies is covered by hosted tests. The app launched with sample views and no console output. Appearance checks are out of scope for now. |
 | 5. Outline and tabbed styles | Not started | |
 | 6. Detach and reattach | Not started | |
 | 7. Relaunch and legacy defaults | Not started | |
@@ -51,6 +58,9 @@ Out of scope:
 - Objective-C interop with Atlantis. Keep the model's public API simple
   enough to bridge later. Do not add `@objc` names yet.
 - Localization and final visual design.
+- Testing in light mode, dark mode, and increased contrast. Use semantic
+  colors as the guidelines say, but do not block a stage on checking
+  them.
 
 ## Project layout
 
@@ -662,8 +672,8 @@ windows and check:
   and without a selected view.
 
 Manual check: add worlds and spawns from the control panel under each
-policy and confirm where they open. Check the source style in light and
-dark mode and with increased contrast.
+policy and confirm where they open. Appearance checks are out of scope
+for now.
 
 Exit: hosted tests pass, and the manual check matches A1 through A4.
 
@@ -1435,9 +1445,10 @@ means a throwaway program.
 
 **Open items**
 
-- A person should check the source style in light mode, dark mode, and
-  increased contrast. Run
-  `swift run LayoutSpike -openSampleViews YES`, then switch appearance
+- Deferred by decision on 2026-11-29: checking the source style in light
+  mode, dark mode, and increased contrast. The prototype is a proof of
+  concept, and appearance testing is out of scope for now. To check later,
+  run `swift run LayoutSpike -openSampleViews YES` and switch appearance
   and contrast in System Settings.
 - Stage 9: decide whether the native collapse, which keeps the window's
   size, is acceptable instead of Lemuria's resize. The emulation works,
