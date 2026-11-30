@@ -1298,3 +1298,156 @@ Commit `73cf176`.
   refreshes the panel at the traffic rate. Fine for the spike. Not
   measured.
 - `defaults delete LayoutSpike` resets the control panel's saved size.
+
+### Stage 4: Windows and the source style (2026-11-29)
+
+Commit `eb8e329`.
+
+**Toolchain**
+
+- `NSViewController.loadViewIfNeeded()` requires macOS 14. Accessing
+  `view` loads it on macOS 13. Found by reading availability before the
+  first build.
+- `isolated deinit` compiles at this deployment target with Swift 6.3 and
+  runs on the class's actor, but it is scheduled rather than run at
+  release. It is not suitable for test cleanup. Swift Testing's
+  `TestScoping` traits are. Verified by the crash and repeated runs
+  described below.
+
+**Process**
+
+- The model test for the new view-list command was written first. The
+  window layer's hosted tests were written with their code, because
+  three AppKit behaviors had to be probed before the design settled.
+- Six deliberate bugs were each caught by the test aimed at them: no
+  window resize, no split view autosave, no expansion reapply, the close
+  button closing without asking, Close View always enabled, and no
+  ancestor expansion.
+- Repeating the suite found three flaky tests and two leaks that a single
+  run did not show. After the fixes, 17 consecutive full runs passed with
+  no leaked state.
+
+**Platform behavior**
+
+- `NSOutlineView.autosaveExpandedItems` restores expansion when the data
+  first loads, but not for rows added later. Turning the property off and
+  on again reapplies the saved state to rows now present, and keeps saved
+  paths that are absent. Verified with a probe and the expansion test.
+- `NSSplitView` autosave:
+  - It saves on a later run-loop pass, including after its window closes.
+    Verified by keys reappearing after test cleanup.
+  - It restores as soon as `autosaveName` is set, against the split
+    view's size at that moment. Later layout, such as minimum thickness or
+    reframing the window, can undo the restore. Verified with a probe
+    matrix. The display now starts autosaving after its window is framed,
+    and the D1 rule text says so.
+  - `autosaveName` defaults to an empty string, not `nil`. Found when a
+    `== nil` guard never fired in a probe.
+- A sidebar item's arranged subview is wider than its view controller's
+  view, 260 against 252 in a probe, and collapsing it moves the divider's
+  width by a point. Resizing the window by the content's measured change
+  keeps the content's width exact. Verified by the toggle test.
+- AppKit adds no sidebar item to the View menu for a sidebar split view
+  controller, so the custom Toggle View List does not appear twice.
+  Verified with a probe that printed its menus.
+- `.sidebarTrackingSeparator` in the toolbar logs nothing. Verified at
+  launch.
+- With `.fullSizeContentView`, the 800 by 600 default rect includes the
+  title bar and toolbar. Observed at launch. The W2 rule text now says
+  so.
+- Swift Testing can release a suite instance off the main thread. A
+  fixture whose deinit used `MainActor.assumeIsolated` trapped with
+  `SIGILL`. Found in the crash report.
+
+**Fixed in review**
+
+- The fixture crash, as above. Cleanup now runs in a `WindowCleanup`
+  scoping trait.
+- The first version of that trait also scheduled a cleanup task, which
+  could close the next test's windows. It now cleans up before returning
+  on every path.
+- Split view saves landed after cleanup and leaked keys. Cleanup clears
+  autosave names before closing windows, then lets pending saves land
+  before removing keys.
+- A placement test passed only when an earlier run had leaked expansion
+  state. It now expands the row it checks.
+- The collapse resize measured the sidebar's view instead of its
+  container, and was 7 points off.
+- The sidebar width test waited a fixed time for the deferred save. It
+  now waits with a deadline.
+- The coordinator deferred a store update with `DispatchQueue` and
+  `MainActor.assumeIsolated`. It uses a main-actor `Task`.
+- The agent instructions now describe the cleanup approach.
+
+**Departures from the plan**
+
+- The source style reloads its whole outline after structural events,
+  rather than inserting and removing rows. Stable item objects keep
+  expansion. This answers stage 1's open item: events say when to
+  reload, and positions come from `WindowState`. It also settles stage
+  2's open item about a merged placeholder whose ID disappears.
+- The store gained `setViewListCollapsed(_:in:)`. When a window's
+  autosave restores a collapsed sidebar, the coordinator reports it to
+  the store after the current batch of events.
+- The sidebar's minimum width is 120 points, above Lemuria's 25-point
+  floor for expanding.
+- Collapsing the view list emulates Lemuria's window resize, as D1 asks.
+- Key forwarding treats symbols such as `+` and `$` as text, because C's
+  `ispunct` includes them. Return is forwarded, because `isspace`
+  includes it.
+- Container windows confirm closes with sheets. The control panel still
+  uses alerts for its own requests.
+- Open Sample Views, and the `-openSampleViews YES` launch argument, open
+  two worlds with spawns for manual checks.
+- The source style's activity badges wait for stage 5, which builds the
+  display parts of Y4.
+
+**Lemuria behaviors**
+
+"Tests" means the stage 4 hosted tests, which cite rule IDs. "Probe"
+means a throwaway program.
+
+- **A1 through A4 confirmed in real windows.** Views open in container
+  windows as each policy says. Tests.
+- **W2 confirmed, with a difference.** The frame autosaves by window ID,
+  and the default rect includes the title bar. Tests and launch.
+- **W3 confirmed.** Tests from stage 0.
+- **W4 implemented, not verified.** A new window becomes key only when no
+  window is key, but no test window is ever key, so the tests cannot
+  distinguish the cases.
+- **W5 confirmed in the UI.** Tests.
+- **W6 confirmed in the UI.** The close button asks with a sheet for a
+  live top-level view and closes at once otherwise. Tests.
+- **V1 confirmed in the UI.** Close View asks with a sheet, and Cancel
+  keeps the view. Tests.
+- **V2 confirmed.** Tests, with a spy for window activation.
+- **V3 confirmed for content focus.** Toolbar validation on focus is
+  implemented but not tested.
+- **V5 confirmed.** The same content view is shown after reselection and
+  after a move to another window. Tests.
+- **V6 confirmed.** Next and Previous View skip the children of collapsed
+  rows. Tests.
+- **D1 confirmed:** sidebar width and collapse persistence, expansion
+  persistence including rows that arrive later, ancestor expansion on
+  selection, unselectable placeholders, and the collapse resize. Tests.
+  The key classification is tested, but forwarding a key into the
+  content is not tested end to end. Row sizes need the visual check.
+
+**Open items**
+
+- A person should check the source style in light mode, dark mode, and
+  increased contrast. Run
+  `swift run LayoutSpike -openSampleViews YES`, then switch appearance
+  and contrast in System Settings.
+- Stage 9: decide whether the native collapse, which keeps the window's
+  size, is acceptable instead of Lemuria's resize. The emulation works,
+  but the native behavior is simpler and standard on macOS.
+- Stage 5: activity badges in the source style, the outline style's
+  lights, and the tab strip. `DisplayController` is ready for them.
+- Not covered by tests: W4, the rename sheet, end-to-end key forwarding,
+  and toolbar validation on focus.
+- Every new window opens at Lemuria's default frame, so new windows stack
+  exactly. Lemuria does the same. Cascading would be a deliberate change.
+- Resolved here: stage 0's window that could not be reopened, stage 1's
+  question about insert events, stage 2's vanishing merged placeholder,
+  and stage 3's window wiring items.
