@@ -21,7 +21,7 @@ Atlantis app.
 | --- | --- | --- |
 | 0. Scaffold | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 16 tests. `swift run LayoutSpike` opened the control panel and the `lemuria_main` container window with no console output. |
 | 1. Hierarchy model | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 56 tests. Three deliberate bugs were each caught. `LayoutModel` imports only Foundation. |
-| 2. Window assignment and persistence | Not started | |
+| 2. Window assignment and persistence | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 97 tests against temporary defaults suites, leaving none behind. Four of five deliberate bugs were caught, and the fifth was equivalent. |
 | 3. Activity, focus, and close semantics | Not started | |
 | 4. Windows and the source style | Not started | |
 | 5. Outline and tabbed styles | Not started | |
@@ -196,7 +196,10 @@ default is `default`.
   wins under every policy.
 - **A2.** `contained` places the view in the window `lemuria_main`.
 - **A3.** `scattered` places the view in the window `window:<viewUID>`.
-  A window created this way starts with its view list collapsed.
+  A window created this way starts with its view list collapsed. Lemuria
+  collapses the view list each time it resolves a scattered view's
+  window. Intended difference: the prototype collapses it only when it
+  creates the window.
 - **A4.** `default` walks up the view's ancestors, nearest first. For
   each ancestor, if a real view with that path is open, use its window.
   Otherwise, if the ancestor path has a remembered mapping, use that
@@ -208,7 +211,11 @@ default is `default`.
   descendant D, compute the window the policy would choose for D while
   ignoring D's own mapping. If it is W, delete D's mapping. Otherwise
   store W. Intended difference: this calculation must not create
-  windows. In scattered mode, Lemuria's calculation can create one.
+  windows. In scattered mode, Lemuria's calculation can create one. The
+  prototype computes the policy after the move, leaving D's own subtree
+  out of the open views and window counts, so the answer is where D
+  would open if it were reopened now. Lemuria computes it partway
+  through the move. See the stage 2 notes.
 - **A7.** A window created by a drop gets a new unique ID with the
   prefix `lemuria_window:`. The ID persists and is reused when the
   remembered mappings name it after relaunch.
@@ -383,8 +390,8 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   registry, activity counts and order, the focused view, and whether the
   app is active. All mutations go through commands:
   - add view, remove view, request close, and confirm close
-  - move a subtree to a window, or to a new window with an optional
-    frame
+  - move a subtree to a window, or to a new window. The UI layer sets
+    a new window's frame
   - select, focus, record activity, and set app active
   - request window close and confirm window close, rename window
   - set style, set policy, set weight, and set live state
@@ -644,10 +651,11 @@ tab strip and the activity column could not use native components.
 
 ### 6. Detach and reattach
 
-Implement `DragController`, G1 through G9, and the drop-time mapping
-updates from A6. Run the move logic through the same store command for
-drag and menu paths. Add hosted tests that call the move command
-directly for:
+Implement `DragController` and G1 through G9 in the UI. Stage 2 built
+the model's `moveSubtree(_:to:)` command, including the A6 mapping
+updates, and its model tests. Drag and menu paths both call that
+command. The UI places a window created by a drop at the drop point
+(G4). Add hosted tests that call the move command directly for:
 
 - Moving a child to another window, which creates a placeholder parent
   there.
@@ -729,7 +737,9 @@ to this document:
 - Write the model tests for each stage before the implementation, and
   cite rule IDs in test names or comments.
 - Use a temporary `UserDefaults` suite in each test, and remove it when
-  the test ends. AppKit writes frame, split view, outline view, and
+  the test ends. Removing the domain leaves an empty plist in
+  `~/Library/Preferences`, so delete that file too, as
+  `TemporaryDefaults` does. AppKit writes frame, split view, outline view, and
   toolbar autosave state to the standard defaults, so tests that create
   windows use a unique window ID and remove that state instead.
 - Do not reproduce Lemuria defects. Implement the intended differences

@@ -7,6 +7,9 @@ public struct WindowState: Hashable, Sendable, Identifiable {
     public let id: WindowID
     /// Top-level nodes in display order.
     public internal(set) var roots: [Node] = []
+    /// Whether the sidebar or tab bar is hidden. A window created for a
+    /// scattered view starts collapsed (A3).
+    public internal(set) var isViewListCollapsed = false
 
     public init(id: WindowID) {
         self.id = id
