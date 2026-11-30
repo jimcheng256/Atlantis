@@ -1800,3 +1800,135 @@ after AppKit's deferred autosave caused problems in stages 4 and 5.
   concept.
 - The host's toolbar still autosaves its configuration in the standard
   defaults, because the host owns the toolbar.
+
+### Stage 6: Detach and reattach (2026-11-30)
+
+Commit `0785862`.
+
+**Toolchain**
+
+- `NSDraggingInfo`'s members are main-actor isolated, but the protocol
+  is not, so a test fake needs a `@preconcurrency` conformance. Found
+  by compiler diagnostics.
+- `UTType(exportedAs:)` works without a bundle or Info.plist for a type
+  used only within the app. The app launched with sample views and
+  logged nothing. Verified at launch.
+
+**Process**
+
+- The model tests for G3's key window request were written first and
+  failed before the change. The hosted tests were written after their
+  code.
+- Six deliberate bugs were each caught, with all 235 tests running
+  each time: ignoring a cancel, ignoring the dragging preference,
+  ignoring the drop point, no key window request, not recording a
+  window's drop, and the context menu acting on the wrong row.
+- In 10 consecutive complete runs of the finished code, 8 passed. The
+  other 2 failed only "Traffic sends lines to open views until
+  stopped", which saw no line in its 10-second wait. The code from
+  before this stage failed the same test in 1 of 10 runs, so the flake
+  predates this stage. See open items.
+
+**Platform behavior**
+
+- `NSWindow` does not declare `NSDraggingDestination` in its headers.
+  `ContainerWindow`, a small subclass, adopts it and forwards to its
+  controller. Real drags onto container windows were confirmed
+  manually.
+- AppKit reports a drag canceled with Escape and a drop outside every
+  destination with the same empty operation. When the session ends,
+  `NSApp.currentEvent` is the Escape key-down for a cancel, so
+  `DragController` treats that as a cancel (G8). Confirmed manually:
+  Escape changed nothing, and drops on the desktop opened windows.
+- An outline row that cannot be selected can still start a drag, so
+  placeholder rows drag (G1). Confirmed manually.
+- `NSMenu` holds its delegate weakly. A submenu filler created inline is
+  released at once and the menu stays empty. Found when two menu tests
+  failed. The View menu's filler lives in the app delegate, and the
+  sidebar's in the sidebar controller.
+- A drop or drag end can empty and close the window whose row or tab
+  started the drag. The move therefore runs in a main-actor `Task`
+  after AppKit has finished the session, rather than inside AppKit's
+  callback. Reasoned from AppKit's unretained `self` in callbacks, not
+  observed as a crash.
+
+**Fixed in review**
+
+- A doc comment on `moveSubtree(_:to:)` ran past the line length.
+- Two validation cases with the same rule were merged.
+
+**Departures from the plan**
+
+- The model's move command now requests the target window as key
+  (G3), so menu moves activate the target too. The G3 rule text says
+  so.
+- A dropped window's top-left corner is at the pointer. Lemuria puts the
+  content's bottom-left corner at the drag image's end point. Move to
+  New Window offsets the new window 24 points from its source. The G4
+  rule text says so.
+- A new window takes the source window's frame size, which gives the
+  same content size because container windows share their chrome.
+- Clicks and drags on a tab's label go to an AppKit view over it, which
+  starts the `NSDraggingSession`, because SwiftUI's `onDrag` does not
+  report where or how a drag ended. Keyboard and VoiceOver presses still
+  reach the tab's SwiftUI button. The view accepts first mouse, so a tab
+  in a background window selects on the first click.
+- Moves wait for the drag session to end, as above. The architecture
+  text describes it.
+- Tabs have no context menu. The View menu's move commands act on the
+  selected tab.
+
+**Lemuria behaviors**
+
+"Source" means reading `RDNestedViewManager.m` and
+`RDNestedSourceView.m`. "Tests" means the stage 6 tests, which cite the
+rule IDs. "Manual" means the checklist run on 2026-11-30.
+
+- **G1 confirmed.** Rows, placeholder rows, and tabs drag their
+  subtrees. Tests and manual.
+- **G2 confirmed.** Rows, tabs, and windows refuse drags when dragging is
+  off, and the move command still works. Tests.
+- **G3 confirmed.** Lemuria's end-of-drag handler adds the view to the
+  window under the end point, selects it, and makes the window key.
+  Source, tests, and manual.
+- **G4 confirmed, with a difference.** Placement differs as described
+  above. Source, tests, and manual.
+- **G5 confirmed.** A drop on the source window changes nothing. Lemuria
+  removes the view at drag start and sleeps one second before adding it
+  back. Source, tests, and manual.
+- **G6 confirmed.** Tests and manual.
+- **G7 intended difference implemented.** Nothing moves until the
+  session ends. Tests.
+- **G8 characterized from source.** Lemuria's handler ignores the drag
+  operation, so Escape still moves the view to the window under the
+  pointer, or to a new window there. Not observed in Atlantis. The
+  prototype's cancel changes nothing. Tests and manual.
+- **G9 implemented.** The View menu and the sidebar's context menu have
+  Move to New Window and Move to Window. Tests, and manual with the
+  keyboard.
+- **V3, D1 finding.** Arrow keys in the sidebar select the next row, and
+  selecting focuses the view, which moves keyboard focus into its input.
+  One arrow press therefore leaves the sidebar, so neither the keyboard
+  nor VoiceOver can walk the rows with plain arrows. Lemuria behaves the
+  same: its `outlineViewSelectionDidChange:` selects the view, and
+  Atlantis's spawn makes its input the first responder when focused.
+  Source and manual. Recorded for stage 9, not changed, by decision on
+  2026-11-30. VoiceOver can still read the rows with VO-Shift-Down and
+  VO-Up and VO-Down.
+
+**Open items**
+
+- Deferred by decision on 2026-11-30: the VoiceOver and full keyboard
+  access checks in the source and tabbed styles, including reading
+  activity counts. The tests confirm the accessibility values are set,
+  but not that VoiceOver speaks a sidebar row's value.
+- Stage 9: the sidebar arrow-key finding above.
+- Still open from stage 2: check A6's timing in Atlantis. Drag a world
+  with a spawn into a new window, then run
+  `defaults read net.riverdark.Atlantis | grep lemuria.viewWindow`.
+- The traffic test flake, which predates this stage. When it fails, the
+  traffic task sends nothing for 10 seconds while other tests keep
+  running. Not investigated.
+- With the control panel key, the View menu's Move to Window submenu
+  shows "No Other Windows", because no container window handles the
+  command.
