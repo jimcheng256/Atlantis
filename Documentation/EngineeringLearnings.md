@@ -58,6 +58,13 @@ for detailed design and test instructions.
   `build-for-testing` ran separately from `test-without-building`, which
   needed access to the host session. A universal build verifies that both
   architectures compile. The preferences migration tests ran on Intel.
+- The hosted test app launches against the user's live
+  `~/Library/Application Support/Atlantis` data and the
+  `net.riverdark.Atlantis` defaults domain. A debug instance running at the
+  same time writes to the same files. Three blank, unnamed worlds once
+  crashed every test launch in `-[WorldCollection worldMenu]`. If the host
+  exits before any test starts, check that data and the newest
+  `~/Library/Logs/DiagnosticReports/Atlantis-*.ips` report.
 - Git SSH push access and GitHub PR creation permissions are independent.
   The GitHub integration returned HTTP 403 for PR creation on the fork
   even though the branch push succeeded. If that recurs, verify the

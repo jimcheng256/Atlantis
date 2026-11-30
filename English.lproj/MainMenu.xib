@@ -199,6 +199,12 @@
                                     <action selector="customizeToolbar:" target="210" id="264"/>
                                 </connections>
                             </menuItem>
+                            <menuItem title="Hide Spawn List" keyEquivalent="s" id="TSL-mi-001">
+                                <modifierMask key="keyEquivalentModifierMask" control="YES" command="YES"/>
+                                <connections>
+                                    <action selector="toggleSpawnList:" target="210" id="TSL-ac-001"/>
+                                </connections>
+                            </menuItem>
                             <menuItem title="Unseen Activity" id="227">
                                 <menu key="submenu" title="Unseen Activity" id="228"/>
                             </menuItem>

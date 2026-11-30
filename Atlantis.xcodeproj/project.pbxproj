@@ -48,6 +48,8 @@
 		A71A500000000000000000BF /* HotkeyPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000C0 /* HotkeyPreferencesTests.swift */; };
 		A71A500000000000000000BC /* WorldDefaultsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000BD /* WorldDefaultsTests.swift */; };
 		A71A500000000000000000BA /* WindowingPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000BB /* WindowingPreferencesTests.swift */; };
+		A71A50000000000000000F12 /* WorldCollectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000F13 /* WorldCollectionTests.swift */; };
+		A71A50000000000000000F10 /* SpawnListSidebarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000F11 /* SpawnListSidebarTests.swift */; };
 		A71A500000000000000000B8 /* NetworkPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000B9 /* NetworkPreferencesTests.swift */; };
 		A71A50000000000000000001 /* RDAtlantisSpawnInterop.m in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000002 /* RDAtlantisSpawnInterop.m */; };
 		3226D1242EE14D110016D727 /* JSScriptingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3226D1222EE14B9C0016D727 /* JSScriptingEngine.swift */; };
@@ -460,6 +462,8 @@
 		A71A500000000000000000C0 /* HotkeyPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyPreferencesTests.swift; sourceTree = "<group>"; };
 		A71A500000000000000000BD /* WorldDefaultsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldDefaultsTests.swift; sourceTree = "<group>"; };
 		A71A500000000000000000BB /* WindowingPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowingPreferencesTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000F13 /* WorldCollectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldCollectionTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000F11 /* SpawnListSidebarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnListSidebarTests.swift; sourceTree = "<group>"; };
 		A71A500000000000000000B9 /* NetworkPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkPreferencesTests.swift; sourceTree = "<group>"; };
 		A71A50000000000000000012 /* AtlantisTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = AtlantisTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A71A50000000000000000002 /* RDAtlantisSpawnInterop.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = RDAtlantisSpawnInterop.m; path = RDAtlantisSpawnInterop.m; sourceTree = "<group>"; };
@@ -1045,6 +1049,8 @@
 				A71A500000000000000000C0 /* HotkeyPreferencesTests.swift */,
 				A71A500000000000000000BD /* WorldDefaultsTests.swift */,
 				A71A500000000000000000BB /* WindowingPreferencesTests.swift */,
+				A71A50000000000000000F13 /* WorldCollectionTests.swift */,
+				A71A50000000000000000F11 /* SpawnListSidebarTests.swift */,
 				A71A500000000000000000B9 /* NetworkPreferencesTests.swift */,
 			);
 			path = AtlantisTests;
@@ -2191,6 +2197,8 @@
 				A71A500000000000000000BF /* HotkeyPreferencesTests.swift in Sources */,
 				A71A500000000000000000BC /* WorldDefaultsTests.swift in Sources */,
 				A71A500000000000000000BA /* WindowingPreferencesTests.swift in Sources */,
+				A71A50000000000000000F12 /* WorldCollectionTests.swift in Sources */,
+				A71A50000000000000000F10 /* SpawnListSidebarTests.swift in Sources */,
 				A71A500000000000000000B8 /* NetworkPreferencesTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -3,6 +3,7 @@
 
 #import "Preferences/Application/AtlantisPreferencePane.h"
 #import "Core/RDAtlantisApplication.h"
+#import "Worlds/WorldCollection.h"
 #import <Lemuria/RDNestedSourceView.h>
 #import <Lemuria/RDNestedTabBarView.h>
 #import <Lemuria/RDNestedOutlineView.h>

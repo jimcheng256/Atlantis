@@ -80,6 +80,11 @@
 
 - (IBAction)renameWindow:(id)sender;
 - (IBAction)customizeToolbar:(id)sender;
+- (IBAction)toggleSpawnList:(id)sender;
+// Shows or hides the spawn list (sidebar) of a nested view window. Returns NO for other windows.
+- (BOOL) toggleSpawnListInWindow:(NSWindow *)window;
+// Enables the Show/Hide Spawn List item and titles it for the window's current state.
+- (BOOL) validateSpawnListItem:(NSMenuItem *)item forWindow:(NSWindow *)window;
 - (IBAction)aboutBox:(id) sender;
 - (IBAction)addressBook:(id)sender;
 - (IBAction)launchDocWiki:(id)sender;

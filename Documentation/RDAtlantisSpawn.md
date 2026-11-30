@@ -41,6 +41,12 @@ The bridge scopes both legacy outlet keys to `RDAtlantisSpawnInterop.m`. Replaci
 
 Lemuria tracks spawns with unread activity and posts notifications when a spawn gains or clears that activity. The main controller updates the Dock menu and sets the application’s `NSDockTile.badgeLabel` to the number of active spawns when the badge preferences allow it. With no activity or when the preferences hide the badge, the controller clears the label.
 
+## Spawn list
+
+In the source and outline display styles, Lemuria shows the spawn list as a sidebar in an `RBSplitView`. Each window saves the sidebar in two defaults keys: `lemuria.outlineView.width.<window>` holds the last visible width, and `RBSplitView V <window>` holds the split state, where a negative first size means collapsed. Lemuria keeps a visible sidebar at least `RDNestedViewListMinimumWidth` (120 points) wide. A drag either stops there or collapses the sidebar completely. Saved widths below the minimum restore at `RDNestedViewListDefaultWidth` (200 points), and expanding a collapsed sidebar restores at least the minimum.
+
+**Window → Hide/Show Spawn List** (Control-Command-S) toggles the sidebar of the key window. It calls `-[RDAtlantisMainController toggleSpawnListInWindow:]`, which the **Window: Show/Hide Spawn List** event action also uses. Before this menu item existed, a collapsed sidebar could only be reopened from a configured event or by dragging an invisible 1-point divider.
+
 ## Tests
 
 Run the hosted XCTest suite with **Product → Test** in the shared Atlantis scheme or use the command below from the repository root. The sibling Lemuria checkout is required.
@@ -53,5 +59,7 @@ xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
 The controller extraction was checked with the XIB in place using the existing tests and a new timestamp and attribute preservation test. The SwiftUI tests cover the host layout and status message, Objective-C selectors, input submission and editor command routing, output filtering and selection, saved divider proportions, and draft, selection, and scrollback preservation across status updates and a window move.
 
 The capture test sends world output through `handleOutput:` with a configured spawn pattern. Lemuria adds a placeholder for the world's path, and the test checks that the new capture spawn receives only matching lines. Lemuria's tab collections must keep `indexOfObject:` results as `NSUInteger`. If the result is truncated to `int`, the placeholder's `NSNotFound` passes the guard as `-1` and throws while the app handles world output.
+
+`SpawnListSidebarTests` hosts each sidebar style in an `RDNestedViewWindow` under a unique window name and removes its defaults afterward. The tests seed narrow and collapsed saved states, drag the sidebar narrower, and toggle it through the Window menu path. `WorldCollectionTests` builds the World menu with an unnamed world. A saved world without a name used to crash launch with a nil menu title.
 
 The hosted Dock badge test marks a background spawn as active, confirms repeated activity counts the spawn once, and verifies that clearing its activity removes it from the badge count.

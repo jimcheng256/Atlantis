@@ -686,6 +686,9 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     else if (item == _rdCustomizeToolbarMenuItem) {
         return _rdNestedViewSelected;
     }
+    else if ([item action] == @selector(toggleSpawnList:)) {
+        return [self validateSpawnListItem:item forWindow:[NSApp keyWindow]];
+    }
     else {
         id menuObject = [item representedObject];
         
@@ -1682,6 +1685,44 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
             [toolbar runCustomizationPalette:self];
         }
     }
+}
+
+- (void) toggleSpawnList:(id) sender
+{
+    if (![self toggleSpawnListInWindow:[NSApp keyWindow]])
+        NSBeep();
+}
+
+- (BOOL) toggleSpawnListInWindow:(NSWindow *) window
+{
+    if (![window isKindOfClass:[RDNestedViewWindow class]])
+        return NO;
+
+    id <RDNestedViewDisplay> display = [(RDNestedViewWindow *)window displayView];
+    if (!display)
+        return NO;
+
+    if ([display isViewListCollapsed])
+        [display expandViewList];
+    else
+        [display collapseViewList];
+
+    return YES;
+}
+
+- (BOOL) validateSpawnListItem:(NSMenuItem *) item forWindow:(NSWindow *) window
+{
+    id <RDNestedViewDisplay> display = nil;
+    if ([window isKindOfClass:[RDNestedViewWindow class]])
+        display = [(RDNestedViewWindow *)window displayView];
+
+    // The menu is the way back to a collapsed spawn list, so keep its title current.
+    if (display && [display isViewListCollapsed])
+        [item setTitle:@"Show Spawn List"];
+    else
+        [item setTitle:@"Hide Spawn List"];
+
+    return display != nil;
 }
 
 - (BOOL) statusBarBottom

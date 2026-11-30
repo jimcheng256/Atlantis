@@ -7,7 +7,7 @@
 //
 
 #import "Action-ToggleSpawnList.h"
-#import <Lemuria/Lemuria.h>
+#import "RDAtlantisMainController.h"
 
 @implementation Action_ToggleSpawnList
 
@@ -34,19 +34,7 @@
 
 - (BOOL) executeForState:(AtlantisState *) state
 {
-    NSWindow *window = [NSApp keyWindow];
-    
-    if ([window isKindOfClass:[RDNestedViewWindow class]]) {
-        id <RDNestedViewDisplay> display = [(RDNestedViewWindow *)window displayView];
-        
-        if ([display isViewListCollapsed]) {
-            [display expandViewList];
-        }
-        else {
-            [display collapseViewList];
-        }
-    }
-    else
+    if (![[RDAtlantisMainController controller] toggleSpawnListInWindow:[NSApp keyWindow]])
         NSBeep();
 
     return NO;

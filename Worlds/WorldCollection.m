@@ -402,7 +402,11 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
     while (worldWalk = [worldEnum nextObject]) {
         NSString *worldName = [worldWalk preferenceForKey:@"atlantis.world.name" withCharacter:nil];
         NSString *worldPath = [worldWalk basePathForCharacter:nil];
-        
+
+        // A world saved before it was named has no title; NSMenuItem rejects nil.
+        if (![worldName length])
+            worldName = @"Untitled World";
+
         NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:worldName action:@selector(connectWorldFromMenu:) keyEquivalent:@""];
         [item setTarget:self];
         [item setRepresentedObject:worldWalk];
