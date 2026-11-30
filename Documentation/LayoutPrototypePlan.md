@@ -518,10 +518,16 @@ expected custom components. For each one:
 
 ## Stages
 
-Each stage ends with `swift build` and `swift test` passing without
-warnings in the Swift 6 language mode, the status table updated, and a
-local commit. Keep commits scoped to
-`Prototypes/LayoutSpike/` and this document.
+Each stage ends with:
+
+- `swift build` and `swift test` passing without warnings in the Swift 6
+  language mode. Check warnings with a clean build, because an
+  incremental build reports them only for recompiled files.
+- A review of the stage's changes, with the problems it finds fixed.
+- An entry in [Stage notes](#stage-notes).
+- The status table updated.
+- A local commit. Keep commits scoped to `Prototypes/LayoutSpike/` and
+  this document.
 
 ### 0. Scaffold
 
@@ -686,7 +692,8 @@ code.
 
 ### 9. Findings
 
-Add a findings section to this document:
+Compile a findings section from the [stage notes](#stage-notes) and add it
+to this document:
 
 - The behavior rules that were confirmed, changed, or found wrong, with
   test names.
@@ -713,9 +720,129 @@ Add a findings section to this document:
 - Write the model tests for each stage before the implementation, and
   cite rule IDs in test names or comments.
 - Use a temporary `UserDefaults` suite in each test, and remove it when
-  the test ends.
+  the test ends. AppKit writes frame, split view, outline view, and
+  toolbar autosave state to the standard defaults, so tests that create
+  windows use a unique window ID and remove that state instead.
 - Do not reproduce Lemuria defects. Implement the intended differences
   as written. If another Lemuria behavior looks wrong, record it in the
   findings and ask before changing it.
+- Before starting a stage, read the [stage notes](#stage-notes) from
+  earlier stages, especially their open items.
+- At the end of each stage, add an entry to the stage notes. Record
+  anything a later session would otherwise have to rediscover:
+  - Toolchain or environment problems and their workarounds.
+  - AppKit or SwiftUI behavior that was surprising, undocumented, or
+    verified by experiment, and how it was verified.
+  - Problems found in review and how they were fixed.
+  - Departures from this plan and their reasons. Also update the plan
+    text that the departure affects.
+  - Lemuria behaviors confirmed, contradicted, or still uncertain, by
+    rule ID.
+  - Open items for later stages.
+
+  Keep entries factual and brief. Say whether each finding was verified,
+  and how. Do not repeat what the code comments or the package README
+  already explain. Link to them instead.
 - Follow the repository's commit conventions in [AGENTS.md](../AGENTS.md).
   Stop and report when a stage's exit criteria cannot be met.
+
+## Stage notes
+
+Each stage adds an entry here. Later stages read these notes before they
+start, and stage 9 compiles its findings from them.
+
+### Stage 0: Scaffold (2026-11-29)
+
+Commit `ff57679`.
+
+**Toolchain**
+
+- `swift test` under the Command Line Tools fails with
+  `no such module 'Testing'`, even though they ship `Testing.framework`.
+  With `DEVELOPER_DIR` set to Xcode 26.6 (Swift 6.3.3), Swift Testing
+  works. Verified with a throwaway package before writing the prototype.
+  See the [package README](../Prototypes/LayoutSpike/README.md).
+- Test targets can `@testable import` the `LayoutSpike` executable, and
+  tests can create windows after touching `NSApplication.shared`, without
+  running the app's event loop. Verified by the stage 0 tests.
+- Swift Testing reported its target platform as macOS 14.0 for the test
+  run, although the package targets macOS 13. Tests could therefore
+  compile against macOS 14 APIs that the app cannot use. Observed in the
+  test output; not investigated further.
+- Strict concurrency: `UserDefaults` is not `Sendable`, so the shared
+  defaults are main-actor isolated. Stored closures that touch main-actor
+  state need `@MainActor` in their type.
+
+**AppKit behavior**
+
+- AppKit inserts Enter Full Screen into the View menu at run time. A
+  manual `toggleFullScreen(_:)` item showed up twice. Verified with a
+  probe app that printed its menus after launch. A test keeps the item
+  out.
+- The executable has no bundle identifier, so its standard defaults
+  domain is `LayoutSpike`. Frames and toolbar configurations appear there.
+  Verified with `defaults read LayoutSpike` after a launch.
+- The `NSWindow Frame` string leaves out the title bar and toolbar. The
+  window measured 800×666 on screen and was saved as 800×600, and a
+  relaunch restored identical bounds. Verified with
+  `CGWindowListCopyWindowInfo`.
+  For stage 7: by source inspection, Lemuria saves the content view's
+  size in `lemuria.windowSize.*` and the frame's origin in
+  `lemuria.windowPos.*`. Convert between them when importing.
+- Setting `contentViewController` resizes the window to the view
+  controller's view, so the container window sets its frame afterward. The
+  instance method `frameRect(forContentRect:)` includes the toolbar.
+  Verified by printing the frame after each setup step.
+- `NSToolbar` creates its items as soon as it is attached to a window,
+  even one that has never been shown. Verified by the toolbar tests.
+- To check a launch from outside the app, `CGWindowListCopyWindowInfo`
+  returns window bounds without extra permissions. Window titles need the
+  Screen Recording permission.
+
+**Fixed in review**
+
+- Removed the manual Enter Full Screen item.
+- `SpikeDefaults.reset` accepted a `UserDefaults` argument but always
+  cleared the `LayoutSpike` domain. The control panel now receives a
+  reset action.
+- `PlainTextViewController` returned a placeholder text view until its
+  view loaded. The scroll view and text view are now created in `init`.
+- The empty-state view's frame used the window's screen origin.
+- Removed an unused window delegate from the container window.
+- Restored the control panel's Minimize button, which had been removed
+  without a reason.
+
+**Departures from the plan**
+
+- The toolbar provider protocol lives in `LayoutUI`, because it returns
+  an `NSToolbar`. The architecture section is updated.
+- Toggle View List is a custom responder-chain command, not
+  `.toggleSidebar`, because the tabbed style has no sidebar. The
+  guidelines table is updated.
+- Command-W is Close View and Shift-Command-W is Close Window, as in
+  Terminal and Safari.
+- Container windows set `tabbingMode = .disallowed`, and the app turns
+  off `NSWindow.allowsAutomaticWindowTabbing`. Stage 8 must turn both
+  back on behind its launch argument.
+- UI tests use Swift Testing too, because no test has needed XCTest yet.
+- `MockContentViewController.viewLoadCount` exists only so tests can
+  check V5.
+
+**Lemuria behaviors**
+
+- W2's default rect and W3's toolbar identifier, the window ID, are
+  implemented and tested. No other rules are exercised yet.
+
+**Open items**
+
+- Closing the only container window leaves no way to reopen it, and the
+  control panel keeps listing it. Window lifecycle arrives in stage 4.
+- Command-W does nothing while the control panel is key, because nothing
+  handles `closeView(_:)`. Revisit with the close semantics in stages 3
+  and 4.
+- Atlantis's Window menu has an Unseen Activity item, Select Next Active
+  View (V7). Add it to the menus in stage 3.
+- Reset Defaults clears the domain, but AppKit saves the frames of open
+  windows again when they move.
+- The local `LayoutSpike` domain still holds frames from the stage 0
+  verification launches.
