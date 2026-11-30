@@ -217,7 +217,7 @@ private struct PreferencesSection: View {
                 Toggle("Show view icons in the outline style", isOn: $model.showsTrafficIcon)
                 Toggle("Close live views without asking", isOn: $model.skipsViewCloseConfirmation)
             } footer: {
-                Text("Grouping applies to views opened next. The tabbed and outline styles arrive in stage 5.")
+                Text("Grouping applies to views opened next. Changing the display style rebuilds every window's display.")
             }
 
             Section {

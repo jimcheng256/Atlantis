@@ -30,6 +30,8 @@ enum EventDescription {
             "Selected \(id?.rawValue ?? "nothing") in \(window)"
         case .titleChanged(let window, let title):
             "Titled \(window) “\(title)”"
+        case .displayStyleChanged(let style):
+            "Changed the display style to \(style.label)"
         case .viewListCollapsedChanged(let window, let collapsed):
             "\(collapsed ? "Hid" : "Showed") the view list in \(window)"
         case .keyWindowRequested(let window):

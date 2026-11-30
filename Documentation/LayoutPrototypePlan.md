@@ -31,7 +31,7 @@ Atlantis app.
 | 2. Window assignment and persistence | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 97 tests against temporary defaults suites, leaving none behind. Four of five deliberate bugs were caught, and the fifth was equivalent. |
 | 3. Activity, focus, and close semantics | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 159 tests in five consecutive runs. Five deliberate bugs were each caught. The app launched with no console output. |
 | 4. Windows and the source style | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 186 tests in 17 consecutive runs, leaving no autosave keys or suite files. Six deliberate bugs were each caught. Placement under all three policies is covered by hosted tests. The app launched with sample views and no console output. Appearance checks are out of scope for now. |
-| 5. Outline and tabbed styles | Not started | |
+| 5. Outline and tabbed styles | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 204 tests in 9 consecutive complete runs after the last fix, checked by summary line, leaving no autosave keys or suite files. Six deliberate bugs were each caught. The app launched in each style with sample views and no console output. |
 | 6. Detach and reattach | Not started | |
 | 7. Relaunch and legacy defaults | Not started | |
 | 8. Native window tabbing experiment | Not started | |
@@ -375,7 +375,12 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
     but switches to a plain `NSTabView` after a display sync, such as a
     small-icons change. The prototype uses one tab strip throughout.
 - **D4.** Changing the style rebuilds every window's display and keeps
-  its tree, selection, expansion state, and content views.
+  its tree, selection, expansion state, and content views. The window
+  keeps its frame, and the view list keeps its collapse state without
+  resizing the window. The source and outline styles share autosave
+  names, so the sidebar's width and expansion carry over. The old display
+  stops autosaving first, so a pending save cannot overwrite the new
+  display's layout.
 
 ### Detach and reattach
 
@@ -460,12 +465,17 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   close, and key-window changes to the store. Its content view
   controller is the style's display controller.
 - `DisplayController` is a protocol that each style's `NSViewController`
-  implements. It reloads from `WindowState`, applies selection, reports
-  display order for V6, collapses and expands the view list, and starts
-  its own autosave once the window has its final frame. The source style
-  reloads its whole outline after structural events, reusing an item
-  object per view ID so expansion survives. Positions come from
+  implements. It reloads from `WindowState`, applies selection, refreshes
+  activity, reports display order for V6, collapses and expands the view
+  list, and starts and stops its own autosave. A `DisplayContext` gives
+  it activity counts, icon preferences, and the select, close, and key
+  forwarding actions. `DisplayFactory` makes the display for a style.
+- `SidebarDisplayController` serves the source and outline styles in two
+  modes. Its outline reloads in full after structural events, reusing an
+  item object per view ID so expansion survives. Positions come from
   `WindowState`, not from the events.
+- `TabbedDisplayController` puts a SwiftUI tab strip above the content
+  host.
 - `ContentHost` is an `NSViewController` that shows the selected view's
   content controller. It swaps child view controllers with
   `addChild(_:)` and `removeFromParent()` and reparents their existing
@@ -792,10 +802,16 @@ to this document:
 - Clean up windows and AppKit autosave state after hosted tests with a
   Swift Testing scoping trait, as `WindowCleanup` does, not in a deinit.
   Swift Testing can release suite instances late or off the main thread.
-  Clear a split view's autosave name before closing its window, and let
-  pending saves land before removing keys, because split views save on
-  a later run-loop pass. Wait for deferred AppKit work with a deadline,
-  not a fixed delay.
+  Split views and window frames save on a later run-loop pass, even
+  after their window closes, so turn off every autosave the test created,
+  including on windows it closed and displays it replaced, before
+  removing keys. Wait for deferred AppKit work with a deadline, not a
+  fixed delay.
+- Check a test run's summary line, not only its exit status. A run that
+  stops partway can exit 0.
+- Avoid nested event loops in tests, such as `performClick(_:)`. They can
+  run other tests' main-actor work in the middle of the current test.
+  Send the control's action instead.
 - Do not reproduce Lemuria defects. Implement the intended differences
   as written. If another Lemuria behavior looks wrong, record it in the
   findings and ask before changing it.

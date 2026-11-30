@@ -1,10 +1,18 @@
 import AppKit
 import LayoutModel
 
-/// The source style's view list (D1): a view-based source-list outline of a
-/// window's tree.
+/// The source and outline styles' view list (D1, D2): a view-based
+/// source-list outline of a window's tree.
 @MainActor
 final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NSOutlineViewDelegate {
+    enum Mode {
+        /// D1: large top-level rows with icons, and a count badge (Y4).
+        case source
+        /// D2: small rows with an activity light, and icons only when
+        /// `lemuria.display.trafficIcon` is set.
+        case outline
+    }
+
     /// A stable reference for each node, because `NSOutlineView` tracks items
     /// by identity. Reusing items across reloads keeps their expansion.
     final class Item {
@@ -18,24 +26,19 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         }
     }
 
-    /// Called when the user selects a real view.
-    var onSelect: ((ViewID) -> Void)?
-    /// Called with a key press the outline does not handle.
-    var onUnhandledKey: ((NSEvent) -> Void)?
-    /// Whether every row is small (`lemuria.display.smallicons`).
-    var usesSmallIcons: () -> Bool = { false }
-
+    let mode: Mode
     let outlineView = SidebarOutlineView()
     private let windowID: WindowID
+    private let context: DisplayContext
     private var roots: [Item] = []
     private var itemsByID: [ViewID: Item] = [:]
     private var itemsByPath: [String: Item] = [:]
     private var isApplyingSelection = false
 
-    private static let cellIdentifier = NSUserInterfaceItemIdentifier("ViewCell")
-
-    init(windowID: WindowID) {
+    init(windowID: WindowID, mode: Mode, context: DisplayContext) {
         self.windowID = windowID
+        self.mode = mode
+        self.context = context
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -50,11 +53,11 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         outlineView.outlineTableColumn = column
         outlineView.headerView = nil
         outlineView.style = .sourceList
-        outlineView.rowSizeStyle = .default
+        outlineView.rowSizeStyle = mode == .outline ? .small : .default
         outlineView.dataSource = self
         outlineView.delegate = self
         outlineView.setAccessibilityLabel(String(localized: "Views"))
-        outlineView.onUnhandledKey = { [weak self] event in self?.onUnhandledKey?(event) }
+        outlineView.onUnhandledKey = { [context] event in context.forwardKey(event) }
 
         let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: 200, height: 600))
         scrollView.documentView = outlineView
@@ -63,6 +66,8 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         scrollView.drawsBackground = false
         view = scrollView
 
+        // Both sidebar styles share this name, so expansion carries over when
+        // the style changes (D4).
         outlineView.autosaveName = AutosaveNames.viewList(windowID)
         outlineView.autosaveExpandedItems = true
     }
@@ -72,7 +77,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     /// Rebuilds the outline from `window`, keeping item identities, and
     /// reapplies saved expansion to rows that arrived (D1).
     func reload(from window: WindowState) {
-        _ = view  // Loads the view. loadViewIfNeeded() needs macOS 14.
+        _ = view
         var reused: [ViewID: Item] = [:]
         func build(_ node: Node) -> Item {
             let item = itemsByID[node.id] ?? Item(node: node)
@@ -91,10 +96,20 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         outlineView.autosaveExpandedItems = true
     }
 
+    /// Redraws every row's badge or light without changing the selection
+    /// or expansion (Y4).
+    func refreshRows() {
+        guard outlineView.numberOfRows > 0 else { return }
+        outlineView.reloadData(
+            forRowIndexes: IndexSet(integersIn: 0..<outlineView.numberOfRows),
+            columnIndexes: IndexSet(integer: 0)
+        )
+    }
+
     /// Selects a view's row without reporting it as a user selection, first
     /// expanding its ancestors (D1).
     func select(_ id: ViewID?) {
-        _ = view  // Loads the view. loadViewIfNeeded() needs macOS 14.
+        _ = view
         isApplyingSelection = true
         defer { isApplyingSelection = false }
         guard let id, let item = itemsByID[id] else {
@@ -138,6 +153,14 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         }
     }
 
+    /// The cell showing a node, if its row is visible.
+    func cell(for id: ViewID) -> SidebarCell? {
+        guard let item = itemsByID[id] else { return nil }
+        let row = outlineView.row(forItem: item)
+        guard row >= 0 else { return nil }
+        return outlineView.view(atColumn: 0, row: row, makeIfNecessary: true) as? SidebarCell
+    }
+
     // MARK: Data source
 
     func outlineView(_ outlineView: NSOutlineView, numberOfChildrenOfItem item: Any?) -> Int {
@@ -165,21 +188,34 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
 
     func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
         guard let item = item as? Item else { return nil }
-        let cell = outlineView.makeView(withIdentifier: Self.cellIdentifier, owner: self) as? NSTableCellView ?? makeCell()
+        let cell = outlineView.makeView(withIdentifier: SidebarCell.identifier, owner: self) as? SidebarCell ?? SidebarCell()
         let node = item.node
-        let isLarge = node.path.isTopLevel && !usesSmallIcons()
-        let symbol = node.isPlaceholder ? "folder" : node.path.isTopLevel ? "globe" : "terminal"
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-        cell.imageView?.image = image?.withSymbolConfiguration(.init(scale: isLarge ? .large : .medium))
-        cell.textField?.stringValue = node.name
-        cell.textField?.textColor = node.isPlaceholder ? .secondaryLabelColor : .labelColor
-        cell.textField?.font = .preferredFont(forTextStyle: isLarge ? .headline : .body)
-        cell.setAccessibilityLabel(node.isPlaceholder ? String(localized: "\(node.name), folder") : node.name)
+        let isExpanded = outlineView.isItemExpanded(item)
+        let own = context.activityCount(node.id, false)
+        let total = context.activityCount(node.id, true)
+
+        switch mode {
+        case .source:
+            let isLarge = node.path.isTopLevel && !context.usesSmallIcons()
+            cell.configure(name: node.name, isPlaceholder: node.isPlaceholder, icon: Self.icon(for: node, large: isLarge), large: isLarge)
+            // Y4: the view's own count when expanded, the total when
+            // collapsed.
+            cell.showBadge(count: isExpanded ? own : total)
+            cell.hideLight()
+        case .outline:
+            let icon = context.showsTrafficIcon() ? Self.icon(for: node, large: false) : nil
+            cell.configure(name: node.name, isPlaceholder: node.isPlaceholder, icon: icon, large: false)
+            cell.showBadge(count: 0)
+            // Y4: red for the view's own activity, yellow for a collapsed
+            // row whose descendants have activity.
+            let light: ActivityLightButton.Light = own > 0 ? .own : (!isExpanded && total > 0) ? .descendants : .none
+            cell.showLight(light, name: node.name) { [context] in context.requestClose(node.id) }
+        }
         return cell
     }
 
     func outlineView(_ outlineView: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat {
-        guard let item = item as? Item, item.node.path.isTopLevel, !usesSmallIcons() else {
+        guard mode == .source, let item = item as? Item, item.node.path.isTopLevel, !context.usesSmallIcons() else {
             return outlineView.rowHeight
         }
         return 32
@@ -195,30 +231,30 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             let item = outlineView.item(atRow: outlineView.selectedRow) as? Item,
             !item.node.isPlaceholder
         else { return }
-        onSelect?(item.id)
+        context.select(item.id)
     }
 
-    private func makeCell() -> NSTableCellView {
-        let cell = NSTableCellView()
-        cell.identifier = Self.cellIdentifier
-        let imageView = NSImageView()
-        let textField = NSTextField(labelWithString: "")
-        textField.lineBreakMode = .byTruncatingTail
-        for subview in [imageView, textField] as [NSView] {
-            subview.translatesAutoresizingMaskIntoConstraints = false
-            cell.addSubview(subview)
+    /// A row's badge or light depends on whether it is expanded (Y4).
+    func outlineViewItemDidExpand(_ notification: Notification) {
+        refresh(notification)
+    }
+
+    func outlineViewItemDidCollapse(_ notification: Notification) {
+        refresh(notification)
+    }
+
+    private func refresh(_ notification: Notification) {
+        guard let item = notification.userInfo?["NSObject"] as? Item else { return }
+        let row = outlineView.row(forItem: item)
+        if row >= 0 {
+            outlineView.reloadData(forRowIndexes: IndexSet(integer: row), columnIndexes: IndexSet(integer: 0))
         }
-        cell.imageView = imageView
-        cell.textField = textField
-        NSLayoutConstraint.activate([
-            imageView.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
-            imageView.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-            imageView.widthAnchor.constraint(equalToConstant: 20),
-            textField.leadingAnchor.constraint(equalTo: imageView.trailingAnchor, constant: 6),
-            textField.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -2),
-            textField.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-        ])
-        return cell
+    }
+
+    private static func icon(for node: Node, large: Bool) -> NSImage? {
+        let symbol = node.isPlaceholder ? "folder" : node.path.isTopLevel ? "globe" : "terminal"
+        return NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(scale: large ? .large : .medium))
     }
 }
 

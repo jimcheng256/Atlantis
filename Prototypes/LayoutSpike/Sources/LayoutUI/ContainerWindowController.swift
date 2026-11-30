@@ -68,6 +68,23 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
         fatalError("ContainerWindowController is created in code.")
     }
 
+    /// Replaces the display, as when the style changes (D4), keeping the
+    /// window's frame. Setting a content view controller resizes the window
+    /// to its view, so the frame is restored afterward, before the new
+    /// display restores its own layout.
+    public func replaceDisplay(_ newDisplay: any DisplayController) {
+        guard let window else { return }
+        // Both sidebar styles use the same autosave names. The old split
+        // view may still have a save pending, which would overwrite the new
+        // display's restored layout.
+        display?.endAutosaving()
+        let frame = window.frame
+        display = newDisplay
+        window.contentViewController = newDisplay
+        window.setFrame(frame, display: true)
+        newDisplay.beginAutosaving()
+    }
+
     /// Closes the window because the store closed it (W5, W6).
     public func closeFromStore() {
         isClosingFromStore = true

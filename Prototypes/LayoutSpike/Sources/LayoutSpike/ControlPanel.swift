@@ -155,9 +155,10 @@ final class ControlPanelModel: ObservableObject {
         set { objectWillChange.send(); session.defaults.grouping = newValue }
     }
 
+    /// Changing the style rebuilds every window's display (D4).
     var displayStyle: DisplayStyle {
         get { session.defaults.displayStyle }
-        set { objectWillChange.send(); session.defaults.displayStyle = newValue }
+        set { objectWillChange.send(); session.store.setDisplayStyle(newValue) }
     }
 
     var isDraggingEnabled: Bool {

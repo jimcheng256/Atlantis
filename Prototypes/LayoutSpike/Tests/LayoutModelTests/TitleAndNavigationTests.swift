@@ -109,3 +109,30 @@ struct ViewListTests {
         #expect(store.setViewListCollapsed(true, in: "missing") == [.rejected(.unknownWindow("missing"))])
     }
 }
+
+@MainActor
+struct DisplayStyleTests {
+    @Test("D4: changing the style writes the preference and is reported once")
+    func changeStyle() {
+        let defaults = LayoutDefaults()
+        let store = LayoutStore(defaults: defaults, appName: "Atlantis")
+
+        #expect(store.setDisplayStyle(.tabbed) == [.displayStyleChanged(.tabbed)])
+        #expect(defaults.displayStyle == .tabbed)
+        #expect(store.setDisplayStyle(.tabbed).isEmpty)
+    }
+
+    @Test("D3: after a style change, closing a tab uses the tabbed fallback")
+    func fallbackFollowsStyle() {
+        let store = LayoutStore(appName: "Atlantis")
+        for name in ["Avalon", "Brigadoon", "Camelot"] {
+            store.addView(view(name), to: .main)
+        }
+        store.selectView("view:Camelot")
+
+        store.setDisplayStyle(.tabbed)
+        store.removeView("view:Camelot")
+
+        #expect(store.window(.main)?.selectedViewID == "view:Brigadoon")
+    }
+}

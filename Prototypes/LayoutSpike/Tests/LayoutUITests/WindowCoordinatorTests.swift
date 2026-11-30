@@ -68,6 +68,9 @@ final class CoordinatorFixture {
     private(set) var activated: [NSWindow] = []
     private(set) var coordinator: WindowCoordinator!
     private var seenWindows: Set<WindowID> = [.main]
+    /// Every controller the coordinator created, including windows the test
+    /// closed, so cleanup can stop their deferred saves.
+    private var allControllers: [ObjectIdentifier: ContainerWindowController] = [:]
 
     init() {
         _ = NSApplication.shared
@@ -76,6 +79,8 @@ final class CoordinatorFixture {
             for case .windowCreated(let id) in events { self?.seenWindows.insert(id) }
         }
         coordinator = makeCoordinator()
+        // Runs after the coordinator's observer, so new controllers exist.
+        store.addObserver { [weak self] _ in self?.recordControllers() }
         Self.live.append(self)
     }
 
@@ -113,19 +118,26 @@ final class CoordinatorFixture {
         try #require(coordinator.controllers[id])
     }
 
-    func display(_ id: WindowID) throws -> SourceDisplayController {
-        try #require(try controller(id).display as? SourceDisplayController)
+    func display(_ id: WindowID) throws -> SidebarDisplayController {
+        try #require(try controller(id).display as? SidebarDisplayController)
     }
 
-    private func cleanUp() {
+    func recordControllers() {
         for controller in coordinator.controllers.values {
-            // The split view saves its frames on a later run-loop pass, even
-            // after its window closes. Without a name, it has nothing to save.
-            (controller.display as? SourceDisplayController)?.splitView.autosaveName = nil
+            allControllers[ObjectIdentifier(controller)] = controller
+        }
+    }
+
+    /// AppKit saves split views and window frames on a later run-loop pass,
+    /// even after a window closes. Turning off every autosave first leaves
+    /// nothing to save once the keys are removed.
+    private func cleanUp() {
+        recordControllers()
+        for controller in allControllers.values {
+            controller.display?.endAutosaving()
+            controller.window?.setFrameAutosaveName("")
             controller.closeFromStore()
         }
-        // Windows the test itself closed may still have saves pending. Let
-        // them land, then remove everything.
         spinRunLoop(0.1)
         for id in seenWindows {
             removeAutosaveState(for: id)
@@ -256,7 +268,7 @@ final class WindowCoordinatorTests {
         display.splitView.setPosition(260, ofDividerAt: 0)
         display.view.layoutSubtreeIfNeeded()
         let width = display.sidebarWidth
-        #expect(width != SourceDisplayController.defaultSidebarWidth)
+        #expect(width != SidebarDisplayController.defaultSidebarWidth)
         // The split view saves on a later run-loop pass. Wait for the save
         // with a deadline rather than for a fixed time.
         let key = "NSSplitView Subview Frames \(AutosaveNames.sidebar(windowID))"

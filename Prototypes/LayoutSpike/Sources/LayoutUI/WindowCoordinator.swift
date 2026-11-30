@@ -56,6 +56,8 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
         var activated: [WindowID] = []
         var focused: ViewID?
         var focusChanged = false
+        var newStyle: DisplayStyle?
+        var activityChanged = false
 
         for event in events {
             switch event {
@@ -82,6 +84,10 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
                 focusChanged = true
             case .viewUnfocused:
                 focusChanged = true
+            case .displayStyleChanged(let style):
+                newStyle = style
+            case .activityCountChanged, .activityStarted, .activityCleared:
+                activityChanged = true
             default:
                 break
             }
@@ -89,6 +95,13 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
 
         for id in created where controllers[id] == nil {
             controllers[id] = makeController(for: id)
+        }
+        if let newStyle {
+            for (id, controller) in controllers where controller.display?.style != newStyle {
+                switchDisplay(of: controller, to: newStyle)
+                reloaded.insert(id)
+                selected.insert(id)
+            }
         }
         for id in reloaded {
             guard let state = store.window(id) else { continue }
@@ -99,6 +112,11 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
         }
         for id in selected {
             showSelection(in: id)
+        }
+        if activityChanged {
+            for controller in controllers.values {
+                controller.display?.refreshActivity()
+            }
         }
         for id in titled {
             if let title = store.title(for: id) {
@@ -128,13 +146,42 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
     }
 
     private func makeController(for id: WindowID) -> ContainerWindowController {
-        let display = SourceDisplayController(windowID: id)
-        display.sidebar.onSelect = { [weak self] viewID in self?.store.selectView(viewID) }
-        display.sidebar.onUnhandledKey = { [weak self] event in self?.forwardKey(event, from: id) }
-        display.sidebar.usesSmallIcons = { [store] in store.defaults.usesSmallIcons }
+        let display = makeDisplay(store.defaults.displayStyle, for: id)
         let controller = ContainerWindowController(windowID: id, toolbarProvider: toolbarProvider, display: display)
         controller.delegate = self
         return controller
+    }
+
+    private func makeDisplay(_ style: DisplayStyle, for id: WindowID) -> any DisplayController {
+        let context = DisplayContext(
+            activityCount: { [store] viewID, includingDescendants in
+                store.activityCount(for: viewID, includingDescendants: includingDescendants)
+            },
+            usesSmallIcons: { [store] in store.defaults.usesSmallIcons },
+            showsTrafficIcon: { [store] in store.defaults.showsTrafficIcon },
+            select: { [weak self] viewID in self?.store.selectView(viewID) },
+            requestClose: { [weak self] viewID in self?.requestCloseView(viewID, in: id) },
+            forwardKey: { [weak self] event in self?.forwardKey(event, from: id) }
+        )
+        return DisplayFactory.make(style, windowID: id, context: context)
+    }
+
+    /// D4: rebuilds a window's display in the new style. The content host
+    /// takes the selected view's existing content (V5), the sidebar styles
+    /// restore width and expansion from their shared autosave names, and the
+    /// view list keeps the store's collapse state without resizing the
+    /// window.
+    private func switchDisplay(of controller: ContainerWindowController, to style: DisplayStyle) {
+        let display = makeDisplay(style, for: controller.windowID)
+        controller.replaceDisplay(display)
+        if let state = store.window(controller.windowID) {
+            display.setViewListCollapsed(state.isViewListCollapsed, resizesWindow: false)
+        }
+    }
+
+    private func requestCloseView(_ viewID: ViewID, in windowID: WindowID) {
+        guard let controller = controllers[windowID] else { return }
+        confirmIfNeeded(store.requestCloseView(viewID), in: controller)
     }
 
     private func showSelection(in id: WindowID) {

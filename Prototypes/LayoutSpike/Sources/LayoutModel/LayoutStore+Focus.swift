@@ -133,6 +133,17 @@ extension LayoutStore {
         return finish([.viewListCollapsedChanged(windowID, collapsed)])
     }
 
+    // MARK: Display style
+
+    /// Changes the display style for every window (D4) and stores it in
+    /// `lemuria.display.style`. Reports the change only when it changes.
+    @discardableResult
+    public func setDisplayStyle(_ style: DisplayStyle) -> [LayoutEvent] {
+        guard defaults.displayStyle != style else { return [] }
+        defaults.displayStyle = style
+        return finish([.displayStyleChanged(style)])
+    }
+
     // MARK: Window names
 
     /// Sets a window's custom name, or clears it when `name` is `nil` or

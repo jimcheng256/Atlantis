@@ -1,25 +1,12 @@
 import AppKit
 import LayoutModel
 
-/// A display style's view controller (D1 through D3).
+/// The source and outline styles (D1, D2): a native sidebar beside the
+/// content. Both styles use the same autosave names, so the sidebar's width,
+/// collapse state, and row expansion carry over when the style changes (D4).
 @MainActor
-public protocol DisplayController: NSViewController {
-    var contentHost: ContentHost { get }
-    /// Real views in the order Next and Previous View follow (V6).
-    var displayOrder: [ViewID] { get }
-    var isViewListCollapsed: Bool { get }
-    /// Restores and starts saving the display's own layout. Called once the
-    /// window has its final frame.
-    func beginAutosaving()
-    func reload(from window: WindowState)
-    func select(_ id: ViewID?)
-    /// Hides or shows the view list, resizing the window around it.
-    func setViewListCollapsed(_ collapsed: Bool)
-}
-
-/// The source style (D1): a native sidebar beside the content.
-@MainActor
-public final class SourceDisplayController: NSSplitViewController, DisplayController {
+public final class SidebarDisplayController: NSSplitViewController, DisplayController {
+    public let style: DisplayStyle
     public let contentHost = ContentHost()
     let sidebar: SidebarViewController
     private let windowID: WindowID
@@ -28,15 +15,18 @@ public final class SourceDisplayController: NSSplitViewController, DisplayContro
     /// Lemuria's default sidebar width.
     public static let defaultSidebarWidth: CGFloat = 200
 
-    public init(windowID: WindowID) {
+    /// - Parameter style: `.source` or `.outline`.
+    public init(windowID: WindowID, style: DisplayStyle = .source, context: DisplayContext = DisplayContext()) {
+        precondition(style != .tabbed, "The tabbed style uses TabbedDisplayController.")
         self.windowID = windowID
-        sidebar = SidebarViewController(windowID: windowID)
+        self.style = style
+        sidebar = SidebarViewController(windowID: windowID, mode: style == .outline ? .outline : .source, context: context)
         super.init(nibName: nil, bundle: nil)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("SourceDisplayController is created in code.")
+        fatalError("SidebarDisplayController is created in code.")
     }
 
     override public func viewDidLoad() {
@@ -65,10 +55,18 @@ public final class SourceDisplayController: NSSplitViewController, DisplayContro
         splitView.autosaveName = AutosaveNames.sidebar(windowID)
     }
 
+    public func endAutosaving() {
+        _ = view
+        splitView.autosaveName = nil
+        sidebar.outlineView.autosaveExpandedItems = false
+        sidebar.outlineView.autosaveName = nil
+    }
+
     public var displayOrder: [ViewID] { sidebar.visibleViewIDs }
 
     public var isViewListCollapsed: Bool {
-        _ = view  // Loads the view. loadViewIfNeeded() needs macOS 14.
+        // Accessing `view` loads it. `loadViewIfNeeded()` needs macOS 14.
+        _ = view
         return sidebarItem?.isCollapsed ?? false
     }
 
@@ -86,15 +84,19 @@ public final class SourceDisplayController: NSSplitViewController, DisplayContro
         sidebar.select(id)
     }
 
+    public func refreshActivity() {
+        sidebar.refreshRows()
+    }
+
     /// Lemuria shrinks the window by the sidebar's width when the list
     /// collapses and grows it when the list expands (D1). Native collapse
     /// keeps the window's size and gives the space to the content, so this
     /// resizes the window by however much the content's width changed,
     /// leaving the content as it was.
-    public func setViewListCollapsed(_ collapsed: Bool) {
-        _ = view  // Loads the view. loadViewIfNeeded() needs macOS 14.
+    public func setViewListCollapsed(_ collapsed: Bool, resizesWindow: Bool) {
+        _ = view
         guard let sidebarItem, sidebarItem.isCollapsed != collapsed else { return }
-        guard let window = view.window else {
+        guard resizesWindow, let window = view.window else {
             sidebarItem.isCollapsed = collapsed
             return
         }
@@ -102,12 +104,8 @@ public final class SourceDisplayController: NSSplitViewController, DisplayContro
         let contentWidth = contentHost.view.frame.width
         sidebarItem.isCollapsed = collapsed
         view.layoutSubtreeIfNeeded()
-        resize(window, by: contentWidth - contentHost.view.frame.width)
-    }
-
-    private func resize(_ window: NSWindow, by delta: CGFloat) {
         var frame = window.frame
-        frame.size.width = max(frame.size.width + delta, window.minSize.width)
+        frame.size.width = max(frame.size.width + contentWidth - contentHost.view.frame.width, window.minSize.width)
         window.setFrame(frame, display: true)
         view.layoutSubtreeIfNeeded()
     }
