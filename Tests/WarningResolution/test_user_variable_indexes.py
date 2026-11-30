@@ -50,8 +50,12 @@ def probe_source():
 
 @implementation TableFixture
 - (void)reloadData {}
+- (void)selectRowIndexes:(NSIndexSet *)indexes byExtendingSelection:(BOOL)extend {
+    NSAssert(indexes.count == 1 && !extend, @"Expected single-row replacement");
+    self.selectedRow = (NSInteger)indexes.firstIndex;
+}
 - (void)selectRow:(NSInteger)row byExtendingSelection:(BOOL)extend {
-    self.selectedRow = row;
+    [self selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:extend];
 }
 - (void)editColumn:(NSInteger)column row:(NSInteger)row withEvent:(NSEvent *)event select:(BOOL)select {
     self.editedRow = row;

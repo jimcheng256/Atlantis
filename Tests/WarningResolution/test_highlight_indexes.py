@@ -69,8 +69,12 @@ static int patternType;
 @end
 @implementation TableFixture
 - (void)reloadData {}
+- (void)selectRowIndexes:(NSIndexSet *)indexes byExtendingSelection:(BOOL)extend {
+    NSAssert(indexes.count == 1 && !extend, @"Expected single-row replacement");
+    self.selectionRequest = (NSInteger)indexes.firstIndex;
+}
 - (void)selectRow:(NSInteger)row byExtendingSelection:(BOOL)extend {
-    self.selectionRequest = row;
+    [self selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:extend];
 }
 @end
 
