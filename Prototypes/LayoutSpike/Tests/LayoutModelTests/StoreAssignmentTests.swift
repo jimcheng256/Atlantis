@@ -25,7 +25,7 @@ final class StoreAssignmentTests {
     func firstView() {
         let events = store.addView(view("Avalon"))
 
-        #expect(events == [
+        #expect(events.structural == [
             .viewPlaced("view:Avalon", .main, .fallback),
             .windowCreated(.main),
             .nodeInserted(.main, "view:Avalon", path("Avalon"), .view),
@@ -74,7 +74,7 @@ final class StoreAssignmentTests {
 
         let events = store.addView(view("Avalon"))
 
-        #expect(events == [
+        #expect(events.structural == [
             .viewPlaced("view:Avalon", "lemuria_window:saved", .rememberedMapping),
             .windowCreated("lemuria_window:saved"),
             .nodeInserted("lemuria_window:saved", "view:Avalon", path("Avalon"), .view),
@@ -158,7 +158,7 @@ final class StoreAssignmentTests {
 
         let events = store.moveSubtree("view:Avalon", to: .newWindow)
 
-        #expect(events.prefix(3) == [
+        #expect(events.structural.prefix(3) == [
             .subtreeMoved("view:Avalon", from: .main, to: "lemuria_window:test-1"),
             .nodeRemoved(.main, "view:Avalon", path("Avalon")),
             .windowCreated("lemuria_window:test-1"),
@@ -181,7 +181,7 @@ final class StoreAssignmentTests {
 
         #expect(remembered("Avalon") == "lemuria_window:test-1")
         #expect(remembered("Avalon:chat") == nil)
-        #expect(events.suffix(2) == [
+        #expect(events.mappingChanges == [
             .rememberedWindowChanged(path("Avalon"), "lemuria_window:test-1"),
             .rememberedWindowChanged(path("Avalon:chat"), nil),
         ])
@@ -196,7 +196,7 @@ final class StoreAssignmentTests {
         let events = store.moveSubtree("view:Avalon:chat", to: .window("one"))
 
         #expect(remembered("Avalon:chat") == nil)
-        #expect(events.last == .rememberedWindowChanged(path("Avalon:chat"), nil))
+        #expect(events.mappingChanges == [.rememberedWindowChanged(path("Avalon:chat"), nil)])
         #expect(store.outline("one") == ["Avalon", "Avalon:chat"])
     }
 
@@ -232,7 +232,9 @@ final class StoreAssignmentTests {
         store.moveSubtree("view:Avalon", to: .window("two"))
 
         #expect(remembered("Avalon") == "two")
-        #expect(store.windowIDs == ["one", "two"])
+        // Window one closes because the move emptied it (W5). No
+        // window:view:Avalon window was created.
+        #expect(store.windowIDs == ["two"])
     }
 
     @Test("A6: the most-views fallback ignores the moved view's own subtree")

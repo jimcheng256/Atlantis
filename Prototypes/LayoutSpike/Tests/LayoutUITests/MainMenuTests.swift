@@ -22,6 +22,7 @@ struct MainMenuTests {
             LayoutCommand.selectNextView,
             LayoutCommand.closeView,
             LayoutCommand.renameWindow,
+            LayoutCommand.selectNextActiveView,
         ] {
             let matches = items.filter { $0.action == command }
             #expect(matches.count == 1, "\(command) should appear once")

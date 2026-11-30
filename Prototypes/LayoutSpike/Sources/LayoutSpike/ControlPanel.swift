@@ -1,74 +1,274 @@
 import AppKit
+import LayoutModel
+import LayoutUI
 import SwiftUI
 
-/// Drives the control panel. It stands in for Atlantis, which adds views and
-/// sends them output in the real app.
+/// Drives the control panel from the live store. It stands in for Atlantis,
+/// which adds views and sends them output in the real app.
 ///
-/// `@Observable` needs macOS 14, so this uses `ObservableObject`.
+/// `@Observable` needs macOS 14, so this uses `ObservableObject`. Every store
+/// event is logged, and the log change refreshes the views that read the
+/// store.
 @MainActor
 final class ControlPanelModel: ObservableObject {
-    @Published var containerWindowIDs: [String] = []
+    struct LogEntry: Identifiable, Hashable {
+        let id: Int
+        let date: Date
+        let text: String
+    }
 
+    struct PendingConfirmation: Identifiable {
+        let id = UUID()
+        let confirmation: LayoutConfirmation
+        let text: ConfirmationText
+    }
+
+    /// One node in the inspector's tree.
+    struct NodeSummary: Identifiable, Hashable {
+        let id: ViewID
+        let path: ViewPath
+        let isPlaceholder: Bool
+        let isLive: Bool
+        let ownActivity: Int
+        let totalActivity: Int
+        let isSelected: Bool
+        let isFocused: Bool
+        /// `nil` for a leaf, as `OutlineGroup` expects.
+        let children: [NodeSummary]?
+    }
+
+    struct WindowSummary: Identifiable, Hashable {
+        let id: WindowID
+        let title: String
+        let isKey: Bool
+        let isViewListCollapsed: Bool
+        let selectedPath: ViewPath?
+        let nodes: [NodeSummary]
+    }
+
+    static let logLimit = 500
+
+    let session: SpikeSession
+    @Published private(set) var log: [LogEntry] = []
+    @Published var pendingConfirmation: PendingConfirmation?
+    /// The latest refused command, in words.
+    @Published var message: String?
+    @Published var trafficRate = 2 {
+        didSet {
+            if session.isTrafficRunning {
+                session.startTraffic(linesPerSecond: trafficRate)
+            }
+        }
+    }
+
+    private var nextLogID = 0
     private let onResetDefaults: @MainActor () -> Void
 
-    init(onResetDefaults: @escaping @MainActor () -> Void) {
+    init(session: SpikeSession, onResetDefaults: @escaping @MainActor () -> Void) {
+        self.session = session
         self.onResetDefaults = onResetDefaults
+        session.store.addObserver { [weak self] events in self?.append(events) }
+    }
+
+    private var store: LayoutStore { session.store }
+
+    // MARK: Views
+
+    var views: [Node] { session.openViews }
+
+    /// Opens a world's main view at `World` or, with a character,
+    /// `Character@World`, as Atlantis names them.
+    @discardableResult
+    func addWorld(_ world: String, character: String) -> Bool {
+        let world = world.trimmingCharacters(in: .whitespaces)
+        let character = character.trimmingCharacters(in: .whitespaces)
+        return addView(character.isEmpty ? world : "\(character)@\(world)")
+    }
+
+    /// Opens a view at a path such as `Avalon:chat`.
+    @discardableResult
+    func addView(_ pathString: String) -> Bool {
+        guard let path = ViewPath(pathString.trimmingCharacters(in: .whitespaces)) else {
+            message = String(localized: "Enter a path such as Avalon or Avalon:chat, without empty parts.")
+            return false
+        }
+        let events = store.addView(ViewRecord(id: ViewID(rawValue: "spike:\(path.rawValue)"), path: path))
+        return handle(events)
+    }
+
+    func setWeight(_ weight: Int, for id: ViewID) {
+        handle(store.setWeight(weight, for: id))
+    }
+
+    func setLive(_ isLive: Bool, for id: ViewID) {
+        handle(store.setLive(isLive, for: id))
+    }
+
+    func sendOutput(to id: ViewID) {
+        session.sendOutput("Output at \(Date.now.formatted(date: .omitted, time: .standard))", to: id)
+    }
+
+    func select(_ id: ViewID) {
+        handle(store.selectView(id))
+    }
+
+    func requestClose(_ id: ViewID) {
+        handle(store.requestCloseView(id))
+    }
+
+    func requestCloseWindow(_ id: WindowID) {
+        handle(store.requestCloseWindow(id))
+    }
+
+    func renameWindow(_ id: WindowID, to name: String) {
+        handle(store.renameWindow(id, to: name))
+    }
+
+    func confirm(_ pending: PendingConfirmation) {
+        pendingConfirmation = nil
+        switch pending.confirmation {
+        case .closeView(let id): handle(store.removeView(id))
+        case .closeWindow(let id): handle(store.closeWindow(id))
+        }
+    }
+
+    // MARK: Traffic
+
+    var isTrafficRunning: Bool {
+        get { session.isTrafficRunning }
+        set {
+            objectWillChange.send()
+            if newValue {
+                session.startTraffic(linesPerSecond: trafficRate)
+            } else {
+                session.stopTraffic()
+            }
+        }
+    }
+
+    var trafficLinesSent: Int { session.trafficLinesSent }
+
+    // MARK: Preferences
+
+    var grouping: GroupingPolicy {
+        get { session.defaults.grouping }
+        set { objectWillChange.send(); session.defaults.grouping = newValue }
+    }
+
+    var displayStyle: DisplayStyle {
+        get { session.defaults.displayStyle }
+        set { objectWillChange.send(); session.defaults.displayStyle = newValue }
+    }
+
+    var isDraggingEnabled: Bool {
+        get { session.defaults.isDraggingEnabled }
+        set { objectWillChange.send(); session.defaults.isDraggingEnabled = newValue }
+    }
+
+    var usesSmallIcons: Bool {
+        get { session.defaults.usesSmallIcons }
+        set { objectWillChange.send(); session.defaults.usesSmallIcons = newValue }
+    }
+
+    var showsTrafficIcon: Bool {
+        get { session.defaults.showsTrafficIcon }
+        set { objectWillChange.send(); session.defaults.showsTrafficIcon = newValue }
+    }
+
+    var skipsViewCloseConfirmation: Bool {
+        get { session.defaults.skipsViewCloseConfirmation }
+        set { objectWillChange.send(); session.defaults.skipsViewCloseConfirmation = newValue }
     }
 
     func resetDefaults() {
+        objectWillChange.send()
         onResetDefaults()
     }
-}
 
-struct ControlPanelView: View {
-    @ObservedObject var model: ControlPanelModel
-    @State private var isConfirmingReset = false
+    // MARK: Inspector
 
-    var body: some View {
-        Form {
-            Section("Container Windows") {
-                if model.containerWindowIDs.isEmpty {
-                    Text("No container windows are open.")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(model.containerWindowIDs, id: \.self) { windowID in
-                        Label(windowID, systemImage: "macwindow")
-                    }
-                }
+    var isAppActive: Bool { store.isAppActive }
+    var keyWindowID: WindowID? { store.keyWindowID }
+    var focusedPath: ViewPath? { store.focusedViewID.flatMap { store.record(for: $0)?.path } }
+    var dockBadge: Int { store.activeViewCount }
+    var activityOrder: [ViewPath] { store.activeViewIDs.compactMap { store.record(for: $0)?.path } }
+
+    var windows: [WindowSummary] {
+        store.windowIDs.compactMap { id in
+            guard let window = store.window(id) else { return nil }
+            return WindowSummary(
+                id: id,
+                title: store.title(for: id) ?? id.rawValue,
+                isKey: store.keyWindowID == id,
+                isViewListCollapsed: window.isViewListCollapsed,
+                selectedPath: window.selectedViewID.flatMap { store.record(for: $0)?.path },
+                nodes: window.roots.map { summary(of: $0, selected: window.selectedViewID) }
+            )
+        }
+    }
+
+    /// Remembered mappings, by path (A1).
+    var rememberedMappings: [(path: String, window: String)] {
+        let prefix = "lemuria.viewWindow."
+        return session.userDefaults.dictionaryRepresentation()
+            .compactMap { key, value in
+                guard key.hasPrefix(prefix), let window = value as? String else { return nil }
+                return (String(key.dropFirst(prefix.count)), window)
             }
+            .sorted { $0.path < $1.path }
+    }
 
-            Section("Views") { PlannedStageText(stage: 3) }
-            Section("Traffic") { PlannedStageText(stage: 3) }
-            Section("Preferences") { PlannedStageText(stage: 3) }
-            Section("Inspector") { PlannedStageText(stage: 3) }
-            Section("Event Log") { PlannedStageText(stage: 3) }
+    // MARK: Event log
 
-            Section {
-                Button("Reset Defaults…", role: .destructive) {
-                    isConfirmingReset = true
-                }
-                .confirmationDialog(
-                    "Reset all saved prototype settings?",
-                    isPresented: $isConfirmingReset
-                ) {
-                    Button("Reset", role: .destructive) { model.resetDefaults() }
-                } message: {
-                    Text("This clears window frames, toolbar configurations, and preferences saved in the \(SpikeDefaults.domainName) defaults domain.")
-                }
+    func clearLog() {
+        log.removeAll()
+    }
+
+    // MARK: Helpers
+
+    /// Shows a confirmation or a refusal from a command's events. Returns
+    /// whether the command succeeded.
+    @discardableResult
+    private func handle(_ events: [LayoutEvent]) -> Bool {
+        for event in events {
+            switch event {
+            case .rejected(let error):
+                message = EventDescription.text(for: error)
+                return false
+            case .confirmationNeeded(let confirmation):
+                let text = ConfirmationText(for: confirmation, in: store) { [session] in session.closeInformation(for: $0) }
+                pendingConfirmation = PendingConfirmation(confirmation: confirmation, text: text)
+            default:
+                break
             }
         }
-        .formStyle(.grouped)
-        .frame(minWidth: 320, idealWidth: 360, minHeight: 420)
+        message = nil
+        return true
     }
-}
 
-/// Marks a control panel section that a later stage fills in.
-private struct PlannedStageText: View {
-    let stage: Int
+    private func append(_ events: [LayoutEvent]) {
+        let now = Date.now
+        for event in events {
+            log.append(LogEntry(id: nextLogID, date: now, text: EventDescription.text(for: event)))
+            nextLogID += 1
+        }
+        if log.count > Self.logLimit {
+            log.removeFirst(log.count - Self.logLimit)
+        }
+    }
 
-    var body: some View {
-        Text("Added in stage \(stage).")
-            .foregroundStyle(.secondary)
+    private func summary(of node: Node, selected: ViewID?) -> NodeSummary {
+        NodeSummary(
+            id: node.id,
+            path: node.path,
+            isPlaceholder: node.isPlaceholder,
+            isLive: store.isLive(node.id),
+            ownActivity: store.activityCount(for: node.id, includingDescendants: false),
+            totalActivity: store.activityCount(for: node.id, includingDescendants: true),
+            isSelected: node.id == selected,
+            isFocused: node.id == store.focusedViewID,
+            children: node.children.isEmpty ? nil : node.children.map { summary(of: $0, selected: selected) }
+        )
     }
 }
 
@@ -80,6 +280,8 @@ final class ControlPanelWindowController: NSWindowController {
         let window = NSWindow(contentViewController: NSHostingController(rootView: ControlPanelView(model: model)))
         window.title = String(localized: "Control Panel")
         window.isReleasedWhenClosed = false
+        window.setContentSize(NSSize(width: 760, height: 560))
+        window.contentMinSize = NSSize(width: 620, height: 420)
         super.init(window: window)
         windowFrameAutosaveName = "ControlPanel"
     }
@@ -87,5 +289,11 @@ final class ControlPanelWindowController: NSWindowController {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("ControlPanelWindowController is created in code.")
+    }
+
+    /// Command-W is Close View. The control panel has no views, so it closes
+    /// the panel, as Command-W does in any other window.
+    @objc func closeView(_ sender: Any?) {
+        window?.performClose(sender)
     }
 }

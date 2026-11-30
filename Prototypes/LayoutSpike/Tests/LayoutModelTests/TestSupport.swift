@@ -50,3 +50,34 @@ extension Array where Element == LayoutEvent {
         }
     }
 }
+
+extension LayoutEvent {
+    /// Whether the store derives this event after each command: selection,
+    /// titles, focus, activity, and key window requests.
+    var isDerived: Bool {
+        switch self {
+        case .selectionChanged, .titleChanged, .viewFocused, .viewUnfocused, .keyWindowRequested,
+            .activityCountChanged, .activityStarted, .activityCleared:
+            return true
+        default:
+            return false
+        }
+    }
+}
+
+extension Array where Element == LayoutEvent {
+    /// The events without derived ones. Tests of tree structure compare these.
+    var structural: [LayoutEvent] {
+        filter { !$0.isDerived }
+    }
+
+    /// Only the derived events.
+    var derived: [LayoutEvent] {
+        filter(\.isDerived)
+    }
+
+    /// Only the remembered-mapping changes (A6).
+    var mappingChanges: [LayoutEvent] {
+        filter { if case .rememberedWindowChanged = $0 { true } else { false } }
+    }
+}

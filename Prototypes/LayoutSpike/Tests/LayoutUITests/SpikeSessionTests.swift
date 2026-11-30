@@ -1,0 +1,88 @@
+import AppKit
+import LayoutModel
+import LayoutUI
+import Testing
+@testable import LayoutSpike
+
+@MainActor
+final class SpikeSessionTests {
+    private let temporary = TemporaryDefaults()
+    private lazy var session = SpikeSession(userDefaults: temporary.userDefaults)
+
+    init() {
+        _ = NSApplication.shared
+    }
+
+    @Test("Each open view gets mock content, created once and dropped when the view closes")
+    func contentFollowsViews() throws {
+        session.store.addView(ViewRecord(id: "spike:Avalon", path: path("Avalon")))
+        let controller = try #require(session.content.controller(for: "spike:Avalon"))
+
+        session.store.addView(ViewRecord(id: "spike:Avalon:chat", path: path("Avalon:chat")))
+        #expect(session.content.controller(for: "spike:Avalon") === controller)
+        #expect(session.content.count == 2)
+
+        session.store.removeView("spike:Avalon")
+        #expect(session.content.count == 0)
+    }
+
+    @Test("Y1: sending output appends to the view's content and records activity")
+    func sendOutput() throws {
+        session.store.addView(ViewRecord(id: "spike:Avalon", path: path("Avalon")))
+
+        session.sendOutput("Hello", to: "spike:Avalon")
+
+        #expect(try #require(session.content.controller(for: "spike:Avalon")).outputTextView.string == "Hello\n")
+        #expect(session.store.activityCount(for: "spike:Avalon", includingDescendants: false) == 1)
+    }
+
+    @Test("V4: a container window becoming key focuses its selection, and another window clears focus")
+    func keyWindowForwarding() throws {
+        session.store.addView(ViewRecord(id: "spike:Avalon", path: path("Avalon")))
+        let windowID = WindowID.main
+        defer { removeAutosaveState(for: windowID) }
+        let container = ContainerWindowController(windowID: windowID, toolbarProvider: nil)
+
+        session.windowBecameKey(try #require(container.window))
+        #expect(session.store.focusedViewID == "spike:Avalon")
+
+        session.windowBecameKey(NSWindow())
+        #expect(session.store.focusedViewID == nil)
+    }
+
+    @Test("H2: placeholders weigh 0, as Atlantis answers for unconfigured paths")
+    func placeholderWeight() {
+        session.store.addView(ViewRecord(id: "spike:Zanzibar:chat", path: path("Zanzibar:chat")))
+        session.store.addView(ViewRecord(id: "spike:Avalon", path: path("Avalon")))
+
+        let order = session.store.window(.main)?.roots.map(\.path.rawValue)
+        #expect(order == ["Avalon", "Zanzibar"])
+    }
+
+    @Test("Closing a world's main view explains that it disconnects the world")
+    func closeInformation() {
+        #expect(session.closeInformation(for: ViewRecord(id: "a", path: path("Avalon"))) != nil)
+        #expect(session.closeInformation(for: ViewRecord(id: "b", path: path("Avalon:chat"))) == nil)
+    }
+
+    @Test("Traffic sends lines to open views until stopped")
+    func traffic() async throws {
+        session.store.addView(ViewRecord(id: "spike:Avalon", path: path("Avalon")))
+
+        session.startTraffic(linesPerSecond: 20)
+        #expect(session.isTrafficRunning)
+        // Other main-actor tests can delay the traffic task, so wait for the
+        // first line with a deadline rather than for a fixed time.
+        let deadline = ContinuousClock.now + .seconds(10)
+        while session.trafficLinesSent == 0, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        session.stopTraffic()
+        let sent = session.trafficLinesSent
+
+        #expect(sent > 0)
+        #expect(!session.isTrafficRunning)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(session.trafficLinesSent == sent)
+    }
+}

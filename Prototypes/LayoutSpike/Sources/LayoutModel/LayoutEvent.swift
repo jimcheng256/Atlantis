@@ -25,8 +25,38 @@ public enum LayoutEvent: Hashable, Sendable {
     /// The children of `parent`, or the top level when it is `nil`, changed
     /// order.
     case childrenReordered(WindowID, parent: ViewPath?)
+    /// A window closed because it has no nodes left (W5).
+    case windowClosed(WindowID)
+    /// A window's selected view changed, or it has none.
+    case selectionChanged(WindowID, ViewID?)
+    /// A window's title changed (W1).
+    case titleChanged(WindowID, String)
+    /// A view was selected in a window that is not key, so the UI should make
+    /// that window key (V2). Focus follows once the UI reports it.
+    case keyWindowRequested(WindowID)
+    /// A view lost focus (V3).
+    case viewUnfocused(ViewID)
+    /// A view gained focus (V3).
+    case viewFocused(ViewID)
+    /// A view's own activity count changed (Y1).
+    case activityCountChanged(ViewID, Int)
+    /// A view's first counted activity (Y2). It follows the count change.
+    case activityStarted(ViewID)
+    /// A view's activity was cleared (Y2).
+    case activityCleared(ViewID)
+    /// A request needs the user's confirmation. The store changed nothing.
+    case confirmationNeeded(LayoutConfirmation)
     /// A command was refused. The store did not change.
     case rejected(LayoutError)
+}
+
+/// A close that needs the user's confirmation. Confirm it with
+/// `removeView(_:)` or `closeWindow(_:)`. To cancel, do nothing.
+public enum LayoutConfirmation: Hashable, Sendable {
+    /// V1: close a live view and its subtree.
+    case closeView(ViewID)
+    /// W6: close a window that holds a live top-level view.
+    case closeWindow(WindowID)
 }
 
 public enum LayoutError: Error, Hashable, Sendable {
@@ -36,4 +66,8 @@ public enum LayoutError: Error, Hashable, Sendable {
     case duplicateID(ViewID)
     /// No view or placeholder has this ID.
     case unknownView(ViewID)
+    /// No open window has this ID.
+    case unknownWindow(WindowID)
+    /// Placeholders cannot be selected (H2).
+    case notSelectable(ViewID)
 }

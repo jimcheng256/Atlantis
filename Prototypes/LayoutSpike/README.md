@@ -40,7 +40,7 @@ You can also open `Package.swift` in Xcode and use the `LayoutSpike` scheme.
 | --- | --- |
 | `LayoutModel` | The layout model. Foundation only, with no AppKit or SwiftUI imports. |
 | `LayoutUI` | The AppKit window layer: container windows and layout commands. |
-| `LayoutSpike` | The executable: app delegate, main menu, mock toolbar, mock content, and the control panel. |
+| `LayoutSpike` | The executable: app delegate, session, main menu, mock toolbar, mock content, and the control panel. |
 | `LayoutModelTests` | Model tests. |
 | `LayoutUITests` | Tests that create real windows and view controllers. They import `LayoutSpike` with `@testable` to reach the mocks. |
 
@@ -60,7 +60,21 @@ defaults delete LayoutSpike
 
 The control panel's **Reset Defaults** button clears the same domain.
 
-Tests never write to the `LayoutSpike` domain. AppKit always writes frame and
-toolbar autosave state to the standard defaults of the test process, so UI
-tests use a unique window ID for each test and remove that state when the
-test ends.
+Tests never write to the `LayoutSpike` domain. Each test that needs
+`UserDefaults` gets its own suite named with an absolute path in
+`$TMPDIR/LayoutSpikeTests`, because the preferences daemon writes an
+emptied suite to disk seconds after removal, which would otherwise leave
+files in `~/Library/Preferences`. Each run deletes suites there that are
+more than ten minutes old.
+
+AppKit always writes frame and toolbar autosave state to the standard
+defaults of the test process, so UI tests use a unique window ID for each
+test and remove that state when the test ends.
+
+## Control panel
+
+The control panel stands in for Atlantis. Use it to open worlds and
+views, send output, run random traffic, change the layout preferences,
+and watch the store in the inspector and event log. Until stage 4, only
+`lemuria_main` has a container window. Click it to make it key, which
+focuses its selected view.

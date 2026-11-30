@@ -1,13 +1,33 @@
 import Foundation
 @testable import LayoutModel
 
-/// A `UserDefaults` suite that exists for one test and is removed when the
-/// test's suite instance is deinitialized.
+/// A `UserDefaults` suite that exists for one test, removed when the test's
+/// suite instance is deinitialized.
 ///
-/// `removePersistentDomain(forName:)` clears the values but leaves an empty
-/// plist in `~/Library/Preferences`, so the file is deleted too.
+/// The preferences daemon writes an emptied domain to disk a few seconds
+/// later, even after the test process exits, so a suite in
+/// `~/Library/Preferences` leaves an empty plist behind however the test
+/// cleans up. Suite names that are absolute paths keep the file in the
+/// per-user temporary directory instead, which the system cleans.
 final class TemporaryDefaults {
-    let suiteName = "LayoutSpikeTests.\(UUID().uuidString)"
+    /// The folder for test suites. Its first use deletes suites left by
+    /// runs that ended more than ten minutes ago.
+    static let directory: URL = {
+        let fileManager = FileManager.default
+        let directory = fileManager.temporaryDirectory.appending(path: "LayoutSpikeTests", directoryHint: .isDirectory)
+        try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        let cutoff = Date.now.addingTimeInterval(-10 * 60)
+        let files = (try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        for file in files {
+            let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            if let modified, modified < cutoff {
+                try? fileManager.removeItem(at: file)
+            }
+        }
+        return directory
+    }()
+
+    let suiteName = TemporaryDefaults.directory.appending(path: UUID().uuidString).path(percentEncoded: false)
     let userDefaults: UserDefaults
 
     init() {
@@ -19,9 +39,6 @@ final class TemporaryDefaults {
 
     deinit {
         userDefaults.removePersistentDomain(forName: suiteName)
-        let file = FileManager.default.homeDirectoryForCurrentUser
-            .appending(path: "Library/Preferences/\(suiteName).plist")
-        try? FileManager.default.removeItem(at: file)
     }
 }
 

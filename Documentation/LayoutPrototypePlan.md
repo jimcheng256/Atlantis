@@ -22,7 +22,7 @@ Atlantis app.
 | 0. Scaffold | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 16 tests. `swift run LayoutSpike` opened the control panel and the `lemuria_main` container window with no console output. |
 | 1. Hierarchy model | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 56 tests. Three deliberate bugs were each caught. `LayoutModel` imports only Foundation. |
 | 2. Window assignment and persistence | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 97 tests against temporary defaults suites, leaving none behind. Four of five deliberate bugs were caught, and the fifth was equivalent. |
-| 3. Activity, focus, and close semantics | Not started | |
+| 3. Activity, focus, and close semantics | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 159 tests in five consecutive runs. Five deliberate bugs were each caught. The app launched with no console output. |
 | 4. Windows and the source style | Not started | |
 | 5. Outline and tabbed styles | Not started | |
 | 6. Detach and reattach | Not started | |
@@ -229,7 +229,10 @@ default is `default`.
   is top level, and `<name> - <world> (<view>)` when it is nested.
   `<name>` is the custom name in `lemuria.windowName.<windowID>`, or the
   app name if there is none. A Rename Window command sets the custom
-  name.
+  name. Lemuria updates the title only when a view gains focus, and
+  formats a missing selection as `(null)`. Intended difference: the
+  title always reflects the window's selection, and is just `<name>`
+  without one.
 - **W2.** Each window's frame persists by window ID. The default content
   rect is 800 by 600 at (200, 300). Lemuria writes
   `lemuria.windowPos.{x,y}.<id>` and
@@ -245,7 +248,9 @@ default is `default`.
   it is ordered front.
 - **W5.** A window with no nodes left closes itself. The exceptions are
   a window that is the source of a drag in progress and a window that is
-  already closing.
+  already closing. Because the prototype changes nothing until a drop
+  completes (G7), a drag source never empties mid-drag, and a closing
+  window's views close in one command, so neither exception arises.
 - **W6.** When the user closes a window that contains a live top-level
   view, a sheet asks "Do you really want to close this window?" with
   "Closing a window will close all the views within it." Confirming
@@ -264,16 +269,25 @@ default is `default`.
 - **V3.** Focusing a view sends unfocus to the previous view and focus
   to the new one, clears the new view's activity, updates the window
   title, validates the toolbar, and posts a selection-changed event.
+  When the key window changes, Lemuria sends the unfocus to the new view
+  instead of the previous one. Intended difference: the previous view is
+  unfocused. A view that closed is not told it lost focus.
 - **V4.** When a container window becomes key, its selected view gains
   focus. When another window becomes key, or the app resigns active, no
   view has focus. When the app becomes active, the key container
-  window's selected view gains focus.
+  window's selected view gains focus. Lemuria also focuses any view whose
+  display selects it, even in a window that is not key. Intended
+  difference: focus is always the key container window's selection while
+  the app is active, so a selection in a background window does not take
+  focus.
 - **V5.** A view's content `NSView` instance stays the same across
   moves, style switches, and selection changes.
 - **V6.** Next and Previous View follow the window's display order and
   wrap. In the source and outline styles, the order is the visible rows,
   skipping placeholders, so children of collapsed rows are skipped. In
-  the tabbed style, it is tab order.
+  the tabbed style, it is tab order. Lemuria's source style wraps to the
+  first row even when it is a placeholder, and then selects nothing.
+  Intended difference: wrapping skips placeholders too.
 - **V7.** Select Next Active View selects the view whose activity began
   earliest.
 
@@ -281,6 +295,8 @@ default is `default`.
 
 - **Y1.** Output counts as activity only when the view is not focused or
   the app is inactive. Each counted event increments the view's count.
+  Output on the focused view while the app is active clears any activity
+  the view has.
 - **Y2.** A view's first counted activity emits a has-activity event,
   and clearing it emits a no-activity event. Atlantis's Dock badge is
   the number of views with activity.
@@ -316,7 +332,8 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
     persistent object, and imports the legacy keys in stage 7.
     Selecting a nested view expands its ancestors.
   - If the selection disappears, select the last selected view, or else
-    the first real view.
+    the first real view. Lemuria's last selected view is the one being
+    removed, so in practice this selects the first real view.
   - Collapsing the view list shrinks the window by the sidebar width,
     and expanding it grows the window, with a minimum sidebar width of
     25 points. Use the native sidebar collapse of `NSSplitViewItem` and
@@ -741,9 +758,11 @@ to this document:
 - Write the model tests for each stage before the implementation, and
   cite rule IDs in test names or comments.
 - Use a temporary `UserDefaults` suite in each test, and remove it when
-  the test ends. Removing the domain leaves an empty plist in
-  `~/Library/Preferences`, so delete that file too, as
-  `TemporaryDefaults` does. AppKit writes frame, split view, outline view, and
+  the test ends. Name the suite with an absolute path in the temporary
+  directory, as `TemporaryDefaults` does. The preferences daemon writes
+  an emptied domain to disk seconds later, even after the test process
+  exits, so a suite in `~/Library/Preferences` always leaves a file
+  behind. AppKit writes frame, split view, outline view, and
   toolbar autosave state to the standard defaults, so tests that create
   windows use a unique window ID and remove that state instead.
 - Do not reproduce Lemuria defects. Implement the intended differences

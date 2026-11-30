@@ -6,6 +6,11 @@ import Foundation
 /// produced and delivers the same events to observers synchronously, before
 /// it returns. A refused command returns a single `.rejected` event and
 /// changes nothing.
+///
+/// After each command, the store settles its derived state in one pass:
+/// it closes empty windows (W5), keeps each window's selection valid,
+/// reports title changes (W1), and moves focus to the key container
+/// window's selection (V4). Those events follow the command's own.
 @MainActor
 public final class LayoutStore {
     /// Supplies a placeholder's weight from its path (H6). Atlantis answers
@@ -18,18 +23,34 @@ public final class LayoutStore {
     /// The prefix of generated placeholder IDs. Hosts must not use it.
     public nonisolated static let placeholderIDPrefix = "LayoutModel.placeholder:"
 
-    public private(set) var windows: [WindowID: WindowState] = [:]
+    public internal(set) var windows: [WindowID: WindowState] = [:]
     /// Window IDs in creation order.
-    public private(set) var windowIDs: [WindowID] = []
+    public internal(set) var windowIDs: [WindowID] = []
 
-    private struct Registration {
+    struct Registration {
         var windowID: WindowID
         let path: ViewPath
         let order: Int
     }
 
     /// Real views only. Placeholders live in their window's tree.
-    private var registry: [ViewID: Registration] = [:]
+    var registry: [ViewID: Registration] = [:]
+
+    /// The key container window, or `nil` when another window is key (V4).
+    public internal(set) var keyWindowID: WindowID?
+    /// Whether the app is active (V4, Y1).
+    public internal(set) var isAppActive = true
+    /// The focused view: the key container window's selection while the app
+    /// is active (V4).
+    public internal(set) var focusedViewID: ViewID?
+    /// Each real view's own activity count (Y1).
+    var activityCounts: [ViewID: Int] = [:]
+    /// Views with activity, in the order their activity began (V7).
+    public internal(set) var activeViewIDs: [ViewID] = []
+    /// The last title reported for each window, so changes are reported once.
+    var reportedTitles: [WindowID: String] = [:]
+    /// The app name used in window titles (W1).
+    public let appName: String
     private var nextSequence = 0
     private var nextPlaceholderNumber = 0
     private let placeholderWeight: PlaceholderWeight
@@ -45,14 +66,17 @@ public final class LayoutStore {
     /// - Parameters:
     ///   - defaults: Preferences and remembered mappings. The default keeps
     ///     them in memory.
+    ///   - appName: The name in window titles without a custom name (W1).
     ///   - placeholderWeight: Supplies placeholder weights (H6).
     ///   - makeWindowID: Names windows created by moves (A7).
     public init(
         defaults: LayoutDefaults = LayoutDefaults(),
+        appName: String = ProcessInfo.processInfo.processName,
         placeholderWeight: @escaping PlaceholderWeight = { _ in LayoutStore.defaultPlaceholderWeight },
         makeWindowID: @escaping @MainActor () -> WindowID = LayoutStore.makeUniqueWindowID
     ) {
         self.defaults = defaults
+        self.appName = appName
         self.placeholderWeight = placeholderWeight
         self.makeWindowID = makeWindowID
     }
@@ -162,7 +186,7 @@ public final class LayoutStore {
         let assignment = assignment(for: record)
         var events: [LayoutEvent] = [.viewPlaced(record.id, assignment.windowID, assignment.reason)]
         insertNewView(record, into: assignment.windowID, startsCollapsed: assignment.startsWithViewListCollapsed, events: &events)
-        return publish(events)
+        return finish(events)
     }
 
     /// Opens a real view in `windowID`, bypassing assignment, and creates the
@@ -175,7 +199,7 @@ public final class LayoutStore {
         }
         var events: [LayoutEvent] = []
         insertNewView(record, into: windowID, startsCollapsed: false, events: &events)
-        return publish(events)
+        return finish(events)
     }
 
     public enum MoveDestination: Hashable, Sendable {
@@ -186,17 +210,21 @@ public final class LayoutStore {
 
     /// Moves a view or placeholder, with its subtree, to another window. The
     /// views stay open. Empty placeholders left behind are removed, and
-    /// matching nodes in the target merge (H3). Afterward, each moved real
-    /// view's remembered mapping is updated (A6).
+    /// matching nodes in the target merge (H3). The target selects the moved
+    /// subtree's first real view (G3), and the source window closes if it is
+    /// left empty (W5, G6). Afterward, each moved real view's remembered
+    /// mapping is updated (A6).
     ///
     /// Moving to the source window changes nothing and returns no events
     /// (G5). Moving to a window ID that is not open creates that window.
     /// The UI only moves to open windows or to a new window.
     @discardableResult
     public func moveSubtree(_ id: ViewID, to destination: MoveDestination) -> [LayoutEvent] {
-        guard let source = windowID(containing: id), var sourceWindow = windows[source],
-            let moved = sourceWindow.removeSubtree(withID: id)
-        else {
+        guard let source = windowID(containing: id), var sourceWindow = windows[source] else {
+            return publish([.rejected(.unknownView(id))])
+        }
+        let sourceOrder = sourceWindow.viewsInDisplayOrder.map(\.id)
+        guard let moved = sourceWindow.removeSubtree(withID: id) else {
             return publish([.rejected(.unknownView(id))])
         }
         let target: WindowID
@@ -213,10 +241,15 @@ public final class LayoutStore {
         for placeholder in sourceWindow.collapseEmptyPlaceholders() {
             events.append(.nodeRemoved(source, placeholder.id, placeholder.path))
         }
+        events += replaceSelection(in: &sourceWindow, removing: Set(moved.preorder.map(\.id)), orderBefore: sourceOrder)
         windows[source] = sourceWindow
 
         var targetWindow = takeWindow(target, startsCollapsed: false, events: &events)
         events += targetWindow.insert(moved) { path in makePlaceholder(at: path) }
+        if let first = moved.preorder.first(where: { !$0.isPlaceholder }), targetWindow.selectedViewID != first.id {
+            targetWindow.selectedViewID = first.id
+            events.append(.selectionChanged(target, first.id))
+        }
         windows[target] = targetWindow
 
         let movedViews = moved.preorder.filter { !$0.isPlaceholder }
@@ -226,30 +259,19 @@ public final class LayoutStore {
         for view in movedViews {
             events += updateRememberedWindow(for: view, movedTo: target)
         }
-        return publish(events)
+        return finish(events)
     }
 
-    /// Closes a real view or removes a placeholder, with its whole subtree.
-    /// Placeholders left empty are removed too (H5).
+    /// Closes a real view or removes a placeholder, with its whole subtree,
+    /// without asking. Placeholders left empty are removed too (H5), and each
+    /// closed view's activity is cleared first (Y5). This also confirms a
+    /// close request (V1).
     @discardableResult
     public func removeView(_ id: ViewID) -> [LayoutEvent] {
-        guard let windowID = windowID(containing: id), var window = windows[windowID],
-            let removed = window.removeSubtree(withID: id)
-        else {
+        guard let events = closeSubtree(id, updatesSelection: true) else {
             return publish([.rejected(.unknownView(id))])
         }
-
-        var events: [LayoutEvent] = []
-        for node in removed.postorder where !node.isPlaceholder {
-            registry[node.id] = nil
-            events.append(.viewClosed(node.id, node.path))
-        }
-        events.append(.nodeRemoved(windowID, removed.id, removed.path))
-        for placeholder in window.collapseEmptyPlaceholders() {
-            events.append(.nodeRemoved(windowID, placeholder.id, placeholder.path))
-        }
-        windows[windowID] = window
-        return publish(events)
+        return finish(events)
     }
 
     /// Changes a real view's weight and sorts its siblings again (H6).
@@ -275,17 +297,19 @@ public final class LayoutStore {
             windows[windowID] = window
             events += reordered.map { .childrenReordered(windowID, parent: $0) }
         }
-        return publish(events)
+        return finish(events)
     }
 
     // MARK: Helpers
 
+    /// Checks the path first (H4), because hosts such as Atlantis derive IDs
+    /// from paths, so reopening a path also reuses its ID.
     private func rejection(forNew record: ViewRecord) -> LayoutError? {
-        if registry[record.id] != nil || windowID(containing: record.id) != nil {
-            return .duplicateID(record.id)
-        }
         if let existing = registry.first(where: { $0.value.path == record.path }) {
             return .duplicatePath(record.path, existing: existing.key)
+        }
+        if registry[record.id] != nil || windowID(containing: record.id) != nil {
+            return .duplicateID(record.id)
         }
         return nil
     }
@@ -344,7 +368,7 @@ public final class LayoutStore {
         if reordered, let path = window.node(withID: id)?.path {
             events.append(.childrenReordered(windowID, parent: path.parent))
         }
-        return publish(events)
+        return finish(events)
     }
 
     private func makePlaceholder(at path: ViewPath) -> Node {
@@ -358,7 +382,125 @@ public final class LayoutStore {
         return nextSequence
     }
 
-    private func publish(_ events: [LayoutEvent]) -> [LayoutEvent] {
+    /// Closes a subtree's views and removes the subtree. Returns `nil` if no
+    /// node has `id`. When `updatesSelection` is false, a removed selection is
+    /// cleared rather than replaced, as when a whole window closes.
+    func closeSubtree(_ id: ViewID, updatesSelection: Bool) -> [LayoutEvent]? {
+        guard let windowID = windowID(containing: id), var window = windows[windowID] else { return nil }
+        let orderBefore = window.viewsInDisplayOrder.map(\.id)
+        guard let removed = window.removeSubtree(withID: id) else { return nil }
+
+        var events: [LayoutEvent] = []
+        for node in removed.postorder where !node.isPlaceholder {
+            events += clearActivity(for: node.id)
+            registry[node.id] = nil
+            events.append(.viewClosed(node.id, node.path))
+        }
+        events.append(.nodeRemoved(windowID, removed.id, removed.path))
+        for placeholder in window.collapseEmptyPlaceholders() {
+            events.append(.nodeRemoved(windowID, placeholder.id, placeholder.path))
+        }
+        let removedIDs = Set(removed.preorder.map(\.id))
+        if updatesSelection {
+            events += replaceSelection(in: &window, removing: removedIDs, orderBefore: orderBefore)
+        } else if let selected = window.selectedViewID, removedIDs.contains(selected) {
+            window.selectedViewID = nil
+        }
+        windows[windowID] = window
+        return events
+    }
+
+    /// Chooses a new selection when the selected view was removed, as the
+    /// display style does (D1, D3). The tabbed style selects the nearest
+    /// previous tab that remains, or else the next one. The other styles
+    /// select the first real view.
+    func replaceSelection(in window: inout WindowState, removing removed: Set<ViewID>, orderBefore: [ViewID]) -> [LayoutEvent] {
+        guard let selected = window.selectedViewID, removed.contains(selected) else { return [] }
+        // An emptied window closes in the settle pass, so its selection
+        // change would be noise.
+        if window.isEmpty {
+            window.selectedViewID = nil
+            return []
+        }
+        let replacement: ViewID?
+        switch defaults.displayStyle {
+        case .tabbed:
+            let index = orderBefore.firstIndex(of: selected) ?? orderBefore.startIndex
+            replacement = orderBefore[..<index].last { !removed.contains($0) }
+                ?? orderBefore[index...].first { !removed.contains($0) }
+        case .source, .outline:
+            replacement = window.viewsInDisplayOrder.first?.id
+        }
+        window.selectedViewID = replacement
+        return [.selectionChanged(window.id, replacement)]
+    }
+
+    /// Removes a view's activity, if it has any (Y2).
+    func clearActivity(for id: ViewID) -> [LayoutEvent] {
+        guard activityCounts.removeValue(forKey: id) != nil else { return [] }
+        activeViewIDs.removeAll { $0 == id }
+        return [.activityCleared(id)]
+    }
+
+    /// Settles derived state, then publishes the command's events followed by
+    /// the settling events.
+    func finish(_ events: [LayoutEvent]) -> [LayoutEvent] {
+        publish(events + settle())
+    }
+
+    private func settle() -> [LayoutEvent] {
+        var events: [LayoutEvent] = []
+
+        // W5: a window with no nodes left closes itself.
+        for windowID in windowIDs where windows[windowID]?.isEmpty ?? true {
+            windows[windowID] = nil
+            reportedTitles[windowID] = nil
+            if keyWindowID == windowID {
+                keyWindowID = nil
+            }
+            events.append(.windowClosed(windowID))
+        }
+        windowIDs.removeAll { windows[$0] == nil }
+
+        // Every window with real views has a valid selection.
+        for windowID in windowIDs {
+            guard var window = windows[windowID] else { continue }
+            let views = window.viewsInDisplayOrder
+            if let selected = window.selectedViewID, views.contains(where: { $0.id == selected }) {
+                continue
+            }
+            let replacement = views.first?.id
+            if replacement != window.selectedViewID {
+                window.selectedViewID = replacement
+                windows[windowID] = window
+                events.append(.selectionChanged(windowID, replacement))
+            }
+        }
+
+        // W1: report titles that changed.
+        for windowID in windowIDs {
+            guard let title = title(for: windowID), reportedTitles[windowID] != title else { continue }
+            reportedTitles[windowID] = title
+            events.append(.titleChanged(windowID, title))
+        }
+
+        // V3, V4: focus follows the key container window's selection while
+        // the app is active. A closed view is not told it lost focus.
+        let target = isAppActive ? keyWindowID.flatMap { windows[$0]?.selectedViewID } : nil
+        if target != focusedViewID {
+            if let previous = focusedViewID, registry[previous] != nil {
+                events.append(.viewUnfocused(previous))
+            }
+            focusedViewID = target
+            if let target {
+                events.append(.viewFocused(target))
+                events += clearActivity(for: target)
+            }
+        }
+        return events
+    }
+
+    func publish(_ events: [LayoutEvent]) -> [LayoutEvent] {
         guard !events.isEmpty else { return events }
         for observer in observers {
             observer.handler(events)

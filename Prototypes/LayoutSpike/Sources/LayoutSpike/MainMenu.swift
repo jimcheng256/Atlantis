@@ -132,6 +132,12 @@ enum MainMenu {
         menu.addItem(withTitle: String(localized: "Zoom"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: String(localized: "Rename Window…"), action: LayoutCommand.renameWindow, keyEquivalent: "")
+        // Atlantis's Window menu calls this Unseen Activity (V7).
+        menu.addItem(
+            withTitle: String(localized: "Select Next Active View"),
+            action: LayoutCommand.selectNextActiveView,
+            keyEquivalent: ""
+        )
         menu.addItem(
             withTitle: String(localized: "Control Panel"),
             action: #selector(AppDelegate.showControlPanel(_:)),

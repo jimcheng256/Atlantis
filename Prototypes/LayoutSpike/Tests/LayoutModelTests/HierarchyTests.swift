@@ -9,7 +9,7 @@ struct HierarchyTests {
     func topLevelView() {
         let events = store.addView(view("Avalon"), to: .main)
 
-        #expect(events == [
+        #expect(events.structural == [
             .windowCreated(.main),
             .nodeInserted(.main, "view:Avalon", path("Avalon"), .view),
         ])
@@ -21,7 +21,7 @@ struct HierarchyTests {
     func childBeforeParent() throws {
         let events = store.addView(view("Avalon:chat"), to: .main)
 
-        #expect(events.normalized == [
+        #expect(events.normalized.structural == [
             .windowCreated(.main),
             .nodeInserted(.main, "placeholder", path("Avalon"), .placeholder),
             .nodeInserted(.main, "view:Avalon:chat", path("Avalon:chat"), .view),
@@ -81,6 +81,7 @@ struct HierarchyTests {
             .nodeRemoved(.main, "placeholder", path("A:B:C")),
             .nodeRemoved(.main, "placeholder", path("A:B")),
             .nodeRemoved(.main, "placeholder", path("A")),
+            .windowClosed(.main),
         ])
         #expect(store.outline().isEmpty)
         #expect(store.viewCount == 0)
@@ -95,7 +96,7 @@ struct HierarchyTests {
 
         let events = store.removeView("view:Avalon")
 
-        #expect(events == [
+        #expect(events.structural == [
             .viewClosed("view:Avalon:chat:ooc", path("Avalon:chat:ooc")),
             .viewClosed("view:Avalon:chat", path("Avalon:chat")),
             .viewClosed("view:Avalon", path("Avalon")),
@@ -135,6 +136,7 @@ struct HierarchyTests {
         #expect(events == [
             .viewClosed("view:Avalon:chat", path("Avalon:chat")),
             .nodeRemoved(.main, placeholder.id, path("Avalon")),
+            .windowClosed(.main),
         ])
         #expect(store.outline().isEmpty)
         #expect(store.viewCount == 0)
@@ -161,10 +163,16 @@ struct HierarchyTests {
         #expect(store.window("second") == nil)
     }
 
-    @Test("H4: adding the same view twice is rejected")
+    @Test("H4: adding the same view twice is rejected as a duplicate path")
+    func sameViewTwice() {
+        store.addView(view("Avalon"), to: .main)
+        #expect(store.addView(view("Avalon"), to: .main) == [.rejected(.duplicatePath(path("Avalon"), existing: "view:Avalon"))])
+    }
+
+    @Test("A different path that reuses an ID is rejected as a duplicate ID")
     func duplicateID() {
         store.addView(view("Avalon"), to: .main)
-        #expect(store.addView(view("Avalon"), to: .main) == [.rejected(.duplicateID("view:Avalon"))])
+        #expect(store.addView(view("Brigadoon", id: "view:Avalon"), to: .main) == [.rejected(.duplicateID("view:Avalon"))])
     }
 
     @Test("A view cannot reuse a placeholder's ID")
