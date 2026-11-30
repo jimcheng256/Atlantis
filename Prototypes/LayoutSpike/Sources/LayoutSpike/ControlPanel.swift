@@ -37,11 +37,11 @@ struct ControlPanelView: View {
                 }
             }
 
-            Section("Views") { PlannedStageText(stage: 1) }
+            Section("Views") { PlannedStageText(stage: 3) }
             Section("Traffic") { PlannedStageText(stage: 3) }
-            Section("Preferences") { PlannedStageText(stage: 2) }
+            Section("Preferences") { PlannedStageText(stage: 3) }
             Section("Inspector") { PlannedStageText(stage: 3) }
-            Section("Event Log") { PlannedStageText(stage: 1) }
+            Section("Event Log") { PlannedStageText(stage: 3) }
 
             Section {
                 Button("Reset Defaults…", role: .destructive) {

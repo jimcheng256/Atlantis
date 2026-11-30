@@ -20,7 +20,7 @@ Atlantis app.
 | Stage | Status | Verification |
 | --- | --- | --- |
 | 0. Scaffold | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 16 tests. `swift run LayoutSpike` opened the control panel and the `lemuria_main` container window with no console output. |
-| 1. Hierarchy model | Not started | |
+| 1. Hierarchy model | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 56 tests. Three deliberate bugs were each caught. `LayoutModel` imports only Foundation. |
 | 2. Window assignment and persistence | Not started | |
 | 3. Activity, focus, and close semantics | Not started | |
 | 4. Windows and the source style | Not started | |
@@ -368,13 +368,14 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   nearest first, case-sensitive equality, and a case-insensitive lookup
   key.
 - `ViewID` and `WindowID` are string-backed identifiers.
-- `ViewRecord` describes a real view: its ID, path, name, weight, live
-  state, and an opaque content token. The model never holds AppKit
-  objects.
+- `ViewRecord` describes a real view: its ID, path, weight, and live
+  state. Its name is the last path component, as Atlantis names spawns
+  and the notepad. The UI layer keys content by view ID, so there is no
+  separate content token. The model never holds AppKit objects.
 - `Node` is either a real view or a placeholder, with sorted children.
-- `WindowState` holds a window's ID, creation order, forest, selected
-  view, last selected view, view-list collapse state, and expanded
-  paths.
+- `WindowState` holds a window's ID, forest, selected view, last
+  selected view, view-list collapse state, and expanded paths. The store
+  keeps the windows' creation order.
 - `LayoutStore` is `@MainActor` and owns every window, the view
   registry, activity counts and order, the focused view, and whether the
   app is active. All mutations go through commands:
@@ -395,10 +396,11 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   effects.
 - `LayoutDefaults` wraps an injected `UserDefaults` and reads and writes
   the Lemuria key names used in this plan.
-- `WeightProvider` is a protocol supplied by the host. The spike's
+- The host supplies placeholder weights as a main-actor closure from a
+  path to a weight, passed to the store's initializer. The spike's
   control panel supplies it, as Atlantis's main controller would. The
-  matching `ToolbarProviding` protocol returns an `NSToolbar`, so it
-  lives in `LayoutUI`.
+  `ToolbarProviding` protocol returns an `NSToolbar`, so it lives in
+  `LayoutUI`.
 
 ### LayoutUI
 
@@ -589,6 +591,10 @@ commands. Cover:
 - Window close confirmation with live and non-live top-level views.
 - Title text for top-level and nested selections, with and without a
   custom name.
+
+Build the control panel's Views, Traffic, Preferences, Inspector, and
+Event Log sections against the live store. Stage 4's manual checks
+depend on them.
 
 Exit: the model tests pass, and the control panel inspector shows
 activity and focus from the live store.
@@ -846,3 +852,95 @@ Commit `ff57679`.
   windows again when they move.
 - The local `LayoutSpike` domain still holds frames from the stage 0
   verification launches.
+
+### Stage 1: Hierarchy model (2026-11-29)
+
+Commit `feat(layout-spike): model the view hierarchy`.
+
+**Process**
+
+- The implementation was written before its tests, contrary to the
+  instructions. To compensate, three deliberate bugs were introduced one
+  at a time: reversed weight order, no placeholder collapse, and no H3
+  replacement. The tests caught each one, failing 15, 3, and 3 tests.
+- The first attempt at the H3 bug used `case … where false`, which makes
+  the `switch` non-exhaustive. The build failed, and the run reported
+  zero failing tests. When checking that tests can fail, confirm that the
+  tests ran.
+
+**Atlantis and Lemuria, verified by source**
+
+- Atlantis names each view after the last path component.
+  `RDAtlantisSpawn` takes the last component of its path, and the
+  notepad's path ends in `Notepad`, its name. Lemuria's lookup within a
+  window compares path components with view names, so the prototype
+  derives names from paths and compares paths. This is equivalent for
+  Atlantis.
+- Without a delegate, Lemuria gives placeholders weight 1. Atlantis's
+  delegate answers 0 for anything it has no weight for. The store
+  defaults to 1. The spike's host closure should answer as Atlantis does.
+- Lemuria removes a subtree's views from the collection one at a time,
+  children first, updating the display after each. The store removes the
+  subtree at once, then emits `viewClosed` for each real view, children
+  first, and a single `nodeRemoved` for the subtree's root.
+- Lemuria's placeholder collapse sweeps the whole forest, not just the
+  removed view's ancestors. The store does the same.
+
+**Platform behavior, verified by tests**
+
+- `String.compare(_:)`, which matches `NSString compare:`, sorts
+  uppercase before lowercase (`Apple`, `Banana`, `apple`, `banana`) and
+  compares digits as characters, so `chat10` sorts before `chat2`.
+  Lemuria users see the same order. A natural sort such as
+  `localizedStandardCompare(_:)` would be a deliberate change.
+- Strict concurrency: static constants of a `@MainActor` class are
+  main-actor isolated unless marked `nonisolated`. Main-actor closures
+  are `Sendable`, so they cannot capture a mutable local variable. A
+  closure literal that calls a main-actor closure can be passed to a
+  nonisolated, synchronous, non-escaping parameter from main-actor code.
+
+**Fixed in review**
+
+- Observers were stored in a dictionary, so the delivery order with
+  several observers was unspecified. They are now called in registration
+  order, and a test covers it.
+- A sorting test named for insertion-order ties actually checked paths
+  that differ only by case. Siblings always have distinct names, so the
+  insertion-order tie-break only matters for distinct strings that
+  `compare(_:)` reports as equal.
+
+**Departures from the plan**
+
+- No separate name or content token. Names come from paths, and the UI
+  layer keys content by view ID.
+- Placeholder weights come from a main-actor closure passed to the store,
+  not a `WeightProvider` protocol.
+- The store, not `WindowState`, keeps the windows' creation order.
+- `ViewPath` rejects empty components and components that contain `:`.
+  Lemuria did not validate paths.
+- H4 rejects only exact duplicate paths. Paths that differ only by case
+  are separate views and separate nodes, and the first one added wins
+  the case-insensitive lookup. This matches Lemuria's trees.
+- Refused commands are delivered to observers as well as returned, so
+  the event log can show them.
+- Placeholder IDs use the reserved prefix `LayoutModel.placeholder:`.
+- The control panel's sections are labeled for stage 3, not stages 1 and
+  2. No earlier stage builds them, and stage 3's text now says so.
+
+**Lemuria behaviors**
+
+- H1 through H8 are implemented and tested, including H4's intended
+  difference.
+
+**Open items**
+
+- `nodeInserted` names only the inserted subtree's root, and events
+  carry no position. The UI is expected to read positions and children
+  from `WindowState`, which is updated before observers run. Stage 4
+  should confirm this is enough for `NSOutlineView` updates.
+- `removeView` closes immediately. Close requests and confirmation
+  arrive in stage 3.
+- A window's state remains after its last view is removed. W5 arrives in
+  stage 3.
+- Lookups scan every window and the registry. This is fine for dozens of
+  views and has not been measured.
