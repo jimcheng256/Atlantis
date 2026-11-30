@@ -19,7 +19,7 @@ Atlantis app.
 
 | Stage | Status | Verification |
 | --- | --- | --- |
-| 0. Scaffold | Not started | |
+| 0. Scaffold | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 16 tests. `swift run LayoutSpike` opened the control panel and the `lemuria_main` container window with no console output. |
 | 1. Hierarchy model | Not started | |
 | 2. Window assignment and persistence | Not started | |
 | 3. Activity, focus, and close semantics | Not started | |
@@ -93,10 +93,10 @@ swift test
 swift run LayoutSpike
 ```
 
-If `swift test` cannot run XCTest with the active developer directory,
-use full Xcode, either by opening the package or by running
-`xcodebuild test -scheme LayoutSpike-Package -destination 'platform=macOS'`.
-Record which one worked in the package README.
+Swift Testing does not load under the Command Line Tools. Use full Xcode:
+select it with `xcode-select`, set `DEVELOPER_DIR` for the commands above,
+or open the package in Xcode. The package README records the toolchain
+that worked.
 
 ## Mock content
 
@@ -395,9 +395,10 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   effects.
 - `LayoutDefaults` wraps an injected `UserDefaults` and reads and writes
   the Lemuria key names used in this plan.
-- `WeightProvider` and `ToolbarProvider` are protocols supplied by the
-  host. The spike's control panel supplies them, as Atlantis's main
-  controller would.
+- `WeightProvider` is a protocol supplied by the host. The spike's
+  control panel supplies it, as Atlantis's main controller would. The
+  matching `ToolbarProviding` protocol returns an `NSToolbar`, so it
+  lives in `LayoutUI`.
 
 ### LayoutUI
 
@@ -461,7 +462,7 @@ Use these components unless a stage records a reason not to.
 | Windows | `NSWindowController`, `NSWindow` with `.fullSizeContentView`, `setFrameAutosaveName(_:)` |
 | Sidebar and content | `NSSplitViewController`, `NSSplitViewItem(sidebarWithViewController:)`, split view `autosaveName` |
 | View list | View-based `NSOutlineView` with `.sourceList` style, `NSTableCellView`, `autosaveExpandedItems` |
-| Toolbar | `NSToolbar` with an `NSToolbarDelegate`, `.toggleSidebar` and `.sidebarTrackingSeparator` items, autosaved configuration |
+| Toolbar | `NSToolbar` with an `NSToolbarDelegate` and autosaved configuration, plus `.sidebarTrackingSeparator` in the sidebar styles. Toggle View List is a custom responder-chain command rather than `.toggleSidebar`, because the tabbed style has no sidebar. The sidebar styles implement it with the split view's native collapse. |
 | Commands | Responder-chain actions, `NSMenuItemValidation`, `NSUserInterfaceValidations` |
 | Window menu | `NSApp.windowsMenu` |
 | Confirmations | `NSAlert.beginSheetModal(for:completionHandler:)` |

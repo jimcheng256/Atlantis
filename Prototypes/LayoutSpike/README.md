@@ -1,0 +1,66 @@
+# LayoutSpike
+
+A standalone prototype of a replacement for Lemuria's Nested View System.
+The plan, behavior rules, and stage status are in
+[Documentation/LayoutPrototypePlan.md](../../Documentation/LayoutPrototypePlan.md).
+
+This package is intentionally not part of `Atlantis.xcodeproj` and does not
+link Lemuria or Atlantis.
+
+## Requirements
+
+- macOS 13 or later.
+- Full Xcode. Swift Testing does not load under the Command Line Tools
+  (`no such module 'Testing'`), so run the commands below with Xcode's
+  toolchain. Xcode 26.6 with Swift 6.3.3 was used for stage 0.
+
+If `xcode-select -p` points at `/Library/Developer/CommandLineTools`, either
+switch it with `sudo xcode-select -s /Applications/Xcode.app` or prefix each
+command with `DEVELOPER_DIR`, which affects only that command:
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+```
+
+## Build, run, and test
+
+From this directory:
+
+```sh
+swift build
+swift run LayoutSpike
+swift test
+```
+
+You can also open `Package.swift` in Xcode and use the `LayoutSpike` scheme.
+
+## Layout
+
+| Target | Contents |
+| --- | --- |
+| `LayoutModel` | The layout model. Foundation only, with no AppKit or SwiftUI imports. |
+| `LayoutUI` | The AppKit window layer: container windows and layout commands. |
+| `LayoutSpike` | The executable: app delegate, main menu, mock toolbar, mock content, and the control panel. |
+| `LayoutModelTests` | Model tests. |
+| `LayoutUITests` | Tests that create real windows and view controllers. They import `LayoutSpike` with `@testable` to reach the mocks. |
+
+All tests use Swift Testing. UI tests run on the main actor and need a
+logged-in GUI session.
+
+## Saved state
+
+The executable has no bundle identifier, so its standard defaults domain is
+`LayoutSpike`. Window frames, toolbar configurations, and prototype
+preferences are all saved there. To inspect or clear them:
+
+```sh
+defaults read LayoutSpike
+defaults delete LayoutSpike
+```
+
+The control panel's **Reset Defaults** button clears the same domain.
+
+Tests never write to the `LayoutSpike` domain. AppKit always writes frame and
+toolbar autosave state to the standard defaults of the test process, so UI
+tests use a unique window ID for each test and remove that state when the
+test ends.
