@@ -585,12 +585,12 @@
                 }
             }
             [_rdSpawnList reloadData];
-            [self outlineViewSelectionDidChange:nil];        
+            [self refreshOutlineSelection];
         }
         else {
             [_rdRootSpawn setName:[[self preferences] basePathForCharacter:[self character]]];
             [_rdSpawnList reloadData];
-            [self outlineViewSelectionDidChange:nil];        
+            [self refreshOutlineSelection];
         }
     }
 }
@@ -720,7 +720,7 @@
             [_rdSpawnList selectRow:row byExtendingSelection:NO];
         }
     }
-    [self outlineViewSelectionDidChange:nil];
+    [self refreshOutlineSelection];
 }
 
 - (void)outlineView:(NSOutlineView *)outlineView setObjectValue:(id)object forTableColumn:(NSTableColumn *)tableColumn byItem:(id)item
@@ -754,6 +754,11 @@
 }
 
 - (void)outlineViewSelectionDidChange:(NSNotification *)notification
+{
+    [self refreshOutlineSelection];
+}
+
+- (void)refreshOutlineSelection
 {
     NSInteger selected = [_rdSpawnList selectedRow];
     

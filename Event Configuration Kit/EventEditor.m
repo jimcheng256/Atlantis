@@ -465,6 +465,11 @@ static NSImage *s_downArrow;
 
 - (void)tableViewSelectionDidChange:(NSNotification *)aNotification
 {
+    [self refreshSelection];
+}
+
+- (void)refreshSelection
+{
     if (_rdNoRedraw) {
         _rdNoRedraw = NO;
         return;

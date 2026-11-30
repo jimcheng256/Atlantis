@@ -91,7 +91,7 @@
         [event eventAddAction:action];
     }
     [_rdEventEditor updateDataRepresentation];
-    [_rdEventEditor tableViewSelectionDidChange:nil];
+    [_rdEventEditor refreshSelection];
     [self noteUpdate];
 }
 

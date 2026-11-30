@@ -1987,4 +1987,26 @@ comparison removed four warnings and left 515 Atlantis warning lines
 and 698 Lemuria lines. The final app and tests compiled for arm64 and
 x86_64. All 91 Intel hosted smoke tests, 153 standalone tests, and the
 numeric alias check passed. The build and smoke logs are listed in
-the [handoff](WarningResolutionHandoff.md#resume-here).
+the [handoff](WarningResolutionHandoff.md#batch-88-checkpoint).
+
+### Batch 89, editor selection refresh
+
+Spawn reload and rename, inline Highlight pattern edits, and World
+Event and Alias picker completions now refresh selection directly.
+The AppKit selection delegates call the same refresh methods.
+EventEditor retains its existing redraw suppression during row moves.
+
+The 15 focused hosted tests passed on `95547ba`. The Highlights test
+checks that an inline edit refreshes the details field while the row
+is selected. The first probe attempted deselection while the nib
+disallowed an empty selection. The final probe exercises inline
+refresh and the existing removal flow. The standalone Spawn and
+Highlights probes retain their existing checks for indexes and
+missing selections and now include the extracted methods.
+
+The fresh Debug build with Xcode 26.6 (17F113) and the macOS 26.5 SDK
+compiled for arm64 and x86_64. It removed both architecture copies of
+all seven nil callback diagnostics and added no source warnings.
+The comparison has 501 Atlantis warning lines and 698 Lemuria lines.
+The logs and test artifacts are listed in the
+[handoff](WarningResolutionHandoff.md#resume-here).
