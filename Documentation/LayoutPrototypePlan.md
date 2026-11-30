@@ -1501,6 +1501,13 @@ means a throwaway program.
   The key classification is tested, but forwarding a key into the
   content is not tested end to end. Row sizes need the visual check.
 
+**Later changes**
+
+- `497de19`: the prototype no longer uses AppKit's autosave for layout
+  state. The split view and outline autosave behavior described above is
+  still accurate, but the prototype now saves that state itself,
+  synchronously. See Synchronous layout persistence below.
+
 **Open items**
 
 - Deferred by decision on 2026-11-29: checking the source style in light
@@ -1633,6 +1640,13 @@ the rule IDs.
   precedence. Tabs show the own count. Source and tests.
 - **V6 confirmed in every style.** Tests.
 
+**Later changes**
+
+- `497de19`: layout state is saved synchronously instead of through
+  AppKit's autosave, which removes the leak described above at its
+  source. A divider moved just before a style switch now carries over,
+  which resolves the last open item below.
+
 **Open items**
 
 - Make the small icons and traffic icon preferences apply at once, as
@@ -1645,3 +1659,72 @@ the rule IDs.
   Stage 6's VoiceOver and keyboard checklist covers them.
 - Stopping the old display's autosave on a style switch drops a divider
   move made within the save delay just before the switch.
+
+### Synchronous layout persistence (2026-11-29)
+
+Commit `497de19`. Done between stages 5 and 6, at the user's request,
+after AppKit's deferred autosave caused problems in stages 4 and 5.
+
+**What changed**
+
+- The prototype no longer uses AppKit's autosave for layout state.
+  `LayoutStatePersisting` defines the replacement: restore once the
+  window has its final frame, save synchronously through `LayoutDefaults`
+  as the state changes, and finish before the window closes or the
+  controller is replaced. Finishing saves once more and then stops
+  saving. The plan's Persisting layout state section makes this the
+  pattern for new view controllers.
+- Container windows and the control panel save their frame descriptors.
+  The sidebar saves its width as the divider moves. The outline saves
+  expanded paths as rows expand and collapse. The store saves each
+  window's view-list collapse state, which also retired a deferred
+  `Task` in the coordinator.
+
+**Verification**
+
+- 10 consecutive complete runs of 212 tests, checked by summary line,
+  left no AppKit frame, split view, or outline keys, and no window ID
+  keys, in the test process's standard defaults.
+- A test runs a full window lifecycle, waits half a second for deferred
+  work, and finds no AppKit autosave keys. Others check that a teardown
+  right after a change saves it with no run-loop pass, and that a
+  divider moved just before a style switch carries over.
+- Four deliberate bugs were each caught: finishing without stopping,
+  not saving a divider move, shrinking a window reopened collapsed, and
+  turning AppKit's frame autosave back on.
+- The app, launched with sample views, wrote only the toolbar's
+  configuration and `layout.*` keys, and nothing to the console.
+
+**Findings**
+
+- Teardown itself saved the wrong state. When a style switch swapped the
+  old display out of its window, its split view re-laid out and reported
+  a resize, and the save-on-change handler wrote the teardown width over
+  the user's. Traced with temporary logging. `finishLayoutState()`, which
+  stops saving after the final save, fixed it. A first guess, running the
+  window's layout pass before restoring, was not needed, and was removed
+  after three complete runs passed without it.
+- In a Swift Testing `#expect`, comparing an optional `Double` with a
+  `CGFloat` failed even though both printed as 275. Convert explicitly.
+- A window reopened at a saved frame keeps its size when its view list
+  restores collapsed. A new window at the default frame still shrinks
+  around the sidebar, as Lemuria's do (A3).
+- Ending the app with a signal skips teardown, but the change-time saves
+  have already recorded everything. Verified at launch.
+
+**Departures from the plan**
+
+- AppKit's frame, split view, and outline autosave are replaced, as
+  above. The W2, D1, and D4 rule text, the implementation guidelines,
+  the architecture, the agent instructions, and the stage 4 and stage 7
+  text are updated. Stage 7 now maps Lemuria's legacy keys to the
+  `layout.*` keys.
+
+**Open items**
+
+- The user's existing `LayoutSpike` domain holds frames and sidebar
+  sizes under AppKit's keys, which are no longer read. Those sizes reset
+  to the defaults once. No migration is planned for this proof of
+  concept.
+- The host's toolbar still autosaves its configuration in the standard
+  defaults, because the host owns the toolbar.
