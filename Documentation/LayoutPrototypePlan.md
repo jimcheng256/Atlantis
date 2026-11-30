@@ -6,6 +6,11 @@ hierarchy, the three window grouping policies, the three display styles,
 tabs, detaching and reattaching views, windows, activity, focus, and
 persistence. A coding agent should follow the stages in order.
 
+The prototype is written entirely in Swift. Its UI uses native AppKit
+and SwiftUI components and idiomatic platform patterns wherever they can
+express the required behavior. See
+[Implementation guidelines](#implementation-guidelines).
+
 The prototype informs increments 4 and 5 of the
 [Lemuria migration plan](LemuriaMigrationPlan.md). It does not change the
 Atlantis app.
@@ -69,12 +74,15 @@ Prototypes/LayoutSpike/
 
 Package settings:
 
-- `swift-tools-version` 5.9 or later, with `platforms: [.macOS(.v13)]`.
+- `swift-tools-version` 6.0 or later, with `platforms: [.macOS(.v13)]`
+  and the Swift 6 language mode, so strict concurrency checking is on.
+- All sources are Swift. Do not add Objective-C files, bridging headers,
+  or `@objc` names.
 - Mark UI types `@MainActor`. Keep model types `Sendable` value types
   where practical, with a `@MainActor` store that owns mutable state.
-- The executable sets up `NSApplication` in code, uses the regular
-  activation policy, and builds its main menu in code. It needs no
-  Info.plist or bundle.
+- The executable sets up `NSApplication` in code with an
+  `NSApplicationDelegate`, uses the regular activation policy, and builds
+  a standard main menu in code. It needs no Info.plist or bundle.
 
 Commands:
 
@@ -94,8 +102,9 @@ Record which one worked in the package README.
 
 Each real view's content is a `MockContentViewController`:
 
-- A vertical `NSSplitView` with an output `NSTextView` above an input
-  `NSTextView`. Both are plain and unstyled, in scroll views.
+- An `NSSplitViewController` with an output `NSTextView` above an input
+  `NSTextView`. Both are plain and unstyled, in scroll views created with
+  `NSTextView.scrollableTextView()`, and use Auto Layout.
 - The output is read-only. Pressing Return in the input appends
   `> <text>` to the output and clears the input.
 - `appendOutput(_:)` appends a line and scrolls to the end.
@@ -127,8 +136,16 @@ does for non-container windows. The panel provides:
   order.
 - **Reset defaults**, which clears the prototype's defaults suite.
 
-The prototype uses its own defaults suite, `LayoutSpike`, with the same
-key names as Lemuria. Tests use a temporary suite for each test case.
+Build the panel from standard SwiftUI controls: a `NavigationSplitView`
+or `Form` with `Section`, `Picker`, `Toggle`, `Stepper`, `TextField`, and
+`Button`, a `List` with `OutlineGroup` for each window's tree, and a
+`Table` for the event log. Bind it to a `@MainActor` `ObservableObject`
+adapter over the store, because `@Observable` requires macOS 14.
+
+The prototype uses its own defaults suite, `LayoutSpike`. Lemuria's key
+names are used where the plan names them. Native autosave keys hold the
+frame, sidebar width, and expansion state, as described in D1 and W2.
+Tests use a temporary suite for each test case.
 
 ## Behavior specification
 
@@ -273,27 +290,36 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
 `tabbed`, and `outline`. The default is `source`.
 
 - **D1. Source style.**
-  - A sidebar and a content area. The sidebar width persists in
-    `lemuria.outlineView.width.<windowID>`. The default is 200, and a
-    stored width of 0 means collapsed.
-  - Top-level rows are 32 points tall with 32-point icons, and nested
-    rows are 16 points. With `lemuria.display.smallicons` set, every row
-    is 16 points.
-  - A row's expansion state persists in
-    `lemuria.itemExpanded.<windowID>.<path>` and is reapplied as views
-    arrive. Selecting a nested view expands its ancestors.
+  - A sidebar and a content area. The sidebar width and collapse state
+    persist per window. The default width is 200. Lemuria stores the
+    width in `lemuria.outlineView.width.<windowID>`, where 0 means
+    collapsed. The prototype uses the split view's `autosaveName` and
+    imports the legacy key in stage 7.
+  - Top-level rows are larger than nested rows: 32 and 16 points with
+    matching icons in Lemuria. With `lemuria.display.smallicons` set,
+    every row is small. The prototype may use the system's source-list
+    row sizes instead of exact point values.
+  - A row's expansion state persists per window and is reapplied as
+    views arrive. Lemuria stores it in
+    `lemuria.itemExpanded.<windowID>.<path>`. The prototype uses
+    `NSOutlineView.autosaveExpandedItems` with the view path as the
+    persistent object, and imports the legacy keys in stage 7.
+    Selecting a nested view expands its ancestors.
   - If the selection disappears, select the last selected view, or else
     the first real view.
   - Collapsing the view list shrinks the window by the sidebar width,
     and expanding it grows the window, with a minimum sidebar width of
-    25 points. Native sidebar collapse does not resize the window, so
-    emulate this behavior.
+    25 points. Use the native sidebar collapse of `NSSplitViewItem` and
+    adjust the window frame around it, because native collapse does not
+    resize the window. Record in the findings whether the native
+    behavior, which keeps the window size, would be acceptable instead.
   - A key press in the sidebar that the sidebar does not handle moves
     focus to the selected view and is sent there.
 - **D2. Outline style.** The same as the source style, but every row is
-  16 points tall. It adds the activity lights from Y4. With
-  `lemuria.display.trafficIcon` set, it shows a 16-point view icon in the
-  name column.
+  small. It adds the activity lights from Y4. With
+  `lemuria.display.trafficIcon` set, it shows a small view icon in the
+  name column. Draw the lights and the hover close button with SF
+  Symbols and system colors rather than Lemuria's images.
 - **D3. Tabbed style.**
   - One tab per real view, in tree order. Placeholders have no tab.
   - Each tab has a close button that requests a close, and shows the
@@ -375,43 +401,135 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
 
 ### LayoutUI
 
-- `WindowCoordinator` subscribes to the store's events. It creates and
-  closes one `ContainerWindowController` per `WindowState` and owns the
-  table of content view controllers by content token.
-- `ContainerWindowController` owns the `NSWindow`, its toolbar, its frame
-  autosave, its close confirmation sheet, and one display controller.
-  It sends focus, close, and key-window changes to the store.
-- `DisplayController` is a protocol that each style implements. It
-  applies inserts, removes, selection, and activity changes, reports
-  display order for V6, and supports collapsing and expanding the view
-  list.
-- `ContentHost` shows the selected view's content controller. It swaps
-  child view controllers and reparents their existing views.
-- Source and outline styles use an `NSSplitViewController` with a
-  sidebar item and a view-based `NSOutlineView` in source-list style.
-  Row content may be SwiftUI in an `NSHostingView`.
-- The tabbed style uses a custom tab strip view above the `ContentHost`.
-  `NSTabViewController` has no close buttons, badges, or drag out.
-- `DragController` starts an `NSDraggingSession` with a private
-  pasteboard type that carries the view ID. It hit-tests container
-  windows by window number at the drop point and sends a move command
-  to the store.
+- `WindowCoordinator` observes the store's events. It creates and closes
+  one `ContainerWindowController` per `WindowState` and owns the content
+  view controllers, keyed by content token.
+- `ContainerWindowController` is an `NSWindowController` that owns the
+  `NSWindow`, its `NSToolbar`, its frame autosave, and its close
+  confirmation sheet. It is the window's delegate and sends focus,
+  close, and key-window changes to the store. Its content view
+  controller is the style's display controller.
+- `DisplayController` is a protocol that each style's `NSViewController`
+  implements. It applies inserts, removes, selection, and activity
+  changes, reports display order for V6, and collapses and expands the
+  view list.
+- `ContentHost` is an `NSViewController` that shows the selected view's
+  content controller. It swaps child view controllers with
+  `addChild(_:)` and `removeFromParent()` and reparents their existing
+  views.
+- The source and outline styles use an `NSSplitViewController` whose
+  first item is `NSSplitViewItem(sidebarWithViewController:)`. The
+  sidebar is a view-based `NSOutlineView` with `style = .sourceList`,
+  using `NSTableCellView` rows. A row's content may be SwiftUI in an
+  `NSHostingView`.
+- The tabbed style puts a tab strip above the `ContentHost`. The tab
+  strip is custom, because `NSTabViewController` and `NSTabView` have no
+  close buttons, badges, or drag out. Build it in SwiftUI or from
+  standard AppKit controls, as described in the guidelines.
+- `DragController` owns the drag rules. Rows use the outline view's
+  native drag source methods. Tabs start an `NSDraggingSession`. Both
+  write an `NSPasteboardItem` with a custom `UTType` that carries the
+  view ID. Container windows register as drag destinations. A drop that
+  ends outside a container window is detected in
+  `draggingSession(_:endedAt:operation:)`. Every outcome sends a move
+  command to the store.
 
-Choose AppKit for windows, splits, the outline view, and drag. Use
-SwiftUI for the control panel and, optionally, for row and tab content.
+## Implementation guidelines
+
+### Swift
+
+- Write idiomatic Swift. Use value types, enums with associated values,
+  protocols, and `Result` or typed errors. Prefer exhaustive `switch`
+  statements to booleans and stringly typed states.
+- Do not force unwrap or force cast outside tests. Model invalid input
+  as errors or events.
+- Deliver store events synchronously on the main actor, so tests are
+  deterministic. Use Combine or a simple observer list for
+  subscribers, not unstructured `Task` hops.
+- Keep types small and focused. A style's view controller should not
+  know about other styles.
+- Write model tests with Swift Testing (`import Testing`). Hosted UI
+  tests may use XCTest when they need `XCTestExpectation` or the run
+  loop. Record the choice in the package README.
+
+### AppKit
+
+Use these components unless a stage records a reason not to.
+
+| Need | Native component |
+| --- | --- |
+| Windows | `NSWindowController`, `NSWindow` with `.fullSizeContentView`, `setFrameAutosaveName(_:)` |
+| Sidebar and content | `NSSplitViewController`, `NSSplitViewItem(sidebarWithViewController:)`, split view `autosaveName` |
+| View list | View-based `NSOutlineView` with `.sourceList` style, `NSTableCellView`, `autosaveExpandedItems` |
+| Toolbar | `NSToolbar` with an `NSToolbarDelegate`, `.toggleSidebar` and `.sidebarTrackingSeparator` items, autosaved configuration |
+| Commands | Responder-chain actions, `NSMenuItemValidation`, `NSUserInterfaceValidations` |
+| Window menu | `NSApp.windowsMenu` |
+| Confirmations | `NSAlert.beginSheetModal(for:completionHandler:)` |
+| Drag and drop | `NSOutlineView` drag source methods, `NSDraggingSession`, `NSDraggingSource`, `NSDraggingDestination`, `UTType` |
+| Window at a point | `NSWindow.windowNumber(at:belowWindowWithWindowNumber:)` |
+| Content switching | Child view controllers |
+| Icons and indicators | `NSImage(systemSymbolName:accessibilityDescription:)` with system colors |
+| Layout | Auto Layout and stack views |
+
+Avoid these Lemuria techniques:
+
+- Cell-based tables, `NSCell` subclasses, and `willDisplayCell` drawing.
+- Manual frame layout and autoresizing masks for new views.
+- `lockFocus` image drawing and custom gradients.
+- Hard-coded colors and fonts. Use semantic system colors and text
+  styles so light mode, dark mode, accent colors, and increased contrast
+  work.
+- Private selectors, method swizzling, and nested event-tracking loops
+  in `mouseDown(with:)`.
+- `sleep` and `perform(_:with:afterDelay:)` to work around ordering.
+
+### SwiftUI
+
+- Use SwiftUI for the control panel and, where it fits, for sidebar row
+  content and the tab strip. Host it with `NSHostingController` or
+  `NSHostingView`.
+- Keep windows, split views, the outline view, toolbars, and drag
+  sessions in AppKit. On macOS 13, SwiftUI cannot express this
+  window-level drag and placement behavior.
+- Bind views to `ObservableObject` adapters on the main actor. Do not
+  let SwiftUI views mutate the store directly. They send commands.
+- Use standard controls and modifiers: `Button`, `Label`, `.badge(_:)`
+  in lists, `.help(_:)` for tooltips, and `.contextMenu`.
+
+### Custom components
+
+The tab strip and the outline style's activity column are the only
+expected custom components. For each one:
+
+- Compose it from standard controls, symbols, and system materials.
+- Support keyboard focus, full keyboard access, and VoiceOver labels,
+  including for activity counts.
+- Support light and dark mode and accent colors.
+- Record in the findings why a native component was not enough.
+
+### Accessibility
+
+- Give every control and indicator an accessibility label. Report
+  activity counts as values, not only colors.
+- Make every drag action available from menus as well (G9).
+- Test the source and tabbed styles with VoiceOver and full keyboard
+  access in stage 6.
 
 ## Stages
 
-Each stage ends with `swift build` and `swift test` passing, the status
-table updated, and a local commit. Keep commits scoped to
+Each stage ends with `swift build` and `swift test` passing without
+warnings in the Swift 6 language mode, the status table updated, and a
+local commit. Keep commits scoped to
 `Prototypes/LayoutSpike/` and this document.
 
 ### 0. Scaffold
 
 Create the package, the three targets, the two test targets, and the
 README. The executable shows the control panel and one empty container
-window with the mock toolbar. Add `MockContentViewController` with a
-test that its view instance is created once.
+window with the mock toolbar, a standard main menu with App, File, Edit,
+View, and Window menus, and `NSApp.windowsMenu` set. Add
+`MockContentViewController` with a test that its view instance is
+created once.
 
 Exit: the app launches with `swift run LayoutSpike`, and an empty test
 in each target passes.
@@ -476,14 +594,18 @@ and the sheets from V1 and W6. Add hosted tests that create real
 windows and check:
 
 - Content view identity across selection changes, using V5.
-- Sidebar width and row expansion persistence.
+- Sidebar width and row expansion persistence through the split view
+  and outline view autosave.
 - Collapsing and expanding the view list, including the window width
-  change.
+  change, through both the toolbar's toggle sidebar item and the menu.
 - The title after each focus change.
 - An empty window closing itself.
+- Menu item validation for Previous View, Next View, and Close View with
+  and without a selected view.
 
 Manual check: add worlds and spawns from the control panel under each
-policy and confirm where they open.
+policy and confirm where they open. Check the source style in light and
+dark mode and with increased contrast.
 
 Exit: hosted tests pass, and the manual check matches A1 through A4.
 
@@ -496,11 +618,13 @@ from D4. Add hosted tests for:
 - Selection after closing the first, middle, and last tab.
 - Next and Previous View in each style, including skipped rows under a
   collapsed parent.
-- Badge and light state for own and descendant activity.
+- Badge and light state for own and descendant activity, including
+  their accessibility values.
 - Switching styles with three windows open, keeping the tree, the
   selection, expansion state, and content view instances.
 
-Exit: hosted tests pass in every style.
+Exit: hosted tests pass in every style, and the findings say why the
+tab strip and the activity column could not use native components.
 
 ### 6. Detach and reattach
 
@@ -524,6 +648,8 @@ Manual checklist, recorded in the findings:
 - Cancel a drag with Escape.
 - Drag the only view out of a window.
 - Use the Move to Window menu with only the keyboard.
+- Move views and read activity counts with VoiceOver and full keyboard
+  access in the source and tabbed styles.
 - If Lemuria's cancel behavior can be observed in Atlantis, record it
   for G8.
 
@@ -535,8 +661,9 @@ Use Simulate Relaunch to check that views return to the same windows,
 frames, sidebar widths, expansion states, and custom titles. Add an
 import command that reads a plist of Lemuria keys exported from
 Atlantis's defaults domain. Read it only, and never write to Atlantis's
-domain. Add tests that seed legacy frame keys and confirm the initial
-frame.
+domain. Map the legacy frame, sidebar width, and expansion keys to the
+native autosave state. Add tests that seed each kind of legacy key and
+confirm the restored frame, width, and expansion.
 
 Exit: a relaunch round trip test passes for each policy, and a manual
 import of a real Atlantis export places views as Atlantis does.
@@ -563,6 +690,8 @@ Add a findings section to this document:
 - The behavior rules that were confirmed, changed, or found wrong, with
   test names.
 - Every intended difference and whether it should ship.
+- Each place a native component was not enough, what was built instead,
+  and whether a later macOS version would remove the need.
 - Open questions, including H7 case handling and the A8 tie-break.
 - API changes needed to bridge `LayoutStore` to Objective-C callers such
   as scripting, events, toolbars, and `RDAtlantisSpawn`.
@@ -574,11 +703,16 @@ Add a findings section to this document:
 
 - Work on the `lemuria-spike` branch. Do not modify the Atlantis app
   target, its tests, or the Lemuria checkout.
+- Write all code in Swift, in the Swift 6 language mode.
 - Keep `LayoutModel` free of AppKit and SwiftUI imports.
+- Follow the [implementation guidelines](#implementation-guidelines).
+  Before building a custom control or using a lower-level API, check for
+  a native component that does the job. If you build one anyway, record
+  why in the findings.
 - Write the model tests for each stage before the implementation, and
   cite rule IDs in test names or comments.
-- Use a temporary `UserDefaults` suite in each test, and remove it in
-  teardown.
+- Use a temporary `UserDefaults` suite in each test, and remove it when
+  the test ends.
 - Do not reproduce Lemuria defects. Implement the intended differences
   as written. If another Lemuria behavior looks wrong, record it in the
   findings and ask before changing it.
