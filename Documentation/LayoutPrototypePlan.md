@@ -23,7 +23,7 @@ Atlantis app.
 | 1. Hierarchy model | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 56 tests. Three deliberate bugs were each caught. `LayoutModel` imports only Foundation. |
 | 2. Window assignment and persistence | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 97 tests against temporary defaults suites, leaving none behind. Four of five deliberate bugs were caught, and the fifth was equivalent. |
 | 3. Activity, focus, and close semantics | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 159 tests in five consecutive runs. Five deliberate bugs were each caught. The app launched with no console output. |
-| 4. Windows and the source style | Not started | |
+| 4. Windows and the source style | Done; visual check pending | Clean `swift build --build-tests` with no warnings. `swift test` passed 186 tests in 17 consecutive runs, leaving no autosave keys or suite files. Six deliberate bugs were each caught. Placement under all three policies is covered by hosted tests. The app launched with sample views and no console output. The light, dark, and increased-contrast check needs a person. |
 | 5. Outline and tabbed styles | Not started | |
 | 6. Detach and reattach | Not started | |
 | 7. Relaunch and legacy defaults | Not started | |
@@ -239,7 +239,9 @@ default is `default`.
   `lemuria.windowSize.{width,height}.<id>`, and also sets the frame
   autosave name to the window ID. The prototype uses
   `setFrameAutosaveName(_:)` and reads the legacy keys only when no
-  autosaved frame exists.
+  autosaved frame exists. Container windows use `.fullSizeContentView`,
+  so the 800 by 600 rect includes the title bar and toolbar, and the area
+  below them is shorter than Lemuria's.
 - **W3.** Each window gets a toolbar from a toolbar provider, with the
   window ID as its identifier and autosaved configuration. The mock
   toolbar has Toggle View List, Previous View, Next View, Close View, and
@@ -320,7 +322,10 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
     persist per window. The default width is 200. Lemuria stores the
     width in `lemuria.outlineView.width.<windowID>`, where 0 means
     collapsed. The prototype uses the split view's `autosaveName` and
-    imports the legacy key in stage 7.
+    imports the legacy key in stage 7. The split view restores its saved
+    layout as soon as the name is set, against its size at that moment,
+    and later layout can undo the restore. Set the name only after the
+    window has its final frame.
   - Top-level rows are larger than nested rows: 32 and 16 points with
     matching icons in Lemuria. With `lemuria.display.smallicons` set,
     every row is small. The prototype may use the system's source-list
@@ -432,21 +437,30 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
 ### LayoutUI
 
 - `WindowCoordinator` observes the store's events. It creates and closes
-  one `ContainerWindowController` per `WindowState` and owns the content
-  view controllers, keyed by content token.
+  one `ContainerWindowController` per `WindowState`. The host supplies
+  each view's content controller by view ID and keeps it for the life of
+  the view. Each batch of events is applied in a fixed order: create
+  windows, reload their view lists, apply collapse and selection changes,
+  set titles, close emptied windows, show new windows, then activate and
+  focus. Content therefore moves into its new window before an emptied
+  window closes.
 - `ContainerWindowController` is an `NSWindowController` that owns the
   `NSWindow`, its `NSToolbar`, its frame autosave, and its close
   confirmation sheet. It is the window's delegate and sends focus,
   close, and key-window changes to the store. Its content view
   controller is the style's display controller.
 - `DisplayController` is a protocol that each style's `NSViewController`
-  implements. It applies inserts, removes, selection, and activity
-  changes, reports display order for V6, and collapses and expands the
-  view list.
+  implements. It reloads from `WindowState`, applies selection, reports
+  display order for V6, collapses and expands the view list, and starts
+  its own autosave once the window has its final frame. The source style
+  reloads its whole outline after structural events, reusing an item
+  object per view ID so expansion survives. Positions come from
+  `WindowState`, not from the events.
 - `ContentHost` is an `NSViewController` that shows the selected view's
   content controller. It swaps child view controllers with
   `addChild(_:)` and `removeFromParent()` and reparents their existing
-  views.
+  views. Content that adopts `FocusableContent` takes keyboard focus
+  when its view gains focus (V3).
 - The source and outline styles use an `NSSplitViewController` whose
   first item is `NSSplitViewItem(sidebarWithViewController:)`. The
   sidebar is a view-based `NSOutlineView` with `style = .sourceList`,
@@ -765,6 +779,13 @@ to this document:
   behind. AppKit writes frame, split view, outline view, and
   toolbar autosave state to the standard defaults, so tests that create
   windows use a unique window ID and remove that state instead.
+- Clean up windows and AppKit autosave state after hosted tests with a
+  Swift Testing scoping trait, as `WindowCleanup` does, not in a deinit.
+  Swift Testing can release suite instances late or off the main thread.
+  Clear a split view's autosave name before closing its window, and let
+  pending saves land before removing keys, because split views save on
+  a later run-loop pass. Wait for deferred AppKit work with a deadline,
+  not a fixed delay.
 - Do not reproduce Lemuria defects. Implement the intended differences
   as written. If another Lemuria behavior looks wrong, record it in the
   findings and ask before changing it.

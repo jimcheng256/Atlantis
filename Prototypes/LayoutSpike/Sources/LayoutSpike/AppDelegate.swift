@@ -9,7 +9,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private let toolbarProvider = MockToolbarProvider()
     private lazy var controlPanelModel = ControlPanelModel(session: session, onResetDefaults: SpikeDefaults.reset)
     private lazy var controlPanel = ControlPanelWindowController(model: controlPanelModel)
-    private var containerWindows: [WindowID: ContainerWindowController] = [:]
+    /// Created after the session, so the session's observer prepares each
+    /// view's content before the coordinator shows it.
+    private lazy var coordinator = WindowCoordinator(
+        store: session.store,
+        toolbarProvider: toolbarProvider,
+        content: { [session] in session.content.controller(for: $0) },
+        viewInformation: { [session] in session.closeInformation(for: $0) }
+    )
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         // Container windows host their own views, so turn off the system's
@@ -28,10 +35,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Stage 4 replaces this fixed window with windows that follow the
-        // store. Until then, making it key focuses lemuria_main's selection.
-        openContainerWindow(.main)
+        _ = coordinator
         controlPanel.showWindow(nil)
+        // `-openSampleViews YES` on the command line opens the sample views.
+        if UserDefaults.standard.bool(forKey: "openSampleViews") {
+            session.openSampleViews()
+        }
         NSApp.activate(ignoringOtherApps: true)
     }
 
@@ -70,12 +79,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc private func windowDidBecomeKey(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
         session.windowBecameKey(window)
-    }
-
-    private func openContainerWindow(_ windowID: WindowID) {
-        let controller = containerWindows[windowID]
-            ?? ContainerWindowController(windowID: windowID, toolbarProvider: toolbarProvider)
-        containerWindows[windowID] = controller
-        controller.showWindow(nil)
     }
 }

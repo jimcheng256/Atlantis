@@ -31,6 +31,8 @@ public enum LayoutEvent: Hashable, Sendable {
     case selectionChanged(WindowID, ViewID?)
     /// A window's title changed (W1).
     case titleChanged(WindowID, String)
+    /// A window's sidebar or tab bar was hidden or shown (D1, D3).
+    case viewListCollapsedChanged(WindowID, Bool)
     /// A view was selected in a window that is not key, so the UI should make
     /// that window key (V2). Focus follows once the UI reports it.
     case keyWindowRequested(WindowID)

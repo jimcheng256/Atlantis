@@ -86,6 +86,12 @@ private struct ViewsSection: View {
                 .disabled(world.trimmingCharacters(in: .whitespaces).isEmpty)
             }
 
+            Section {
+                Button("Open Sample Views") { model.session.openSampleViews() }
+            } footer: {
+                Text("Opens Avalon and Gandalf@Brigadoon with some spawns, under the current grouping.")
+            }
+
             Section("Add a View") {
                 TextField("Path", text: $path, prompt: Text("Avalon:chat"))
                     .onSubmit(addPath)
@@ -211,7 +217,7 @@ private struct PreferencesSection: View {
                 Toggle("Show view icons in the outline style", isOn: $model.showsTrafficIcon)
                 Toggle("Close live views without asking", isOn: $model.skipsViewCloseConfirmation)
             } footer: {
-                Text("Grouping applies to views opened next. Display styles take effect in stages 4 and 5.")
+                Text("Grouping applies to views opened next. The tabbed and outline styles arrive in stage 5.")
             }
 
             Section {

@@ -89,3 +89,23 @@ struct NavigationTests {
         #expect(store.selectNextView(in: "missing") == [.rejected(.unknownWindow("missing"))])
     }
 }
+
+@MainActor
+struct ViewListTests {
+    let store = LayoutStore(appName: "Atlantis")
+
+    @Test("D1: collapsing and expanding the view list is recorded and reported once")
+    func collapse() {
+        store.addView(view("Avalon"), to: .main)
+
+        #expect(store.setViewListCollapsed(true, in: .main) == [.viewListCollapsedChanged(.main, true)])
+        #expect(store.window(.main)?.isViewListCollapsed == true)
+        #expect(store.setViewListCollapsed(true, in: .main).isEmpty)
+        #expect(store.setViewListCollapsed(false, in: .main) == [.viewListCollapsedChanged(.main, false)])
+    }
+
+    @Test("D1: collapsing the view list of a window that is not open is rejected")
+    func collapseUnknown() {
+        #expect(store.setViewListCollapsed(true, in: "missing") == [.rejected(.unknownWindow("missing"))])
+    }
+}

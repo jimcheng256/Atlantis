@@ -75,6 +75,12 @@ test and remove that state when the test ends.
 
 The control panel stands in for Atlantis. Use it to open worlds and
 views, send output, run random traffic, change the layout preferences,
-and watch the store in the inspector and event log. Until stage 4, only
-`lemuria_main` has a container window. Click it to make it key, which
-focuses its selected view.
+and watch the store in the inspector and event log. Container windows
+open and close as the store creates and closes windows.
+
+**Open Sample Views** in the Views section opens two worlds with some
+spawns. To open them at launch:
+
+```sh
+swift run LayoutSpike -openSampleViews YES
+```

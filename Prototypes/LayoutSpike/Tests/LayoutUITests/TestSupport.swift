@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import LayoutModel
+import LayoutUI
 
 /// A window ID unique to one test, so autosaved state never collides.
 func uniqueWindowID() -> WindowID {
@@ -10,10 +11,18 @@ func uniqueWindowID() -> WindowID {
 /// Removes the autosave state AppKit writes to the standard defaults for a
 /// window ID. AppKit always uses the standard defaults for this state, so tests
 /// clean it up instead of using a temporary suite.
+@MainActor
 func removeAutosaveState(for windowID: WindowID) {
-    let defaults = UserDefaults.standard
-    defaults.removeObject(forKey: "NSWindow Frame \(windowID.rawValue)")
-    defaults.removeObject(forKey: "NSToolbar Configuration \(windowID.rawValue)")
+    for key in AutosaveNames.defaultsKeys(for: windowID) {
+        UserDefaults.standard.removeObject(forKey: key)
+    }
+}
+
+/// Lets AppKit finish deferred work, such as split view autosave and sheet
+/// completion handlers.
+@MainActor
+func spinRunLoop(_ seconds: TimeInterval = 0.2) {
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: seconds))
 }
 
 /// A `UserDefaults` suite that exists for one test, removed when the test's

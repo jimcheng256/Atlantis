@@ -28,6 +28,18 @@ final class SpikeSession {
         store.windowIDs.flatMap { store.window($0)?.viewsInDisplayOrder ?? [] }
     }
 
+    /// Paths for a quick start: two worlds, one with a character, with
+    /// spawns and a notepad.
+    static let samplePaths = ["Avalon", "Avalon:chat", "Avalon:Notepad", "Gandalf@Brigadoon", "Gandalf@Brigadoon:ooc"]
+
+    /// Opens the sample views that are not already open.
+    func openSampleViews() {
+        for string in Self.samplePaths {
+            guard let path = ViewPath(string), store.view(matching: path) == nil else { continue }
+            store.addView(ViewRecord(id: ViewID(rawValue: "spike:\(string)"), path: path))
+        }
+    }
+
     // MARK: Output and traffic
 
     /// Appends a line to a view's output and records it as activity (Y1).

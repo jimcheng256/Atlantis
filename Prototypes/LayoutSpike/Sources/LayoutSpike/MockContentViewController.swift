@@ -1,4 +1,5 @@
 import AppKit
+import LayoutUI
 
 /// Stand-in content for one view, in place of an Atlantis spawn: plain output
 /// above plain input, with no styling or MUD plumbing.
@@ -6,7 +7,7 @@ import AppKit
 /// The window layer must reparent this controller's view rather than recreate
 /// it (V5), so the view hierarchy is built once and never replaced.
 @MainActor
-final class MockContentViewController: NSSplitViewController, NSTextViewDelegate {
+final class MockContentViewController: NSSplitViewController, NSTextViewDelegate, FocusableContent {
     private let output = PlainTextViewController(editable: false)
     private let input = PlainTextViewController(editable: true)
 

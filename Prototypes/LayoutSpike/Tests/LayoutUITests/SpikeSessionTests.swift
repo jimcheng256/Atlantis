@@ -65,6 +65,15 @@ final class SpikeSessionTests {
         #expect(session.closeInformation(for: ViewRecord(id: "b", path: path("Avalon:chat"))) == nil)
     }
 
+    @Test("Sample views open once, under the current grouping")
+    func sampleViews() {
+        session.openSampleViews()
+        session.openSampleViews()
+
+        #expect(session.store.viewCount == SpikeSession.samplePaths.count)
+        #expect(session.store.windowIDs == [.main])
+    }
+
     @Test("Traffic sends lines to open views until stopped")
     func traffic() async throws {
         session.store.addView(ViewRecord(id: "spike:Avalon", path: path("Avalon")))

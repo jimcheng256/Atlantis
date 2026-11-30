@@ -118,6 +118,21 @@ extension LayoutStore {
         return finish(events)
     }
 
+    // MARK: View list
+
+    /// Hides or shows a window's sidebar or tab bar (D1, D3). Reports the
+    /// change only when the state changes.
+    @discardableResult
+    public func setViewListCollapsed(_ collapsed: Bool, in windowID: WindowID) -> [LayoutEvent] {
+        guard var window = windows[windowID] else {
+            return publish([.rejected(.unknownWindow(windowID))])
+        }
+        guard window.isViewListCollapsed != collapsed else { return [] }
+        window.isViewListCollapsed = collapsed
+        windows[windowID] = window
+        return finish([.viewListCollapsedChanged(windowID, collapsed)])
+    }
+
     // MARK: Window names
 
     /// Sets a window's custom name, or clears it when `name` is `nil` or

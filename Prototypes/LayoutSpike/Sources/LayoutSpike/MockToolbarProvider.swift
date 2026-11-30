@@ -61,11 +61,11 @@ final class MockToolbarProvider: NSObject, ToolbarProviding, NSToolbarDelegate {
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleViewList, .previousView, .nextView, .flexibleSpace, .renameWindow, .closeView]
+        [.toggleViewList, .sidebarTrackingSeparator, .previousView, .nextView, .flexibleSpace, .renameWindow, .closeView]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleViewList, .previousView, .nextView, .closeView, .renameWindow, .space, .flexibleSpace]
+        [.toggleViewList, .previousView, .nextView, .closeView, .renameWindow, .sidebarTrackingSeparator, .space, .flexibleSpace]
     }
 
     func toolbar(
