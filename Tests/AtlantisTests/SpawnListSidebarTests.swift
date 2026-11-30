@@ -17,6 +17,7 @@ final class SpawnListSidebarTests: XCTestCase {
             try withSidebar(sidebarClass, width: "7.000000", splitState: "2 10 1011") { _, sidebar in
                 XCTAssertFalse(sidebar.isCollapsed(), "\(sidebarClass)")
                 XCTAssertGreaterThanOrEqual(sidebar.frame.width, minimumWidth, "\(sidebarClass)")
+                assertContentsFill(sidebar, "\(sidebarClass)")
             }
         }
     }
@@ -31,6 +32,7 @@ final class SpawnListSidebarTests: XCTestCase {
 
                 XCTAssertFalse(view.isViewListCollapsed(), "\(sidebarClass)")
                 XCTAssertGreaterThanOrEqual(sidebar.frame.width, minimumWidth, "\(sidebarClass)")
+                assertContentsFill(sidebar, "\(sidebarClass)")
             }
         }
     }
@@ -59,6 +61,7 @@ final class SpawnListSidebarTests: XCTestCase {
                 view.expandViewList()
                 // Expanding grows the window, so the width drifts proportionally.
                 XCTAssertGreaterThanOrEqual(sidebar.frame.width, minimumWidth, "\(sidebarClass)")
+                assertContentsFill(sidebar, "\(sidebarClass)")
             }
         }
     }
@@ -75,6 +78,7 @@ final class SpawnListSidebarTests: XCTestCase {
 
                     if !sidebar.isCollapsed() {
                         XCTAssertGreaterThanOrEqual(sidebar.frame.width, minimumWidth, "\(sidebarClass) by \(shrink)")
+                        assertContentsFill(sidebar, "\(sidebarClass) by \(shrink)")
                     }
                 }
             }
@@ -105,6 +109,7 @@ final class SpawnListSidebarTests: XCTestCase {
                 XCTAssertTrue(controller.toggleSpawnList(in: window), "\(sidebarClass)")
                 XCTAssertFalse(view.isViewListCollapsed(), "\(sidebarClass)")
                 XCTAssertGreaterThanOrEqual(sidebar.frame.width, minimumWidth, "\(sidebarClass)")
+                assertContentsFill(sidebar, "\(sidebarClass)")
 
                 XCTAssertTrue(controller.validateSpawnListItem(item, for: window), "\(sidebarClass)")
                 XCTAssertEqual(item.title, "Hide Spawn List", "\(sidebarClass)")
@@ -128,6 +133,20 @@ final class SpawnListSidebarTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// The list and its bottom bar must span the sidebar and stay inside it.
+    /// A width check alone passed while the list was laid out off-screen.
+    private func assertContentsFill(_ sidebar: RBSplitSubview, _ message: String, line: UInt = #line) {
+        let bounds = sidebar.bounds
+        XCTAssertFalse(sidebar.subviews.isEmpty, message, line: line)
+        for child in sidebar.subviews {
+            let frame = child.frame
+            let detail = "\(message): \(type(of: child)) \(frame) in \(bounds)"
+            XCTAssertEqual(frame.width, bounds.width, accuracy: 1, detail, line: line)
+            XCTAssertGreaterThan(frame.height, 0, detail, line: line)
+            XCTAssertTrue(bounds.insetBy(dx: -1, dy: -1).contains(frame), detail, line: line)
+        }
+    }
 
     @MainActor
     private func withSidebar(
