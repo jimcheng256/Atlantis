@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-29 is **increment 4 through batch 91**,
-Address Book selectors. Review increment 4 before starting increment 5. The
+Status as of 2026-11-30 is **increment 4 verified through batch 91**,
+Address Book selectors. The review gate passed at `69fe9f0`. The
 [handoff](WarningResolutionHandoff.md#resume-here) records the baseline
 and the remaining diagnostic groups. Consult the
 [archive](WarningResolutionArchive.md) when reviewing completed increments
@@ -64,10 +64,9 @@ repeats. Count distinct warning sites separately during each increment.
 
 | Increment | Baseline lines | Mitigation risk and verification |
 | --- | ---: | --- |
-| 4. API contracts and nullability | 92 contract lines plus remaining cleanup annotations | Verify declarations against implementations and callers. Cover nil behavior, return values, selector dispatch, callbacks, and Swift actor or bridging contracts. Run the hosted tests for affected editors and preferences. |
-| 5. Deprecated API replacements | 368 | Split by subsystem, such as nib and sheet lifecycle, drawing and presentation, and archive or file handling. Treat persistence migrations separately. Test old archives, current round trips, and error paths, and compare visible output where applicable. |
+| 5. Deprecated API replacements | 342 | Split by subsystem, such as nib and sheet lifecycle, drawing and presentation, and archive or file handling. Treat persistence migrations separately. Test old archives, current round trips, and error paths, and compare visible output where applicable. |
 | 6. XIB layout and compatibility | 132 | Work by window or pane. Compare initial layout, resizing, minimum size, clipping, labels, key-view order, and focus on the affected resources in the hosted app. |
-| 7. Atlantis project and build settings | 1 path-attributed line plus Atlantis target diagnostics | Review bundle identifier, header search, script phase, and metadata diagnostics separately. Lint project-file changes, build with fresh Derived Data, and inspect the app bundle, embedded frameworks, resources, and version metadata. |
+| 7. Atlantis project and build settings | 1 bundle identifier line and 4 hosted-test linker lines, plus pathless build diagnostics | Review bundle identifier, header search, script phase, and metadata diagnostics separately. Lint project-file changes, build with fresh Derived Data, and inspect the app bundle, embedded frameworks, resources, and version metadata. |
 
 The second increment deferred
 [pasteboard migration](WarningResolutionArchive.md#deferred-pasteboard-migration) and
