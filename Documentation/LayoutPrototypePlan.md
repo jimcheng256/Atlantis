@@ -158,7 +158,9 @@ uncertain, the rule says what to verify.
 - **H1.** A view path is a colon-separated list of names. The first
   component is the world. Atlantis uses the world's display name or the
   world and character name. Children are spawns and other views, such as
-  `Avalon:Notepad` or `Avalon:chat`. Deeper levels are allowed.
+  `Avalon:Notepad` or `Avalon:chat`. Deeper levels are allowed. Lemuria
+  does not validate paths. Intended difference: the prototype rejects
+  empty paths and empty components.
 - **H2.** Each window holds its own forest of nodes. When a view arrives
   in a window that lacks its ancestors, the window creates placeholder
   nodes for them. A placeholder is a folder with a generated UID, the
@@ -180,7 +182,8 @@ uncertain, the rule says what to verify.
 - **H7.** Finding a real view by path across all windows is
   case-insensitive. Finding a node by path within a window's tree is
   case-sensitive. Preserve both, and list the difference in the
-  findings.
+  findings. Paths that differ only by case are separate views, and the
+  case-insensitive lookup returns the one added first.
 - **H8.** A view's UID is stable and separate from its path.
 
 ### Window assignment
@@ -855,7 +858,11 @@ Commit `ff57679`.
 
 ### Stage 1: Hierarchy model (2026-11-29)
 
-Commit `feat(layout-spike): model the view hierarchy`.
+Commit `0f3fce9`.
+
+**Toolchain**
+
+- No new problems. Stage 0's Xcode requirement still applies.
 
 **Process**
 
@@ -868,36 +875,21 @@ Commit `feat(layout-spike): model the view hierarchy`.
   zero failing tests. When checking that tests can fail, confirm that the
   tests ran.
 
-**Atlantis and Lemuria, verified by source**
-
-- Atlantis names each view after the last path component.
-  `RDAtlantisSpawn` takes the last component of its path, and the
-  notepad's path ends in `Notepad`, its name. Lemuria's lookup within a
-  window compares path components with view names, so the prototype
-  derives names from paths and compares paths. This is equivalent for
-  Atlantis.
-- Without a delegate, Lemuria gives placeholders weight 1. Atlantis's
-  delegate answers 0 for anything it has no weight for. The store
-  defaults to 1. The spike's host closure should answer as Atlantis does.
-- Lemuria removes a subtree's views from the collection one at a time,
-  children first, updating the display after each. The store removes the
-  subtree at once, then emits `viewClosed` for each real view, children
-  first, and a single `nodeRemoved` for the subtree's root.
-- Lemuria's placeholder collapse sweeps the whole forest, not just the
-  removed view's ancestors. The store does the same.
-
-**Platform behavior, verified by tests**
+**Platform behavior**
 
 - `String.compare(_:)`, which matches `NSString compare:`, sorts
   uppercase before lowercase (`Apple`, `Banana`, `apple`, `banana`) and
   compares digits as characters, so `chat10` sorts before `chat2`.
-  Lemuria users see the same order. A natural sort such as
-  `localizedStandardCompare(_:)` would be a deliberate change.
-- Strict concurrency: static constants of a `@MainActor` class are
-  main-actor isolated unless marked `nonisolated`. Main-actor closures
-  are `Sendable`, so they cannot capture a mutable local variable. A
-  closure literal that calls a main-actor closure can be passed to a
-  nonisolated, synchronous, non-escaping parameter from main-actor code.
+  Verified by the sorting tests, including one that sorts with
+  Foundation directly.
+- Strict concurrency, verified by compiler diagnostics while building:
+  - Static constants of a `@MainActor` class are main-actor isolated
+    unless marked `nonisolated`.
+  - Main-actor closures are `Sendable`, so they cannot capture a mutable
+    local variable.
+  - A closure literal that calls a main-actor closure can be passed to a
+    nonisolated, synchronous, non-escaping parameter from main-actor
+    code.
 
 **Fixed in review**
 
@@ -911,16 +903,13 @@ Commit `feat(layout-spike): model the view hierarchy`.
 
 **Departures from the plan**
 
-- No separate name or content token. Names come from paths, and the UI
-  layer keys content by view ID.
+- No separate name or content token. Names come from paths, as H1 below
+  explains, and the UI layer keys content by view ID. The architecture
+  section is updated.
 - Placeholder weights come from a main-actor closure passed to the store,
-  not a `WeightProvider` protocol.
-- The store, not `WindowState`, keeps the windows' creation order.
-- `ViewPath` rejects empty components and components that contain `:`.
-  Lemuria did not validate paths.
-- H4 rejects only exact duplicate paths. Paths that differ only by case
-  are separate views and separate nodes, and the first one added wins
-  the case-insensitive lookup. This matches Lemuria's trees.
+  not a `WeightProvider` protocol. The architecture section is updated.
+- The store, not `WindowState`, keeps the windows' creation order. The
+  architecture section is updated.
 - Refused commands are delivered to observers as well as returned, so
   the event log can show them.
 - Placeholder IDs use the reserved prefix `LayoutModel.placeholder:`.
@@ -929,8 +918,42 @@ Commit `feat(layout-spike): model the view hierarchy`.
 
 **Lemuria behaviors**
 
-- H1 through H8 are implemented and tested, including H4's intended
-  difference.
+Each item gives its status and how it was established. "Source" means
+reading Lemuria or Atlantis code. "Tests" means the stage 1 tests, which
+cite the rule IDs.
+
+- **H1 confirmed, with an intended difference.** Atlantis names each view
+  after the last path component. `RDAtlantisSpawn` takes the last
+  component of its path, and the notepad's path ends in `Notepad`, its
+  name. Lemuria's lookup within a window compares path components with
+  view names, so deriving names from paths is equivalent for Atlantis.
+  Source. The prototype also rejects empty paths and components, and the
+  rule text now says so. Tests.
+- **H2 confirmed, with a default to watch.** Without a delegate, Lemuria
+  gives placeholders weight 1. Atlantis's delegate answers 0 for anything
+  it has no weight for. The store defaults to 1, so the spike's host
+  closure should answer as Atlantis does. Source and tests.
+- **H3 confirmed.** Lemuria's `addSubviewsOf:toView:` merges matching
+  children recursively, and the store does the same. Source and tests.
+- **H4 intended difference implemented.** Only exact duplicates are
+  rejected. Tests.
+- **H5 confirmed, with different event granularity.** Lemuria removes a
+  subtree's views from the collection one at a time, children first,
+  updating the display after each. The store removes the subtree at once,
+  then emits `viewClosed` for each real view, children first, and one
+  `nodeRemoved` for the subtree's root. Lemuria's placeholder collapse
+  sweeps the whole forest, not just the removed view's ancestors, and the
+  store does the same. Source and tests.
+- **H6 confirmed.** The order matches Lemuria's comparison, as described
+  under Platform behavior. A natural sort such as
+  `localizedStandardCompare(_:)` would be a deliberate change. Tests.
+- **H7 confirmed.** Case variants are separate nodes within a window.
+  Lemuria's `viewByPath:` scans its views in the order they were added,
+  so the first one added wins the case-insensitive lookup, as in the
+  store. The rule text now says so. Source and tests.
+- **H8 confirmed.** IDs survive placeholder replacement and weight
+  changes. Tests.
+- Nothing is contradicted or uncertain.
 
 **Open items**
 
