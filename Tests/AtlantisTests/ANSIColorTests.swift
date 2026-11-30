@@ -481,6 +481,48 @@ final class ANSIColorTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(reusedStagingURL)), unrelated)
     }
 
+    func testRelativeLogPathUsesProfileLogDirectory() throws {
+        try XCTSkipUnless(RDAtlantisHasProfile(), "Requires a disposable Atlantis profile")
+        let folder = UUID().uuidString
+        let relativePath = "\(folder)/nested/session.txt"
+        let directory = URL(fileURLWithPath: RDAtlantisDefaultLogDirectory()).appendingPathComponent(folder)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let expected = directory.appendingPathComponent("nested/session.txt")
+        let logger = try XCTUnwrap(RDPlainText(filename: relativePath, forSpawn: nil, inWorld: nil))
+        guard logger.filename() == expected.path else {
+            XCTFail("Expected \(expected.path), got \(logger.filename() ?? "nil")")
+            return
+        }
+        XCTAssertTrue(logger.openFile())
+        logger.writeString(toFile: "profile log")
+        XCTAssertTrue(logger.closeFile())
+        XCTAssertEqual(try String(contentsOf: expected, encoding: .utf8), "profile log")
+    }
+
+    func testExplicitLogPathsCanOverrideTheDefaultDirectory() throws {
+        let directory = try temporaryLogDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let absolute = directory.appendingPathComponent("nested/session.txt")
+        let logger = try XCTUnwrap(RDPlainText(filename: absolute.path, forSpawn: nil, inWorld: nil))
+        XCTAssertTrue(logger.openFile())
+        logger.writeString(toFile: "external log")
+        XCTAssertTrue(logger.closeFile())
+        XCTAssertEqual(try String(contentsOf: absolute, encoding: .utf8), "external log")
+
+        let homeRelative = "~/Documents/Atlantis/session.txt"
+        let homeLog = try XCTUnwrap(RDPlainText(filename: homeRelative, forSpawn: nil, inWorld: nil))
+        XCTAssertEqual(homeLog.filename(), (homeRelative as NSString).expandingTildeInPath)
+    }
+
+    func testRelativeLogPathCannotEscapeItsDefaultDirectory() throws {
+        let logger = try XCTUnwrap(RDPlainText(filename: "../outside.txt", forSpawn: nil, inWorld: nil))
+        guard logger.filename() == nil else {
+            XCTFail("Expected an invalid relative path, got \(logger.filename() ?? "nil")")
+            return
+        }
+        XCTAssertFalse(logger.openFile())
+    }
+
     func testLogAppendKeepsExistingBytesAndRequiresExistingFile() throws {
         let directory = try temporaryLogDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

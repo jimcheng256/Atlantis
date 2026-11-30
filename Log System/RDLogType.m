@@ -8,6 +8,7 @@
 
 #import "RDLogType.h"
 #import "AtlantisState.h"
+#import "AtlantisProfile.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -54,7 +55,14 @@
 {
     self = [super init];
     if (self) {
-        _rdFilename = [[[filename stringByExpandingTildeInPath] stringByStandardizingPath] retain];
+        NSString *path = [[filename stringByExpandingTildeInPath] stringByStandardizingPath];
+        if (path.length && !path.isAbsolutePath) {
+            NSString *directory = [[RDAtlantisDefaultLogDirectory() stringByExpandingTildeInPath] stringByStandardizingPath];
+            path = [[directory stringByAppendingPathComponent:path] stringByStandardizingPath];
+            if (![path hasPrefix:[directory stringByAppendingString:@"/"]])
+                path = nil;
+        }
+        _rdFilename = [path retain];
 
         if (spawnPath)
             _rdSpawnPath = [[NSString stringWithString:spawnPath] retain];
@@ -224,7 +232,7 @@ static BOOL RDLogFileMatchesDescriptor(NSDictionary *file, int descriptor)
     int originalDescriptor = -1;
     NSString *recoveryPath = nil;
 
-    if ([self isOpen] ||
+    if (!destination.length || [self isOpen] ||
         (mode != RDLogSaveModeCreate && mode != RDLogSaveModeReplace && mode != RDLogSaveModeAppend) ||
         (mode == RDLogSaveModeAppend && ![[self class] canAppendToLog])) {
         failure = EINVAL;
@@ -370,6 +378,8 @@ static BOOL RDLogFileMatchesDescriptor(NSDictionary *file, int descriptor)
 {
     if (_openingSavePanelFile)
         return YES;
+    if (![self filename].length)
+        return NO;
     NSFileManager *manager = [NSFileManager defaultManager];
     BOOL isDirectory = NO;
     BOOL exists = [manager fileExistsAtPath:[self filename] isDirectory:&isDirectory];

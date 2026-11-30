@@ -1,5 +1,26 @@
 # Discovered Atlantis bugs
 
+## Relative log paths create directories at the filesystem root
+
+The [Open Specific Logfile action](../Event%20System/Actions/Action-OpenLog.m)
+accepts a path after variable expansion. [RDLogType](../Log%20System/RDLogType.m)
+keeps a relative filename relative when standardizing it. Its parent
+directory loop starts at `/`, so the directory creation and the
+subsequent file open use different bases.
+
+A Foundation probe using the production directory loop and a recording
+file manager showed that `Logs/session.txt` attempts to create `/Logs`
+and then opens `Logs/session.txt` relative to the process working
+directory. An absolute filename uses the same base for both operations.
+The probe made no filesystem changes. Its source and output are in
+`/tmp/atlantis-directory-review.EO1son`.
+
+The logger now resolves relative paths under the active profile's
+log directory before creating parents or opening files. Absolute and
+home-relative paths can select another destination. The hosted tests
+cover relative file creation, explicit overrides, and a relative
+path that would escape the default directory.
+
 ## Events and Aliases can keep editing a replaced collection
 
 When preferences supplied a replacement collection to an open tab,

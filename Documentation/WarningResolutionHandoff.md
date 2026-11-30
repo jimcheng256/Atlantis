@@ -17,6 +17,10 @@
   selecting the next batch. The
   [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
   records related work for increment 5.
+- The
+  [relative log path bug](DiscoveredBugs.md#relative-log-paths-create-directories-at-the-filesystem-root)
+  found while tracing the directory creation diagnostics was fixed
+  separately. Batch 90 is pending.
 
 ## Batch 88 checkpoint
 

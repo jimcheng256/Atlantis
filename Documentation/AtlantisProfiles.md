@@ -13,9 +13,13 @@ the suite. macOS stores suite preferences separately from the profile's
 archive files. Moving the directory changes the suite identity.
 
 Atlantis-owned preferences, worlds, hotkeys, toolbar events, globals,
-and the default log directory use the selected profile. Explicit file
-paths still resolve normally. Omitting the flag preserves the normal
-Atlantis defaults and Application Support directory.
+and the default log directory use the selected profile. In **Open
+Specific Logfile**, a relative path such as `MUD/session.txt` resolves
+under the profile's `Logs` directory. Use an absolute path or a
+home-relative path beginning with `~/` to choose another location.
+The **Save Log** dialog also accepts destinations outside the profile.
+Without the profile flag, relative log paths use `~/Documents` and
+Atlantis uses its normal defaults and Application Support directory.
 
 Lemuria and AppKit continue using the application preference domain for
 framework settings such as window grouping and view state. The Preferences
