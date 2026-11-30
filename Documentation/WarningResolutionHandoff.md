@@ -2,7 +2,7 @@
 
 ## Resume here
 
-- Increment 4 reached its review gate after
+- Increment 4 passed its review gate at `69fe9f0` after
   [batch 91](WarningResolutionArchive.md#batch-91-address-book-selectors).
   The fresh universal Debug baseline is
   `/tmp/atlantis-batch91-after.LKLlIf/build.log`. It removed the final
@@ -11,8 +11,20 @@
 - All 154 standalone tests, the numeric alias check, and 96 Intel
   hosted smoke tests passed. The smoke capture, log, and XCTest
   result bundle are under `/tmp/atlantis-batch91-after.LKLlIf/smoke`.
-- Review increment 4 before starting deprecated API replacements in
-  increment 5. The [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+- On 2026-11-30, a fresh Debug `build-for-testing` with Xcode 26.6
+  (17F113) and the macOS 26.5 SDK compiled arm64 and x86_64 and matched
+  every path-attributed warning in the batch 91 capture by site,
+  message, and repeat count. The 481 Atlantis lines include 342
+  deprecation, 132 XIB, two deferred MCP editor, one bundle identifier,
+  and four hosted-test linker warnings.
+- The gate reran all 154 standalone tests, verified 15 numeric aliases,
+  and passed all 96 hosted smoke tests on Intel. The initial sandboxed
+  run could not reach the XCTest helper. The successful disposable
+  run, including its test log, capture, and result bundle, is under
+  `/tmp/atlantis-increment4-review.6ROAYF/smoke-retry`. The build log
+  and warning extract are in its parent directory.
+- Deprecated API replacements are next in increment 5.
+  The [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
   links the overlapping bug reports. The
   [MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup)
   remains deferred.
