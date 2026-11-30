@@ -223,7 +223,6 @@ AddressBook *s_addyBook = nil;
 - (void) loadExpands;
 - (void) saveExpands;
 - (void) connectionStatesChanged:(NSNotification *) notification;
-- (void)setResizingMask:(unsigned)resizingMask;
 @end
 
 
@@ -251,10 +250,7 @@ AddressBook *s_addyBook = nil;
         NSTableColumn *imageCol = [[NSTableColumn alloc] initWithIdentifier:@"worldConnected"];
         [imageCol setWidth:16.0f];
         [imageCol setDataCell:[[NSImageCell alloc] init]];
-//        if ([RDAtlantisApplication isTiger])
-            [(id)imageCol setResizingMask:0];
-//        else
-//            [imageCol setResizable:NO];
+        [imageCol setResizingMask:NSTableColumnNoResizing];
         [_rdWorldList addTableColumn:imageCol];
         NSUInteger newColIndex = [[_rdWorldList tableColumns] indexOfObject:imageCol];
         if (newColIndex != NSNotFound)
@@ -542,10 +538,12 @@ AddressBook *s_addyBook = nil;
 
 - (void) changeFont:(id) sender
 {
-    NSView *realContentView;
-    
-    realContentView = [[[[_rdConfigContent selectedTabViewItem] view] selectedTabViewItem] view];
-    
+    NSView *configView = [[_rdConfigContent selectedTabViewItem] view];
+    if (![configView isKindOfClass:[NSTabView class]])
+        return;
+
+    NSTabView *configTabs = (NSTabView *)configView;
+    NSView *realContentView = [[configTabs selectedTabViewItem] view];
     if ([realContentView respondsToSelector:@selector(changeFont:)])
         [realContentView changeFont:sender];
 }

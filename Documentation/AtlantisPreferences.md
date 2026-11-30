@@ -80,6 +80,10 @@ See the [six-pane workplan](PreferencePaneWorkplan.md) for pass order and regres
 
 ## Address Book formatting defaults
 
+Font changes in the Address Book are forwarded to the selected
+configuration page when its view implements the font action. The
+connection status column has a fixed width.
+
 In **Formatting → Color Mapping**, **Use defaults** removes the selected
 world or character's local color and intense-color bolding overrides. The
 editor immediately displays the inherited values. The color wells and

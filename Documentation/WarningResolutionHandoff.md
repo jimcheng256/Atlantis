@@ -2,6 +2,23 @@
 
 ## Resume here
 
+- Increment 4 reached its review gate after
+  [batch 91](WarningResolutionArchive.md#batch-91-address-book-selectors).
+  The fresh universal Debug baseline is
+  `/tmp/atlantis-batch91-after.LKLlIf/build.log`. It removed the final
+  four lines for the two tracked Address Book selector diagnostics,
+  leaving 481 Atlantis warning lines and 698 Lemuria lines.
+- All 154 standalone tests, the numeric alias check, and 96 Intel
+  hosted smoke tests passed. The smoke capture, log, and XCTest
+  result bundle are under `/tmp/atlantis-batch91-after.LKLlIf/smoke`.
+- Review increment 4 before starting deprecated API replacements in
+  increment 5. The [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+  links the overlapping bug reports. The
+  [MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup)
+  remains deferred.
+
+## Batch 90 checkpoint
+
 - Increment 4 is through [batch 90](WarningResolutionArchive.md#batch-90-parent-directory-creation).
   Fresh universal Debug captures are under
   `/tmp/atlantis-batch90-before.H35mPi` at `097ee3c` and
@@ -11,9 +28,6 @@
 - All 154 standalone tests, the numeric alias check, and 95 Intel
   hosted smoke tests passed. The smoke capture, log, and XCTest result
   bundle are in the revised capture's `smoke` directory.
-- The two remaining selector diagnostics are in Address Book. Check
-  the Objective-C declarations and the selected configuration view's
-  runtime type before editing.
 
 ## Batch 89 checkpoint
 
