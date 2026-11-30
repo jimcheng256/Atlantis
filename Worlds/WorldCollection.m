@@ -120,7 +120,7 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
                 return NO;
         }
         else {
-            if (![fileman createDirectoryAtPath:currentPath attributes:nil])
+            if (![fileman createDirectoryAtPath:currentPath withIntermediateDirectories:NO attributes:nil error:NULL])
                 return NO;
         }
     } while (pathFragment = [pathEnum nextObject]);

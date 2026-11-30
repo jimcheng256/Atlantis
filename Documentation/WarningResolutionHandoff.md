@@ -2,6 +2,21 @@
 
 ## Resume here
 
+- Increment 4 is through [batch 90](WarningResolutionArchive.md#batch-90-parent-directory-creation).
+  Fresh universal Debug captures are under
+  `/tmp/atlantis-batch90-before.H35mPi` at `097ee3c` and
+  `/tmp/atlantis-batch90-after.4H3OzG` for the revised code.
+  The comparison removed 16 Atlantis warning lines and left 485
+  Atlantis lines and 698 Lemuria lines.
+- All 154 standalone tests, the numeric alias check, and 95 Intel
+  hosted smoke tests passed. The smoke capture, log, and XCTest result
+  bundle are in the revised capture's `smoke` directory.
+- The two remaining selector diagnostics are in Address Book. Check
+  the Objective-C declarations and the selected configuration view's
+  runtime type before editing.
+
+## Batch 89 checkpoint
+
 - Increment 4 is through [batch 89](WarningResolutionArchive.md#batch-89-editor-selection-refresh).
   The fresh universal Debug comparison is under
   `/tmp/atlantis-batch89-after.ntRHwT`. The matching baseline at
@@ -11,16 +26,10 @@
 - All 153 standalone tests, the numeric alias check, and all 92 Intel
   hosted smoke tests passed. The capture, log, and XCTest result
   bundle are under `/tmp/atlantis-batch89-after.ntRHwT/smoke`.
-- Remaining contract candidates include the Address Book selector
-  diagnostics and the directory creation calls that pass nil to a
-  nonnull API. Check current usage and the saved diagnostics before
-  selecting the next batch. The
-  [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
-  records related work for increment 5.
 - The
   [relative log path bug](DiscoveredBugs.md#relative-log-paths-create-directories-at-the-filesystem-root)
   found while tracing the directory creation diagnostics was fixed
-  separately. Batch 90 is pending.
+  separately in `097ee3c`.
 
 ## Batch 88 checkpoint
 

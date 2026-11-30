@@ -2009,4 +2009,22 @@ compiled for arm64 and x86_64. It removed both architecture copies of
 all seven nil callback diagnostics and added no source warnings.
 The comparison has 501 Atlantis warning lines and 698 Lemuria lines.
 The logs and test artifacts are listed in the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-89-checkpoint).
+
+### Batch 90, parent directory creation
+
+The main controller, file-manager extension, log writer, and world
+collection now use the Foundation directory creation API that accepts
+nil attributes. Each existing loop still checks and creates one path
+component at a time. A file blocking a parent path still returns
+failure. Relative log path resolution was handled separately in
+`097ee3c`.
+
+`Tests/WarningResolution/test_directory_creation.py` executed all four
+production loops on the baseline and revised implementations. It
+verified nested creation, repeat calls when the parents already exist,
+and failure without altering an existing file that blocks a parent.
+
+The fresh universal Debug build removed eight nil-argument lines and
+eight deprecation lines, with no new source diagnostics. It captured
+485 Atlantis warning lines and 698 Lemuria lines.
