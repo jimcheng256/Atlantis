@@ -92,3 +92,24 @@ spawns. To open them at launch:
 ```sh
 swift run LayoutSpike -openSampleViews YES
 ```
+
+**Simulate Relaunch**, in the Views section's Relaunch group, closes every
+window as quitting would, keeps each view's content, and reopens the same
+views in the order they were first opened. Windows, frames, sidebars, and
+expanded rows then come only from the saved defaults.
+
+**Import Lemuria Layout** reads an export of Atlantis's defaults, replaces
+the `lemuria.*` and `layout.*` keys in the `LayoutSpike` domain with
+Lemuria's layout state, and relaunches. It only reads the export, and it
+keeps the control panel's and toolbars' own state. Skipped keys are listed
+in the event log. To export Atlantis's defaults and import them at launch:
+
+```sh
+defaults export net.riverdark.Atlantis /path/to/atlantis.plist
+swift run LayoutSpike -openSampleViews YES -importLemuriaLayout /path/to/atlantis.plist
+```
+
+Back up the `LayoutSpike` domain first if you want to keep its layout:
+`defaults export LayoutSpike /path/to/backup.plist`, then
+`defaults delete LayoutSpike` and `defaults import LayoutSpike
+/path/to/backup.plist` afterward.

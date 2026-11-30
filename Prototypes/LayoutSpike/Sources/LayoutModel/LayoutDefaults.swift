@@ -1,10 +1,13 @@
+import Foundation
+
 /// Reads and writes the layout preferences and remembered mappings under
 /// Lemuria's key names, so existing Atlantis settings keep working.
 ///
 /// It also holds the window layer's layout state: window frames, sidebar
 /// widths, view-list collapse, and expanded rows. The prototype saves these
 /// itself, synchronously, instead of using AppKit's autosave, whose saves
-/// are deferred. Stage 7 imports Lemuria's keys for them.
+/// are deferred. It reads Lemuria's saved frame when it has none of its own,
+/// and ``LegacyLayoutImport`` maps Lemuria's other layout keys to its own.
 @MainActor
 public struct LayoutDefaults {
     public enum Key {
@@ -47,9 +50,25 @@ public struct LayoutDefaults {
         public static func expandedPaths(for windowID: WindowID) -> String {
             "layout.expandedPaths.\(windowID.rawValue)"
         }
+
+        // Lemuria's layout keys, read when the prototype has no state of its
+        // own and by ``LegacyLayoutImport``.
+
+        /// W2: Lemuria's saved frame origin, where `axis` is `x` or `y`.
+        public static func legacyWindowPosition(_ axis: String, for windowID: WindowID) -> String {
+            "lemuria.windowPos.\(axis).\(windowID.rawValue)"
+        }
+
+        /// W2: Lemuria's saved content size, where `dimension` is `width` or
+        /// `height`.
+        public static func legacyWindowSize(_ dimension: String, for windowID: WindowID) -> String {
+            "lemuria.windowSize.\(dimension).\(windowID.rawValue)"
+        }
     }
 
-    private let store: any KeyValueStoring
+    /// Internal so ``LegacyLayoutImport`` can copy values under Lemuria's
+    /// keys as they are.
+    let store: any KeyValueStoring
 
     /// Uses `store`, such as `UserDefaults.standard`. The default keeps
     /// everything in memory.
@@ -128,6 +147,11 @@ public struct LayoutDefaults {
         store.bool(forKey: Key.viewListCollapsed(for: windowID))
     }
 
+    /// The saved view-list state, or `nil` if none was saved.
+    public func savedViewListCollapsed(for windowID: WindowID) -> Bool? {
+        store.object(forKey: Key.viewListCollapsed(for: windowID)) as? Bool
+    }
+
     public func setViewListCollapsed(_ collapsed: Bool, for windowID: WindowID) {
         store.set(collapsed, forKey: Key.viewListCollapsed(for: windowID))
     }
@@ -140,6 +164,51 @@ public struct LayoutDefaults {
 
     public func setExpandedPaths(_ paths: Set<String>, for windowID: WindowID) {
         store.set(paths.sorted(), forKey: Key.expandedPaths(for: windowID))
+    }
+
+    /// W2: Lemuria's saved frame for a window, used when the prototype has
+    /// saved none. As in Lemuria, the position and the size each apply only
+    /// when both of their values are nonzero. Returns `nil` when neither does.
+    public func legacyWindowFrame(for windowID: WindowID) -> LegacyWindowFrame? {
+        func value(_ key: String) -> Double {
+            Self.number(store.object(forKey: key)) ?? 0
+        }
+        let frame = LegacyWindowFrame(
+            x: value(Key.legacyWindowPosition("x", for: windowID)),
+            y: value(Key.legacyWindowPosition("y", for: windowID)),
+            width: value(Key.legacyWindowSize("width", for: windowID)),
+            height: value(Key.legacyWindowSize("height", for: windowID))
+        )
+        return frame.origin == nil && frame.contentSize == nil ? nil : frame
+    }
+
+    /// Stores a legacy frame under Lemuria's keys, or removes them when
+    /// `frame` is `nil`. A missing position or size is stored as zeros, as
+    /// Lemuria reads them.
+    public func setLegacyWindowFrame(_ frame: LegacyWindowFrame?, for windowID: WindowID) {
+        let values: [(String, Double?)] = [
+            (Key.legacyWindowPosition("x", for: windowID), frame?.origin?.x),
+            (Key.legacyWindowPosition("y", for: windowID), frame?.origin?.y),
+            (Key.legacyWindowSize("width", for: windowID), frame?.contentSize?.width),
+            (Key.legacyWindowSize("height", for: windowID), frame?.contentSize?.height),
+        ]
+        for (key, value) in values {
+            if frame == nil {
+                store.removeObject(forKey: key)
+            } else {
+                store.set(value ?? 0, forKey: key)
+            }
+        }
+    }
+
+    /// Reads a number the way `floatForKey:` does: a number, or a string that
+    /// parses as one.
+    nonisolated static func number(_ value: Any?) -> Double? {
+        switch value {
+        case let number as NSNumber: number.doubleValue
+        case let string as String: Double(string.trimmingCharacters(in: .whitespaces))
+        default: nil
+        }
     }
 
     private func set(_ value: String?, forKey key: String) {
@@ -164,5 +233,31 @@ public struct LayoutDefaults {
         } else {
             store.removeObject(forKey: key)
         }
+    }
+}
+
+/// W2: a window frame as Lemuria saved it: the window frame's origin and the
+/// content view's size, each kept only when both of its values are nonzero.
+public struct LegacyWindowFrame: Equatable, Sendable {
+    public struct Point: Equatable, Sendable {
+        public var x: Double
+        public var y: Double
+    }
+
+    public struct Size: Equatable, Sendable {
+        public var width: Double
+        public var height: Double
+    }
+
+    /// The window frame's bottom-left corner.
+    public var origin: Point?
+    /// The content view's size, below the title bar and toolbar.
+    public var contentSize: Size?
+
+    /// Keeps the origin and size only where both of their values are
+    /// nonzero, as Lemuria's `newWindowWithName:contentRect:` does.
+    public init(x: Double = 0, y: Double = 0, width: Double = 0, height: Double = 0) {
+        origin = x != 0 && y != 0 ? Point(x: x, y: y) : nil
+        contentSize = width != 0 && height != 0 ? Size(width: width, height: height) : nil
     }
 }

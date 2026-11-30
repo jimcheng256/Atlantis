@@ -62,8 +62,10 @@ final class CoordinatorFixture {
         live.removeAll()
     }
 
-    let defaults = LayoutDefaults()
+    let defaults: LayoutDefaults
     let store: LayoutStore
+    /// The session whose store and content the fixture uses, if any.
+    let session: SpikeSession?
     private(set) var contents: [ViewID: TestContent] = [:]
     private(set) var activated: [NSWindow] = []
     private(set) var coordinator: WindowCoordinator!
@@ -72,9 +74,14 @@ final class CoordinatorFixture {
     /// closed, so cleanup can stop their deferred saves.
     private var allControllers: [ObjectIdentifier: ContainerWindowController] = [:]
 
-    init() {
+    /// - Parameter session: A session to drive, as the app does. Without
+    ///   one, the fixture has its own store, in-memory defaults, and test
+    ///   content.
+    init(session: SpikeSession? = nil) {
         _ = NSApplication.shared
-        store = LayoutStore(defaults: defaults, appName: "Atlantis") { _ in 0 }
+        self.session = session
+        defaults = session?.defaults ?? LayoutDefaults()
+        store = session?.store ?? LayoutStore(defaults: defaults, appName: "Atlantis") { _ in 0 }
         store.addObserver { [weak self] events in
             for case .windowCreated(let id) in events { self?.seenWindows.insert(id) }
         }
@@ -88,10 +95,17 @@ final class CoordinatorFixture {
         WindowCoordinator(
             store: store,
             toolbarProvider: nil,
-            content: { [weak self] id in self?.content(for: id) },
+            content: { [weak self] id in self?.anyContent(for: id) },
             viewInformation: { _ in "Closing this view will disconnect this world." },
             activate: { [weak self] window in self?.activated.append(window) }
         )
+    }
+
+    private func anyContent(for id: ViewID) -> NSViewController? {
+        if let session {
+            return session.content.controller(for: id)
+        }
+        return content(for: id)
     }
 
     func content(for id: ViewID) -> TestContent? {

@@ -12,8 +12,13 @@ final class SpikeSession {
     let userDefaults: UserDefaults
     let content = MockContentLibrary()
 
-    private var traffic: Task<Void, Never>?
+    /// The running traffic task. Internal so tests can check that stopping
+    /// cancels it.
+    private(set) var traffic: Task<Void, Never>?
     private(set) var trafficLinesSent = 0
+    /// Set while a relaunch closes and reopens views, so their content, as a
+    /// stand-in for their sessions, survives.
+    private var keepsContent = false
 
     init(userDefaults: UserDefaults) {
         self.userDefaults = userDefaults
@@ -40,6 +45,52 @@ final class SpikeSession {
         }
     }
 
+    // MARK: Relaunch and import
+
+    /// Simulates quitting and relaunching: closes every window, as quitting
+    /// does, without ending the views' sessions, then opens the same views
+    /// again in the order they were first opened. Assignment, frames, and
+    /// sidebar state then come only from the saved defaults.
+    ///
+    /// - Parameter whileClosed: Runs after every window has closed and saved
+    ///   its layout, and before the views reopen.
+    func simulateRelaunch(whileClosed: () -> Void = {}) {
+        let records = store.viewRecordsInOpenOrder
+        keepsContent = true
+        for windowID in store.windowIDs {
+            store.closeWindow(windowID)
+        }
+        whileClosed()
+        for record in records {
+            store.addView(record)
+        }
+        keepsContent = false
+        syncContent()
+    }
+
+    /// Replaces the prototype's saved layout with Lemuria's from an export of
+    /// Atlantis's defaults domain, then relaunches so the views reopen as
+    /// Atlantis would place them. The export is only read.
+    @discardableResult
+    func importLemuriaLayout(from url: URL) throws -> LegacyLayoutImport.Summary {
+        let legacy = try LegacyLayoutImport(contentsOf: url)
+        var summary = LegacyLayoutImport.Summary()
+        simulateRelaunch {
+            clearLayoutState()
+            summary = legacy.apply(to: defaults)
+        }
+        return summary
+    }
+
+    /// Removes the saved layout state, preferences, and mappings, keeping
+    /// the control panel's and toolbars' own state.
+    private func clearLayoutState() {
+        let prefixes = ["lemuria.", "layout."]
+        for key in userDefaults.dictionaryRepresentation().keys where prefixes.contains(where: key.hasPrefix) {
+            userDefaults.removeObject(forKey: key)
+        }
+    }
+
     // MARK: Output and traffic
 
     /// Appends a line to a view's output and records it as activity (Y1).
@@ -61,7 +112,7 @@ final class SpikeSession {
             while !Task.isCancelled {
                 try? await Task.sleep(for: interval)
                 guard !Task.isCancelled else { return }
-                self?.sendRandomOutput()
+                self?.sendTrafficLine()
             }
         }
     }
@@ -71,7 +122,8 @@ final class SpikeSession {
         traffic = nil
     }
 
-    private func sendRandomOutput() {
+    /// Sends one line of traffic to a random open view, if any is open.
+    func sendTrafficLine() {
         guard let view = openViews.randomElement() else { return }
         trafficLinesSent += 1
         sendOutput("Traffic line \(trafficLinesSent)", to: view.id)
@@ -101,6 +153,7 @@ final class SpikeSession {
     // MARK: Helpers
 
     private func syncContent() {
+        guard !keepsContent else { return }
         content.sync(openViewIDs: Set(openViews.map(\.id)))
     }
 }

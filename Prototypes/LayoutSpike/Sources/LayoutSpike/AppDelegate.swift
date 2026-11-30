@@ -44,6 +44,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if UserDefaults.standard.bool(forKey: "openSampleViews") {
             session.openSampleViews()
         }
+        // `-importLemuriaLayout <plist>` imports an export of Atlantis's
+        // defaults, as the control panel's Import Lemuria Layout does.
+        if let path = UserDefaults.standard.string(forKey: "importLemuriaLayout") {
+            controlPanelModel.importLemuriaLayout(from: URL(filePath: path))
+        }
         NSApp.activate(ignoringOtherApps: true)
     }
 

@@ -35,9 +35,11 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
     public let windowID: WindowID
     public weak var delegate: (any ContainerWindowControllerDelegate)?
     public private(set) var display: (any DisplayController)?
-    /// Whether the window opened at a saved frame rather than the default.
+    /// Whether the window opened at a saved frame, its own or Lemuria's,
+    /// rather than the default.
     public private(set) var restoredFrame = false
     private let frame: WindowFramePersistence
+    private let defaults: LayoutDefaults
     /// Whether frame changes are saved. Stops at teardown.
     private var isSavingFrame = true
     /// Set while the store closes the window, so the close is not routed back
@@ -57,6 +59,7 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
         self.windowID = windowID
         self.display = display
         frame = WindowFramePersistence(name: windowID.rawValue, defaults: defaults)
+        self.defaults = defaults
 
         let window = ContainerWindow(
             contentRect: Self.defaultContentRect,
@@ -80,7 +83,7 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
         window.delegate = self
         window.dropHandler = self
         window.registerForDraggedTypes([DragController.pasteboardType])
-        restoredFrame = frame.restore(window)
+        restoredFrame = restoreFrame(window)
         // The window now has its final frame, so the display can restore its
         // own layout.
         display?.restoreLayoutState()
@@ -90,8 +93,39 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
 
     public func restoreLayoutState() {
         guard let window else { return }
-        restoredFrame = frame.restore(window)
+        restoredFrame = restoreFrame(window)
         display?.restoreLayoutState()
+    }
+
+    /// Applies the window's saved frame, or else Lemuria's (W2). Returns
+    /// whether either existed.
+    ///
+    /// Lemuria saved the frame's origin and the content view's size, which
+    /// was the area below the title bar and toolbar. Container windows use
+    /// `.fullSizeContentView`, where `frameRect(forContentRect:)` adds
+    /// nothing, so the frame adds the window's own chrome above
+    /// `contentLayoutRect` instead. The window then covers the area Atlantis
+    /// showed. The frame is saved at once, so the window's own frame is used
+    /// from then on.
+    private func restoreFrame(_ window: NSWindow) -> Bool {
+        if frame.restore(window) {
+            return true
+        }
+        guard let legacy = defaults.legacyWindowFrame(for: windowID) else { return false }
+        var contentRect = Self.defaultContentRect
+        if let origin = legacy.origin {
+            contentRect.origin = NSPoint(x: origin.x, y: origin.y)
+        }
+        if let size = legacy.contentSize {
+            contentRect.size = NSSize(width: size.width, height: size.height)
+        }
+        let chrome = window.frame.height - window.contentLayoutRect.height
+        contentRect.size.height += chrome
+        window.setFrame(contentRect, display: false)
+        if isSavingFrame {
+            frame.save(window)
+        }
+        return true
     }
 
     /// Saves the frame and the display's layout now (W2, D1).

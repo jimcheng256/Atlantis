@@ -74,24 +74,40 @@ final class SpikeSessionTests {
         #expect(session.store.windowIDs == [.main])
     }
 
-    @Test("Traffic sends lines to open views until stopped")
-    func traffic() async throws {
+    // The traffic task's timing is not tested: in the full parallel suite,
+    // a main-actor task can wait tens of seconds to resume. See the stage 7
+    // notes.
+
+    @Test("Traffic sends each line to an open view and records activity")
+    func trafficLine() throws {
         session.store.addView(ViewRecord(id: "spike:Avalon", path: path("Avalon")))
 
-        session.startTraffic(linesPerSecond: 20)
-        #expect(session.isTrafficRunning)
-        // Other main-actor tests can delay the traffic task, so wait for the
-        // first line with a deadline rather than for a fixed time.
-        let deadline = ContinuousClock.now + .seconds(10)
-        while session.trafficLinesSent == 0, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        session.stopTraffic()
-        let sent = session.trafficLinesSent
+        session.sendTrafficLine()
+        session.sendTrafficLine()
 
-        #expect(sent > 0)
+        #expect(session.trafficLinesSent == 2)
+        #expect(try #require(session.content.controller(for: "spike:Avalon")).outputTextView.string == "Traffic line 1\nTraffic line 2\n")
+        #expect(session.store.activityCount(for: "spike:Avalon", includingDescendants: false) == 2)
+    }
+
+    @Test("Traffic sends nothing while no view is open")
+    func trafficWithoutViews() {
+        session.sendTrafficLine()
+        #expect(session.trafficLinesSent == 0)
+    }
+
+    @Test("Starting traffic runs a task, and stopping cancels it")
+    func trafficStartAndStop() throws {
+        session.startTraffic(linesPerSecond: 20)
+        let task = try #require(session.traffic)
+        #expect(session.isTrafficRunning)
+
+        session.startTraffic(linesPerSecond: 5)
+        #expect(task.isCancelled)
+        let restarted = try #require(session.traffic)
+
+        session.stopTraffic()
+        #expect(restarted.isCancelled)
         #expect(!session.isTrafficRunning)
-        try await Task.sleep(for: .milliseconds(200))
-        #expect(session.trafficLinesSent == sent)
     }
 }

@@ -181,6 +181,39 @@ final class ControlPanelModel: ObservableObject {
         set { objectWillChange.send(); session.defaults.skipsViewCloseConfirmation = newValue }
     }
 
+    // MARK: Relaunch and import
+
+    /// The result of the last relaunch or import.
+    @Published private(set) var relaunchStatus: String?
+
+    func simulateRelaunch() {
+        objectWillChange.send()
+        session.simulateRelaunch()
+        relaunchStatus = String(localized: "Reopened \(store.viewCount) views from the saved layout.")
+    }
+
+    /// Imports Lemuria's layout from an export of Atlantis's defaults and
+    /// relaunches. Each skipped key is listed in the event log.
+    func importLemuriaLayout(from url: URL) {
+        objectWillChange.send()
+        do {
+            let summary = try session.importLemuriaLayout(from: url)
+            relaunchStatus = Self.describe(summary)
+            appendLog(summary.skipped.sorted { $0.key < $1.key }.map { "Skipped \($0.key): \($0.value)" })
+        } catch {
+            relaunchStatus = String(localized: "Could not read \(url.lastPathComponent): \(error.localizedDescription)")
+        }
+    }
+
+    static func describe(_ summary: LegacyLayoutImport.Summary) -> String {
+        String(localized: """
+            Imported \(summary.preferences) preferences, \(summary.rememberedWindows) remembered windows, \
+            \(summary.windowNames) window names, \(summary.windowFrames) frames, \(summary.sidebarWidths) sidebar widths \
+            (\(summary.collapsedViewLists) collapsed), and \(summary.expandedRows) expanded rows. \
+            Skipped \(summary.skipped.count) keys.
+            """)
+    }
+
     func resetDefaults() {
         objectWillChange.send()
         onResetDefaults()
@@ -248,9 +281,13 @@ final class ControlPanelModel: ObservableObject {
     }
 
     private func append(_ events: [LayoutEvent]) {
+        appendLog(events.map(EventDescription.text(for:)))
+    }
+
+    private func appendLog(_ lines: [String]) {
         let now = Date.now
-        for event in events {
-            log.append(LogEntry(id: nextLogID, date: now, text: EventDescription.text(for: event)))
+        for line in lines {
+            log.append(LogEntry(id: nextLogID, date: now, text: line))
             nextLogID += 1
         }
         if log.count > Self.logLimit {

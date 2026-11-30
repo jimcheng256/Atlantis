@@ -126,6 +126,38 @@ final class ControlPanelModelTests {
         #expect(temporary.userDefaults.bool(forKey: "lemuria.askViewClose"))
     }
 
+    @Test("Simulate Relaunch reopens the views and reports how many")
+    func simulateRelaunch() {
+        model.addWorld("Avalon", character: "")
+        model.addView("Avalon:chat")
+
+        model.simulateRelaunch()
+
+        #expect(model.views.map(\.path.rawValue) == ["Avalon", "Avalon:chat"])
+        #expect(model.relaunchStatus?.contains("2 views") == true)
+    }
+
+    @Test("An import reports what it wrote and logs each skipped key")
+    func importLemuriaLayout() throws {
+        let url = TemporaryDefaults.directory.appending(path: "\(UUID().uuidString).plist")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let values: [String: Any] = ["lemuria.display.style": "outline", "lemuria.unknown": 1]
+        try PropertyListSerialization.data(fromPropertyList: values, format: .xml, options: 0).write(to: url)
+
+        model.importLemuriaLayout(from: url)
+
+        #expect(model.displayStyle == .outline)
+        #expect(model.relaunchStatus?.contains("Imported 1 preferences") == true)
+        #expect(model.log.contains { $0.text.hasPrefix("Skipped lemuria.unknown:") })
+    }
+
+    @Test("An import of a missing file reports that it could not be read")
+    func importMissingFile() {
+        model.importLemuriaLayout(from: TemporaryDefaults.directory.appending(path: "missing.plist"))
+
+        #expect(model.relaunchStatus?.hasPrefix("Could not read missing.plist") == true)
+    }
+
     @Test("Reset Defaults calls the reset action")
     func reset() {
         model.resetDefaults()

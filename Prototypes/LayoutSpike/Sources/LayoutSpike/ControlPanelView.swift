@@ -71,6 +71,7 @@ private struct ViewsSection: View {
     @State private var world = ""
     @State private var character = ""
     @State private var path = ""
+    @State private var isImporting = false
 
     var body: some View {
         Form {
@@ -90,6 +91,24 @@ private struct ViewsSection: View {
                 Button("Open Sample Views") { model.session.openSampleViews() }
             } footer: {
                 Text("Opens Avalon and Gandalf@Brigadoon with some spawns, under the current grouping.")
+            }
+
+            Section {
+                Button("Simulate Relaunch") { model.simulateRelaunch() }
+                Button("Import Lemuria Layout…") { isImporting = true }
+                    .fileImporter(isPresented: $isImporting, allowedContentTypes: [.propertyList]) { result in
+                        if case .success(let url) = result {
+                            model.importLemuriaLayout(from: url)
+                        }
+                    }
+                if let status = model.relaunchStatus {
+                    Text(status)
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Relaunch")
+            } footer: {
+                Text("Relaunching closes every window and reopens the same views from the saved layout. Importing reads a plist from defaults export net.riverdark.Atlantis, replaces the saved layout with Lemuria's, and relaunches.")
             }
 
             Section("Add a View") {

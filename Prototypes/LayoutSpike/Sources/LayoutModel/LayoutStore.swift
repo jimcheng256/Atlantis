@@ -144,6 +144,14 @@ public final class LayoutStore {
         registry.count
     }
 
+    /// Every open real view, in the order the views were opened. Moves keep
+    /// a view's place.
+    public var viewRecordsInOpenOrder: [ViewRecord] {
+        registry
+            .sorted { $0.value.order < $1.value.order }
+            .compactMap { record(for: $0.key) }
+    }
+
     /// The window a new view would open in, under the current preferences.
     /// This query changes nothing and creates no windows.
     public func assignment(for record: ViewRecord) -> WindowAssignment {
@@ -340,9 +348,10 @@ public final class LayoutStore {
         events.append(.windowCreated(windowID))
         windowIDs.append(windowID)
         var window = WindowState(id: windowID)
-        // A3 starts a scattered window collapsed. Otherwise the window keeps
-        // the state it was saved with (D1).
-        window.isViewListCollapsed = startsCollapsed || defaults.isViewListCollapsed(for: windowID)
+        // The window keeps the state it was saved with (D1). A3 starts a
+        // scattered window collapsed only when it has none, so a list the
+        // user expanded stays expanded after a relaunch.
+        window.isViewListCollapsed = defaults.savedViewListCollapsed(for: windowID) ?? startsCollapsed
         return window
     }
 

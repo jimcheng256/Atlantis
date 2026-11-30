@@ -104,6 +104,18 @@ final class StoreAssignmentTests {
         #expect(store.window("window:view:Avalon:chat")?.isViewListCollapsed == true)
     }
 
+    @Test("A3, D1: a scattered window's saved view-list state wins when the window opens again")
+    func scatteredWindowKeepsSavedState() {
+        defaults.grouping = .scattered
+        store.addView(view("Avalon"))
+        store.setViewListCollapsed(false, in: "window:view:Avalon")
+        store.removeView("view:Avalon")
+
+        store.addView(view("Avalon"))
+
+        #expect(store.window("window:view:Avalon")?.isViewListCollapsed == false)
+    }
+
     @Test("A3: only a window created for a scattered view starts collapsed")
     func otherWindowsStartExpanded() {
         store.addView(view("Avalon"))

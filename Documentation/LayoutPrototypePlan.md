@@ -27,10 +27,11 @@ Atlantis app.
 Read this section first when picking up the spike in a new session.
 
 1. **Next step.** Check the status table below for the first stage that
-   is not done, currently stage 7. Read every stage notes entry, then the
-   open items aimed at that stage. Stage 7 builds Simulate Relaunch and
-   imports Lemuria's frame, sidebar width, and expansion keys. Checking
-   A6's timing against Atlantis is still open from stage 6.
+   is not done, currently stage 8. Read every stage notes entry, then the
+   open items aimed at that stage. Stage 8 is an optional, time-boxed
+   experiment with native window tabbing. Checking A6's timing against
+   Atlantis is still open from stage 6, and comparing an import with
+   Atlantis's own windows is open from stage 7.
 2. **Toolchain.** This machine's active developer directory is the
    Command Line Tools, where Swift Testing does not load. Prefix every
    `swift` command, or export it once:
@@ -42,7 +43,10 @@ Read this section first when picking up the spike in a new session.
 
 3. **Verification routine for each stage.**
    - Check warnings with a clean build: `rm -rf .build` and then
-     `swift build --build-tests`.
+     `swift build --build-tests`. While the package is open in Xcode,
+     Xcode's indexer writes to `.build/index-build`, so build in a fresh
+     scratch directory instead:
+     `swift build --build-tests --scratch-path /path/to/scratch/clean-build`.
    - Run `swift test` five to ten times. Confirm each run's summary line,
      `Test run with N tests in M suites passed`, because a run that stops
      partway can exit 0.
@@ -94,7 +98,7 @@ Read this section first when picking up the spike in a new session.
 | 4. Windows and the source style | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 186 tests in 17 consecutive runs, leaving no autosave keys or suite files. Six deliberate bugs were each caught. Placement under all three policies is covered by hosted tests. The app launched with sample views and no console output. Appearance checks are out of scope for now. |
 | 5. Outline and tabbed styles | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 204 tests in 9 consecutive complete runs after the last fix, checked by summary line, leaving no autosave keys or suite files. Six deliberate bugs were each caught. The app launched in each style with sample views and no console output. |
 | 6. Detach and reattach | Done | Clean `swift build --build-tests` with no warnings. `swift test` ran 235 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 8 runs passed. The other 2 failed only the pre-existing traffic test, which also failed 1 of 10 runs before this stage. Six deliberate bugs were each caught. The manual drag, cancel, placeholder, and keyboard menu checks passed. The VoiceOver checks were deferred by decision. |
-| 7. Relaunch and legacy defaults | Not started | |
+| 7. Relaunch and legacy defaults | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 267 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 11 deliberate bugs were each caught. The relaunch round trip passes under each policy. A manual import of this machine's Atlantis export placed the sample views in `lemuria_main` at Lemuria's saved frame. Comparing against Atlantis's own windows is still open. |
 | 8. Native window tabbing experiment | Not started | |
 | 9. Findings | Not started | |
 
@@ -272,7 +276,8 @@ default is `default`.
   A window created this way starts with its view list collapsed. Lemuria
   collapses the view list each time it resolves a scattered view's
   window. Intended difference: the prototype collapses it only when it
-  creates the window.
+  creates the window and has no saved view-list state, so a list the user
+  expanded stays expanded after a relaunch.
 - **A4.** `default` walks up the view's ancestors, nearest first. For
   each ancestor, if a real view with that path is open, use its window.
   Otherwise, if the ancestor path has a remembered mapping, use that
@@ -313,10 +318,14 @@ default is `default`.
   autosave name to the window ID. The prototype saves the frame
   descriptor synchronously in `layout.windowFrame.<id>` whenever the
   window moves or resizes, and at teardown, rather than using AppKit's
-  frame autosave. Stage 7 reads the legacy keys when no saved frame
-  exists. Container windows use `.fullSizeContentView`,
+  frame autosave. Container windows use `.fullSizeContentView`,
   so the 800 by 600 rect includes the title bar and toolbar, and the area
-  below them is shorter than Lemuria's.
+  below them is shorter than Lemuria's. When a window has no saved frame,
+  it opens at Lemuria's saved frame instead and saves that as its own.
+  Lemuria's position is the frame's origin, and its size is the area below
+  the title bar and toolbar, so the frame adds the window's chrome. As in
+  Lemuria, the position and the size each apply only when both of their
+  values are nonzero.
 - **W3.** Each window gets a toolbar from a toolbar provider, with the
   window ID as its identifier and autosaved configuration. The mock
   toolbar has Toggle View List, Previous View, Next View, Close View, and
@@ -401,7 +410,11 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
     collapse state in `layout.viewListCollapsed.<windowID>` through the
     store. It restores the width once the window has its final frame,
     because a width restored against a smaller size can be undone by later
-    layout. Stage 7 imports the legacy key.
+    layout. Lemuria also restores RBSplitView's autosave,
+    `RBSplitView V <windowID>`, after the outline width, so that state wins:
+    its first width, negative when the list is collapsed, raised to
+    Lemuria's minimum of 120. The import reads it, then falls back to the
+    outline width, where a width below 120 means the default.
   - Top-level rows are larger than nested rows: 32 and 16 points with
     matching icons in Lemuria. With `lemuria.display.smallicons` set,
     every row is small. The prototype may use the system's source-list
@@ -411,8 +424,10 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
     `lemuria.itemExpanded.<windowID>.<path>`. The prototype saves the
     expanded paths in `layout.expandedPaths.<windowID>` as rows expand and
     collapse, keeping paths of rows that are not open, and expands saved
-    rows whenever the outline reloads. Stage 7 imports the legacy keys.
-    Selecting a nested view expands its ancestors.
+    rows whenever the outline reloads. The import maps Lemuria's keys whose
+    value is true. The window ID and the path can both contain periods, so
+    a key is matched to the longest window ID that another key in the
+    export names. Selecting a nested view expands its ancestors.
   - If the selection disappears, select the last selected view, or else
     the first real view. Lemuria's last selected view is the one being
     removed, so in practice this selects the first real view.
@@ -518,6 +533,10 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   effects.
 - `LayoutDefaults` wraps an injected `UserDefaults` and reads and writes
   the Lemuria key names used in this plan.
+- `LegacyLayoutImport` reads an export of Atlantis's defaults and writes
+  Lemuria's layout state to a `LayoutDefaults`. It copies preferences,
+  remembered mappings, names, and frames under Lemuria's keys, and maps
+  sidebar widths, collapse, and expanded rows to `layout.*` keys.
 - The host supplies placeholder weights as a main-actor closure from a
   path to a weight, passed to the store's initializer. The spike's
   control panel supplies it, as Atlantis's main controller would. The
@@ -536,7 +555,7 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   window closes.
 - `ContainerWindowController` is an `NSWindowController` that owns the
   `NSWindow`, its `NSToolbar`, its saved frame, and its close
-  confirmation sheet. It is the window's delegate and sends focus,
+  confirmation sheet. Without a saved frame, it opens at Lemuria's (W2). It is the window's delegate and sends focus,
   close, and key-window changes to the store. Its content view
   controller is the style's display controller.
 - `DisplayController` is a protocol that each style's `NSViewController`
@@ -854,9 +873,11 @@ Use Simulate Relaunch to check that views return to the same windows,
 frames, sidebar widths, expansion states, and custom titles. Add an
 import command that reads a plist of Lemuria keys exported from
 Atlantis's defaults domain. Read it only, and never write to Atlantis's
-domain. Map the legacy frame, sidebar width, and expansion keys to the
-prototype's `layout.*` keys. Add tests that seed each kind of legacy key
-and confirm the restored frame, width, and expansion.
+domain. Map the legacy sidebar width, collapse, and expansion keys to the
+prototype's `layout.*` keys. Keep the legacy frame keys, which a window
+converts to its own frame when it opens, because the conversion needs the
+window's chrome. Add tests that seed each kind of legacy key and confirm
+the restored frame, width, and expansion.
 
 Exit: a relaunch round trip test passes for each policy, and a manual
 import of a real Atlantis export places views as Atlantis does.
