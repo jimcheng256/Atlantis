@@ -2098,3 +2098,29 @@ three deprecated calls on original lines 205, 559, and 583 in the
 Atlantis app target. Atlantis dropped from 451 to 445 warning lines,
 Lemuria stayed at 698, and the comparison found no new warning sites.
 See the [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 94, Highlights and User Variables row selection
+
+The Highlights and User Variables editors select new entries with a
+one-index set. Highlights still skips selection if the new event
+cannot be found. User Variables still begins editing the selected
+row's name after adding it.
+
+All nine focused checks passed before the edit at `8e0ef2a` and after
+the edit. The probes check selection replacement, ordinary and wide
+indexes, a missing highlight, and adding the first user variable. The
+hosted `EventRemovalTests` exercise adding and selecting rows in both
+real editors and verify the highlight details update.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 -m unittest discover -s Tests/WarningResolution -p 'test_highlight_indexes.py' -v
+python3 -m unittest discover -s Tests/WarningResolution -p 'test_user_variable_indexes.py' -v
+```
+
+The fresh universal Debug comparison removed four lines from the
+Atlantis app target at the deprecated calls in
+`WorldHighlightEditor.m:244` and `WorldUserconfEditor.m:149`. Atlantis
+dropped from 445 to 441 warning lines, Lemuria stayed at 698, and the
+comparison found no new warning sites. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

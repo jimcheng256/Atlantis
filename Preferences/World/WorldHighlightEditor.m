@@ -241,7 +241,7 @@
     [_rdHighlightsTable reloadData];
     NSUInteger row = [_rdHighlights indexOfObject:event];
     if (row != NSNotFound) {
-        [_rdHighlightsTable selectRow:(NSInteger)row byExtendingSelection:NO];
+        [_rdHighlightsTable selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
     }
 }
 

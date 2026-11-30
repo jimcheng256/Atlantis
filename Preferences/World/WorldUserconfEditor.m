@@ -145,9 +145,9 @@
 
     [_rdUserConfTable reloadData];
     
-    NSInteger selectedRow = (NSInteger)([_rdUserConfKeys count] - 1);
-    [_rdUserConfTable selectRow:selectedRow byExtendingSelection:NO];
-    [_rdUserConfTable editColumn:0 row:selectedRow withEvent:nil select:YES];
+    NSUInteger selectedRow = [_rdUserConfKeys count] - 1;
+    [_rdUserConfTable selectRowIndexes:[NSIndexSet indexSetWithIndex:selectedRow] byExtendingSelection:NO];
+    [_rdUserConfTable editColumn:0 row:(NSInteger)selectedRow withEvent:nil select:YES];
 }
 
 - (void) deleteButton:(id) sender

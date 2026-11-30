@@ -2,6 +2,26 @@
 
 ## Resume here
 
+- Increment 5 is through
+  [batch 94](WarningResolutionArchive.md#batch-94-highlights-and-user-variables-row-selection).
+  The fresh universal Debug baseline is
+  `/tmp/atlantis-batch94.EFg0zW/build.log`. Compared with `8e0ef2a`,
+  it removed four Atlantis deprecation lines and left 441 Atlantis
+  lines and 698 Lemuria lines.
+- All nine focused checks and 96 Intel hosted smoke tests passed
+  before and after the edit. All 155 standalone tests and the 15-alias
+  check passed on the revised code. Xcode 26.6 (17F113) and the macOS
+  26.5 SDK compiled arm64 and x86_64.
+- Smoke logs, captures, and XCTest result bundles are under
+  `/tmp/atlantis-batch94.EFg0zW/smoke-before` and
+  `/tmp/atlantis-batch94.EFg0zW/smoke`. The revised capture records
+  the pre-commit revision `8e0ef2a`.
+- Check current usage before choosing the next deprecated API batch.
+  The [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+  links open reports whose behavior overlaps the remaining batches.
+
+## Batch 93 checkpoint
+
 - Increment 5 is through [batch 93](WarningResolutionArchive.md#batch-93-event-editor-row-selection).
   The fresh universal Debug baseline is
   `/tmp/atlantis-batch93.fQ5Gcx/build.log`. Compared with `d02559c`,
@@ -15,9 +35,6 @@
   `/tmp/atlantis-batch93.fQ5Gcx/smoke-before` and
   `/tmp/atlantis-batch93.fQ5Gcx/smoke`. The latter capture records the
   pre-commit revision `d02559c`.
-- Check current usage before choosing the next deprecated API batch.
-  The [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
-  links open reports whose behavior overlaps the remaining batches.
 
 ## Batch 92 checkpoint
 
