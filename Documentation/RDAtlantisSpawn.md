@@ -52,4 +52,6 @@ xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
 
 The controller extraction was checked with the XIB in place using the existing tests and a new timestamp and attribute preservation test. The SwiftUI tests cover the host layout and status message, Objective-C selectors, input submission and editor command routing, output filtering and selection, saved divider proportions, and draft, selection, and scrollback preservation across status updates and a window move.
 
+The capture test sends world output through `handleOutput:` with a configured spawn pattern. Lemuria adds a placeholder for the world's path, and the test checks that the new capture spawn receives only matching lines. Lemuria's tab collections must keep `indexOfObject:` results as `NSUInteger`. If the result is truncated to `int`, the placeholder's `NSNotFound` passes the guard as `-1` and throws while the app handles world output.
+
 The hosted Dock badge test marks a background spawn as active, confirms repeated activity counts the spawn once, and verifies that clearing its activity removes it from the badge count.
