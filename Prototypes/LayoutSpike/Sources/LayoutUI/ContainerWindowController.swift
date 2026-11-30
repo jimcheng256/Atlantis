@@ -13,6 +13,14 @@ public protocol ContainerWindowControllerDelegate: AnyObject {
     func rename(_ controller: ContainerWindowController, to name: String)
     /// The user asked to close the window, as with its close button.
     func requestClose(_ controller: ContainerWindowController)
+    /// Whether the window accepts a dragged view (G3, G5).
+    func dragOperation(for pasteboard: NSPasteboard, over controller: ContainerWindowController) -> NSDragOperation
+    /// Accepts a dragged view dropped on the window (G3, G5, G7).
+    func acceptDrop(from pasteboard: NSPasteboard, on controller: ContainerWindowController) -> Bool
+    /// The other windows the selected view can move to (G9).
+    func moveTargets(for controller: ContainerWindowController) -> [MoveTarget]
+    /// Moves the selected view, as the Move to Window commands do (G9).
+    func moveSelectedView(in controller: ContainerWindowController, _ request: MoveRequest)
 }
 
 /// Owns one container window: the window that hosts a display style and the
@@ -50,7 +58,7 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
         self.display = display
         frame = WindowFramePersistence(name: windowID.rawValue, defaults: defaults)
 
-        let window = NSWindow(
+        let window = ContainerWindow(
             contentRect: Self.defaultContentRect,
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
@@ -70,6 +78,8 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
 
         super.init(window: window)
         window.delegate = self
+        window.dropHandler = self
+        window.registerForDraggedTypes([DragController.pasteboardType])
         restoredFrame = frame.restore(window)
         // The window now has its final frame, so the display can restore its
         // own layout.
@@ -101,6 +111,18 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("ContainerWindowController is created in code.")
+    }
+
+    /// Places a window that a move created (G4), keeping it on the screen
+    /// that holds its top-left corner, and saves the frame (W2).
+    public func placeNewWindow(_ frame: NSRect) {
+        guard let window else { return }
+        let topLeft = NSPoint(x: frame.minX, y: frame.maxY)
+        let screen = NSScreen.screens.first { $0.frame.contains(topLeft) } ?? window.screen ?? NSScreen.main
+        window.setFrame(window.constrainFrameRect(frame, to: screen), display: false)
+        if isSavingFrame {
+            self.frame.save(window)
+        }
     }
 
     /// Replaces the display, as when the style changes (D4), keeping the
@@ -189,6 +211,33 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
         }
     }
 
+    // MARK: Moving views (G9)
+
+    /// The other windows that the selected view can move to, for the Move to
+    /// Window submenu.
+    public var moveTargets: [MoveTarget] {
+        delegate?.moveTargets(for: self) ?? []
+    }
+
+    @objc public func moveViewToNewWindow(_ sender: Any?) {
+        delegate?.moveSelectedView(in: self, .newWindow(topLeft: nil))
+    }
+
+    @objc public func moveViewToWindow(_ sender: Any?) {
+        guard let target = MoveMenu.windowID(of: sender) else { return }
+        delegate?.moveSelectedView(in: self, .window(target))
+    }
+
+    // MARK: Drops (G3, G5)
+
+    func dragOperation(for info: any NSDraggingInfo) -> NSDragOperation {
+        delegate?.dragOperation(for: info.draggingPasteboard, over: self) ?? []
+    }
+
+    func acceptDrop(_ info: any NSDraggingInfo) -> Bool {
+        delegate?.acceptDrop(from: info.draggingPasteboard, on: self) ?? false
+    }
+
     // MARK: Validation
 
     public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
@@ -199,13 +248,14 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
         isEnabled(item.action)
     }
 
-    /// Close View needs a selection. Previous and Next View need a view to
-    /// move to: any view when nothing is selected, or another view.
+    /// Close View and the move commands need a selection (G9). Previous and
+    /// Next View need a view to move to: any view when nothing is selected,
+    /// or another view.
     func isEnabled(_ action: Selector?) -> Bool {
         let state = delegate?.windowState(for: self)
         let viewCount = state?.viewsInDisplayOrder.count ?? 0
         switch action {
-        case LayoutCommand.closeView:
+        case LayoutCommand.closeView, LayoutCommand.moveViewToNewWindow, LayoutCommand.moveViewToWindow:
             return state?.selectedViewID != nil
         case LayoutCommand.selectPreviousView, LayoutCommand.selectNextView:
             return state?.selectedViewID == nil ? viewCount > 0 : viewCount > 1
@@ -214,5 +264,28 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
         default:
             return true
         }
+    }
+}
+
+/// A container window that accepts dragged views (G3, G5).
+///
+/// AppKit sends drag destination messages to a window registered for a
+/// dragged type when no view under the pointer accepts it. `NSWindow` does
+/// not declare the protocol, so this subclass adopts it and forwards to its
+/// controller.
+@MainActor
+final class ContainerWindow: NSWindow, NSDraggingDestination {
+    weak var dropHandler: ContainerWindowController?
+
+    func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        dropHandler?.dragOperation(for: sender) ?? []
+    }
+
+    func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        dropHandler?.dragOperation(for: sender) ?? []
+    }
+
+    func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        dropHandler?.acceptDrop(sender) ?? false
     }
 }

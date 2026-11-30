@@ -211,9 +211,9 @@ public final class LayoutStore {
     /// Moves a view or placeholder, with its subtree, to another window. The
     /// views stay open. Empty placeholders left behind are removed, and
     /// matching nodes in the target merge (H3). The target selects the moved
-    /// subtree's first real view (G3), and the source window closes if it is
-    /// left empty (W5, G6). Afterward, each moved real view's remembered
-    /// mapping is updated (A6).
+    /// subtree's first real view and is asked to become key (G3), and the
+    /// source window closes if it is left empty (W5, G6). Afterward, each
+    /// moved real view's remembered mapping is updated (A6).
     ///
     /// Moving to the source window changes nothing and returns no events
     /// (G5). Moving to a window ID that is not open creates that window.
@@ -258,6 +258,11 @@ public final class LayoutStore {
         }
         for view in movedViews {
             events += updateRememberedWindow(for: view, movedTo: target)
+        }
+        // G3: the target becomes key, so the moved view gains focus once the
+        // UI reports the key window.
+        if keyWindowID != target {
+            events.append(.keyWindowRequested(target))
         }
         return finish(events)
     }

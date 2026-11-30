@@ -145,6 +145,35 @@ struct CloseTests {
         #expect(store.window("two")?.selectedViewID == "view:Avalon")
     }
 
+    @Test("G3: a move asks for the target window to become key unless it already is")
+    func moveRequestsKeyTarget() {
+        let store = LayoutStore(appName: "Atlantis")
+        store.addView(view("Avalon"), to: "one")
+        store.addView(view("Camelot"), to: "one")
+        store.addView(view("Brigadoon"), to: "two")
+
+        #expect(store.moveSubtree("view:Avalon", to: .window("two")).contains(.keyWindowRequested("two")))
+
+        store.setKeyWindow("two")
+        let events = store.moveSubtree("view:Camelot", to: .window("two"))
+        #expect(!events.contains { if case .keyWindowRequested = $0 { true } else { false } })
+        #expect(events.contains(.viewFocused("view:Camelot")))
+    }
+
+    @Test("G3, G4: a move to a new window asks for it to become key")
+    func moveToNewWindowRequestsKey() throws {
+        let store = LayoutStore(appName: "Atlantis") { _ in 0 } makeWindowID: { "lemuria_window:new" }
+        store.addView(view("Avalon"), to: "one")
+        store.addView(view("Brigadoon"), to: "one")
+        store.setKeyWindow("one")
+
+        let events = store.moveSubtree("view:Avalon", to: .newWindow)
+
+        let created = try #require(events.firstIndex(of: .windowCreated("lemuria_window:new")))
+        let requested = try #require(events.firstIndex(of: .keyWindowRequested("lemuria_window:new")))
+        #expect(created < requested)
+    }
+
     @Test("Closing an unknown window or view is rejected")
     func unknownTargets() {
         let store = LayoutStore(appName: "Atlantis")

@@ -127,6 +127,22 @@ final class TabStripModel: ObservableObject {
     func close(_ id: ViewID) {
         context.requestClose(id)
     }
+
+    // MARK: Dragging (G1, G2)
+
+    /// The pasteboard item for dragging a tab out, or `nil` when dragging is
+    /// off (G2).
+    func pasteboardItem(for id: ViewID) -> NSPasteboardItem? {
+        context.drag?.pasteboardItem(for: id)
+    }
+
+    func dragBegan() {
+        context.drag?.sessionBegan()
+    }
+
+    func dragEnded(_ id: ViewID, at screenPoint: CGPoint, event: NSEvent?) {
+        context.drag?.sessionEnded(dragging: id, at: screenPoint, event: event)
+    }
 }
 
 /// The tab strip (D3). Tabs follow tree order and cannot be reordered.
@@ -174,6 +190,9 @@ private struct TabButton: View {
                 }
             }
             .buttonStyle(.plain)
+            // Mouse clicks and drags go to the drag area. Keyboard and
+            // VoiceOver presses still reach the button.
+            .overlay(TabDragArea(id: tab.id, name: tab.name, model: model))
             .accessibilityLabel(tab.name)
             .accessibilityValue(tab.count > 0 ? "\(tab.count) unseen lines" : "")
             .accessibilityAddTraits(tab.isSelected ? .isSelected : [])
@@ -194,5 +213,116 @@ private struct TabButton: View {
             tab.isSelected ? Color(nsColor: .unemphasizedSelectedContentBackgroundColor) : .clear,
             in: RoundedRectangle(cornerRadius: 6)
         )
+    }
+}
+
+/// Covers a tab's label to start dragging the tab out (D3, G1), and selects
+/// the tab on a click.
+///
+/// SwiftUI's `onDrag` does not report where or how a drag ended, which G4
+/// and G8 need, so the tab starts an `NSDraggingSession` from AppKit.
+private struct TabDragArea: NSViewRepresentable {
+    let id: ViewID
+    let name: String
+    let model: TabStripModel
+
+    func makeNSView(context: Context) -> TabDragView {
+        TabDragView()
+    }
+
+    func updateNSView(_ view: TabDragView, context: Context) {
+        view.viewID = id
+        view.name = name
+        view.model = model
+    }
+}
+
+@MainActor
+final class TabDragView: NSView, NSDraggingSource {
+    /// How far the pointer moves before a press becomes a drag.
+    static let dragThreshold: CGFloat = 4
+
+    var viewID: ViewID?
+    var name = ""
+    weak var model: TabStripModel?
+    /// The press that may become a drag, until the pointer moves far enough
+    /// or the button comes up.
+    private var pressEvent: NSEvent?
+    /// The tab being dragged, until its session ends.
+    private var draggedID: ViewID?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        // The tab's button is the accessible element.
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("TabDragView is created in code.")
+    }
+
+    /// A tab in a background window can be dragged without first clicking
+    /// the window.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        pressEvent = event
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let press = pressEvent, let viewID, let model else { return }
+        let start = press.locationInWindow
+        let now = event.locationInWindow
+        guard hypot(now.x - start.x, now.y - start.y) >= Self.dragThreshold else { return }
+        pressEvent = nil
+        guard let pasteboardItem = model.pasteboardItem(for: viewID) else { return }
+
+        let item = NSDraggingItem(pasteboardWriter: pasteboardItem)
+        let image = Self.dragImage(named: name)
+        let origin = convert(press.locationInWindow, from: nil)
+        item.setDraggingFrame(NSRect(origin: NSPoint(x: origin.x - 12, y: origin.y - image.size.height / 2), size: image.size), contents: image)
+        draggedID = viewID
+        model.dragBegan()
+        let session = beginDraggingSession(with: [item], event: press, source: self)
+        // A drop outside every container window opens a new window there
+        // (G4), so the image should not slide back.
+        session.animatesToStartingPositionsOnCancelOrFail = false
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        defer { pressEvent = nil }
+        guard pressEvent != nil, let viewID else { return }
+        model?.choose(viewID)
+    }
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        context == .withinApplication ? .move : []
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        guard let id = draggedID else { return }
+        draggedID = nil
+        model?.dragEnded(id, at: NSEvent.mouseLocation, event: NSApp.currentEvent)
+    }
+
+    /// A tab-shaped image with the view's name, drawn with semantic colors.
+    private static func dragImage(named name: String) -> NSImage {
+        let text = NSAttributedString(string: name, attributes: [
+            .font: NSFont.systemFont(ofSize: NSFont.systemFontSize),
+            .foregroundColor: NSColor.labelColor,
+        ])
+        let size = NSSize(width: ceil(text.size().width) + 24, height: 24)
+        return NSImage(size: size, flipped: false) { rect in
+            NSColor.controlBackgroundColor.setFill()
+            NSColor.separatorColor.setStroke()
+            let shape = NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6)
+            shape.fill()
+            shape.stroke()
+            text.draw(at: NSPoint(x: 12, y: (rect.height - text.size().height) / 2))
+            return true
+        }
     }
 }

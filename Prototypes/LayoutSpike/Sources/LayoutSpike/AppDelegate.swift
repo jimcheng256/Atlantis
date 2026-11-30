@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private let session = SpikeSession(userDefaults: SpikeDefaults.shared)
     /// Toolbars hold their delegate weakly, so the app delegate owns the provider.
     private let toolbarProvider = MockToolbarProvider()
+    /// Fills the View menu's Move to Window submenu.
+    private var moveToWindowMenu: MoveMenu?
     private lazy var controlPanelModel = ControlPanelModel(session: session, onResetDefaults: SpikeDefaults.reset)
     private lazy var controlPanel = ControlPanelWindowController(model: controlPanelModel)
     /// Created after the session, so the session's observer prepares each
@@ -26,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.mainMenu = menus.main
         NSApp.windowsMenu = menus.windows
         NSApp.servicesMenu = menus.services
+        moveToWindowMenu = menus.moveToWindow
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(windowDidBecomeKey(_:)),

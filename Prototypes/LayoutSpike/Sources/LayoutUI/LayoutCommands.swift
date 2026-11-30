@@ -14,6 +14,11 @@ import AppKit
     @objc optional func renameWindow(_ sender: Any?)
     /// V7. Atlantis calls this Unseen Activity in its Window menu.
     @objc optional func selectNextActiveView(_ sender: Any?)
+    /// G9: moves the selected view, with its subtree, to a new window.
+    @objc optional func moveViewToNewWindow(_ sender: Any?)
+    /// G9: moves the selected view to the window that the sender, a menu
+    /// item, names in its `representedObject`.
+    @objc optional func moveViewToWindow(_ sender: Any?)
 }
 
 /// The selectors for ``LayoutCommandHandling``, for building menus and toolbars.
@@ -25,4 +30,6 @@ public enum LayoutCommand {
     public static let closeView = #selector(LayoutCommandHandling.closeView(_:))
     public static let renameWindow = #selector(LayoutCommandHandling.renameWindow(_:))
     public static let selectNextActiveView = #selector(LayoutCommandHandling.selectNextActiveView(_:))
+    public static let moveViewToNewWindow = #selector(LayoutCommandHandling.moveViewToNewWindow(_:))
+    public static let moveViewToWindow = #selector(LayoutCommandHandling.moveViewToWindow(_:))
 }

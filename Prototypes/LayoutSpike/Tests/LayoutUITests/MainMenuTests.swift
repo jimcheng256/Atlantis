@@ -23,11 +23,20 @@ struct MainMenuTests {
             LayoutCommand.closeView,
             LayoutCommand.renameWindow,
             LayoutCommand.selectNextActiveView,
+            LayoutCommand.moveViewToNewWindow,
         ] {
             let matches = items.filter { $0.action == command }
             #expect(matches.count == 1, "\(command) should appear once")
             #expect(matches.first?.target == nil)
         }
+    }
+
+    @Test("G9: the View menu has Move to New Window and a Move to Window submenu filled by its delegate")
+    func moveMenus() throws {
+        let view = try #require(menus.main.items.first { $0.title == "View" }?.submenu)
+        #expect(view.items.contains { $0.action == LayoutCommand.moveViewToNewWindow })
+        let submenu = try #require(view.items.first { $0.title == "Move to Window" }?.submenu)
+        #expect(submenu.delegate === menus.moveToWindow)
     }
 
     @Test("Enter Full Screen is left to AppKit, which adds it to the View menu")

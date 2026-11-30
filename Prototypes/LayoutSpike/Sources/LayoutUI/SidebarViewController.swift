@@ -4,7 +4,7 @@ import LayoutModel
 /// The source and outline styles' view list (D1, D2): a view-based
 /// source-list outline of a window's tree.
 @MainActor
-final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NSOutlineViewDelegate {
+final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NSOutlineViewDelegate, NSMenuDelegate {
     enum Mode {
         /// D1: large top-level rows with icons, and a count badge (Y4).
         case source
@@ -40,6 +40,14 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     private var isRestoringExpansion = false
     /// Set by the display while it saves layout (``LayoutStatePersisting``).
     var isSavingExpansion = false
+    /// The row being dragged, until its drag session ends (G1).
+    private var draggedID: ViewID?
+    /// The row the context menu was last built for (G9).
+    private var clickedID: ViewID?
+    /// The context menu's Move to Window submenu (G9).
+    private lazy var moveMenu = MoveMenu(action: #selector(moveClickedRowToWindow(_:)), target: self) { [context] in
+        context.moveTargets()
+    }
 
     init(windowID: WindowID, mode: Mode, context: DisplayContext) {
         self.windowID = windowID
@@ -65,6 +73,13 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         outlineView.delegate = self
         outlineView.setAccessibilityLabel(String(localized: "Views"))
         outlineView.onUnhandledKey = { [context] event in context.forwardKey(event) }
+        // G1: rows drag within the app only. A drop outside every container
+        // window opens a new window (G4).
+        outlineView.setDraggingSourceOperationMask(.move, forLocal: true)
+        outlineView.setDraggingSourceOperationMask([], forLocal: false)
+        let menu = NSMenu(title: String(localized: "View"))
+        menu.delegate = self
+        outlineView.menu = menu
 
         let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: 200, height: 600))
         scrollView.documentView = outlineView
@@ -183,6 +198,73 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
 
     func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool {
         (item as? Item).map { !$0.children.isEmpty } ?? false
+    }
+
+    // MARK: Dragging (G1, G2)
+
+    /// Any row can be dragged, including a placeholder, unless dragging is
+    /// off (G2).
+    func outlineView(_ outlineView: NSOutlineView, pasteboardWriterForItem item: Any) -> (any NSPasteboardWriting)? {
+        guard let item = item as? Item else { return nil }
+        return context.drag?.pasteboardItem(for: item.id)
+    }
+
+    func outlineView(
+        _ outlineView: NSOutlineView,
+        draggingSession session: NSDraggingSession,
+        willBeginAt screenPoint: NSPoint,
+        forItems draggedItems: [Any]
+    ) {
+        draggedID = (draggedItems.first as? Item)?.id
+        // A drop outside every container window is not a failure: it opens
+        // a new window there (G4), so the image should not slide back.
+        session.animatesToStartingPositionsOnCancelOrFail = false
+        context.drag?.sessionBegan()
+    }
+
+    func outlineView(
+        _ outlineView: NSOutlineView,
+        draggingSession session: NSDraggingSession,
+        endedAt screenPoint: NSPoint,
+        operation: NSDragOperation
+    ) {
+        guard let id = draggedID else { return }
+        draggedID = nil
+        context.drag?.sessionEnded(dragging: id, at: NSEvent.mouseLocation, event: NSApp.currentEvent)
+    }
+
+    // MARK: Context menu (G9)
+
+    /// Builds the clicked row's menu: Move to New Window and Move to Window.
+    /// A click outside every row shows no menu.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        fillContextMenu(menu, forRow: outlineView.clickedRow)
+    }
+
+    /// Fills `menu` for the row at `row`, or leaves it empty for no row.
+    func fillContextMenu(_ menu: NSMenu, forRow row: Int) {
+        menu.removeAllItems()
+        clickedID = nil
+        guard let item = outlineView.item(atRow: row) as? Item else { return }
+        let newWindow = menu.addItem(
+            withTitle: String(localized: "Move to New Window"),
+            action: #selector(moveClickedRowToNewWindow(_:)),
+            keyEquivalent: ""
+        )
+        newWindow.target = self
+        let windows = menu.addItem(withTitle: String(localized: "Move to Window"), action: nil, keyEquivalent: "")
+        windows.submenu = moveMenu.makeMenu()
+        clickedID = item.id
+    }
+
+    @objc private func moveClickedRowToNewWindow(_ sender: Any?) {
+        guard let id = clickedID else { return }
+        context.move(id, .newWindow(topLeft: nil))
+    }
+
+    @objc private func moveClickedRowToWindow(_ sender: Any?) {
+        guard let id = clickedID, let target = MoveMenu.windowID(of: sender) else { return }
+        context.move(id, .window(target))
     }
 
     // MARK: Delegate

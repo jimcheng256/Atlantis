@@ -15,12 +15,20 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
 
     public let store: LayoutStore
     public private(set) var controllers: [WindowID: ContainerWindowController] = [:]
+    /// The drag rules for every window's rows and tabs (G1 through G8).
+    public private(set) lazy var drag = DragController(store: store) { [weak self] id, request in
+        self?.move(id, request)
+    }
+    /// How far a window from Move to New Window sits from its source.
+    static let newWindowOffset: CGFloat = 24
 
     private let toolbarProvider: (any ToolbarProviding)?
     private let content: ContentProvider
     private let viewInformation: @MainActor (ViewRecord) -> String?
     private let activate: @MainActor (NSWindow) -> Void
     private var observer: LayoutStore.ObserverToken?
+    /// The frame for the window that the current move creates (G4).
+    private var newWindowFrame: NSRect?
 
     /// - Parameters:
     ///   - content: The content controller for a real view. The host keeps
@@ -94,7 +102,12 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
         }
 
         for id in created where controllers[id] == nil {
-            controllers[id] = makeController(for: id)
+            let controller = makeController(for: id)
+            controllers[id] = controller
+            if let frame = newWindowFrame {
+                newWindowFrame = nil
+                controller.placeNewWindow(frame)
+            }
         }
         if let newStyle {
             for (id, controller) in controllers where controller.display?.style != newStyle {
@@ -167,7 +180,10 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
             showsTrafficIcon: { [store] in store.defaults.showsTrafficIcon },
             select: { [weak self] viewID in self?.store.selectView(viewID) },
             requestClose: { [weak self] viewID in self?.requestCloseView(viewID, in: id) },
-            forwardKey: { [weak self] event in self?.forwardKey(event, from: id) }
+            forwardKey: { [weak self] event in self?.forwardKey(event, from: id) },
+            drag: drag,
+            moveTargets: { [weak self] in self?.moveTargets(excluding: id) ?? [] },
+            move: { [weak self] viewID, request in self?.move(viewID, request) }
         )
         return DisplayFactory.make(style, windowID: id, context: context)
     }
@@ -225,7 +241,57 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
         window.firstResponder?.keyDown(with: event)
     }
 
+    // MARK: Moving views
+
+    /// Moves a view or placeholder with its subtree. Drops and the Move to
+    /// Window commands both come here (G3, G4, G9). A new window takes the
+    /// source window's size, with its top-left corner at the drop point, or
+    /// offset from the source window for a menu command (G4).
+    public func move(_ id: ViewID, _ request: MoveRequest) {
+        switch request {
+        case .window(let target):
+            store.moveSubtree(id, to: .window(target))
+        case .newWindow(let topLeft):
+            let source = store.windowID(containing: id).flatMap { controllers[$0]?.window }
+            newWindowFrame = source.map { Self.frame(nextTo: $0.frame, topLeft: topLeft) }
+            defer { newWindowFrame = nil }
+            store.moveSubtree(id, to: .newWindow)
+        }
+    }
+
+    /// A frame the size of `source`, with its top-left corner at `topLeft`,
+    /// or offset down and right from the source's corner.
+    static func frame(nextTo source: NSRect, topLeft: CGPoint?) -> NSRect {
+        let corner = topLeft ?? CGPoint(x: source.minX + newWindowOffset, y: source.maxY - newWindowOffset)
+        return NSRect(x: corner.x, y: corner.y - source.height, width: source.width, height: source.height)
+    }
+
+    /// The open windows other than `windowID`, by title, in creation order
+    /// (G9).
+    public func moveTargets(excluding windowID: WindowID) -> [MoveTarget] {
+        store.windowIDs.filter { $0 != windowID }.compactMap { id in
+            store.title(for: id).map { MoveTarget(windowID: id, title: $0) }
+        }
+    }
+
     // MARK: Container window delegate
+
+    public func dragOperation(for pasteboard: NSPasteboard, over controller: ContainerWindowController) -> NSDragOperation {
+        drag.operation(for: pasteboard, over: controller.windowID)
+    }
+
+    public func acceptDrop(from pasteboard: NSPasteboard, on controller: ContainerWindowController) -> Bool {
+        drag.acceptDrop(from: pasteboard, on: controller.windowID)
+    }
+
+    public func moveTargets(for controller: ContainerWindowController) -> [MoveTarget] {
+        moveTargets(excluding: controller.windowID)
+    }
+
+    public func moveSelectedView(in controller: ContainerWindowController, _ request: MoveRequest) {
+        guard let selected = store.window(controller.windowID)?.selectedViewID else { return }
+        move(selected, request)
+    }
 
     public func windowState(for controller: ContainerWindowController) -> WindowState? {
         store.window(controller.windowID)

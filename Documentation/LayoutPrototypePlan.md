@@ -27,10 +27,10 @@ Atlantis app.
 Read this section first when picking up the spike in a new session.
 
 1. **Next step.** Check the status table below for the first stage that
-   is not done, currently stage 6. Read every stage notes entry, then the
-   open items aimed at that stage. For stage 6 they are checking A6's
-   timing against Atlantis, and the VoiceOver and keyboard checklist,
-   which also covers the tab strip.
+   is not done, currently stage 7. Read every stage notes entry, then the
+   open items aimed at that stage. Stage 7 builds Simulate Relaunch and
+   imports Lemuria's frame, sidebar width, and expansion keys. Checking
+   A6's timing against Atlantis is still open from stage 6.
 2. **Toolchain.** This machine's active developer directory is the
    Command Line Tools, where Swift Testing does not load. Prefix every
    `swift` command, or export it once:
@@ -83,7 +83,7 @@ Read this section first when picking up the spike in a new session.
    - This is a proof of concept. Appearance checks are out of scope for
      now.
 
-## Status as of 2026-11-29
+## Status as of 2026-11-30
 
 | Stage | Status | Verification |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ Read this section first when picking up the spike in a new session.
 | 3. Activity, focus, and close semantics | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 159 tests in five consecutive runs. Five deliberate bugs were each caught. The app launched with no console output. |
 | 4. Windows and the source style | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 186 tests in 17 consecutive runs, leaving no autosave keys or suite files. Six deliberate bugs were each caught. Placement under all three policies is covered by hosted tests. The app launched with sample views and no console output. Appearance checks are out of scope for now. |
 | 5. Outline and tabbed styles | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 204 tests in 9 consecutive complete runs after the last fix, checked by summary line, leaving no autosave keys or suite files. Six deliberate bugs were each caught. The app launched in each style with sample views and no console output. |
-| 6. Detach and reattach | Not started | |
+| 6. Detach and reattach | Done | Clean `swift build --build-tests` with no warnings. `swift test` ran 235 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 8 runs passed. The other 2 failed only the pre-existing traffic test, which also failed 1 of 10 runs before this stage. Six deliberate bugs were each caught. The manual drag, cancel, placeholder, and keyboard menu checks passed. The VoiceOver checks were deferred by decision. |
 | 7. Relaunch and legacy defaults | Not started | |
 | 8. Native window tabbing experiment | Not started | |
 | 9. Findings | Not started | |
@@ -456,9 +456,14 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
 - **G2.** Setting `lemuria.dragging.disabled` turns off dragging.
 - **G3.** Dropping on any container window moves the subtree there,
   selects the dragged view, and makes that window key. If the target
-  holds placeholders for the same paths, H3 applies.
+  holds placeholders for the same paths, H3 applies. The move command
+  asks for the target to become key, so menu moves do the same.
 - **G4.** Dropping anywhere else creates a new window at the drop point
-  with the source window's content size.
+  with the source window's content size. Lemuria puts the new content
+  rect's origin, its bottom-left corner, at the drag image's end point.
+  Intended difference: the prototype puts the window's top-left corner
+  at the pointer, so the title bar lands under it. Move to New Window
+  places the window 24 points down and right of its source.
 - **G5.** Dropping on the source window changes nothing.
 - **G6.** If the move leaves the source window empty, the source window
   closes after the drop.
@@ -466,9 +471,12 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   window when the drag starts and uses `sleep(1)` for same-window drops.
   The prototype leaves the source unchanged until the drop completes.
 - **G8.** Intended difference: canceling a drag, including with Escape,
-  changes nothing. Characterize Lemuria's cancel behavior in stage 6. Its
-  end-of-drag handler creates a window at the end point whatever the
-  drag operation was.
+  changes nothing. Lemuria's end-of-drag handler ignores the drag
+  operation and looks up the window at the end point. A canceled drag
+  therefore moves the view into the window under the pointer, or into a
+  new window there. AppKit reports a canceled drag and a drop outside
+  every destination with the same empty operation, so the prototype
+  treats the drag as canceled when the event that ended it was Escape.
 - **G9.** Addition for keyboard and accessibility use: the view menu and
   the sidebar context menu have Move to New Window and a Move to Window
   submenu that lists the other windows by title. These commands use the
@@ -559,12 +567,14 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   close buttons, badges, or drag out. Build it in SwiftUI or from
   standard AppKit controls, as described in the guidelines.
 - `DragController` owns the drag rules. Rows use the outline view's
-  native drag source methods. Tabs start an `NSDraggingSession`. Both
-  write an `NSPasteboardItem` with a custom `UTType` that carries the
-  view ID. Container windows register as drag destinations. A drop that
-  ends outside a container window is detected in
-  `draggingSession(_:endedAt:operation:)`. Every outcome sends a move
-  command to the store.
+  native drag source methods. Tabs start an `NSDraggingSession` from an
+  AppKit view over each tab's label. Both write an `NSPasteboardItem`
+  with a custom `UTType` that carries the view ID. Container windows are
+  a small `NSWindow` subclass that adopts `NSDraggingDestination` and
+  records an accepted drop. A drop that ends outside a container window
+  is detected in `draggingSession(_:endedAt:operation:)`. Every outcome
+  goes through the coordinator's `move(_:_:)`, which the Move to Window
+  commands also use, after the session has ended.
 
 ## Implementation guidelines
 
@@ -681,7 +691,8 @@ expected custom components. For each one:
   activity counts as values, not only colors.
 - Make every drag action available from menus as well (G9).
 - Test the source and tabbed styles with VoiceOver and full keyboard
-  access in stage 6.
+  access in stage 6. Deferred by decision on 2026-11-30. See the stage 6
+  notes.
 
 ## Stages
 

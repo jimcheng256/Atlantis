@@ -391,6 +391,10 @@ struct ContainerValidationTests {
         func closeSelectedView(in controller: ContainerWindowController) {}
         func rename(_ controller: ContainerWindowController, to name: String) {}
         func requestClose(_ controller: ContainerWindowController) {}
+        func dragOperation(for pasteboard: NSPasteboard, over controller: ContainerWindowController) -> NSDragOperation { [] }
+        func acceptDrop(from pasteboard: NSPasteboard, on controller: ContainerWindowController) -> Bool { false }
+        func moveTargets(for controller: ContainerWindowController) -> [MoveTarget] { [] }
+        func moveSelectedView(in controller: ContainerWindowController, _ request: MoveRequest) {}
     }
 
     init() {
@@ -413,6 +417,17 @@ struct ContainerValidationTests {
             store.addView(ViewRecord(id: ViewID(rawValue: name), path: path(name)), to: .main)
         }
         return store.window(.main)
+    }
+
+    @Test("G9: Move to New Window and Move to Window need a selected view")
+    func moveCommands() {
+        let empty = WindowState(id: .main)
+        let state = state(views: ["Avalon"])
+        for command in [LayoutCommand.moveViewToNewWindow, LayoutCommand.moveViewToWindow] {
+            #expect(!enabled(command, state: empty))
+            #expect(!enabled(command, state: nil))
+            #expect(enabled(command, state: state))
+        }
     }
 
     @Test("Without a selected view, Close View, Previous View, and Next View are disabled")

@@ -9,19 +9,23 @@ enum MainMenu {
         let main: NSMenu
         let windows: NSMenu
         let services: NSMenu
+        /// Fills the View menu's Move to Window submenu. The owner keeps it,
+        /// because menus hold their delegates weakly.
+        let moveToWindow: MoveMenu
     }
 
     static func make(appName: String) -> Menus {
         let services = NSMenu(title: String(localized: "Services"))
         let windows = windowMenu()
+        let moveToWindow = MoveMenu.forResponderChain()
 
         let main = NSMenu(title: "Main Menu")
-        for submenu in [appMenu(appName: appName, services: services), fileMenu(), editMenu(), viewMenu(), windows] {
+        for submenu in [appMenu(appName: appName, services: services), fileMenu(), editMenu(), viewMenu(moveToWindow: moveToWindow), windows] {
             let item = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")
             item.submenu = submenu
             main.addItem(item)
         }
-        return Menus(main: main, windows: windows, services: services)
+        return Menus(main: main, windows: windows, services: services, moveToWindow: moveToWindow)
     }
 
     private static func appMenu(appName: String, services: NSMenu) -> NSMenu {
@@ -89,7 +93,7 @@ enum MainMenu {
         return menu
     }
 
-    private static func viewMenu() -> NSMenu {
+    private static func viewMenu(moveToWindow: MoveMenu) -> NSMenu {
         let menu = NSMenu(title: String(localized: "View"))
         menu.addItem(
             withTitle: String(localized: "Show Toolbar"),
@@ -117,6 +121,16 @@ enum MainMenu {
             action: LayoutCommand.selectNextView,
             keyEquivalent: "}"
         )
+        // G9: the keyboard and VoiceOver path for detaching and reattaching
+        // views.
+        menu.addItem(.separator())
+        menu.addItem(
+            withTitle: String(localized: "Move to New Window"),
+            action: LayoutCommand.moveViewToNewWindow,
+            keyEquivalent: ""
+        )
+        let moveItem = menu.addItem(withTitle: String(localized: "Move to Window"), action: nil, keyEquivalent: "")
+        moveItem.submenu = moveToWindow.makeMenu()
         // AppKit adds Enter Full Screen to the View menu itself. Adding it here
         // would show it twice.
         return menu

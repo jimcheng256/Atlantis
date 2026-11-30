@@ -19,6 +19,13 @@ public struct DisplayContext {
     public var requestClose: @MainActor (ViewID) -> Void
     /// A key press the view list did not handle, for the selected view.
     public var forwardKey: @MainActor (NSEvent) -> Void
+    /// Starts and ends drags of rows and tabs (G1, G2), or `nil` when the
+    /// display cannot drag.
+    public var drag: DragController?
+    /// The other windows a view can move to (G9).
+    public var moveTargets: @MainActor () -> [MoveTarget]
+    /// Moves a view or placeholder with its subtree, as a drop does (G9).
+    public var move: @MainActor (ViewID, MoveRequest) -> Void
 
     public init(
         defaults: LayoutDefaults = LayoutDefaults(),
@@ -27,7 +34,10 @@ public struct DisplayContext {
         showsTrafficIcon: @escaping @MainActor () -> Bool = { false },
         select: @escaping @MainActor (ViewID) -> Void = { _ in },
         requestClose: @escaping @MainActor (ViewID) -> Void = { _ in },
-        forwardKey: @escaping @MainActor (NSEvent) -> Void = { _ in }
+        forwardKey: @escaping @MainActor (NSEvent) -> Void = { _ in },
+        drag: DragController? = nil,
+        moveTargets: @escaping @MainActor () -> [MoveTarget] = { [] },
+        move: @escaping @MainActor (ViewID, MoveRequest) -> Void = { _, _ in }
     ) {
         self.defaults = defaults
         self.activityCount = activityCount
@@ -36,6 +46,9 @@ public struct DisplayContext {
         self.select = select
         self.requestClose = requestClose
         self.forwardKey = forwardKey
+        self.drag = drag
+        self.moveTargets = moveTargets
+        self.move = move
     }
 }
 
