@@ -2074,3 +2074,27 @@ the twelve `descriptionWithCalendarFormat:` calls. Atlantis dropped
 from 481 to 451 lines and Lemuria stayed at 698. The comparison found
 no new warning sites. See the [handoff](WarningResolutionHandoff.md#resume-here)
 for captures and test results.
+
+### Batch 93, Event Editor row selection
+
+`EventEditor.m` uses `selectRowIndexes:byExtendingSelection:` with
+a one-index set when selecting an event or reselecting it after a move.
+The existing bounds checks, focus request, reload, and redraw
+suppression still surround the same operations.
+
+All 19 focused assertions passed both at `d02559c` and after the edit.
+The collection and reorder probes check selection replacement, missing
+and out-of-range rows, synthetic wide indexes, and focus and redraw
+ordering. The hosted Toolbar Events tests exercise row selection,
+reordering in both directions, and condition-tab updates.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 -m unittest discover -s Tests/WarningResolution -p 'test_event_*_indexes.py' -v
+```
+
+The fresh universal Debug comparison removed six warning lines at the
+three deprecated calls on original lines 205, 559, and 583 in the
+Atlantis app target. Atlantis dropped from 451 to 445 warning lines,
+Lemuria stayed at 698, and the comparison found no new warning sites.
+See the [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
