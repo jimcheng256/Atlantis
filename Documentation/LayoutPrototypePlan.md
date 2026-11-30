@@ -22,6 +22,67 @@ The prototype informs increments 4 and 5 of the
 [Lemuria migration plan](LemuriaMigrationPlan.md). It does not change the
 Atlantis app.
 
+## Resuming work
+
+Read this section first when picking up the spike in a new session.
+
+1. **Next step.** Check the status table below for the first stage that
+   is not done, currently stage 6. Read every stage notes entry, then the
+   open items aimed at that stage. For stage 6 they are checking A6's
+   timing against Atlantis, and the VoiceOver and keyboard checklist,
+   which also covers the tab strip.
+2. **Toolchain.** This machine's active developer directory is the
+   Command Line Tools, where Swift Testing does not load. Prefix every
+   `swift` command, or export it once:
+
+   ```sh
+   export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+   cd Prototypes/LayoutSpike
+   ```
+
+3. **Verification routine for each stage.**
+   - Check warnings with a clean build: `rm -rf .build` and then
+     `swift build --build-tests`.
+   - Run `swift test` five to ten times. Confirm each run's summary line,
+     `Test run with N tests in M suites passed`, because a run that stops
+     partway can exit 0.
+   - Check that tests can fail by introducing deliberate bugs one at a
+     time. Confirm that every run executed the full test count, then
+     restore the code and confirm it matches.
+   - After the runs, check the test process's defaults for leaked state,
+     and `~/Library/Preferences` for leaked suites:
+
+     ```sh
+     defaults read swiftpm-testing-helper | grep -cE 'NSWindow Frame|NSSplitView|NSOutlineView Items|test-|lemuria_main'
+     find ~/Library/Preferences -maxdepth 1 -name 'LayoutSpikeTests*'
+     ```
+
+4. **Launching the app.** The user's own settings live in the
+   `LayoutSpike` defaults domain. Back it up before launching and restore
+   it afterward:
+
+   ```sh
+   defaults export LayoutSpike /path/to/scratch/LayoutSpike-backup.plist
+   swift run LayoutSpike -openSampleViews YES -lemuria.window.behavior default
+   defaults import LayoutSpike /path/to/scratch/LayoutSpike-backup.plist
+   ```
+
+   Launch arguments such as `-lemuria.display.style tabbed` override the
+   saved preferences for one launch. To check windows from outside the
+   app, `CGWindowListCopyWindowInfo` reports their bounds without extra
+   permissions.
+5. **Working with the user.**
+   - Commit locally only. Do not push or open a pull request unless asked.
+   - Commit each stage in two steps, code and then stage notes, as the
+     instructions below describe. Check each notes entry against the
+     instruction list before committing it.
+   - Leave AI attribution out of commits, as [AGENTS.md](../AGENTS.md)
+     requires.
+   - Report at the end of each stage: what was built, the findings, the
+     departures, and the open items.
+   - This is a proof of concept. Appearance checks are out of scope for
+     now.
+
 ## Status as of 2026-11-29
 
 | Stage | Status | Verification |
