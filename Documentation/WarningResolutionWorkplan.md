@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-29 is **increment 4 through batch 90**,
-parent directory creation. The
+Status as of 2026-11-29 is **increment 4 through batch 91**,
+Address Book selectors. Review increment 4 before starting increment 5. The
 [handoff](WarningResolutionHandoff.md#resume-here) records the baseline
 and the remaining diagnostic groups. Consult the
 [archive](WarningResolutionArchive.md) when reviewing completed increments

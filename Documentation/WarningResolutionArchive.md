@@ -2028,3 +2028,18 @@ and failure without altering an existing file that blocks a parent.
 The fresh universal Debug build removed eight nil-argument lines and
 eight deprecation lines, with no new source diagnostics. It captured
 485 Atlantis warning lines and 698 Lemuria lines.
+
+### Batch 91, Address Book selectors
+
+The connection status column uses AppKit's typed no-resizing mask.
+Font actions look up the selected page through the configuration
+`NSTabView` and forward the action to a page that handles it.
+The focused hosted suite at `6355bde` covered the zero resizing
+mask and forwarding to the currently selected page. All 13 tests
+passed before editing.
+
+The fresh universal Debug build removed four warnings and added no
+source diagnostics. It captured 481 Atlantis warning lines and 698
+Lemuria lines. This closes the tracked API contract diagnostics for
+increment 4. See the [handoff](WarningResolutionHandoff.md#resume-here)
+for the review gate and artifacts.

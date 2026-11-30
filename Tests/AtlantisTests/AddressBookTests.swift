@@ -264,6 +264,7 @@ final class AddressBookTests: XCTestCase {
     func testConnectionColumnAndNewCharacterEditorTab() throws {
         try withAddressBook { book, content, outline, world in
             XCTAssertEqual(outline.tableColumns.first?.identifier.rawValue, "worldConnected")
+            XCTAssertEqual(outline.tableColumns.first?.resizingMask.rawValue, 0)
             let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
             let tabsBefore = configuration.tabViewItems.count
 
@@ -277,6 +278,30 @@ final class AddressBookTests: XCTestCase {
             let characterTab = try XCTUnwrap(characterTabs.first)
             XCTAssertTrue(configuration.selectedTabViewItem === characterTab)
             XCTAssertNotNil(characterTab.view as? NSTabView)
+        }
+    }
+
+    @MainActor
+    func testFontChangeReachesOnlyTheSelectedConfigurationPage() throws {
+        try withAddressBook { book, content, outline, _ in
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
+            let tabs = try XCTUnwrap(configuration.selectedTabViewItem?.view as? NSTabView)
+            let page = try XCTUnwrap(tabs.selectedTabViewItem)
+            let original = page.view
+            let receiver = AddressBookFontReceiver()
+            page.view = receiver
+            defer { page.view = original }
+
+            let action = NSSelectorFromString("changeFont:")
+            let sender = NSObject()
+            _ = book.perform(action, with: sender)
+            XCTAssertEqual(receiver.senders, [sender])
+
+            let otherPage = try XCTUnwrap(tabs.tabViewItems.first { $0 !== page })
+            tabs.selectTabViewItem(otherPage)
+            _ = book.perform(action, with: sender)
+            XCTAssertEqual(receiver.senders, [sender])
         }
     }
 
@@ -439,5 +464,13 @@ final class AddressBookTests: XCTestCase {
     @MainActor
     private func findSubview<View: NSView>(_ type: View.Type, in view: NSView) -> View? {
         (view as? View) ?? view.subviews.lazy.compactMap { self.findSubview(type, in: $0) }.first
+    }
+}
+
+private final class AddressBookFontReceiver: NSView {
+    var senders: [NSObject] = []
+
+    @objc func changeFont(_ sender: NSObject) {
+        senders.append(sender)
     }
 }
