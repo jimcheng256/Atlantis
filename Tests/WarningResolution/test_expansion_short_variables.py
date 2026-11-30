@@ -1,4 +1,4 @@
-"""Exercise temporary-variable fallback and length limits in the expansion method."""
+"""Exercise variable lookup, length limits, and date expansion."""
 
 from pathlib import Path
 import re
@@ -79,19 +79,68 @@ int main(void) {
 }
 '''
 
+DATE_PROBE = r'''
+#import <Foundation/Foundation.h>
+#import <objc/runtime.h>
+
+@interface RDAtlantisMainController : NSObject
++ (id)controller;
+- (id)tempStateVarForKey:(NSString *)key;
+@end
+@implementation RDAtlantisMainController
++ (id)controller { return nil; }
+- (id)tempStateVarForKey:(NSString *)key { return nil; }
+@end
+
+@implementation NSString (ExpansionProbe)
+METHOD
+@end
+
+static NSTimeInterval timestamp;
+
+static id fixedDate(id dateClass, SEL selector) {
+    return [[[dateClass alloc] initWithTimeIntervalSince1970:timestamp] autorelease];
+}
+
+int main(void) {
+    @autoreleasepool {
+        method_setImplementation(class_getClassMethod([NSDate class], @selector(date)), (IMP)fixedDate);
+        method_setImplementation(class_getClassMethod([NSCalendarDate class], @selector(calendarDate)), (IMP)fixedDate);
+
+        NSString *input = @"%{datetime.year}|%{datetime.month}|%{datetime.day}|"
+                           "%{datetime.hour}|%{datetime.minute}|%{datetime.second}|"
+                           "%{datetime.weekday}|%{datetime.weekdayshort}|%{datetime.monthname}|"
+                           "%{datetime.monthnameshort}|%{datetime.date}|%{datetime.time}";
+        timestamp = 1577669045; // 2019-12-30 01:24:05 UTC, in ISO week-year 2020.
+        [NSTimeZone setDefaultTimeZone:[NSTimeZone timeZoneForSecondsFromGMT:0]];
+        puts([input expandWithDataIn:@{}].UTF8String);
+        [NSTimeZone setDefaultTimeZone:[NSTimeZone timeZoneWithName:@"America/Denver"]];
+        puts([input expandWithDataIn:@{}].UTF8String);
+
+        timestamp = 1725263106; // 2024-09-02 07:45:06 UTC, during Denver daylight time.
+        puts([input expandWithDataIn:@{}].UTF8String);
+        puts([@"%{datetime.date:4}|%{datetime.unknown}|%{datetime.year}"
+              expandWithDataIn:@{@"datetime.year": @"supplied"}].UTF8String);
+    }
+}
+'''
+
 
 class ExpansionShortVariablesTests(unittest.TestCase):
-    def test_lookup_and_length_limits(self):
+    def run_probe(self, probe, *arguments):
         method = re.search(r"^- \(NSString \*\) expandWithDataIn:.*?^}",
                            SOURCE.read_text(), re.M | re.S)[0]
         with tempfile.TemporaryDirectory(prefix="atlantis-expansion.") as temp:
             path = Path(temp) / "probe.m"
-            path.write_text(PROBE.replace("METHOD", method))
+            path.write_text(probe.replace("METHOD", method))
             binary = path.with_suffix("")
             subprocess.run(["xcrun", "clang", "-Wno-deprecated-declarations", "-framework", "Foundation",
                             str(path), "-o", str(binary)],
                            check=True)
-            result = subprocess.run([binary], capture_output=True, text=True, check=True)
+            return subprocess.run([binary, *arguments], capture_output=True, text=True, check=True)
+
+    def test_lookup_and_length_limits(self):
+        result = self.run_probe(PROBE)
         lines = result.stdout.splitlines()
         self.assertEqual(
             [line.split("Atlantis warning: ", 1)[1] for line in result.stderr.splitlines()
@@ -107,6 +156,15 @@ class ExpansionShortVariablesTests(unittest.TestCase):
                                  "abcdef", "abcdef", "abcdef", "abc...",
                                  "😀...", "e\u0301...", "🇨🇦...", "👩‍💻...", "👩‍💻x",
                                  "prefix 😀...!"])
+
+    def test_date_expansion_formats_and_time_zones(self):
+        result = self.run_probe(DATE_PROBE, "-AppleLocale", "fr_FR")
+        self.assertEqual(result.stdout.splitlines(), [
+            "2019|12|30|01|24|05|Monday|Mon|December|Dec|2019-12-30|01.24.05",
+            "2019|12|29|18|24|05|Sunday|Sun|December|Dec|2019-12-29|18.24.05",
+            "2024|09|02|01|45|06|Monday|Mon|September|Sep|2024-09-02|01.45.06",
+            "2024...|<Unknown Variable: 'datetime.unknown'>|supplied",
+        ])
 
 
 if __name__ == "__main__":
