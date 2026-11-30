@@ -66,11 +66,17 @@ final class EventRemovalTests: XCTestCase {
         window.orderFront(nil)
         defer { window.close() }
 
+        let details = try XCTUnwrap(view.subviews.compactMap { $0 as? NSBox }.first?.contentView)
+        let patternField = try XCTUnwrap(details.subviews.compactMap { $0 as? NSTextField }.first { $0.isEditable })
+        let patternColumn = try XCTUnwrap(table.tableColumns.first { $0.identifier.rawValue == "highlightPattern" })
         XCTAssertEqual(table.selectedRow, -1)
         editor.removeHighlight(nil)
         XCTAssertNil(window.attachedSheet)
         editor.addHighlight(nil)
         XCTAssertEqual(table.selectedRow, 0)
+        XCTAssertTrue(patternField.isEnabled)
+        table.dataSource?.tableView?(table, setObjectValue: "updated pattern", for: patternColumn, row: 0)
+        XCTAssertEqual(patternField.stringValue, "updated pattern")
         editor.finalCommit()
         let key = "atlantis.highlights"
 

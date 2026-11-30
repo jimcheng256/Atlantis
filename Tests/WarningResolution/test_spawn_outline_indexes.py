@@ -13,12 +13,12 @@ SOURCE = Path(__file__).resolve().parents[2] / "Preferences/World/WorldSpawnEdit
 def probe_source():
     methods = re.findall(
         r"^- \([^)]+\)\s*(?:outlineView:[^\n]*(?:numberOfChildrenOfItem:|child:)[^\n]*"
-        r"|reloadKeepingSelection|currentSelectedSpawn|outlineViewSelectionDidChange:[^\n]*"
+        r"|reloadKeepingSelection|currentSelectedSpawn|outlineViewSelectionDidChange:[^\n]*|refreshOutlineSelection"
         r"|addSpawn:[^\n]*)\n\{.*?^\}",
         SOURCE.read_text().split("@implementation WorldSpawnEditor", 1)[1], re.M | re.S,
     )
-    if len(methods) != 6:
-        raise ValueError(f"Expected six outline methods in {SOURCE}")
+    if len(methods) != 7:
+        raise ValueError(f"Expected seven outline methods in {SOURCE}")
     return r'''
 #import <AppKit/AppKit.h>
 #import <objc/runtime.h>

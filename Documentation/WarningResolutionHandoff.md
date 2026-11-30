@@ -2,12 +2,27 @@
 
 ## Resume here
 
+- Increment 4 is through [batch 89](WarningResolutionArchive.md#batch-89-editor-selection-refresh).
+  The fresh universal Debug comparison is under
+  `/tmp/atlantis-batch89-after.ntRHwT`. The matching baseline at
+  `95547ba` is under `/tmp/atlantis-batch89-before.Z61zWb`.
+  The comparison removed 14 Atlantis warning lines and left 501
+  Atlantis lines and 698 Lemuria lines.
+- All 153 standalone tests, the numeric alias check, and all 92 Intel
+  hosted smoke tests passed. The capture, log, and XCTest result
+  bundle are under `/tmp/atlantis-batch89-after.ntRHwT/smoke`.
+- Remaining contract candidates include the Address Book selector
+  diagnostics and the directory creation calls that pass nil to a
+  nonnull API. Check current usage and the saved diagnostics before
+  selecting the next batch. The
+  [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+  records related work for increment 5.
+
+## Batch 88 checkpoint
+
 - Increment 4 is through [batch 88](WarningResolutionArchive.md#batch-88-address-book-configuration-removal),
   verified before the rebase at `93129ee` and replayed as `a81a7bb`
-  on `warning-resolution`. The user asked to stop after this batch.
-  Batch 89 is unstarted. When resuming, check `HEAD`, the working
-  tree, and current usage, and capture diagnostics on the rebased
-  branch before editing.
+  on `warning-resolution`.
 - The universal Debug comparison against batch 87 removed both Address
   Book nil callback sites on arm64 and x86_64. The resulting comparison
   counts were 515 Atlantis warning lines and 698 Lemuria lines. The
@@ -21,13 +36,6 @@
   standalone tests and the numeric alias check passed. The smoke
   capture records the pre-commit `HEAD` (`5111347`) because it was run
   against the pending changes that became `93129ee`.
-- Remaining candidates include nil selection callbacks in Spawn,
-  Highlights, Events, and Aliases, along with other nil arguments
-  to nonnull APIs and Objective-C selector contracts. Check the
-  declarations and call sites before choosing a group.
-- The [workplan's issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
-  records the confirmed overlap with deprecated APIs and the boundaries
-  for editor selection, hotkey registration, and MCP editor work.
 
 ## Batch 87 checkpoint
 

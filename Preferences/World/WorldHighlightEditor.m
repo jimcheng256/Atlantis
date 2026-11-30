@@ -102,6 +102,11 @@
 
 - (void)tableViewSelectionDidChange:(NSNotification *)aNotification
 {
+    [self refreshSelection];
+}
+
+- (void)refreshSelection
+{
     NSInteger row = [_rdHighlightsTable selectedRow];
     
     if (row != -1) {
@@ -201,7 +206,7 @@
         
         if (newPattern) {
             [tempevent setPattern:newPattern];
-            [self tableViewSelectionDidChange:nil];
+            [self refreshSelection];
         }            
     }
 }

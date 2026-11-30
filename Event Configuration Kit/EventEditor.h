@@ -62,6 +62,7 @@
 - (void) setDataRepresentation:(EventCollection *) eventData;
 - (void) setForEventType:(id <EventDataProtocol>) event;
 - (void) updateDataRepresentation;
+- (void) refreshSelection;
 - (void) selectEvent:(id <EventDataProtocol>) event;
 
 

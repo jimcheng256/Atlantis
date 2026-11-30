@@ -1,8 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-29 is **increment 4 through batch 88**,
-Address Book configuration removal, verified at `93129ee`. Work paused
-before batch 89 at the user's request. The
+Status as of 2026-11-29 is **increment 4 through batch 89**,
+editor selection refresh. The
 [handoff](WarningResolutionHandoff.md#resume-here) records the baseline
 and the remaining diagnostic groups. Consult the
 [archive](WarningResolutionArchive.md) when reviewing completed increments

@@ -52,6 +52,10 @@ passes that collection to its embedded editor after adopting it for
 saving. The editor reloads the table and refreshes its action and
 condition details from the resulting selection.
 
+Spawn reloads, inline Highlight edits, and World Event and Alias picker
+completions call the same selection refresh methods as their AppKit
+selection delegates.
+
 ## Tests
 
 Run the `Atlantis` scheme's hosted `AtlantisTests` target in Xcode.

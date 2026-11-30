@@ -17,10 +17,10 @@ def probe_source():
         "controlTextDidEndEditing", "addHighlight", "toggleForeground",
         "toggleBackground", "changePatternType", "changeColor",
     )
-    method_pattern = r"^- \([^)]+\)\s*(?:" + "|".join(names) + r"):[^\n]*\n\{.*?^\}"
+    method_pattern = r"^- \([^)]+\)\s*(?:(?:" + "|".join(names) + r"):[^\n]*|refreshSelection)\n\{.*?^\}"
     methods = re.findall(method_pattern, EDITOR.read_text(), re.M | re.S)
-    if len(methods) != 10:
-        raise ValueError(f"Expected ten methods in {EDITOR}")
+    if len(methods) != 11:
+        raise ValueError(f"Expected eleven methods in {EDITOR}")
     return r'''
 #import <AppKit/AppKit.h>
 #import <objc/runtime.h>
