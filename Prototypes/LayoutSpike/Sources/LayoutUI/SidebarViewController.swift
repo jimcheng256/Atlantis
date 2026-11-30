@@ -34,11 +34,18 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     private var itemsByID: [ViewID: Item] = [:]
     private var itemsByPath: [String: Item] = [:]
     private var isApplyingSelection = false
+    /// Expanded rows' paths, saved as they change (D1). Paths of rows that
+    /// are not open stay, so a row that arrives later expands.
+    private var expandedPaths: Set<String>
+    private var isRestoringExpansion = false
+    /// Set by the display while it saves layout (``LayoutStatePersisting``).
+    var isSavingExpansion = false
 
     init(windowID: WindowID, mode: Mode, context: DisplayContext) {
         self.windowID = windowID
         self.mode = mode
         self.context = context
+        expandedPaths = context.defaults.expandedPaths(for: windowID)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -65,17 +72,13 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         scrollView.autohidesScrollers = true
         scrollView.drawsBackground = false
         view = scrollView
-
-        // Both sidebar styles share this name, so expansion carries over when
-        // the style changes (D4).
-        outlineView.autosaveName = AutosaveNames.viewList(windowID)
-        outlineView.autosaveExpandedItems = true
     }
 
     // MARK: Updates
 
     /// Rebuilds the outline from `window`, keeping item identities, and
-    /// reapplies saved expansion to rows that arrived (D1).
+    /// expands rows whose paths were saved as expanded, including rows that
+    /// just arrived (D1).
     func reload(from window: WindowState) {
         _ = view
         var reused: [ViewID: Item] = [:]
@@ -90,10 +93,16 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         itemsByID = reused
         itemsByPath = Dictionary(uniqueKeysWithValues: reused.values.map { ($0.node.path.rawValue, $0) })
         outlineView.reloadData()
-        // Turning autosave off and on again applies the saved expansion to
-        // rows that were not present when the outline first loaded.
-        outlineView.autosaveExpandedItems = false
-        outlineView.autosaveExpandedItems = true
+        isRestoringExpansion = true
+        defer { isRestoringExpansion = false }
+        // Parents come before children, so each child's row exists.
+        for item in roots.flatMap(Self.preorder) where expandedPaths.contains(item.node.path.rawValue) {
+            outlineView.expandItem(item)
+        }
+    }
+
+    private static func preorder(_ item: Item) -> [Item] {
+        [item] + item.children.flatMap(preorder)
     }
 
     /// Redraws every row's badge or light without changing the selection
@@ -176,14 +185,6 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         (item as? Item).map { !$0.children.isEmpty } ?? false
     }
 
-    func outlineView(_ outlineView: NSOutlineView, persistentObjectForItem item: Any?) -> Any? {
-        (item as? Item)?.node.path.rawValue
-    }
-
-    func outlineView(_ outlineView: NSOutlineView, itemForPersistentObject object: Any) -> Any? {
-        (object as? String).flatMap { itemsByPath[$0] }
-    }
-
     // MARK: Delegate
 
     func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
@@ -234,13 +235,27 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         context.select(item.id)
     }
 
-    /// A row's badge or light depends on whether it is expanded (Y4).
+    /// Saves the row's expansion synchronously (D1), and redraws it, because
+    /// its badge or light depends on whether it is expanded (Y4).
     func outlineViewItemDidExpand(_ notification: Notification) {
+        saveExpansion(notification, expanded: true)
         refresh(notification)
     }
 
     func outlineViewItemDidCollapse(_ notification: Notification) {
+        saveExpansion(notification, expanded: false)
         refresh(notification)
+    }
+
+    private func saveExpansion(_ notification: Notification, expanded: Bool) {
+        guard isSavingExpansion, !isRestoringExpansion, let item = notification.userInfo?["NSObject"] as? Item else { return }
+        let path = item.node.path.rawValue
+        if expanded {
+            expandedPaths.insert(path)
+        } else {
+            expandedPaths.remove(path)
+        }
+        context.defaults.setExpandedPaths(expandedPaths, for: windowID)
     }
 
     private func refresh(_ notification: Notification) {

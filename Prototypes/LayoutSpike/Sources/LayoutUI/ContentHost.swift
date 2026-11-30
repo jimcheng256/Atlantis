@@ -8,32 +8,6 @@ public protocol FocusableContent: AnyObject {
     func focus()
 }
 
-/// The names under which AppKit autosaves a container window's state in the
-/// standard defaults (W2, D1).
-public enum AutosaveNames {
-    public static func frame(_ windowID: WindowID) -> String {
-        windowID.rawValue
-    }
-
-    public static func sidebar(_ windowID: WindowID) -> String {
-        "\(windowID.rawValue).sidebar"
-    }
-
-    public static func viewList(_ windowID: WindowID) -> String {
-        "\(windowID.rawValue).viewList"
-    }
-
-    /// The defaults keys AppKit writes for those names.
-    public static func defaultsKeys(for windowID: WindowID) -> [String] {
-        [
-            "NSWindow Frame \(frame(windowID))",
-            "NSToolbar Configuration \(windowID.rawValue)",
-            "NSSplitView Subview Frames \(sidebar(windowID))",
-            "NSOutlineView Items \(viewList(windowID))",
-        ]
-    }
-}
-
 /// Shows the selected view's content. It reparents the content controller's
 /// existing view and never recreates it (V5).
 @MainActor

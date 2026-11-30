@@ -147,13 +147,19 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
 
     private func makeController(for id: WindowID) -> ContainerWindowController {
         let display = makeDisplay(store.defaults.displayStyle, for: id)
-        let controller = ContainerWindowController(windowID: id, toolbarProvider: toolbarProvider, display: display)
+        let controller = ContainerWindowController(
+            windowID: id,
+            toolbarProvider: toolbarProvider,
+            display: display,
+            defaults: store.defaults
+        )
         controller.delegate = self
         return controller
     }
 
     private func makeDisplay(_ style: DisplayStyle, for id: WindowID) -> any DisplayController {
         let context = DisplayContext(
+            defaults: store.defaults,
             activityCount: { [store] viewID, includingDescendants in
                 store.activityCount(for: viewID, includingDescendants: includingDescendants)
             },
@@ -168,9 +174,8 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
 
     /// D4: rebuilds a window's display in the new style. The content host
     /// takes the selected view's existing content (V5), the sidebar styles
-    /// restore width and expansion from their shared autosave names, and the
-    /// view list keeps the store's collapse state without resizing the
-    /// window.
+    /// restore width and expansion from the same saved state, and the view
+    /// list keeps the store's collapse state without resizing the window.
     private func switchDisplay(of controller: ContainerWindowController, to style: DisplayStyle) {
         let display = makeDisplay(style, for: controller.windowID)
         controller.replaceDisplay(display)
@@ -195,9 +200,10 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
         }
     }
 
-    /// W4: a new window becomes key only if no window is key. A3: a window
-    /// created collapsed hides its view list; otherwise its autosaved state
-    /// applies and is reported to the store.
+    /// W4: a new window becomes key only if no window is key. A collapsed
+    /// view list hides at once (A3, D1). A window at the default frame
+    /// shrinks around the sidebar, as Lemuria's new windows do. A window at
+    /// a saved frame was saved collapsed, so it keeps its size.
     private func show(_ id: WindowID) {
         guard let controller = controllers[id], let window = controller.window, let state = store.window(id) else { return }
         if NSApp.keyWindow == nil {
@@ -205,15 +211,8 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
         } else {
             window.orderFront(nil)
         }
-        guard let display = controller.display else { return }
-        if state.isViewListCollapsed {
-            display.setViewListCollapsed(true)
-        } else if display.isViewListCollapsed {
-            // Report the restored state after this batch of events, rather
-            // than changing the store while its observers run.
-            Task { @MainActor [store] in
-                store.setViewListCollapsed(true, in: id)
-            }
+        if state.isViewListCollapsed, let display = controller.display, !display.isViewListCollapsed {
+            display.setViewListCollapsed(true, resizesWindow: !controller.restoredFrame)
         }
     }
 

@@ -128,17 +128,14 @@ final class CoordinatorFixture {
         }
     }
 
-    /// AppKit saves split views and window frames on a later run-loop pass,
-    /// even after a window closes. Turning off every autosave first leaves
-    /// nothing to save once the keys are removed.
+    /// Closes every window the fixture's coordinator created. Layout state
+    /// is saved synchronously to the fixture's in-memory defaults, so nothing
+    /// reaches the standard defaults and nothing is left pending.
     private func cleanUp() {
         recordControllers()
-        for controller in allControllers.values {
-            controller.display?.endAutosaving()
-            controller.window?.setFrameAutosaveName("")
+        for controller in allControllers.values where controller.window?.isVisible == true {
             controller.closeFromStore()
         }
-        spinRunLoop(0.1)
         for id in seenWindows {
             removeAutosaveState(for: id)
         }
@@ -261,7 +258,7 @@ final class WindowCoordinatorTests {
         #expect(abs(display.contentHost.view.frame.width - contentWidth) < 1)
     }
 
-    @Test("D1: the sidebar width persists through the split view's autosave")
+    @Test("D1: the sidebar width is saved as the divider moves and restored when the window reopens")
     func sidebarWidthPersists() throws {
         let id = fixture.open("Avalon", in: windowID)
         let display = try fixture.display(windowID)
@@ -269,15 +266,7 @@ final class WindowCoordinatorTests {
         display.view.layoutSubtreeIfNeeded()
         let width = display.sidebarWidth
         #expect(width != SidebarDisplayController.defaultSidebarWidth)
-        // The split view saves on a later run-loop pass. Wait for the save
-        // with a deadline rather than for a fixed time.
-        let key = "NSSplitView Subview Frames \(AutosaveNames.sidebar(windowID))"
-        let deadline = Date.now.addingTimeInterval(5)
-        while (UserDefaults.standard.array(forKey: key)?.first as? String)?.contains("\(Int(width)).") != true,
-            Date.now < deadline
-        {
-            spinRunLoop(0.05)
-        }
+        #expect(fixture.defaults.sidebarWidth(for: windowID) == Double(width), "Saved as soon as the divider moved")
 
         store.removeView(id)
         fixture.open("Avalon", in: windowID)
@@ -288,7 +277,7 @@ final class WindowCoordinatorTests {
         #expect(abs(reopened.sidebarWidth - width) < 1)
     }
 
-    @Test("D1: row expansion persists through the outline's autosave, including rows that arrive later")
+    @Test("D1: row expansion is saved as it changes and restored, including rows that arrive later")
     func expansionPersists() throws {
         let world = fixture.open("Avalon", in: windowID)
         fixture.open("Avalon:chat", in: windowID)
@@ -296,7 +285,7 @@ final class WindowCoordinatorTests {
         sidebar.collapse(world)
         sidebar.expand(world)
         #expect(sidebar.isExpanded(world))
-        spinRunLoop()
+        #expect(fixture.defaults.expandedPaths(for: windowID) == ["Avalon"])
 
         store.closeWindow(windowID)
         fixture.open("Avalon", in: windowID)

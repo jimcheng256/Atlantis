@@ -8,14 +8,18 @@ func uniqueWindowID() -> WindowID {
     WindowID(rawValue: "test-\(UUID().uuidString)")
 }
 
-/// Removes the autosave state AppKit writes to the standard defaults for a
-/// window ID. AppKit always uses the standard defaults for this state, so tests
-/// clean it up instead of using a temporary suite.
+/// Removes what AppKit still writes to the standard defaults for a window
+/// ID: the toolbar configuration, which the host's toolbar autosaves. The
+/// prototype saves its own layout state through `LayoutDefaults`.
 @MainActor
 func removeAutosaveState(for windowID: WindowID) {
-    for key in AutosaveNames.defaultsKeys(for: windowID) {
-        UserDefaults.standard.removeObject(forKey: key)
-    }
+    UserDefaults.standard.removeObject(forKey: "NSToolbar Configuration \(windowID.rawValue)")
+}
+
+/// Keys in the standard defaults that mention a window ID.
+@MainActor
+func standardDefaultsKeys(mentioning windowID: WindowID) -> [String] {
+    UserDefaults.standard.dictionaryRepresentation().keys.filter { $0.contains(windowID.rawValue) }.sorted()
 }
 
 /// Lets AppKit finish deferred work, such as split view autosave and sheet

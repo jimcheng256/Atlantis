@@ -2,15 +2,20 @@ import AppKit
 import LayoutModel
 
 /// The source and outline styles (D1, D2): a native sidebar beside the
-/// content. Both styles use the same autosave names, so the sidebar's width,
-/// collapse state, and row expansion carry over when the style changes (D4).
+/// content. Both styles save the sidebar's width and row expansion under the
+/// same keys, so they carry over when the style changes (D4).
 @MainActor
 public final class SidebarDisplayController: NSSplitViewController, DisplayController {
     public let style: DisplayStyle
     public let contentHost = ContentHost()
     let sidebar: SidebarViewController
     private let windowID: WindowID
+    private let defaults: LayoutDefaults
     private var sidebarItem: NSSplitViewItem?
+    /// Saving starts once the saved width is applied, because earlier layout
+    /// passes report the default width, and stops at teardown, because
+    /// teardown layout passes report widths the user never chose.
+    private var isSavingLayout = false
 
     /// Lemuria's default sidebar width.
     public static let defaultSidebarWidth: CGFloat = 200
@@ -20,6 +25,7 @@ public final class SidebarDisplayController: NSSplitViewController, DisplayContr
         precondition(style != .tabbed, "The tabbed style uses TabbedDisplayController.")
         self.windowID = windowID
         self.style = style
+        defaults = context.defaults
         sidebar = SidebarViewController(windowID: windowID, mode: style == .outline ? .outline : .source, context: context)
         super.init(nibName: nil, bundle: nil)
     }
@@ -45,21 +51,42 @@ public final class SidebarDisplayController: NSSplitViewController, DisplayContr
         addSplitViewItem(contentItem)
     }
 
-    /// Turns on the split view's autosave, which restores the saved sidebar
-    /// width and collapse state at once (D1). The split view restores
-    /// against its size at that moment, and later layout can undo the
-    /// restore, so the window must already have its final frame.
-    public func beginAutosaving() {
+    // MARK: Layout state
+
+    /// Applies the saved sidebar width (D1). Called once the window has its
+    /// final frame, because a width set against a smaller size can be undone
+    /// by later layout. The collapse state is the store's.
+    public func restoreLayoutState() {
         _ = view
-        guard splitView.autosaveName?.isEmpty ?? true else { return }
-        splitView.autosaveName = AutosaveNames.sidebar(windowID)
+        view.layoutSubtreeIfNeeded()
+        if let width = defaults.sidebarWidth(for: windowID), sidebarItem?.isCollapsed == false {
+            splitView.setPosition(width, ofDividerAt: 0)
+            view.layoutSubtreeIfNeeded()
+        }
+        isSavingLayout = true
+        sidebar.isSavingExpansion = true
     }
 
-    public func endAutosaving() {
-        _ = view
-        splitView.autosaveName = nil
-        sidebar.outlineView.autosaveExpandedItems = false
-        sidebar.outlineView.autosaveName = nil
+    /// Saves the sidebar width now. Row expansion is saved as it changes.
+    public func saveLayoutState() {
+        saveSidebarWidth()
+    }
+
+    public func finishLayoutState() {
+        saveSidebarWidth()
+        isSavingLayout = false
+        sidebar.isSavingExpansion = false
+    }
+
+    /// Saves the width synchronously whenever the divider moves (D1).
+    override public func splitViewDidResizeSubviews(_ notification: Notification) {
+        super.splitViewDidResizeSubviews(notification)
+        saveSidebarWidth()
+    }
+
+    private func saveSidebarWidth() {
+        guard isSavingLayout, let sidebarItem, !sidebarItem.isCollapsed, sidebarWidth > 0 else { return }
+        defaults.setSidebarWidth(sidebarWidth, for: windowID)
     }
 
     public var displayOrder: [ViewID] { sidebar.visibleViewIDs }

@@ -276,15 +276,34 @@ final class ControlPanelModel: ObservableObject {
 /// Hosts the control panel. It is an ordinary window, not a container window,
 /// so making it key leaves no view focused (V4).
 @MainActor
-final class ControlPanelWindowController: NSWindowController {
+final class ControlPanelWindowController: NSWindowController, NSWindowDelegate {
+    /// The panel saves its frame synchronously, like container windows.
+    private let frame: WindowFramePersistence
+
     init(model: ControlPanelModel) {
+        frame = WindowFramePersistence(name: "ControlPanel", defaults: model.session.defaults)
         let window = NSWindow(contentViewController: NSHostingController(rootView: ControlPanelView(model: model)))
         window.title = String(localized: "Control Panel")
         window.isReleasedWhenClosed = false
         window.setContentSize(NSSize(width: 760, height: 560))
         window.contentMinSize = NSSize(width: 620, height: 420)
         super.init(window: window)
-        windowFrameAutosaveName = "ControlPanel"
+        window.delegate = self
+        frame.restore(window)
+    }
+
+    func windowDidMove(_ notification: Notification) {
+        if let window { frame.save(window) }
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        if let window { frame.save(window) }
+    }
+
+    /// The panel is reused after it closes, so saving resumes when it moves
+    /// again. Closing does not resize it, so there is nothing to stop.
+    func windowWillClose(_ notification: Notification) {
+        if let window { frame.save(window) }
     }
 
     @available(*, unavailable)

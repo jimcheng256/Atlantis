@@ -10,17 +10,23 @@ struct ContainerWindowTests {
         _ = NSApplication.shared
     }
 
-    @Test("W2: the window uses its ID as the frame autosave name and Lemuria's default size")
-    func frameAutosave() throws {
+    @Test("W2: a window opens at Lemuria's default size, saves its frame by window ID as it moves, and restores it")
+    func framePersistence() throws {
         let windowID = uniqueWindowID()
-        defer { removeAutosaveState(for: windowID) }
+        let defaults = LayoutDefaults()
 
-        let controller = ContainerWindowController(windowID: windowID, toolbarProvider: nil)
+        let controller = ContainerWindowController(windowID: windowID, toolbarProvider: nil, defaults: defaults)
         let window = try #require(controller.window)
-
-        #expect(controller.windowFrameAutosaveName == windowID.rawValue)
-        #expect(window.frameAutosaveName == windowID.rawValue)
+        #expect(!controller.restoredFrame)
         #expect(window.contentRect(forFrameRect: window.frame).size == ContainerWindowController.defaultContentRect.size)
+        #expect(window.frameAutosaveName.isEmpty, "AppKit's frame autosave is not used")
+
+        window.setFrame(NSRect(x: 120, y: 140, width: 900, height: 700), display: false)
+        #expect(defaults.windowFrame(named: windowID.rawValue) == window.frameDescriptor)
+
+        let reopened = ContainerWindowController(windowID: windowID, toolbarProvider: nil, defaults: defaults)
+        #expect(reopened.restoredFrame)
+        #expect(try #require(reopened.window).frame == window.frame)
     }
 
     @Test("W3: the toolbar comes from the provider and uses the window ID")

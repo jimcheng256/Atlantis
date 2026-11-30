@@ -19,7 +19,7 @@ public protocol ContainerWindowControllerDelegate: AnyObject {
 /// views assigned to it.
 @MainActor
 public final class ContainerWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation,
-    NSToolbarItemValidation, LayoutCommandHandling
+    NSToolbarItemValidation, LayoutCommandHandling, LayoutStatePersisting
 {
     /// Lemuria's default content rect for a new window (W2).
     public static let defaultContentRect = NSRect(x: 200, y: 300, width: 800, height: 600)
@@ -27,15 +27,28 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
     public let windowID: WindowID
     public weak var delegate: (any ContainerWindowControllerDelegate)?
     public private(set) var display: (any DisplayController)?
+    /// Whether the window opened at a saved frame rather than the default.
+    public private(set) var restoredFrame = false
+    private let frame: WindowFramePersistence
+    /// Whether frame changes are saved. Stops at teardown.
+    private var isSavingFrame = true
     /// Set while the store closes the window, so the close is not routed back
     /// to the store as a request.
     private var isClosingFromStore = false
 
-    /// - Parameter display: The display style's controller, or `nil` for an
-    ///   empty window.
-    public init(windowID: WindowID, toolbarProvider: (any ToolbarProviding)?, display: (any DisplayController)? = nil) {
+    /// - Parameters:
+    ///   - display: The display style's controller, or `nil` for an empty
+    ///     window.
+    ///   - defaults: Where the window saves its frame (W2).
+    public init(
+        windowID: WindowID,
+        toolbarProvider: (any ToolbarProviding)?,
+        display: (any DisplayController)? = nil,
+        defaults: LayoutDefaults = LayoutDefaults()
+    ) {
         self.windowID = windowID
         self.display = display
+        frame = WindowFramePersistence(name: windowID.rawValue, defaults: defaults)
 
         let window = NSWindow(
             contentRect: Self.defaultContentRect,
@@ -52,15 +65,37 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
         window.toolbar = toolbarProvider?.makeToolbar(for: windowID)
         window.contentViewController = display ?? EmptyContainerViewController()
         // Setting the content view controller sizes the window to its view,
-        // so restore the default frame before applying any autosaved one.
+        // so restore the default frame before applying any saved one.
         window.setFrame(window.frameRect(forContentRect: Self.defaultContentRect), display: false)
 
         super.init(window: window)
         window.delegate = self
-        windowFrameAutosaveName = AutosaveNames.frame(windowID)
+        restoredFrame = frame.restore(window)
         // The window now has its final frame, so the display can restore its
-        // own autosaved layout.
-        display?.beginAutosaving()
+        // own layout.
+        display?.restoreLayoutState()
+    }
+
+    // MARK: Layout state
+
+    public func restoreLayoutState() {
+        guard let window else { return }
+        restoredFrame = frame.restore(window)
+        display?.restoreLayoutState()
+    }
+
+    /// Saves the frame and the display's layout now (W2, D1).
+    public func saveLayoutState() {
+        if isSavingFrame, let window {
+            frame.save(window)
+        }
+        display?.saveLayoutState()
+    }
+
+    public func finishLayoutState() {
+        saveLayoutState()
+        isSavingFrame = false
+        display?.finishLayoutState()
     }
 
     @available(*, unavailable)
@@ -74,25 +109,36 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
     /// display restores its own layout.
     public func replaceDisplay(_ newDisplay: any DisplayController) {
         guard let window else { return }
-        // Both sidebar styles use the same autosave names. The old split
-        // view may still have a save pending, which would overwrite the new
-        // display's restored layout.
-        display?.endAutosaving()
+        // Finish the old display's layout first, so the new one restores the
+        // latest state, such as a divider just moved, and the old one cannot
+        // save its teardown layout over it.
+        display?.finishLayoutState()
         let frame = window.frame
         display = newDisplay
         window.contentViewController = newDisplay
         window.setFrame(frame, display: true)
-        newDisplay.beginAutosaving()
+        newDisplay.restoreLayoutState()
     }
 
-    /// Closes the window because the store closed it (W5, W6).
+    /// Closes the window because the store closed it (W5, W6), finishing
+    /// its layout state first.
     public func closeFromStore() {
+        finishLayoutState()
         isClosingFromStore = true
         close()
         isClosingFromStore = false
     }
 
     // MARK: Window delegate
+
+    /// W2: the frame is saved synchronously whenever it changes.
+    public func windowDidMove(_ notification: Notification) {
+        if isSavingFrame, let window { frame.save(window) }
+    }
+
+    public func windowDidResize(_ notification: Notification) {
+        if isSavingFrame, let window { frame.save(window) }
+    }
 
     /// The close button asks the store, which may need confirmation (W6).
     /// The store's `windowClosed` event closes the window.

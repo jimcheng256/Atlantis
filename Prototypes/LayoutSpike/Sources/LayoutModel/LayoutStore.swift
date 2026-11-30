@@ -335,7 +335,9 @@ public final class LayoutStore {
         events.append(.windowCreated(windowID))
         windowIDs.append(windowID)
         var window = WindowState(id: windowID)
-        window.isViewListCollapsed = startsCollapsed
+        // A3 starts a scattered window collapsed. Otherwise the window keeps
+        // the state it was saved with (D1).
+        window.isViewListCollapsed = startsCollapsed || defaults.isViewListCollapsed(for: windowID)
         return window
     }
 

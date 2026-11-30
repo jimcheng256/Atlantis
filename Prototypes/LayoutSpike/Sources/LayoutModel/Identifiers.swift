@@ -1,5 +1,5 @@
-/// Identifies a container window. The raw value persists in defaults keys,
-/// frame autosave names, and toolbar identifiers, so it must stay stable.
+/// Identifies a container window. The raw value persists in defaults keys
+/// and toolbar identifiers, so it must stay stable.
 public struct WindowID: RawRepresentable, Hashable, Sendable, Codable, CustomStringConvertible,
     ExpressibleByStringLiteral
 {

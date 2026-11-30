@@ -174,12 +174,14 @@ struct ControlPanelWindowTests {
         let temporary = TemporaryDefaults()
         let session = SpikeSession(userDefaults: temporary.userDefaults)
         let controller = ControlPanelWindowController(model: ControlPanelModel(session: session) {})
-        defer { UserDefaults.standard.removeObject(forKey: "NSWindow Frame ControlPanel") }
         let window = try #require(controller.window)
         controller.showWindow(nil)
         #expect(window.isVisible)
 
         #expect(NSApp.sendAction(LayoutCommand.closeView, to: controller, from: nil))
         #expect(!window.isVisible)
+        // The panel saved its frame synchronously, to the session's suite.
+        #expect(session.defaults.windowFrame(named: "ControlPanel") == window.frameDescriptor)
+        #expect(UserDefaults.standard.object(forKey: "NSWindow Frame ControlPanel") == nil)
     }
 }

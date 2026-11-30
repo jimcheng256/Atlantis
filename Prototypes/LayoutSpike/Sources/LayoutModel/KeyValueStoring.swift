@@ -4,6 +4,7 @@ import Foundation
 /// run against real defaults or an in-memory store.
 @MainActor
 public protocol KeyValueStoring: AnyObject {
+    func object(forKey key: String) -> Any?
     func string(forKey key: String) -> String?
     func bool(forKey key: String) -> Bool
     func set(_ value: Any?, forKey key: String)
@@ -18,6 +19,10 @@ public final class InMemoryKeyValueStore: KeyValueStoring {
     private var values: [String: Any] = [:]
 
     public init() {}
+
+    public func object(forKey key: String) -> Any? {
+        values[key]
+    }
 
     public func string(forKey key: String) -> String? {
         values[key] as? String

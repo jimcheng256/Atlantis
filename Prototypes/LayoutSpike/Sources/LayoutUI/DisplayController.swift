@@ -4,6 +4,8 @@ import LayoutModel
 /// What a display needs from its host, beyond the window's tree.
 @MainActor
 public struct DisplayContext {
+    /// Where the display saves its layout state (D1).
+    public var defaults: LayoutDefaults
     /// A node's activity count, with or without its descendants (Y3).
     public var activityCount: @MainActor (ViewID, _ includingDescendants: Bool) -> Int
     /// Whether every row is small (`lemuria.display.smallicons`).
@@ -19,6 +21,7 @@ public struct DisplayContext {
     public var forwardKey: @MainActor (NSEvent) -> Void
 
     public init(
+        defaults: LayoutDefaults = LayoutDefaults(),
         activityCount: @escaping @MainActor (ViewID, Bool) -> Int = { _, _ in 0 },
         usesSmallIcons: @escaping @MainActor () -> Bool = { false },
         showsTrafficIcon: @escaping @MainActor () -> Bool = { false },
@@ -26,6 +29,7 @@ public struct DisplayContext {
         requestClose: @escaping @MainActor (ViewID) -> Void = { _ in },
         forwardKey: @escaping @MainActor (NSEvent) -> Void = { _ in }
     ) {
+        self.defaults = defaults
         self.activityCount = activityCount
         self.usesSmallIcons = usesSmallIcons
         self.showsTrafficIcon = showsTrafficIcon
@@ -35,20 +39,15 @@ public struct DisplayContext {
     }
 }
 
-/// A display style's view controller (D1 through D3).
+/// A display style's view controller (D1 through D3). It persists its layout
+/// with the ``LayoutStatePersisting`` pattern.
 @MainActor
-public protocol DisplayController: NSViewController {
+public protocol DisplayController: NSViewController, LayoutStatePersisting {
     var style: DisplayStyle { get }
     var contentHost: ContentHost { get }
     /// Real views in the order Next and Previous View follow (V6).
     var displayOrder: [ViewID] { get }
     var isViewListCollapsed: Bool { get }
-    /// Restores and starts saving the display's own layout. Called once the
-    /// window has its final frame.
-    func beginAutosaving()
-    /// Stops saving the display's layout, as when another display replaces
-    /// it, so a deferred save cannot overwrite the new display's state.
-    func endAutosaving()
     func reload(from window: WindowState)
     func select(_ id: ViewID?)
     /// Shows the latest activity counts (Y4).

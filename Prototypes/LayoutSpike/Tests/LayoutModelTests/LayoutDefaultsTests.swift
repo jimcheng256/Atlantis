@@ -89,3 +89,51 @@ final class LayoutDefaultsTests {
         #expect(memory.isDraggingEnabled)
     }
 }
+
+@MainActor
+final class LayoutStateDefaultsTests {
+    private let temporary = TemporaryDefaults()
+    private lazy var defaults = LayoutDefaults(temporary.userDefaults)
+
+    @Test("W2: window frames are stored by name and removed with nil")
+    func windowFrames() {
+        defaults.setWindowFrame("200 300 800 600 0 0 1440 900 ", named: "lemuria_main")
+        #expect(temporary.userDefaults.string(forKey: "layout.windowFrame.lemuria_main") == "200 300 800 600 0 0 1440 900 ")
+        #expect(defaults.windowFrame(named: "lemuria_main") == "200 300 800 600 0 0 1440 900 ")
+        defaults.setWindowFrame(nil, named: "lemuria_main")
+        #expect(defaults.windowFrame(named: "lemuria_main") == nil)
+    }
+
+    @Test("D1: sidebar widths, collapse state, and expanded paths are stored per window")
+    func sidebarState() {
+        #expect(defaults.sidebarWidth(for: .main) == nil)
+        #expect(!defaults.isViewListCollapsed(for: .main))
+        #expect(defaults.expandedPaths(for: .main).isEmpty)
+
+        defaults.setSidebarWidth(252, for: .main)
+        defaults.setViewListCollapsed(true, for: .main)
+        defaults.setExpandedPaths(["Avalon", "Brigadoon:chat"], for: .main)
+
+        #expect(defaults.sidebarWidth(for: .main) == 252)
+        #expect(defaults.isViewListCollapsed(for: .main))
+        #expect(defaults.expandedPaths(for: .main) == ["Avalon", "Brigadoon:chat"])
+        #expect(temporary.userDefaults.array(forKey: "layout.expandedPaths.lemuria_main") as? [String] == ["Avalon", "Brigadoon:chat"])
+    }
+}
+
+@MainActor
+struct PersistedCollapseTests {
+    @Test("D1: a window's collapsed view list is saved by the store and restored when the window reopens")
+    func collapseSurvivesReopen() {
+        let defaults = LayoutDefaults()
+        let store = LayoutStore(defaults: defaults, appName: "Atlantis")
+        store.addView(view("Avalon"), to: "one")
+        store.setViewListCollapsed(true, in: "one")
+        store.removeView("view:Avalon")
+
+        store.addView(view("Avalon"), to: "one")
+
+        #expect(store.window("one")?.isViewListCollapsed == true)
+        #expect(defaults.isViewListCollapsed(for: "one"))
+    }
+}

@@ -153,9 +153,11 @@ or `Form` with `Section`, `Picker`, `Toggle`, `Stepper`, `TextField`, and
 adapter over the store, because `@Observable` requires macOS 14.
 
 The prototype uses its own defaults suite, `LayoutSpike`. Lemuria's key
-names are used where the plan names them. Native autosave keys hold the
-frame, sidebar width, and expansion state, as described in D1 and W2.
-Tests use a temporary suite for each test case.
+names are used where the plan names them. The prototype's own `layout.*`
+keys hold the frames, sidebar widths, view-list collapse, and expansion
+state, as described in D1, W2, and
+[Persisting layout state](#persisting-layout-state). Tests use a temporary
+suite for each test case.
 
 ## Behavior specification
 
@@ -247,9 +249,11 @@ default is `default`.
   rect is 800 by 600 at (200, 300). Lemuria writes
   `lemuria.windowPos.{x,y}.<id>` and
   `lemuria.windowSize.{width,height}.<id>`, and also sets the frame
-  autosave name to the window ID. The prototype uses
-  `setFrameAutosaveName(_:)` and reads the legacy keys only when no
-  autosaved frame exists. Container windows use `.fullSizeContentView`,
+  autosave name to the window ID. The prototype saves the frame
+  descriptor synchronously in `layout.windowFrame.<id>` whenever the
+  window moves or resizes, and at teardown, rather than using AppKit's
+  frame autosave. Stage 7 reads the legacy keys when no saved frame
+  exists. Container windows use `.fullSizeContentView`,
   so the 800 by 600 rect includes the title bar and toolbar, and the area
   below them is shorter than Lemuria's.
 - **W3.** Each window gets a toolbar from a toolbar provider, with the
@@ -331,20 +335,22 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   - A sidebar and a content area. The sidebar width and collapse state
     persist per window. The default width is 200. Lemuria stores the
     width in `lemuria.outlineView.width.<windowID>`, where 0 means
-    collapsed. The prototype uses the split view's `autosaveName` and
-    imports the legacy key in stage 7. The split view restores its saved
-    layout as soon as the name is set, against its size at that moment,
-    and later layout can undo the restore. Set the name only after the
-    window has its final frame.
+    collapsed. The prototype saves the width in
+    `layout.sidebarWidth.<windowID>` whenever the divider moves, and the
+    collapse state in `layout.viewListCollapsed.<windowID>` through the
+    store. It restores the width once the window has its final frame,
+    because a width restored against a smaller size can be undone by later
+    layout. Stage 7 imports the legacy key.
   - Top-level rows are larger than nested rows: 32 and 16 points with
     matching icons in Lemuria. With `lemuria.display.smallicons` set,
     every row is small. The prototype may use the system's source-list
     row sizes instead of exact point values.
   - A row's expansion state persists per window and is reapplied as
     views arrive. Lemuria stores it in
-    `lemuria.itemExpanded.<windowID>.<path>`. The prototype uses
-    `NSOutlineView.autosaveExpandedItems` with the view path as the
-    persistent object, and imports the legacy keys in stage 7.
+    `lemuria.itemExpanded.<windowID>.<path>`. The prototype saves the
+    expanded paths in `layout.expandedPaths.<windowID>` as rows expand and
+    collapse, keeping paths of rows that are not open, and expands saved
+    rows whenever the outline reloads. Stage 7 imports the legacy keys.
     Selecting a nested view expands its ancestors.
   - If the selection disappears, select the last selected view, or else
     the first real view. Lemuria's last selected view is the one being
@@ -377,10 +383,10 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
 - **D4.** Changing the style rebuilds every window's display and keeps
   its tree, selection, expansion state, and content views. The window
   keeps its frame, and the view list keeps its collapse state without
-  resizing the window. The source and outline styles share autosave
-  names, so the sidebar's width and expansion carry over. The old display
-  stops autosaving first, so a pending save cannot overwrite the new
-  display's layout.
+  resizing the window. The source and outline styles save the sidebar's
+  width and expansion under the same keys, so they carry over. The old
+  display finishes its layout state first: it saves, then stops saving,
+  so its teardown layout cannot overwrite the new display's.
 
 ### Detach and reattach
 
@@ -460,14 +466,15 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   focus. Content therefore moves into its new window before an emptied
   window closes.
 - `ContainerWindowController` is an `NSWindowController` that owns the
-  `NSWindow`, its `NSToolbar`, its frame autosave, and its close
+  `NSWindow`, its `NSToolbar`, its saved frame, and its close
   confirmation sheet. It is the window's delegate and sends focus,
   close, and key-window changes to the store. Its content view
   controller is the style's display controller.
 - `DisplayController` is a protocol that each style's `NSViewController`
   implements. It reloads from `WindowState`, applies selection, refreshes
   activity, reports display order for V6, collapses and expands the view
-  list, and starts and stops its own autosave. A `DisplayContext` gives
+  list, and persists its layout with the `LayoutStatePersisting` pattern.
+  A `DisplayContext` gives
   it activity counts, icon preferences, and the select, close, and key
   forwarding actions. `DisplayFactory` makes the display for a style.
 - `SidebarDisplayController` serves the source and outline styles in two
@@ -522,9 +529,10 @@ Use these components unless a stage records a reason not to.
 
 | Need | Native component |
 | --- | --- |
-| Windows | `NSWindowController`, `NSWindow` with `.fullSizeContentView`, `setFrameAutosaveName(_:)` |
-| Sidebar and content | `NSSplitViewController`, `NSSplitViewItem(sidebarWithViewController:)`, split view `autosaveName` |
-| View list | View-based `NSOutlineView` with `.sourceList` style, `NSTableCellView`, `autosaveExpandedItems` |
+| Windows | `NSWindowController`, `NSWindow` with `.fullSizeContentView`, `frameDescriptor` and `setFrame(from:)` |
+| Sidebar and content | `NSSplitViewController`, `NSSplitViewItem(sidebarWithViewController:)` |
+| View list | View-based `NSOutlineView` with `.sourceList` style, `NSTableCellView` |
+| Layout state | The `LayoutStatePersisting` pattern, not AppKit's autosave. See [Persisting layout state](#persisting-layout-state) |
 | Toolbar | `NSToolbar` with an `NSToolbarDelegate` and autosaved configuration, plus `.sidebarTrackingSeparator` in the sidebar styles. Toggle View List is a custom responder-chain command rather than `.toggleSidebar`, because the tabbed style has no sidebar. The sidebar styles implement it with the split view's native collapse. |
 | Commands | Responder-chain actions, `NSMenuItemValidation`, `NSUserInterfaceValidations` |
 | Window menu | `NSApp.windowsMenu` |
@@ -559,6 +567,41 @@ Avoid these Lemuria techniques:
   let SwiftUI views mutate the store directly. They send commands.
 - Use standard controls and modifiers: `Button`, `Label`, `.badge(_:)`
   in lists, `.help(_:)` for tooltips, and `.contextMenu`.
+
+### Persisting layout state
+
+Layout state that should survive a window closing or a relaunch, such as
+frames, sidebar widths, collapse state, and expanded rows, follows one
+pattern. It is defined by `LayoutStatePersisting` in
+`Sources/LayoutUI/LayoutPersistence.swift`, and every new view controller
+with such state adopts it.
+
+- Do not use AppKit's autosave for layout state:
+  `setFrameAutosaveName(_:)`, `NSSplitView.autosaveName`, or
+  `NSOutlineView.autosaveExpandedItems`. These save on a later run-loop
+  pass, even after a window closes, and restore against whatever size the
+  view has when the name is set. Stages 4 and 5 found deferred saves
+  overwriting newer state and leaking into the standard defaults.
+- Store the state through `LayoutDefaults`, under `layout.*` keys, so it
+  goes to an injected store: the app's suite, or a test's in-memory or
+  temporary one.
+- Save synchronously as soon as the state changes, from a delegate method
+  or notification that AppKit sends synchronously, such as
+  `windowDidMove(_:)`, `splitViewDidResizeSubviews(_:)`, or
+  `outlineViewItemDidExpand(_:)`.
+- Restore in `restoreLayoutState()`, once the window has its final frame.
+  Do not save until the restore is done, because earlier layout passes
+  report default sizes.
+- Call `finishLayoutState()` before the window closes or the controller is
+  replaced. It saves one last time and then stops saving, because
+  teardown resizes views, and a save during teardown records the
+  teardown layout instead of the user's.
+- Test each controller's state with a round trip, a teardown immediately
+  after a change with no run-loop pass, and a check that no AppKit
+  autosave keys reach the standard defaults.
+
+The host's toolbar configuration still uses `NSToolbar` autosave, because
+the host owns the toolbar and it saves only when the user customizes it.
 
 ### Custom components
 
@@ -672,8 +715,7 @@ and the sheets from V1 and W6. Add hosted tests that create real
 windows and check:
 
 - Content view identity across selection changes, using V5.
-- Sidebar width and row expansion persistence through the split view
-  and outline view autosave.
+- Sidebar width and row expansion persistence.
 - Collapsing and expanding the view list, including the window width
   change, through both the toolbar's toggle sidebar item and the menu.
 - The title after each focus change.
@@ -741,8 +783,8 @@ frames, sidebar widths, expansion states, and custom titles. Add an
 import command that reads a plist of Lemuria keys exported from
 Atlantis's defaults domain. Read it only, and never write to Atlantis's
 domain. Map the legacy frame, sidebar width, and expansion keys to the
-native autosave state. Add tests that seed each kind of legacy key and
-confirm the restored frame, width, and expansion.
+prototype's `layout.*` keys. Add tests that seed each kind of legacy key
+and confirm the restored frame, width, and expansion.
 
 Exit: a relaunch round trip test passes for each policy, and a manual
 import of a real Atlantis export places views as Atlantis does.
@@ -796,17 +838,17 @@ to this document:
   directory, as `TemporaryDefaults` does. The preferences daemon writes
   an emptied domain to disk seconds later, even after the test process
   exits, so a suite in `~/Library/Preferences` always leaves a file
-  behind. AppKit writes frame, split view, outline view, and
-  toolbar autosave state to the standard defaults, so tests that create
-  windows use a unique window ID and remove that state instead.
-- Clean up windows and AppKit autosave state after hosted tests with a
-  Swift Testing scoping trait, as `WindowCleanup` does, not in a deinit.
-  Swift Testing can release suite instances late or off the main thread.
-  Split views and window frames save on a later run-loop pass, even
-  after their window closes, so turn off every autosave the test created,
-  including on windows it closed and displays it replaced, before
-  removing keys. Wait for deferred AppKit work with a deadline, not a
-  fixed delay.
+  behind.
+- Persist layout state in new view controllers with the
+  [`LayoutStatePersisting` pattern](#persisting-layout-state). Do not use
+  AppKit's autosave for it.
+- Give hosted tests in-memory or temporary `LayoutDefaults`, so layout
+  state never reaches the standard defaults. Only the host's toolbar
+  configuration still autosaves there, so remove it by window ID.
+- Close a test's windows with a Swift Testing scoping trait, as
+  `WindowCleanup` does, not in a deinit. Swift Testing can release suite
+  instances late or off the main thread. Wait for deferred AppKit work
+  with a deadline, not a fixed delay.
 - Check a test run's summary line, not only its exit status. A run that
   stops partway can exit 0.
 - Avoid nested event loops in tests, such as `performClick(_:)`. They can

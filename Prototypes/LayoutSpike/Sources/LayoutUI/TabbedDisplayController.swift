@@ -50,9 +50,13 @@ public final class TabbedDisplayController: NSViewController, DisplayController 
         self.view = view
     }
 
-    public func beginAutosaving() {}
+    /// The tab strip has no layout state of its own. Its collapse state is
+    /// the store's.
+    public func restoreLayoutState() {}
 
-    public func endAutosaving() {}
+    public func saveLayoutState() {}
+
+    public func finishLayoutState() {}
 
     /// Tab order is the tree's real views in display order (D3, V6).
     public var displayOrder: [ViewID] { strip.tabs.map(\.id) }

@@ -1,8 +1,10 @@
 /// Reads and writes the layout preferences and remembered mappings under
 /// Lemuria's key names, so existing Atlantis settings keep working.
 ///
-/// Window frames, sidebar widths, and expansion state use AppKit's native
-/// autosave instead. Stage 7 imports Lemuria's keys for those.
+/// It also holds the window layer's layout state: window frames, sidebar
+/// widths, view-list collapse, and expanded rows. The prototype saves these
+/// itself, synchronously, instead of using AppKit's autosave, whose saves
+/// are deferred. Stage 7 imports Lemuria's keys for them.
 @MainActor
 public struct LayoutDefaults {
     public enum Key {
@@ -24,6 +26,26 @@ public struct LayoutDefaults {
         /// W1: a window's custom name.
         public static func customName(for windowID: WindowID) -> String {
             "lemuria.windowName.\(windowID.rawValue)"
+        }
+
+        /// W2: a window's frame, as `NSWindow.frameDescriptor`.
+        public static func windowFrame(named name: String) -> String {
+            "layout.windowFrame.\(name)"
+        }
+
+        /// D1: a window's sidebar width while it is shown.
+        public static func sidebarWidth(for windowID: WindowID) -> String {
+            "layout.sidebarWidth.\(windowID.rawValue)"
+        }
+
+        /// D1, D3: whether a window's sidebar or tab bar is hidden.
+        public static func viewListCollapsed(for windowID: WindowID) -> String {
+            "layout.viewListCollapsed.\(windowID.rawValue)"
+        }
+
+        /// D1: the paths of a window's expanded rows.
+        public static func expandedPaths(for windowID: WindowID) -> String {
+            "layout.expandedPaths.\(windowID.rawValue)"
         }
     }
 
@@ -82,6 +104,53 @@ public struct LayoutDefaults {
             store.removeObject(forKey: key)
         }
     }
+
+    // MARK: Layout state
+
+    public func windowFrame(named name: String) -> String? {
+        store.string(forKey: Key.windowFrame(named: name))
+    }
+
+    /// Stores a frame descriptor, or removes it when `frame` is `nil`.
+    public func setWindowFrame(_ frame: String?, named name: String) {
+        set(frame, forKey: Key.windowFrame(named: name))
+    }
+
+    public func sidebarWidth(for windowID: WindowID) -> Double? {
+        store.object(forKey: Key.sidebarWidth(for: windowID)) as? Double
+    }
+
+    public func setSidebarWidth(_ width: Double, for windowID: WindowID) {
+        store.set(width, forKey: Key.sidebarWidth(for: windowID))
+    }
+
+    public func isViewListCollapsed(for windowID: WindowID) -> Bool {
+        store.bool(forKey: Key.viewListCollapsed(for: windowID))
+    }
+
+    public func setViewListCollapsed(_ collapsed: Bool, for windowID: WindowID) {
+        store.set(collapsed, forKey: Key.viewListCollapsed(for: windowID))
+    }
+
+    /// The expanded rows' paths. Paths of rows that are not open stay saved,
+    /// so a row that arrives later can expand.
+    public func expandedPaths(for windowID: WindowID) -> Set<String> {
+        Set(store.object(forKey: Key.expandedPaths(for: windowID)) as? [String] ?? [])
+    }
+
+    public func setExpandedPaths(_ paths: Set<String>, for windowID: WindowID) {
+        store.set(paths.sorted(), forKey: Key.expandedPaths(for: windowID))
+    }
+
+    private func set(_ value: String?, forKey key: String) {
+        if let value {
+            store.set(value, forKey: key)
+        } else {
+            store.removeObject(forKey: key)
+        }
+    }
+
+    // MARK: Window names
 
     public func customName(for windowID: WindowID) -> String? {
         store.string(forKey: Key.customName(for: windowID))

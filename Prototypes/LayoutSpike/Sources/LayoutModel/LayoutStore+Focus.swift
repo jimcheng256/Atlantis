@@ -130,6 +130,7 @@ extension LayoutStore {
         guard window.isViewListCollapsed != collapsed else { return [] }
         window.isViewListCollapsed = collapsed
         windows[windowID] = window
+        defaults.setViewListCollapsed(collapsed, for: windowID)
         return finish([.viewListCollapsedChanged(windowID, collapsed)])
     }
 

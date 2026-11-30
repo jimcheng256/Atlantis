@@ -55,7 +55,7 @@ logged-in GUI session.
 ## Saved state
 
 The executable has no bundle identifier, so its standard defaults domain is
-`LayoutSpike`. Window frames, toolbar configurations, and prototype
+`LayoutSpike`. Layout state, toolbar configurations, and prototype
 preferences are all saved there. To inspect or clear them:
 
 ```sh
@@ -72,9 +72,12 @@ emptied suite to disk seconds after removal, which would otherwise leave
 files in `~/Library/Preferences`. Each run deletes suites there that are
 more than ten minutes old.
 
-AppKit always writes frame and toolbar autosave state to the standard
-defaults of the test process, so UI tests use a unique window ID for each
-test and remove that state when the test ends.
+The prototype saves its layout state itself, synchronously, through
+`LayoutDefaults`, instead of using AppKit's autosave. See
+`Sources/LayoutUI/LayoutPersistence.swift` and the plan's Persisting
+layout state section. UI tests give it in-memory defaults, so only the
+host's toolbar configuration reaches the test process's standard
+defaults, and tests remove it by window ID.
 
 ## Control panel
 
