@@ -261,6 +261,40 @@ final class RDAtlantisSpawnTests: XCTestCase {
     }
 
     @MainActor
+    func testWorldOutputCreatesCaptureSpawnUnderPlaceholderPath() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        let pattern = try XCTUnwrap(RDStringPattern(string: "capture", type: Int32(RDPatternContains)))
+        let record = try XCTUnwrap(RDSpawnConfigRecord(
+            path: "Captured", forPatterns: [pattern], withExceptions: nil, weight: 1, defaultsActive: true,
+            activePatterns: nil, maxLines: 0, prefix: nil, statusBar: true))
+        preferences.setPreference(["Captured": record], forKey: "atlantis.spawns", withCharacter: nil)
+        let basePath = "Spawn Capture Tests \(UUID())"
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil, withBasePath: basePath))
+        defer {
+            world.closeAndRemove()
+            for path in [basePath, "\(basePath):Captured"] {
+                UserDefaults.standard.removeObject(forKey: "RBSplitView H \(path)")
+            }
+        }
+
+        // Lemuria adds a placeholder for the parent path when the capture spawn's
+        // collection does not hold the world view. Tab collections used to truncate
+        // NSNotFound for that placeholder and throw while handling world output.
+        world.handleOutput(NSAttributedString(string: "please capture this\n"))
+        world.handleOutput(NSAttributedString(string: "ordinary line\n"))
+
+        let captured = try XCTUnwrap(world.spawnEnumerator().allObjects
+            .compactMap { $0 as? RDAtlantisSpawn }
+            .first { $0.internalPath() == "Captured" })
+        captured.controller.outputView.commit()
+        world.mainSpawn().controller.outputView.commit()
+        XCTAssertEqual(captured.viewPath(), "\(basePath):Captured")
+        XCTAssertTrue(captured.controller.outputView.string.contains("please capture this"))
+        XCTAssertFalse(captured.controller.outputView.string.contains("ordinary line"))
+        XCTAssertTrue(world.mainSpawn().controller.outputView.string.contains("ordinary line"))
+    }
+
+    @MainActor
     private func statusMessageField(in view: NSView) -> NSTextField? {
         if let field = view as? NSTextField, field.accessibilityIdentifier() == "spawn-status-message" {
             return field
