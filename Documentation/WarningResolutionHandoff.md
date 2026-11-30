@@ -2,6 +2,23 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 92](WarningResolutionArchive.md#batch-92-date-expansion).
+  The fresh universal Debug baseline is
+  `/tmp/atlantis-batch92.J4Lava/build.log`. Compared with the increment 4
+  gate at `d3d63fd`, it removed 30 Atlantis deprecation warning lines
+  and left 451 Atlantis lines and 698 Lemuria lines.
+- The focused expansion assertions passed before and after the edit.
+  All 155 standalone tests, the 15-alias check, and 96 Intel hosted
+  smoke tests passed. The build used Xcode 26.6 (17F113) and the
+  macOS 26.5 SDK for arm64 and x86_64. The smoke capture, log, and
+  XCTest result bundle are under `/tmp/atlantis-batch92.J4Lava/smoke`.
+  The capture records the pre-commit revision `d3d63fd`.
+- Check current usage before choosing the next deprecated API batch.
+  The [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+  links open reports whose behavior overlaps the remaining batches.
+
+## Increment 4 review gate
+
 - Increment 4 passed its review gate at `69fe9f0` after
   [batch 91](WarningResolutionArchive.md#batch-91-address-book-selectors).
   The fresh universal Debug baseline is
@@ -23,11 +40,8 @@
   run, including its test log, capture, and result bundle, is under
   `/tmp/atlantis-increment4-review.6ROAYF/smoke-retry`. The build log
   and warning extract are in its parent directory.
-- Deprecated API replacements are next in increment 5.
-  The [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
-  links the overlapping bug reports. The
-  [MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup)
-  remains deferred.
+- The [MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup)
+  remained deferred.
 
 ## Batch 90 checkpoint
 

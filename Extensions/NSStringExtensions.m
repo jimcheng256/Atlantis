@@ -120,6 +120,7 @@
 - (NSString *) expandWithDataIn:(NSDictionary *) data
 {
     NSMutableString *workString = [[NSMutableString alloc] init];
+    NSDateFormatter *dateFormatter = nil;
     
     NSRange testMe;
     NSUInteger pos = 0;
@@ -162,46 +163,27 @@
                 if (!keyResult) {
                     // On the fly
                     if (([varName length] > 9) && [[varName substringToIndex:9] isEqualToString:@"datetime."]) {
-                                            
                         NSString *restOfString = [varName substringFromIndex:9];
-                        NSCalendarDate *rightNow = [NSCalendarDate calendarDate];
-                        
-                        if ([restOfString isEqualToString:@"year"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%Y"];
+                        NSString *format = @{
+                            @"year": @"yyyy", @"month": @"MM", @"day": @"dd",
+                            @"hour": @"HH", @"minute": @"mm", @"second": @"ss",
+                            @"weekday": @"EEEE", @"weekdayshort": @"EEE",
+                            @"monthname": @"MMMM", @"monthnameshort": @"MMM",
+                            @"date": @"yyyy-MM-dd", @"time": @"HH.mm.ss"
+                        }[restOfString];
+
+                        if (format) {
+                            if (!dateFormatter) {
+                                // The template tokens use fixed English names and Gregorian dates.
+                                dateFormatter = [[[NSDateFormatter alloc] init] autorelease];
+                                [dateFormatter setLocale:[NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"]];
+                                [dateFormatter setCalendar:[[[NSCalendar alloc]
+                                    initWithCalendarIdentifier:NSCalendarIdentifierGregorian] autorelease]];
+                            }
+                            [dateFormatter setTimeZone:[NSTimeZone defaultTimeZone]];
+                            [dateFormatter setDateFormat:format];
+                            keyResult = [dateFormatter stringFromDate:[NSDate date]];
                         }
-                        else if ([restOfString isEqualToString:@"month"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%m"];
-                        }
-                        else if ([restOfString isEqualToString:@"day"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%d"];
-                        }
-                        else if ([restOfString isEqualToString:@"hour"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%H"];
-                        }
-                        else if ([restOfString isEqualToString:@"minute"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%M"];
-                        }
-                        else if ([restOfString isEqualToString:@"second"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%S"];
-                        }
-                        else if ([restOfString isEqualToString:@"weekday"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%A"];
-                        }
-                        else if ([restOfString isEqualToString:@"weekdayshort"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%a"];                        
-                        }
-                        else if ([restOfString isEqualToString:@"monthname"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%B"];                        
-                        }
-                        else if ([restOfString isEqualToString:@"monthnameshort"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%b"];                        
-                        }
-                        else if ([restOfString isEqualToString:@"date"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%Y-%m-%d"];                        
-                        }
-                        else if ([restOfString isEqualToString:@"time"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%H.%M.%S"];                        
-                        }                        
                     }
                     else if (([varName length] > 8) && [[varName substringToIndex:8] isEqualToString:@"command."]) {
                         NSDictionary *commandParams = [data objectForKey:@"RDCommandParams"];    

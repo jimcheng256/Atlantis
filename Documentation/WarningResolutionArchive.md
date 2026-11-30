@@ -2043,3 +2043,34 @@ source diagnostics. It captured 481 Atlantis warning lines and 698
 Lemuria lines. This closes the tracked API contract diagnostics for
 increment 4. See the [handoff](WarningResolutionHandoff.md#resume-here)
 for the review gate and artifacts.
+
+## Fifth-increment batches
+
+### Batch 92, date expansion
+
+`NSStringExtensions.m` now formats the twelve `datetime.*` tokens in
+`expandWithDataIn:` with `NSDateFormatter`. The Gregorian calendar and
+`en_US_POSIX` locale preserve numeric padding, English weekday and
+month names, and the calendar year. Each token uses the default time
+zone and the current time when it is expanded.
+
+The same focused assertions passed against the original implementation
+at `d3d63fd` and against the revised code. The date probe checks every
+token with fixed UTC and Denver times, a French locale preference, an
+ISO week-year boundary, and a summer daylight time offset. It also
+checks supplied values, truncation, and unknown tokens. The existing
+lookup and length probe passed in both runs.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  python3 Tests/WarningResolution/test_expansion_short_variables.py -v
+```
+
+The fresh arm64 and x86_64 Debug comparison against the increment 4
+review capture removed 30 warning lines from the Atlantis app target.
+The 15 diagnostics are at lines 167–203 in the original source and
+cover the `NSCalendarDate` references, the `calendarDate` call, and
+the twelve `descriptionWithCalendarFormat:` calls. Atlantis dropped
+from 481 to 451 lines and Lemuria stayed at 698. The comparison found
+no new warning sites. See the [handoff](WarningResolutionHandoff.md#resume-here)
+for captures and test results.
