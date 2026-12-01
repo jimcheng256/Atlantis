@@ -337,16 +337,116 @@ From stage 8's inventory:
 - **Leave behind:** the control panel, `SpikeSession`, the mock content,
   the mock toolbar, the stand-in spawn and client, and, unless the
   tabbed-style decision picks it, `NativeTabbingCoordinator`.
-- **Before or during the port:**
-  - Fix the window update order.
-  - Wire `RDAtlantisSpawn` and `WorldNotesView` to the kept protocols,
-    and check a real spawn's output, input, split view, and tooltips
-    through moves and style switches.
-  - Run the deferred VoiceOver, keyboard, and appearance checks.
-  - Measure with many views and heavy traffic.
-  - Keep the test practices the spike needed: temporary defaults suites,
-    per-test window cleanup, checking each run's summary line, and no
-    nested event loops in tests.
+- **Before or during the port:** see the [port checklist](#port-checklist).
+
+### Port checklist
+
+Work to plan for if the port goes ahead. None of it blocks the decision to
+port. Record what the accessibility and appearance checks find, and fix
+it in the port rather than in the spike.
+
+**Decide first**
+
+- [ ] The tabbed style: the custom tab strip or native window tabbing.
+- [ ] Collapsing the view list: Lemuria's window resize or the native
+  collapse.
+- [ ] W2's default window: the full-size 800×600 frame or Lemuria's
+  content area.
+- [ ] H7 case handling and the A8 tie-break, from the open questions.
+- [ ] Update the [Lemuria migration plan](LemuriaMigrationPlan.md):
+  combine increments 4 and 5, and replace `NSTabViewController` and
+  frame autosave names.
+
+**Engineering**
+
+- [ ] Make the coordinator update windows in a fixed order, so a moved
+  view always reparents the same way.
+- [ ] Wire `RDAtlantisSpawn` and `WorldNotesView` to the kept protocols.
+  Move a real spawn between windows and switch styles, and check its
+  output, input, split view, scroll position, and tooltips.
+- [ ] Keep a spawn's output at the end through resizes, such as style
+  switches and collapsing the view list, which shift its scroll position
+  by a few points.
+- [ ] Replace `RDNestedViewWindow` uses in Atlantis's 11 source files and
+  one test, the display classes in `WindowingPreferences.swift`, and
+  `EventEditor.m`'s `isLeopard` check.
+- [ ] Read Lemuria's preferences, remembered windows, frames, sidebar
+  widths, and expansion once, from Atlantis's own defaults.
+- [ ] Apply the small icons and traffic icon preferences at once, as
+  Lemuria does for small icons.
+- [ ] Cover W4 with a test, by giving the coordinator an injected check
+  for whether any window is key, as it already takes `activate`.
+- [ ] Measure with many views and heavy traffic, including lookups,
+  which scan every window.
+
+**Tests**
+
+- [ ] Keep the practices the spike needed: temporary defaults suites,
+  checking each run's summary line, no nested event loops, and waiting
+  with deadlines.
+- [ ] Clean up each test's own windows only. `CoordinatorFixture` still
+  closes every fixture's windows after each test.
+- [ ] Look into main-actor tasks waiting tens of seconds to resume in
+  the full parallel suite (stage 7).
+
+**VoiceOver**
+
+Run with VoiceOver on, with sample views and traffic, in the source,
+outline, and tabbed styles:
+
+```sh
+swift run LayoutSpike -openSampleViews YES -startTraffic 5
+```
+
+- [ ] Sidebar rows read the view's name, "folder" for a placeholder,
+  expanded or collapsed, and the count as "3 unseen lines". A
+  placeholder is reported as unavailable.
+- [ ] A count change is spoken, or at least read the next time the row
+  is reached. A collapsed row reads its total, and an expanded row its
+  own count (Y4).
+- [ ] The outline style's light reads "Unseen activity" or "Unseen
+  activity in views below", and its close button, which appears on
+  hover, can be reached.
+- [ ] Move to New Window and Move to Window from the View menu and the
+  row's context menu (VO-Shift-M) announce the result, and focus lands in
+  the moved view.
+- [ ] Each tab and its close button can be reached. The selected tab is
+  announced, and closing a tab leaves focus somewhere sensible.
+- [ ] Selecting a row moves keyboard focus into the view's input, as in
+  Lemuria. Rows can still be read with VO-Shift-Down and VO-Up and
+  VO-Down. Decide whether plain arrow keys should walk the rows instead.
+- [ ] With `-nativeTabbing YES`, if that style is chosen: tabs and their
+  counts are read.
+
+**Full keyboard access**
+
+With Keyboard navigation on in System Settings:
+
+- [ ] Tab reaches the sidebar, the tab strip, each tab's close button,
+  and the toolbar items, each with a visible focus ring. Space activates
+  them.
+- [ ] Closing a view is possible without the hover button, at least
+  with Close View (Command-W).
+
+**Appearance**
+
+Check each style in each of these:
+
+- [ ] Light and dark mode.
+- [ ] Increase contrast.
+- [ ] Reduce transparency, which affects the tab strip's `.bar` material
+  and the sidebar's background.
+- [ ] A non-blue accent color and highlight color.
+
+In each, check that:
+
+- [ ] Badges and their text are readable, including on a selected row.
+- [ ] The red and yellow lights can be told apart. They also carry text
+  values, so color is not the only cue.
+- [ ] The selected tab stands out, and tab close buttons and counts have
+  enough contrast.
+- [ ] Placeholder rows look dimmed.
+- [ ] With native tabbing, counts are readable on unselected tabs.
 
 ## Scope
 
