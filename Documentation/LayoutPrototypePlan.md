@@ -1953,3 +1953,127 @@ rule IDs. "Manual" means the checklist run on 2026-11-30.
 - With the control panel key, the View menu's Move to Window submenu
   shows "No Other Windows", because no container window handles the
   command.
+
+### Stage 7: Relaunch and legacy defaults (2026-11-30)
+
+Commit `25b820f`.
+
+**Toolchain**
+
+- With the package open in Xcode, `rm -rf .build` fails because Xcode's
+  indexer keeps writing to `.build/index-build`. A build with
+  `--scratch-path` in a fresh directory is clean. The resume
+  instructions say so.
+- Xcode's MCP tools can list and run the package's tests when
+  `Package.swift` is open in Xcode. This stage still used `swift test`
+  for the counted runs.
+
+**Process**
+
+- The import's model tests were written before the importer. The A3
+  model test was written first and failed before its fix. The hosted
+  tests were written after their code.
+- 11 deliberate bugs were each caught, with every test running each
+  time: ignoring the split view state, not raising a narrow width,
+  matching the shortest window ID, using Lemuria's content size as the
+  frame, Lemuria's frame winning over the window's own, not saving the
+  converted frame, the scattered collapse ignoring saved state,
+  relaunching in reverse order, dropping content during a relaunch,
+  stopping traffic without cancelling it, and not counting a traffic
+  line. Three were missed at first and caught after tests were added:
+  the shortest window ID, the content size as the frame, and the unsaved
+  frame.
+- 10 consecutive complete runs of 267 tests passed, after the traffic
+  test change below.
+
+**Platform behavior**
+
+- With `.fullSizeContentView`, `NSWindow.frameRect(forContentRect:)`
+  returns the rect unchanged, with or without a toolbar, while
+  `contentLayoutRect` excludes the title bar and toolbar. Verified with
+  a probe app: an 800×600 rect gave an 800×600 frame and a
+  `contentLayoutRect` 568 points high without a toolbar and 534 with
+  one. This contradicts the stage 0 note that the method includes the
+  toolbar. The legacy frame adds `frame.height -
+  contentLayoutRect.height` instead.
+- In the full parallel suite, a main-actor task can wait tens of seconds
+  to resume. Logging the traffic task showed its first 50 ms sleep
+  resuming after 0.45 seconds, and its cancelled sleep resuming 27
+  seconds later, at the end of the run. That explains the traffic test
+  flake recorded in stage 6, which failed 5 of 10 runs once this
+  stage's tests were added. The test now checks one traffic line and
+  the task's cancellation directly, without waiting. The cause of the
+  delay was not found.
+
+**Fixed in review**
+
+- The import cleared `RBSplitView V` keys from the spike's domain, which
+  nothing writes there. Removed.
+- A test helper's unused result warned. Marked discardable.
+
+**Departures from the plan**
+
+- Lemuria's frame keys are kept under their own names rather than
+  mapped to `layout.windowFrame`, because converting them needs the
+  window's chrome. A window with no saved frame converts and saves them
+  when it opens. The W2 and stage 7 text say so.
+- The import also maps view-list collapse, from RBSplitView's state,
+  and copies preferences, remembered mappings, and window names, so an
+  import places views as Atlantis would.
+- Importing replaces every `lemuria.*` and `layout.*` key in the
+  `LayoutSpike` domain, then relaunches. The control panel's and
+  toolbars' own state is kept.
+- A3: a scattered window starts collapsed only when it has no saved
+  view-list state. Before, every relaunch collapsed it again, ignoring
+  D1's saved state. The A3 text says so.
+- The relaunch reuses the store, closing every window and reopening the
+  views, rather than creating a new store. The registry's order and the
+  saved defaults are all that carry over. Activity, focus, and selection
+  start over.
+
+**Lemuria behaviors**
+
+"Source" means reading `RDNestedViewManager.m`, `RDNestedSourceView.m`,
+and `RBSplitView.m`. "Export" means `defaults export
+net.riverdark.Atlantis` on this machine, read only.
+
+- **W2 characterized.** `newWindowWithName:contentRect:` uses the saved
+  size only when both values are nonzero, and the position likewise.
+  The size is the content view's, below the title bar and toolbar, and
+  the position is the frame's origin. Source. The export had 467 saved
+  sizes but only 7 positions. The spike applies a size without a
+  position at the default origin, as Lemuria does.
+- **W2 checked against the export.** `lemuria_main` was saved at
+  (272, 164) with a 1251×859 content size. Adding 66 points of chrome
+  puts the window's top at y = 1089, exactly the top of this screen's
+  visible frame, so the chrome rule matches what Atlantis drew. In the
+  spike, the imported window measured 1251×925 at (272, 164) with
+  `CGWindowListCopyWindowInfo`.
+- **D1 characterized.** Lemuria sizes the list from
+  `lemuria.outlineView.width`, then restores RBSplitView's autosave,
+  then calls `adjustSubviews`, which raises the width to the minimum of
+  120. A negative width means collapsed. The `_rdViewCollapsed` flag set
+  from a zero outline width is never read. Source. In the export, the
+  two widths matched where both were set.
+- **D1 expansion.** Window IDs contain periods and colons, such as
+  `lemuria_window:817750946.643086.1` and
+  `window:Atlantis.spawn:Lost Souls:OOC`. Only true values are imported.
+  Export and tests.
+- **A3.** Scattered window IDs use Atlantis's view UID,
+  `Atlantis.spawn:<path>` (`RDAtlantisSpawn.viewUID()`). The spike's IDs
+  are `spike:<path>`, so imported scattered windows' state does not
+  match the spike's scattered windows. Not changed.
+
+**Open items**
+
+- Compare an import with Atlantis's own windows: export, quit Atlantis,
+  note its windows' frames, sidebar widths, and expanded rows, then
+  import and compare. The check above compared against Lemuria's saved
+  values and source, not a running Atlantis.
+- Still open from stage 2: check A6's timing in Atlantis.
+- Stage 9: whether the spike's view IDs should follow Atlantis's
+  `Atlantis.spawn:<path>` form, so scattered windows import too.
+- Stage 9: the main-actor delay in the parallel suite, which other
+  hosted tests that wait on tasks could also hit.
+- Still open from stage 6: the VoiceOver checks, the sidebar arrow-key
+  finding, and the control panel's empty Move to Window submenu.
