@@ -104,7 +104,7 @@ Read this section first when picking up the spike in a new session.
 | 6. Detach and reattach | Done | Clean `swift build --build-tests` with no warnings. `swift test` ran 235 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 8 runs passed. The other 2 failed only the pre-existing traffic test, which also failed 1 of 10 runs before this stage. Six deliberate bugs were each caught. The manual drag, cancel, placeholder, and keyboard menu checks passed. The VoiceOver checks were deferred by decision. |
 | 7. Relaunch and legacy defaults | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 267 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 11 deliberate bugs were each caught. The relaunch round trip passes under each policy. A manual import of this machine's Atlantis export placed the sample views in `lemuria_main` at Lemuria's saved frame. Comparing against Atlantis's own windows was dropped by decision on 2026-11-30. |
 | 8. Objective-C bridge | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 286 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 14 deliberate bugs were each caught. An Objective-C client drives the Swift implementation through Lemuria-shaped protocols, and an Objective-C view subclass keeps its instance and state through moves, drags, style switches, and collapsing the view list. |
-| 9. Native window tabbing experiment | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 296 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. Six deliberate bugs were each caught. Tab group changes made in code map back to the store. `-nativeTabbing YES` showed native tabs with activity counts in the running app. Dragging a tab with the mouse was not tried. |
+| 9. Native window tabbing experiment | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 296 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. Six deliberate bugs were each caught. Tab group changes made in code map back to the store. `-nativeTabbing YES` showed native tabs with activity counts in the running app. Dragging tabs into another window and out of a window worked, confirmed manually by the user. |
 | 10. Findings | Not started | |
 
 The agent updates this table at the end of each stage.
@@ -2339,8 +2339,8 @@ buttons, dragging tabs between windows, Move Tab to New Window, Merge
 All Windows, and the tab overview. The store stays the source of truth,
 and the adapter is about 300 lines. Two limits remain: tabs are flat, as
 in the custom tabbed style, and the order can only be enforced after the
-user changes it. Dragging a tab with the mouse was not tried, so stage 10
-should not depend on it until someone does.
+user changes it. The user confirmed on 2026-11-30 that dragging a tab
+into another window and out of a window works in the running app.
 
 The three questions:
 
@@ -2350,8 +2350,9 @@ The three questions:
   Tab to New Window, Merge All Windows, `addTabbedWindow(_:ordered:)`,
   `removeWindow(_:)`, `insertWindow(_:at:)`, and selection. Verified by
   probe tests and the hosted tests, which make each change in code.
-  A drag with the mouse should go through the same group API, but that
-  is not verified.
+  Dragging a tab with the mouse into another window and out of a window
+  worked in the running app. Confirmed manually by the user on
+  2026-11-30.
 - **`NSWindowTab.accessoryView` shows activity counts.** In the running
   app, each tab showed its count beside its title. In hosted tests the
   accessory is placed in a stack view that is not in any window, so only
@@ -2424,8 +2425,8 @@ The three questions:
 
 **Open items**
 
-- Stage 10: drag a tab between windows and to the desktop with the
-  mouse, with `-nativeTabbing YES`, and confirm the store follows.
+- Resolved on 2026-11-30: dragging tabs with the mouse, confirmed by the
+  user.
 - Stage 10: decide between native tabbing and the custom tab strip for
   the tabbed style. Native tabbing does not help the source and outline
   styles, which need the sidebar.
