@@ -55,7 +55,7 @@
             NSRect imgRect = {NSZeroPoint, [iBeamImg size]};
             [iBeamImg lockFocus];
 
-            NSColor *tempBackground = [[self backgroundColor] colorUsingColorSpaceName:NSCalibratedRGBColorSpace];
+            NSColor *tempBackground = [[self backgroundColor] colorUsingColorSpace:[NSColorSpace genericRGBColorSpace]];
 
             float backgroundRed = [tempBackground redComponent];
             float backgroundGreen = [tempBackground blueComponent];
