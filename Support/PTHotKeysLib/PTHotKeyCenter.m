@@ -11,6 +11,8 @@
 #import "PTKeyCombo.h"
 #import <Carbon/Carbon.h>
 
+static const OSType PTHotKeySignature = 'PTHk';
+
 @interface PTHotKeyCenter (Private)
 - (void)_updateEventHandler;
 - (void)_hotKeyDown: (PTHotKey*)hotKey;
@@ -71,7 +73,7 @@ static id _sharedHotKeyCenter = nil;
     }
 		
 	
-	hotKeyID.signature = UTGetOSTypeFromString(CFSTR("PTHk"));
+	hotKeyID.signature = PTHotKeySignature;
 	hotKeyID.id = mNextKeyID;
     
 	//NSLog(@"registering...");
@@ -218,7 +220,7 @@ static id _sharedHotKeyCenter = nil;
 		return err;
 	
 
-	NSAssert( hotKeyID.signature == UTGetOSTypeFromString(CFSTR("PTHk")), @"Invalid hot key id" );
+	NSAssert( hotKeyID.signature == PTHotKeySignature, @"Invalid hot key id" );
 
     NSNumber *kid = [NSNumber numberWithUnsignedInt:hotKeyID.id];
 	hotKey = [mHotKeyMap objectForKey:kid];
