@@ -3,6 +3,24 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 101](WarningResolutionArchive.md#batch-101-html-color-conversion).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch101.JhabtI/build.log`.
+  Compared with `b2bc760`, it removed four Atlantis deprecation lines,
+  leaving 421 Atlantis lines and 694 Lemuria lines. The comparison and
+  numbered warning extract are beside the build log.
+- The focused CSS color comparison passed before and after the edit.
+  Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 160 standalone tests, 17 numeric alias checks, and 106 hosted
+  smoke tests on Intel passed. The smoke log, capture, and result
+  bundle are under `/tmp/atlantis-batch101.JhabtI/smoke`.
+  The capture records the pre-commit revision `b2bc760`.
+- Check current usage before choosing the next deprecated API batch.
+  Consult the [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+  for reports that overlap the remaining warnings.
+
+## Batch 100 checkpoint
+
+- Increment 5 is through
   [batch 100](WarningResolutionArchive.md#batch-100-i-beam-cursor-registration).
   The fresh universal Debug baseline is `/tmp/atlantis-batch100.e0dtu0/build.log`.
   Compared with `4f1a472`, it removed four Atlantis deprecation lines,

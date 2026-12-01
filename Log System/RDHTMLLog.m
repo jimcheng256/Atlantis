@@ -264,7 +264,7 @@
 
 - (NSString *) webCode:(NSColor *)color
 {
-    NSColor *tempColor = [color colorUsingColorSpaceName:NSDeviceRGBColorSpace];
+    NSColor *tempColor = [color colorUsingColorSpace:[NSColorSpace deviceRGBColorSpace]];
 
     int red = [tempColor redComponent] * 255.0;
     int green = [tempColor greenComponent] * 255.0;

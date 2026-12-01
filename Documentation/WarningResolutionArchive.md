@@ -2244,3 +2244,23 @@ on arm64 and x86_64. Atlantis dropped from 429 to 425 warning lines
 with no new sites. Lemuria stayed at 694, and all 106 Intel hosted
 smoke tests passed. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 101, HTML color conversion
+
+HTML logging and scripted HTML use AppKit's device RGB color space
+object to convert colors before formatting them as CSS hex values.
+The focused probe compiles both production methods and compares
+their exact output to the legacy device RGB conversion. It passed
+before and after the edit at `b2bc760` for ten color fixtures in
+Aqua and Dark Aqua, plus explicit truncation and missing color checks.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 -m unittest discover -s Tests/WarningResolution -p 'test_html_color_space.py' -v
+```
+
+The universal Debug build removed both Atlantis app warning sites
+on arm64 and x86_64. Atlantis dropped from 425 to 421 warning lines
+with no new sites. Lemuria stayed at 694, and all 106 Intel hosted
+smoke tests passed. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
