@@ -24,7 +24,8 @@ int main(void) {
         CHECK_ALIAS(NSKeyDown, NSEventTypeKeyDown);
         CHECK_ALIAS(NSSmallControlSize, NSControlSizeSmall);
         CHECK_ALIAS(NSCompositeSourceAtop, NSCompositingOperationSourceAtop);
+        assert(NSSingleUnderlineStyle == NSUnderlineStyleSingle);
 
-        printf("16 numeric aliases match in value\n");
+        printf("17 numeric aliases match in value\n");
     }
 }

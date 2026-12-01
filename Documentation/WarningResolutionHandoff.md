@@ -3,6 +3,23 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 97](WarningResolutionArchive.md#batch-97-mush-single-underline).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch97.66e24C/build.log`.
+  Compared with `c30c752`, it removed two Atlantis deprecation lines,
+  leaving 437 Atlantis lines and 694 Lemuria lines. The comparison and
+  numbered warning extract are beside the build log.
+- All 17 numeric alias checks passed before and after the edit. Xcode
+  26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 106 hosted smoke tests passed on Intel. The smoke log, capture,
+  and result bundle are under `/tmp/atlantis-batch97.66e24C/smoke`.
+  The capture records the pre-commit revision `c30c752`.
+- Check current usage before choosing the next deprecated API batch.
+  Consult the [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+  for reports that overlap the remaining warnings.
+
+## Batch 96 checkpoint
+
+- Increment 5 is through
   [batch 96](WarningResolutionArchive.md#batch-96-i-beam-cursor-compositing).
   The fresh universal Debug baseline is `/tmp/atlantis-batch96.bi94mT/build.log`.
   Compared with `cc0ae4d`, it removed four Atlantis deprecation lines,
