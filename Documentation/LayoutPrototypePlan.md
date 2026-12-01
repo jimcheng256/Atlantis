@@ -250,7 +250,7 @@ fix Lemuria defects.
 | A window that accepts dropped views (G3) | `ContainerWindow`, a small `NSWindow` subclass that adopts `NSDraggingDestination`, which `NSWindow` does not declare. | No. |
 | Telling Escape from a drop outside every window (G8) | The drag controller reads the event that ended the drag, because AppKit reports both with the same empty operation. | No. |
 | Saving frames, sidebar widths, and expansion | The `LayoutStatePersisting` pattern saves synchronously. AppKit's frame, split view, and outline autosave saved after windows closed, restored against early sizes, and leaked state into tests. | No. The autosave behavior is long-standing. |
-| Lemuria's window resize when the view list collapses (D1) | The window resizes around the native sidebar collapse. Native collapse keeps the window's size. | Not needed if the native behavior is accepted. See the decisions below. |
+| Lemuria's window resize when the view list collapses (D1) | The window resizes around the native sidebar collapse, which keeps the window's size. | No. Kept by decision, so the output keeps its width. |
 | Native window tabbing's changes | Key-value observing of tab groups and a deferred reconcile, because AppKit posts no notification. Reordering is undone after the fact. | No. |
 
 ### Objective-C API shape
@@ -319,14 +319,14 @@ From stage 8's inventory:
   exceptions twice in the spike. Recommendation: keep the custom strip for
   increment 5, so all three styles share one window system, and revisit
   native tabbing afterward, as the migration plan already suggests.
-- **Collapsing the view list.** Keep Lemuria's window resize, which works,
-  or accept the native collapse, which keeps the window's size and is
-  standard on macOS. The native collapse widens the content, and
-  Atlantis reports the main spawn's columns to the server: a change in
+- **Collapsing the view list.** Decided on 2026-11-30: keep Lemuria's
+  window resize, so the main output keeps its width. The native
+  collapse, which keeps the window's size, would widen the content on
+  every toggle. That would reflow the output buffer, which may be long,
+  and resend NAWS when it was negotiated: a change in columns in
   `SpawnController.updateScreenDimensions` posts
   `RDAtlantisMainScreenDidChangeNotification`, and `RDTelnetFilter`
-  resends NAWS. Each toggle would then change the width the server
-  wraps to. Recommendation: keep Lemuria's resize.
+  resends NAWS.
 - **W2's default window.** Keep the full-size 800×600 frame, or add the
   chrome so new windows show Lemuria's content area.
 
@@ -368,8 +368,8 @@ it in the port rather than in the spike.
 **Decide first**
 
 - [ ] The tabbed style: the custom tab strip or native window tabbing.
-- [ ] Collapsing the view list: Lemuria's window resize or the native
-  collapse.
+- [x] Collapsing the view list: keep Lemuria's window resize, decided on
+  2026-11-30.
 - [ ] W2's default window: the full-size 800×600 frame or Lemuria's
   content area.
 - [ ] H7 case handling and the A8 tie-break, from the open questions.
@@ -408,6 +408,11 @@ it in the port rather than in the spike.
 - [ ] Keep a spawn's output at the end through resizes, such as style
   switches and collapsing the view list, which shift its scroll position
   by a few points.
+- [ ] Consider keeping the output's size in the other cases that change
+  it, as the collapse decision does: switching between the sidebar
+  styles and the tabbed style changes its width, and hiding the tab bar
+  changes its height. Both reflow the output and can resend NAWS, as
+  they do in Lemuria.
 - [ ] Replace `RDNestedViewWindow` uses in Atlantis's 11 source files and
   one test, the display classes in `WindowingPreferences.swift`, and
   `EventEditor.m`'s `isLeopard` check.
