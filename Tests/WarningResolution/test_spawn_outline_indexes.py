@@ -64,7 +64,14 @@ def probe_source():
     return item.name ? self.addedRow : self.resolvedRow;
 }
 - (void)reloadData {}
-- (void)selectRow:(NSInteger)row byExtendingSelection:(BOOL)extend { self.requestedRow = row; }
+- (void)selectRow:(NSInteger)row byExtendingSelection:(BOOL)extend {
+    NSAssert(!extend, @"Expected selection replacement");
+    self.requestedRow = row;
+}
+- (void)selectRowIndexes:(NSIndexSet *)indexes byExtendingSelection:(BOOL)extend {
+    NSAssert(indexes.count == 1, @"Expected one selected row");
+    [self selectRow:(NSInteger)indexes.firstIndex byExtendingSelection:extend];
+}
 - (void)editColumn:(NSInteger)column row:(NSInteger)row withEvent:(NSEvent *)event select:(BOOL)select {
     self.editedRow = row;
 }

@@ -3,6 +3,24 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 102](WarningResolutionArchive.md#batch-102-world-spawn-editor-row-selection).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch102.6pZ1iw/build.log`.
+  Compared with `5e10e88`, it removed eight Atlantis deprecation lines,
+  leaving 413 Atlantis lines and 694 Lemuria lines. The comparison and
+  numbered warning extract are beside the build log.
+- All 14 focused checks passed before and after the edit. Xcode
+  26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 160 standalone tests, 17 numeric alias checks, and 106 hosted
+  smoke tests on Intel passed. The smoke log, capture, and result
+  bundle are under `/tmp/atlantis-batch102.6pZ1iw/smoke`.
+  The capture records the pre-commit revision `5e10e88`.
+- Check current usage before choosing the next deprecated API batch.
+  Consult the [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+  for reports that overlap the remaining warnings.
+
+## Batch 101 checkpoint
+
+- Increment 5 is through
   [batch 101](WarningResolutionArchive.md#batch-101-html-color-conversion).
   The fresh universal Debug baseline is `/tmp/atlantis-batch101.JhabtI/build.log`.
   Compared with `b2bc760`, it removed four Atlantis deprecation lines,

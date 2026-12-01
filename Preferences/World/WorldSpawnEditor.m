@@ -717,7 +717,7 @@
     if (spawn) {
         row = [_rdSpawnList rowForItem:spawn];
         if (row != -1) {
-            [_rdSpawnList selectRow:row byExtendingSelection:NO];
+            [_rdSpawnList selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
         }
     }
     [self refreshOutlineSelection];
@@ -934,7 +934,7 @@
     
     NSInteger row = [_rdSpawnList rowForItem:newSpawn];
     if (row != -1) {
-        [_rdSpawnList selectRow:row byExtendingSelection:NO];
+        [_rdSpawnList selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
         [_rdSpawnList editColumn:0 row:row withEvent:nil select:YES];
     }
     
@@ -1028,7 +1028,7 @@
     [_rdPatternList reloadData];
     NSUInteger row = [patterns indexOfObject:pattern];
     if (row != NSNotFound) {
-        [_rdPatternList selectRow:(NSInteger)row byExtendingSelection:NO];
+        [_rdPatternList selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
         [_rdPatternList editColumn:1 row:(NSInteger)row withEvent:nil select:YES];
     }
     [patterns release];
@@ -1065,7 +1065,7 @@
     [_rdExceptionList reloadData];
     NSUInteger row = [patterns indexOfObject:pattern];
     if (row != NSNotFound) {
-        [_rdExceptionList selectRow:(NSInteger)row byExtendingSelection:NO];
+        [_rdExceptionList selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
         [_rdExceptionList editColumn:1 row:(NSInteger)row withEvent:nil select:YES];
     }
     [patterns release];

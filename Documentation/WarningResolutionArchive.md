@@ -2264,3 +2264,23 @@ on arm64 and x86_64. Atlantis dropped from 425 to 421 warning lines
 with no new sites. Lemuria stayed at 694, and all 106 Intel hosted
 smoke tests passed. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 102, World Spawn editor row selection
+
+The World Spawn editor uses one-index sets to restore outline
+selection and select newly added spawns, patterns, and exceptions.
+The focused fixtures check replacement selection, wide indexes,
+missing rows, and the row passed to inline editing. The baseline
+was `5e10e88`.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 -m unittest discover -s Tests/WarningResolution -p 'test_spawn_*_indexes.py' -v
+```
+
+All 14 focused checks passed before and after the edit. The fresh
+universal Debug build removed four app warning sites on arm64 and
+x86_64. Atlantis dropped from 421 to 413 warning lines with no new
+sites. Lemuria stayed at 694. All 106 hosted smoke tests passed on
+Intel, including spawn rename and the pattern and exception tables.
+See the [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
