@@ -69,7 +69,7 @@ public final class ContainerWindowController: NSWindowController, NSWindowDelega
         )
         window.isReleasedWhenClosed = false
         // Container windows manage their own views. Native window tabbing is
-        // only explored behind a flag in stage 8.
+        // only explored behind a flag in stage 9.
         window.tabbingMode = .disallowed
         window.title = ProcessInfo.processInfo.processName
         window.toolbarStyle = .unified

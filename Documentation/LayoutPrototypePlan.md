@@ -31,10 +31,13 @@ Read this section first when picking up the spike in a new session.
 
 1. **Next step.** Check the status table below for the first stage that
    is not done, currently stage 8. Read every stage notes entry, then the
-   open items aimed at that stage. Stage 8 is an optional, time-boxed
-   experiment with native window tabbing. Checking A6's timing against
-   Atlantis is still open from stage 6. Exact fidelity to Atlantis's
-   placement and saved state is out of scope (see [Scope](#scope)).
+   open items aimed at that stage. Stage 8 bridges the Swift
+   implementation to Objective-C callers shaped like Atlantis, and moves
+   an Objective-C view subclass with state between windows. Stage 9 is
+   an optional, time-boxed native tabbing experiment. Checking A6's
+   timing against Atlantis is still open from stage 6. Exact fidelity to
+   Atlantis's placement and saved state is out of scope (see
+   [Scope](#scope)).
 2. **Toolchain.** This machine's active developer directory is the
    Command Line Tools, where Swift Testing does not load. Prefix every
    `swift` command, or export it once:
@@ -102,8 +105,9 @@ Read this section first when picking up the spike in a new session.
 | 5. Outline and tabbed styles | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 204 tests in 9 consecutive complete runs after the last fix, checked by summary line, leaving no autosave keys or suite files. Six deliberate bugs were each caught. The app launched in each style with sample views and no console output. |
 | 6. Detach and reattach | Done | Clean `swift build --build-tests` with no warnings. `swift test` ran 235 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 8 runs passed. The other 2 failed only the pre-existing traffic test, which also failed 1 of 10 runs before this stage. Six deliberate bugs were each caught. The manual drag, cancel, placeholder, and keyboard menu checks passed. The VoiceOver checks were deferred by decision. |
 | 7. Relaunch and legacy defaults | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 267 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 11 deliberate bugs were each caught. The relaunch round trip passes under each policy. A manual import of this machine's Atlantis export placed the sample views in `lemuria_main` at Lemuria's saved frame. Comparing against Atlantis's own windows was dropped by decision on 2026-11-30. |
-| 8. Native window tabbing experiment | Not started | |
-| 9. Findings | Not started | |
+| 8. Objective-C bridge | Not started | |
+| 9. Native window tabbing experiment | Not started | |
+| 10. Findings | Not started | |
 
 The agent updates this table at the end of each stage.
 
@@ -123,8 +127,9 @@ Out of scope:
 - Styled spawn input and output. Each view's content is a mock described
   below.
 - The Event Editor and the chained list.
-- Objective-C interop with Atlantis. Keep the model's public API simple
-  enough to bridge later. Do not add `@objc` names yet.
+- Objective-C interop with Atlantis itself. Stage 8 proves the API shape
+  against Objective-C stand-ins for Atlantis's callers and views, inside
+  the package. Before stage 8, do not add `@objc` names.
 - Localization and final visual design.
 - Testing in light mode, dark mode, and increased contrast. Use semantic
   colors as the guidelines say, but do not block a stage on checking
@@ -159,8 +164,9 @@ Package settings:
 
 - `swift-tools-version` 6.0 or later, with `platforms: [.macOS(.v13)]`
   and the Swift 6 language mode, so strict concurrency checking is on.
-- All sources are Swift. Do not add Objective-C files, bridging headers,
-  or `@objc` names.
+- All sources are Swift, except stage 8's Objective-C target, which
+  stands in for Atlantis. `@objc` names appear only in stage 8's bridge
+  target.
 - Mark UI types `@MainActor`. Keep model types `Sendable` value types
   where practical, with a `@MainActor` store that owns mutable state.
 - The executable sets up `NSApplication` in code with an
@@ -890,7 +896,68 @@ the restored frame, width, and expansion.
 Exit: a relaunch round trip test passes for each policy, and a manual
 import of a real Atlantis export places views as Atlantis does.
 
-### 8. Native window tabbing experiment
+### 8. Objective-C bridge
+
+Prove two things the earlier stages could not, because they used only
+Swift and plain mock content:
+
+- A view's content keeps its `NSView` instances and their subclasses'
+  state as it moves between windows.
+- Lemuria's Objective-C API shape, as Atlantis uses it, works over the
+  Swift implementation.
+
+The spawn stand-in stays minimal. It does not need styled output, a real
+split view, or scrollback beyond what proves the state survives.
+
+1. **Inventory.** List the Lemuria classes, protocols, selectors, and
+   notifications that Atlantis calls or implements, from Atlantis's
+   sources and Lemuria's headers. Read both only. For each, record
+   whether the bridge keeps it, changes it, or drops it, and why.
+   Include `RDNestedViewManager`'s calls such as `viewByPath:`,
+   `currentFocusedView`, and `selectView:`, and the
+   `RDNestedViewDescriptor` protocol that `RDAtlantisSpawn` adopts.
+2. **Objective-C target.** Add an Objective-C target that stands in for
+   Atlantis. It declares, in Objective-C headers:
+   - A descriptor protocol shaped like `RDNestedViewDescriptor`.
+   - A manager protocol with the inventoried selectors that the bridge
+     keeps.
+   - A view-descriptor class, as `RDAtlantisSpawn` is, whose content is
+     an `NSView` subclass with its own state: for example, an instance
+     token, a counter of lines received, an `NSTextView` with text, a
+     selection, and a scroll position, and an input field with unsent
+     text. It records `viewWillMoveToWindow:` and
+     `viewDidMoveToWindow` calls.
+   - A client class that drives the manager only through those
+     protocols, as Atlantis's call sites do.
+
+   The Objective-C target does not import Swift. The client receives
+   the manager as an object conforming to the manager protocol, as
+   Atlantis would receive one from the Swift module's generated header.
+   Record whether SwiftPM can instead give Objective-C the generated
+   header, and how an Xcode app target would differ.
+3. **Swift bridge.** Add a Swift target that depends on the model, the
+   window layer, and the Objective-C target. Its `@objc` manager class
+   conforms to the manager protocol, adapts descriptor objects to
+   `ViewRecord` values and content, and forwards the store's changes to
+   descriptors and observers through the selectors or notifications the
+   inventory keeps. Keep `LayoutModel` free of `@objc`.
+4. **Hosted tests.** Drive everything from the Objective-C client:
+   - Add descriptors, find them with `viewByPath:` with H7's case rules,
+     select and focus them, read `currentFocusedView`, close them, and
+     receive the callbacks Atlantis relies on.
+   - Move a view between windows through the move command and through
+     the drag path's end, switch display styles, collapse and expand the
+     view list, and use Simulate Relaunch. After each, the content view
+     is the same instance, its subclass state is unchanged, its text,
+     selection, scroll position, and unsent input are kept, and its
+     input becomes first responder when the view gains focus.
+   - Record the order of window-move callbacks, and whether the view
+     passes through no window during a move.
+
+Exit: the hosted tests pass, the inventory is in the stage notes, and
+the notes say which parts of the API shape carry over unchanged.
+
+### 9. Native window tabbing experiment
 
 This stage is optional and time-boxed. Behind a launch argument, try
 the tabbed style with native window tabbing, where each view is its own
@@ -905,7 +972,7 @@ the tabbed style with native window tabbing, where each view is its own
 Exit: a written result in the findings, with no requirement to keep the
 code.
 
-### 9. Findings
+### 10. Findings
 
 Compile a findings section from the [stage notes](#stage-notes) and add it
 to this document. Open it with a direct answer to the question at the top
@@ -918,8 +985,9 @@ cover:
 - Each place a native component was not enough, what was built instead,
   and whether a later macOS version would remove the need.
 - Open questions, including H7 case handling and the A8 tie-break.
-- API changes needed to bridge `LayoutStore` to Objective-C callers such
-  as scripting, events, toolbars, and `RDAtlantisSpawn`.
+- The Objective-C API shape from stage 8: what maps directly onto
+  Lemuria's selectors, what changed, and what Atlantis's scripting,
+  events, toolbars, and `RDAtlantisSpawn` would still need.
 - A recommendation for increments 4 and 5 of the
   [Lemuria migration plan](LemuriaMigrationPlan.md), including what code
   can move into Atlantis.
@@ -928,7 +996,8 @@ cover:
 
 - Work on the `lemuria-spike` branch. Do not modify the Atlantis app
   target, its tests, or the Lemuria checkout.
-- Write all code in Swift, in the Swift 6 language mode.
+- Write all code in Swift, in the Swift 6 language mode, except stage
+  8's Objective-C stand-ins for Atlantis.
 - Keep `LayoutModel` free of AppKit and SwiftUI imports.
 - Follow the [implementation guidelines](#implementation-guidelines).
   Before building a custom control or using a lower-level API, check for
@@ -991,7 +1060,7 @@ cover:
 Each stage adds an entry here, in its own commit after the stage's code
 commit. Each entry cites that code commit's hash, so a finding can be
 traced to the code it describes. Later stages read these notes before
-they start, and stage 9 compiles its findings from them.
+they start, and stage 10 compiles its findings from them.
 
 ### Stage 0: Scaffold (2026-11-29)
 
@@ -1064,7 +1133,7 @@ Commit `ff57679`.
 - Command-W is Close View and Shift-Command-W is Close Window, as in
   Terminal and Safari.
 - Container windows set `tabbingMode = .disallowed`, and the app turns
-  off `NSWindow.allowsAutomaticWindowTabbing`. Stage 8 must turn both
+  off `NSWindow.allowsAutomaticWindowTabbing`. Stage 9 must turn both
   back on behind its launch argument.
 - UI tests use Swift Testing too, because no test has needed XCTest yet.
 - `MockContentViewController.viewLoadCount` exists only so tests can
@@ -1618,7 +1687,7 @@ means a throwaway program.
   concept, and appearance testing is out of scope for now. To check later,
   run `swift run LayoutSpike -openSampleViews YES` and switch appearance
   and contrast in System Settings.
-- Stage 9: decide whether the native collapse, which keeps the window's
+- Stage 10: decide whether the native collapse, which keeps the window's
   size, is acceptable instead of Lemuria's resize. The emulation works,
   but the native behavior is simpler and standard on macOS.
 - Stage 5: activity badges in the source style, the outline style's
@@ -1686,7 +1755,7 @@ The exit criterion asks why two parts are custom.
 
 - **Tab strip.** `NSTabView` and `NSTabViewController` offer tabs, but no
   per-tab close button, count, or drag-out. Native window tabbing has
-  close buttons and drag-out, but each tab is a window, which stage 8
+  close buttons and drag-out, but each tab is a window, which stage 9
   evaluates. The strip is SwiftUI built from `Button`, `Text`, `Image`,
   and the `.bar` material. Each tab is a button with its name as the
   label, its count as the value, and the selected trait. Its close button
@@ -1943,7 +2012,7 @@ rule IDs. "Manual" means the checklist run on 2026-11-30.
   nor VoiceOver can walk the rows with plain arrows. Lemuria behaves the
   same: its `outlineViewSelectionDidChange:` selects the view, and
   Atlantis's spawn makes its input the first responder when focused.
-  Source and manual. Recorded for stage 9, not changed, by decision on
+  Source and manual. Recorded for stage 10, not changed, by decision on
   2026-11-30. VoiceOver can still read the rows with VO-Shift-Down and
   VO-Up and VO-Down.
 
@@ -1953,7 +2022,7 @@ rule IDs. "Manual" means the checklist run on 2026-11-30.
   access checks in the source and tabbed styles, including reading
   activity counts. The tests confirm the accessibility values are set,
   but not that VoiceOver speaks a sidebar row's value.
-- Stage 9: the sidebar arrow-key finding above.
+- Stage 10: the sidebar arrow-key finding above.
 - Still open from stage 2: check A6's timing in Atlantis. Drag a world
   with a spawn into a new window, then run
   `defaults read net.riverdark.Atlantis | grep lemuria.viewWindow`.
@@ -2081,7 +2150,7 @@ net.riverdark.Atlantis` on this machine, read only.
   import with Atlantis's own windows, and matching Atlantis's
   `Atlantis.spawn:<path>` view IDs so scattered windows import.
 - Still open from stage 2: check A6's timing in Atlantis.
-- Stage 9: the main-actor delay in the parallel suite, which other
+- Stage 10: the main-actor delay in the parallel suite, which other
   hosted tests that wait on tasks could also hit.
 - Still open from stage 6: the VoiceOver checks, the sidebar arrow-key
   finding, and the control panel's empty Move to Window submenu.
