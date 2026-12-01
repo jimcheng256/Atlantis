@@ -2153,3 +2153,18 @@ from 455 to 443 warning lines, and Lemuria stayed at 694. No new
 warning sites appeared. All 106 hosted smoke tests passed on Intel
 before and after the change. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 96, I-beam cursor compositing
+
+The input view and the MUSH Text Editor use
+`NSCompositingOperationSourceAtop` when recoloring the I-beam cursor.
+The SDK defines `NSCompositeSourceAtop` as the same compositing
+operation. The numeric alias check verified the type and value before
+and after the edit at `cc0ae4d`.
+
+The universal Debug comparison removed two Atlantis app warning
+sites on both architectures. Atlantis dropped from 443 to 439
+warning lines. Lemuria stayed at 694, and no new warning sites
+appeared after rejoining the split XIB diagnostic. All 106 Intel
+hosted smoke tests passed. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

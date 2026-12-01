@@ -23,7 +23,8 @@ int main(void) {
         CHECK_ALIAS(NSFunctionKeyMask, NSEventModifierFlagFunction);
         CHECK_ALIAS(NSKeyDown, NSEventTypeKeyDown);
         CHECK_ALIAS(NSSmallControlSize, NSControlSizeSmall);
+        CHECK_ALIAS(NSCompositeSourceAtop, NSCompositingOperationSourceAtop);
 
-        printf("15 numeric aliases match in value\n");
+        printf("16 numeric aliases match in value\n");
     }
 }
