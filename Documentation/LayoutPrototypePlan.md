@@ -29,13 +29,11 @@ Atlantis app.
 
 Read this section first when picking up the spike in a new session.
 
-1. **Next step.** Check the status table below for the first stage that
-   is not done, currently stage 10. Read every stage notes entry, then the
-   open items aimed at that stage. Stage 10 compiles the findings and
-   answers the question at the top of this plan. Checking A6's
-   timing against Atlantis is still open from stage 6. Exact fidelity to
-   Atlantis's placement and saved state is out of scope (see
-   [Scope](#scope)).
+1. **Next step.** Every stage is done. Read the [Findings](#findings),
+   which answer the question at the top of this plan, and their decisions
+   and recommendation for the [Lemuria migration
+   plan](LemuriaMigrationPlan.md). Exact fidelity to Atlantis's placement
+   and saved state is out of scope (see [Scope](#scope)).
 2. **Toolchain.** This machine's active developer directory is the
    Command Line Tools, where Swift Testing does not load. Prefix every
    `swift` command, or export it once:
@@ -105,9 +103,250 @@ Read this section first when picking up the spike in a new session.
 | 7. Relaunch and legacy defaults | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 267 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 11 deliberate bugs were each caught. The relaunch round trip passes under each policy. A manual import of this machine's Atlantis export placed the sample views in `lemuria_main` at Lemuria's saved frame. Comparing against Atlantis's own windows was dropped by decision on 2026-11-30. |
 | 8. Objective-C bridge | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 286 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 14 deliberate bugs were each caught. An Objective-C client drives the Swift implementation through Lemuria-shaped protocols, and an Objective-C view subclass keeps its instance and state through moves, drags, style switches, and collapsing the view list. |
 | 9. Native window tabbing experiment | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 296 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. Six deliberate bugs were each caught. Tab group changes made in code map back to the store. `-nativeTabbing YES` showed native tabs with activity counts in the running app. Dragging tabs into another window and out of a window worked, confirmed manually by the user. |
-| 10. Findings | Not started | |
+| 10. Findings | Done | The [Findings](#findings) section answers the question at the top of this plan, from the stage notes. No code changed. |
 
 The agent updates this table at the end of each stage.
+
+## Findings
+
+Compiled in stage 10 on 2026-11-30 from the [stage notes](#stage-notes).
+
+### Answer
+
+Yes. Replacing Lemuria with a Swift implementation built on AppKit and
+SwiftUI is feasible. Native components cover most of the work. A few
+custom views fill the gaps, and delegates and glue code give Atlantis the
+same management of spawns across tabs and windows through the
+Objective-C API shape it uses today.
+
+The evidence:
+
+- **The behavior.** Every rule in the [behavior
+  specification](#behavior-specification) is implemented and tested
+  except W4, which is implemented but cannot be told apart in hosted
+  tests. 296 tests pass in repeated full runs, and each stage's tests
+  caught deliberate bugs. Lemuria's hierarchy, placeholders, window
+  policies, remembered windows, activity, focus, closing, three display
+  styles, and relaunch all work. Fourteen rules change Lemuria's
+  behavior on purpose, and every change is listed below.
+- **Tearing off, docking, and rearranging.** Rows and tabs drag to
+  another window, to the desktop for a new window, and back, through
+  `NSDraggingSession`. Escape cancels, and every move is also in the
+  menus. With native window tabbing, AppKit's own tab drags work too,
+  confirmed by hand.
+- **The framework.** The UI is native AppKit: window controllers,
+  `NSSplitViewController` with a sidebar item, a view-based source-list
+  `NSOutlineView`, `NSToolbar`, `NSMenu`, and sheets. SwiftUI draws the tab
+  strip and the control panel. The model imports only Foundation.
+- **The glue.** A display controller protocol, a coordinator that
+  applies the model's events in a fixed order, a drag controller, and one
+  pattern for saving layout state. An Objective-C client that does not
+  import Swift drives the implementation through Lemuria's selectors.
+  Every manager call and notification Atlantis uses carries over
+  unchanged, except the calls that reach Lemuria's window and display
+  classes. Those move to two manager methods.
+- **Spawn content.** An Objective-C `NSView` subclass kept its instance
+  and state through moves, drags, every style, and collapsing the view
+  list: its text, selections, unsent input, scroll position at the same
+  size, and keyboard focus.
+- **Size.** About 4,960 lines of Swift, 3,490 without comments and
+  blank lines: 2,040 for the model, 2,570 for the window layer including
+  the native tabbing experiment, and 350 for the bridge. Lemuria's nested
+  view system is 5,140 lines of Objective-C, and it depends on
+  RBSplitView (3,170) and PSMTabBarControl (7,420), which the Swift
+  version does not need.
+
+What remains unproven:
+
+- **Atlantis itself.** Nothing was changed in Atlantis. A real
+  `RDAtlantisSpawn`, with its output view, input view, split view, and
+  tooltips, was not moved between windows, and Atlantis's 11 source files
+  that use Lemuria's window class were not changed. The stand-ins show
+  the shapes work, not that every call site ports cleanly.
+- **Scale.** Performance with many views and heavy traffic was not
+  measured. Lookups scan every window.
+- **Accessibility and appearance.** VoiceOver, full keyboard access, dark
+  mode, and increased contrast were deferred by decision. The tests check
+  accessibility labels and values, not what VoiceOver speaks.
+- **Exact compatibility with saved state,** which is out of scope by
+  decision. Lemuria's preferences and remembered windows are read under
+  their own keys, and frames, sidebar widths, and expansion are imported
+  on a best-effort basis.
+
+### Behavior rules
+
+Each rule's tests cite its ID in their names. Status uses the stage notes'
+terms: confirmed means Lemuria's behavior is reproduced, and changed means
+an intended difference.
+
+| Rules | Status | Tests |
+| --- | --- | --- |
+| H1, H4 | Changed: empty paths and duplicate paths are refused. | `ViewPathTests`, `HierarchyTests`, `BridgeAPITests` |
+| H2, H3, H5, H8 | Confirmed. Placeholders appear, are replaced, and collapse as in Lemuria. | `HierarchyTests`, `DetachTests` |
+| H6 | Confirmed, with Lemuria's case-sensitive `compare(_:)`, so `chat10` sorts before `chat2`. | `SortingTests` |
+| H7 | Confirmed: case-insensitive across windows, case-sensitive within one. See the open questions. | `LookupTests`, `BridgeAPITests` |
+| A1, A2, A4, A5, A7 | Confirmed, in the model and in real windows, and across a relaunch. | `StoreAssignmentTests`, `WindowAssignmentTests`, `RelaunchTests` |
+| A3, A6, A8 | Changed. See intended differences. | `StoreAssignmentTests`, `WindowAssignmentTests` |
+| W1, W2 | Changed. See intended differences. | `TitleAndNavigationTests`, `ContainerWindowTests`, `RelaunchTests` |
+| W3, W5, W6 | Confirmed. | `ContainerWindowTests`, `CloseTests`, `WindowCoordinatorTests` |
+| W4 | Implemented, not verified, because no test window is ever key. | None |
+| V1, V2, V5, V7 | Confirmed. V5 also holds for an Objective-C view subclass. | `CloseTests`, `FocusTests`, `WindowCoordinatorTests`, `BridgeContentTests` |
+| V3, V4, V6 | Changed. See intended differences. | `FocusTests`, `TitleAndNavigationTests`, `BridgeAPITests` |
+| Y1 to Y5 | Confirmed. | `ActivityTests`, `DisplayStyleTests`, `BridgeAPITests` |
+| D1, D2, D4 | Confirmed. D1's width, collapse, and expansion are saved by the prototype itself. | `WindowCoordinatorTests`, `DisplayStyleTests`, `SynchronousPersistenceTests` |
+| D3 | Confirmed, with one tab strip throughout. Also confirmed with native window tabbing. | `DisplayStyleTests`, `NativeTabbingTests` |
+| G1 to G3, G5, G6, G9 | Confirmed. G9 is an addition. | `DetachTests`, `CloseTests` |
+| G4, G7, G8 | Changed. See intended differences. | `DetachTests` |
+
+Found wrong: none of the specified behaviors turned out wrong in
+Lemuria's source or the tests. One rule was corrected from source: D1's
+width comes from RBSplitView's saved state, which Lemuria applies after
+the outline width (stage 7). A3's intended difference was extended in
+stage 7, so a scattered window keeps its saved view-list state.
+
+### Intended differences
+
+All should ship. None changes what Atlantis's users rely on, and several
+fix Lemuria defects.
+
+| Rule | Difference | Ship |
+| --- | --- | --- |
+| H1 | Refuses empty paths and empty components. | Yes. Atlantis never creates them. |
+| H4 | Refuses a second view with an open path, where Lemuria merged it and closed it. | Yes. Atlantis never does this on purpose. |
+| A3 | Collapses a scattered window's view list only when the window is new and has no saved state, not every time a view resolves to it. | Yes. |
+| A6 | Never creates a window while working out the remembered windows, and works them out after the move. | Yes. The timing difference in Atlantis was not checked, and only matters if a parent later moves elsewhere. |
+| A8 | Ties for the most-populated window go to the earliest window, where Lemuria's order was unspecified. | Yes. |
+| W1 | The title always follows the window's selection, and shows no `(null)`. | Yes. |
+| W2 | The default 800×600 rect includes the title bar and toolbar, so new windows show less content than Lemuria's. | Optional. Adding the chrome to the default rect would match Lemuria. |
+| V3 | The previous view is told it lost focus, where Lemuria told the new view. A closed view is not told. | Yes. |
+| V4 | A selection in a background window does not take focus. | Yes. |
+| V6 | Next and Previous View skip placeholders when they wrap. | Yes. |
+| D3 | One tab strip in every case, where Lemuria switched to a plain tab view after a display change. | Yes. |
+| G4 | A dropped window's title bar lands under the pointer, and Move to New Window offsets 24 points. | Yes. |
+| G7, G8 | Nothing moves until a drop completes, and Escape cancels a drag, where Lemuria moved the view at once and on cancel. | Yes. |
+
+### Where native components were not enough
+
+| Need | What was built | Would a later macOS remove it? |
+| --- | --- | --- |
+| Tabs with close buttons, counts, and drag-out (D3) | A SwiftUI tab strip, with an AppKit view over each tab to start drags. `NSTabView` and `NSTabViewController` have none of the three, and SwiftUI's `onDrag` does not report where a drag ended. | No change in `NSTabViewController`. Native window tabbing already covers it (stage 9), with one window per view. |
+| Activity lights and badges in sidebar rows (Y4) | A light button and a capsule badge in a standard `NSTableCellView`, from SF Symbols and system colors. | A SwiftUI `List` sidebar has `.badge(_:)`, but it was not tried, and it would change the sidebar's drag and expansion code. |
+| A window that accepts dropped views (G3) | `ContainerWindow`, a small `NSWindow` subclass that adopts `NSDraggingDestination`, which `NSWindow` does not declare. | No. |
+| Telling Escape from a drop outside every window (G8) | The drag controller reads the event that ended the drag, because AppKit reports both with the same empty operation. | No. |
+| Saving frames, sidebar widths, and expansion | The `LayoutStatePersisting` pattern saves synchronously. AppKit's frame, split view, and outline autosave saved after windows closed, restored against early sizes, and leaked state into tests. | No. The autosave behavior is long-standing. |
+| Lemuria's window resize when the view list collapses (D1) | The window resizes around the native sidebar collapse. Native collapse keeps the window's size. | Not needed if the native behavior is accepted. See the decisions below. |
+| Native window tabbing's changes | Key-value observing of tab groups and a deferred reconcile, because AppKit posts no notification. Reordering is undone after the fact. | No. |
+
+### Objective-C API shape
+
+From stage 8's inventory:
+
+- **Unchanged:** `+manager`, `addView:`, `removeView:`,
+  `viewRequestedClose:`, `selectView:`, `selectNextActiveView`,
+  `currentFocusedView`, `viewByPath:`, `viewByUid:`,
+  `view:hasActivity:`, `hasActivitySelf:`, `activeViews`,
+  `currentWindowUID`, the delegate's `weightForView:` and
+  `nestedWindowToolbar:`, the `RDNestedViewDescriptor` methods Atlantis
+  implements, and the three `RDLemuria…` notifications in Lemuria's
+  order. The Swift class is `RDNestedViewManager` to the runtime, and the
+  generated header declares Lemuria's selectors.
+- **Changed:** `windowForUID:` and `renameWindow:withTitle:` use
+  `NSWindow`. `-windowUIDForWindow:` and `-displayForWindow:` replace
+  `[window isKindOfClass:[RDNestedViewWindow class]]` and `[window
+  displayView]`, whose six display methods move to the returned object.
+  The descriptor's tree methods become optional, because the model owns
+  the tree. `NS_SWIFT_UI_ACTOR` on the protocols lets main-actor Swift
+  adopt them without `@preconcurrency`.
+- **Dropped:** `isLeopard`, the display class methods, and eleven
+  methods Atlantis never calls.
+- **What Atlantis would still change:** the 11 source files and one test
+  that use `RDNestedViewWindow`, `WindowingPreferences.swift`'s mapping
+  from style to display class, and `EventEditor.m`'s `isLeopard` check.
+  Scripting, events, toolbars, and `RDAtlantisSpawn` otherwise call
+  kept selectors.
+
+### Open questions
+
+- **H7 case handling.** Lookup across windows ignores case, and lookup
+  within a window does not, so paths that differ only by case are
+  separate views, and the cross-window lookup returns the one added
+  first. The spike keeps both, as Lemuria does. Making one rule
+  everywhere is a product decision about how scripts and users type
+  paths.
+- **A8 tie-break.** The earliest window wins. Lemuria's was effectively
+  random, so any fixed rule is an improvement. Confirm that the earliest
+  window is the right one.
+- **H6 sorting.** `chat10` sorts before `chat2`, as in Lemuria. A natural
+  sort would be a deliberate change.
+- **A6 timing.** Whether Atlantis stores a remembered window for each
+  moved child was not checked. The spike's behavior reopens views in the
+  same windows either way.
+- **Closing a tab's subtree.** Lemuria removes tabs one at a time and may
+  end on a different tab than the spike's nearest remaining tab. Not
+  observed in Atlantis.
+- **Window update order.** The coordinator updates windows in an
+  unspecified order, so a moved view sometimes passes through no window
+  on the way. Production code should use a fixed order.
+- **Display preferences.** Small icons and the traffic icon apply at the
+  next reload, not at once.
+- **Sidebar arrow keys.** One arrow press moves focus into the selected
+  view's input, as in Lemuria, so the keyboard cannot walk the rows.
+
+### Decisions for you
+
+- **The tabbed style.** Keep the custom tab strip, or use native window
+  tabbing. Native tabbing gives AppKit's tab drags, merging, overview,
+  and accessibility, and content never changes windows. It costs a second
+  window system beside the container windows that the source and outline
+  styles need, flat tabs only, order that can only be restored after a
+  user reorders, and care around AppKit's tab internals, which raised
+  exceptions twice in the spike. Recommendation: keep the custom strip for
+  increment 5, so all three styles share one window system, and revisit
+  native tabbing afterward, as the migration plan already suggests.
+- **Collapsing the view list.** Keep Lemuria's window resize, which works,
+  or accept the native collapse, which keeps the window's size and is
+  standard on macOS. Recommendation: native, which removes the resize
+  code and the one-point shifts it causes in the content.
+- **W2's default window.** Keep the full-size 800×600 frame, or add the
+  chrome so new windows show Lemuria's content area.
+
+### Recommendation for increments 4 and 5
+
+- **Combine increments 4 and 5.** The spike's model and window layer were
+  designed together, and the model's events drive the displays directly.
+  Adapting Lemuria's display views to the new model first, as increment 4
+  allows, would mean writing glue for code that increment 5 deletes.
+- **Correct the migration plan.** It says to build the tabbed style with
+  `NSTabViewController`, which cannot do what D3 needs, and to use frame
+  autosave names, which proved unreliable. Use the spike's tab strip or
+  native tabbing, and the `LayoutStatePersisting` pattern with a one-time
+  read of Lemuria's keys.
+- **Move into Atlantis:**
+  - All of `LayoutModel`, as a Swift module or as sources in the app
+    target. It imports only Foundation.
+  - From `LayoutUI`: `WindowCoordinator`, `ContainerWindowController`,
+    the display controllers and their cells, the tab strip, `ContentHost`,
+    `DragController`, `MoveMenu`, `LayoutCommands`, `ConfirmationText`,
+    and `LayoutPersistence`.
+  - `LayoutBridge`'s `NestedViewManager`, with the protocols moved from
+    `AtlantisStandIn` into Atlantis, either as Objective-C headers with
+    `NS_SWIFT_UI_ACTOR` or as `@objc` Swift protocols.
+  - `LegacyLayoutImport`'s key handling, as a one-time read of Atlantis's
+    own defaults rather than an import from a file.
+  - The hosted tests, adapted to Atlantis's test target.
+- **Leave behind:** the control panel, `SpikeSession`, the mock content,
+  the mock toolbar, the stand-in spawn and client, and, unless the
+  tabbed-style decision picks it, `NativeTabbingCoordinator`.
+- **Before or during the port:**
+  - Fix the window update order.
+  - Wire `RDAtlantisSpawn` and `WorldNotesView` to the kept protocols,
+    and check a real spawn's output, input, split view, and tooltips
+    through moves and style switches.
+  - Run the deferred VoiceOver, keyboard, and appearance checks.
+  - Measure with many views and heavy traffic.
+  - Keep the test practices the spike needed: temporary defaults suites,
+    per-test window cleanup, checking each run's summary line, and no
+    nested event loops in tests.
 
 ## Scope
 
