@@ -61,10 +61,14 @@ for detailed design and test instructions.
   updating their file-reference paths while keeping the existing Sources
   entries. The Debug build compiled both implementations from their new
   paths on arm64 and x86_64.
-- The version-generation build phase can modify
-  `English.lproj/InfoPlist.strings` with a new build date or copyright year.
-  Check the diff before staging and keep the generated change out of
-  unrelated commits.
+- The `GenerateVersionInfo` build phase rewrites
+  `English.lproj/InfoPlist.strings` in the source tree on every build, with
+  the version, copyright year, and build date. The file is not tracked and
+  is ignored. A fresh checkout gets it on its first build only because the
+  script phase declares the file as its output. Without that, the first
+  build failed with "Build input file cannot be found", although the
+  `Atlantis` target depends on `GenerateVersionInfo`. The phase is marked
+  to run on every build, so the date stays current.
 - A hosted build can succeed while XCTest execution is blocked from reaching
   macOS GUI or test-manager services. In the migration session,
   `build-for-testing` ran separately from `test-without-building`, which

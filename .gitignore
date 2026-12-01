@@ -5,3 +5,6 @@ Atlantis.xcodeproj/project.xcworkspace/xcuserdata
 Atlantis.xcodeproj/xcuserdata/*
 *.xcbkptlist
 .DS_Store
+
+# Generated in the source tree by the GenerateVersionInfo build phase.
+English.lproj/InfoPlist.strings

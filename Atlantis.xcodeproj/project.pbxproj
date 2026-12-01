@@ -2144,12 +2144,14 @@
 /* Begin PBXShellScriptBuildPhase section */
 		FF5E92D509C966BF00B263C5 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			inputPaths = (
 			);
 			outputPaths = (
+				"$(PROJECT_DIR)/English.lproj/InfoPlist.strings",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /usr/bin/python3;
