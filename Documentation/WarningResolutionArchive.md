@@ -2201,3 +2201,25 @@ sites on arm64 and x86_64. Atlantis dropped from 437 to 433 warning
 lines, with no new sites, and Lemuria stayed at 694. The 106 hosted
 smoke tests passed on Intel before and after the edit. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 99, I-beam cursor color space
+
+The input view and the MUSH Text Editor convert background colors
+using the generic RGB color space. AppKit's SDK identifies this
+space as the counterpart of `NSCalibratedRGBColorSpace`. A focused
+probe compiles both production tint expressions and compares the
+resulting colors to the legacy conversion in Aqua and Dark Aqua.
+Both versions agreed for generic RGB, sRGB, Display P3, grayscale,
+device RGB and CMYK, a pattern, and a system background color.
+The baseline was `bf1cdf9`.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 -m unittest discover -s Tests/WarningResolution -p 'test_cursor_color_space.py' -v
+```
+
+The universal Debug build removed both Atlantis app warning sites
+on arm64 and x86_64. Atlantis dropped from 433 to 429 warning lines
+with no new sites. Lemuria stayed at 694, and all 106 Intel hosted
+smoke tests passed. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

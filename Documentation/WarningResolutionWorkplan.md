@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-30 is **increment 5 through batch 98**, Carbon hotkey
-signature. Increment 4 passed its review gate at
+Status as of 2026-11-30 is **increment 5 through batch 99**, I-beam cursor
+color space. Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline
 and the remaining diagnostic groups. Consult the
@@ -65,7 +65,7 @@ repeats. Count distinct warning sites separately during each increment.
 
 | Increment | Baseline lines | Mitigation risk and verification |
 | --- | ---: | --- |
-| 5. Deprecated API replacements | 282 | Split by subsystem, such as nib and sheet lifecycle, drawing and presentation, and archive or file handling. Treat persistence migrations separately. Test old archives, current round trips, and error paths, and compare visible output where applicable. |
+| 5. Deprecated API replacements | 278 | Split by subsystem, such as nib and sheet lifecycle, drawing and presentation, and archive or file handling. Treat persistence migrations separately. Test old archives, current round trips, and error paths, and compare visible output where applicable. |
 | 6. XIB layout and compatibility | 132 | Work by window or pane. Compare initial layout, resizing, minimum size, clipping, labels, key-view order, and focus on the affected resources in the hosted app. |
 | 7. Atlantis project and build settings | 1 bundle identifier line and 4 hosted-test linker lines, plus pathless build diagnostics | Review bundle identifier, header search, script phase, and metadata diagnostics separately. Lint project-file changes, build with fresh Derived Data, and inspect the app bundle, embedded frameworks, resources, and version metadata. |
 
