@@ -30,8 +30,8 @@ Read this section first when picking up the spike in a new session.
    is not done, currently stage 8. Read every stage notes entry, then the
    open items aimed at that stage. Stage 8 is an optional, time-boxed
    experiment with native window tabbing. Checking A6's timing against
-   Atlantis is still open from stage 6, and comparing an import with
-   Atlantis's own windows is open from stage 7.
+   Atlantis is still open from stage 6. Exact fidelity to Atlantis's
+   placement and saved state is out of scope (see [Scope](#scope)).
 2. **Toolchain.** This machine's active developer directory is the
    Command Line Tools, where Swift Testing does not load. Prefix every
    `swift` command, or export it once:
@@ -98,7 +98,7 @@ Read this section first when picking up the spike in a new session.
 | 4. Windows and the source style | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 186 tests in 17 consecutive runs, leaving no autosave keys or suite files. Six deliberate bugs were each caught. Placement under all three policies is covered by hosted tests. The app launched with sample views and no console output. Appearance checks are out of scope for now. |
 | 5. Outline and tabbed styles | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 204 tests in 9 consecutive complete runs after the last fix, checked by summary line, leaving no autosave keys or suite files. Six deliberate bugs were each caught. The app launched in each style with sample views and no console output. |
 | 6. Detach and reattach | Done | Clean `swift build --build-tests` with no warnings. `swift test` ran 235 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 8 runs passed. The other 2 failed only the pre-existing traffic test, which also failed 1 of 10 runs before this stage. Six deliberate bugs were each caught. The manual drag, cancel, placeholder, and keyboard menu checks passed. The VoiceOver checks were deferred by decision. |
-| 7. Relaunch and legacy defaults | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 267 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 11 deliberate bugs were each caught. The relaunch round trip passes under each policy. A manual import of this machine's Atlantis export placed the sample views in `lemuria_main` at Lemuria's saved frame. Comparing against Atlantis's own windows is still open. |
+| 7. Relaunch and legacy defaults | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 267 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 11 deliberate bugs were each caught. The relaunch round trip passes under each policy. A manual import of this machine's Atlantis export placed the sample views in `lemuria_main` at Lemuria's saved frame. Comparing against Atlantis's own windows was dropped by decision on 2026-11-30. |
 | 8. Native window tabbing experiment | Not started | |
 | 9. Findings | Not started | |
 
@@ -126,6 +126,11 @@ Out of scope:
 - Testing in light mode, dark mode, and increased contrast. Use semantic
   colors as the guidelines say, but do not block a stage on checking
   them.
+- Exact fidelity to Atlantis's window placement, sizing, and saved-state
+  format. Decided on 2026-11-30: close enough is enough. The spike must
+  reproduce Lemuria's essential view management, show the UI framework
+  can carry it, and support tearing off, docking, and rearranging views.
+  The stage 7 import of Lemuria's keys is best effort.
 
 ## Project layout
 
@@ -2066,13 +2071,11 @@ net.riverdark.Atlantis` on this machine, read only.
 
 **Open items**
 
-- Compare an import with Atlantis's own windows: export, quit Atlantis,
-  note its windows' frames, sidebar widths, and expanded rows, then
-  import and compare. The check above compared against Lemuria's saved
-  values and source, not a running Atlantis.
+- Dropped by decision on 2026-11-30, because exact fidelity to
+  Atlantis's placement and saved state is out of scope: comparing an
+  import with Atlantis's own windows, and matching Atlantis's
+  `Atlantis.spawn:<path>` view IDs so scattered windows import.
 - Still open from stage 2: check A6's timing in Atlantis.
-- Stage 9: whether the spike's view IDs should follow Atlantis's
-  `Atlantis.spawn:<path>` form, so scattered windows import too.
 - Stage 9: the main-actor delay in the parallel suite, which other
   hosted tests that wait on tasks could also hit.
 - Still open from stage 6: the VoiceOver checks, the sidebar arrow-key
