@@ -49,7 +49,14 @@ def probe_source():
 }
 - (NSInteger)rowForItem:(AddressBookRecord *)item { return self.resolvedRow; }
 - (void)reloadData { self.reloads++; }
-- (void)selectRow:(NSInteger)row byExtendingSelection:(BOOL)extend { self.requestedRow = row; }
+- (void)selectRow:(NSInteger)row byExtendingSelection:(BOOL)extend {
+    NSAssert(!extend, @"Expected selection replacement");
+    self.requestedRow = row;
+}
+- (void)selectRowIndexes:(NSIndexSet *)indexes byExtendingSelection:(BOOL)extend {
+    NSAssert(indexes.count == 1, @"Expected one selected row");
+    [self selectRow:(NSInteger)indexes.firstIndex byExtendingSelection:extend];
+}
 @end
 
 @interface TabsFixture : NSTabView

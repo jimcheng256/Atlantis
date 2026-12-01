@@ -369,7 +369,7 @@ AddressBook *s_addyBook = nil;
     if (current) {
         NSInteger row = [_rdWorldList rowForItem:current];
         if (row != -1)
-            [_rdWorldList selectRow:row byExtendingSelection:NO];
+            [_rdWorldList selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
     }
 }
 
@@ -952,7 +952,7 @@ AddressBook *s_addyBook = nil;
     
     NSInteger newWorldRow = [_rdWorldList rowForItem:newRecord];
     if (newWorldRow != -1) {
-        [_rdWorldList selectRow:newWorldRow byExtendingSelection:NO];
+        [_rdWorldList selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)newWorldRow] byExtendingSelection:NO];
     }
     [newRecord release];
     [newWorld release];
@@ -1011,7 +1011,7 @@ AddressBook *s_addyBook = nil;
         if (newRecord) {
             NSInteger selected = [_rdWorldList rowForItem:newRecord];
             if (selected != -1) {
-                [_rdWorldList selectRow:selected byExtendingSelection:NO];
+                [_rdWorldList selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)selected] byExtendingSelection:NO];
             }
         }
         
@@ -1060,7 +1060,7 @@ AddressBook *s_addyBook = nil;
         NSInteger row = [_rdWorldList rowForItem:record];
         
         if (row != -1) {
-            [_rdWorldList selectRow:row byExtendingSelection:NO];
+            [_rdWorldList selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
         }
     }
     [self display];

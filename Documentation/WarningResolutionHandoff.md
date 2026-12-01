@@ -3,6 +3,21 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 103](WarningResolutionArchive.md#batch-103-address-book-row-selection).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch103.Ffvbvr/build.log`.
+  Compared with `cd44cbf`, it removed eight Atlantis deprecation lines,
+  leaving 405 Atlantis lines and 694 Lemuria lines. The comparison and
+  numbered warning extract are beside the build log.
+- All 12 focused checks passed before and after the edit. Xcode 26.6
+  (17F113) and macOS SDK 26.5 compiled arm64 and x86_64. All 160
+  standalone tests, 17 numeric alias checks, and 106 hosted smoke tests
+  on Intel passed. The smoke log, capture, and result bundle are under
+  `/tmp/atlantis-batch103.Ffvbvr/smoke`. The capture records the pre-commit revision `cd44cbf`.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 102 checkpoint
+
+- Increment 5 is through
   [batch 102](WarningResolutionArchive.md#batch-102-world-spawn-editor-row-selection).
   The fresh universal Debug baseline is `/tmp/atlantis-batch102.6pZ1iw/build.log`.
   Compared with `5e10e88`, it removed eight Atlantis deprecation lines,

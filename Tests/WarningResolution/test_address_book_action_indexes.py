@@ -53,7 +53,14 @@ def probe_source():
     self.lookedUpRecord = record;
     return self.resolvedRow;
 }
-- (void)selectRow:(NSInteger)row byExtendingSelection:(BOOL)extend { self.selectedRow = row; }
+- (void)selectRow:(NSInteger)row byExtendingSelection:(BOOL)extend {
+    NSAssert(!extend, @"Expected selection replacement");
+    self.selectedRow = row;
+}
+- (void)selectRowIndexes:(NSIndexSet *)indexes byExtendingSelection:(BOOL)extend {
+    NSAssert(indexes.count == 1, @"Expected one selected row");
+    [self selectRow:(NSInteger)indexes.firstIndex byExtendingSelection:extend];
+}
 - (void)expandItem:(id)item {}
 - (void)expandItem:(id)item expandChildren:(BOOL)expand {}
 @end

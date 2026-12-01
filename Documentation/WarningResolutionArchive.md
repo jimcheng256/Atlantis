@@ -2284,3 +2284,20 @@ x86_64. Atlantis dropped from 421 to 413 warning lines with no new
 sites. Lemuria stayed at 694. All 106 hosted smoke tests passed on
 Intel, including spawn rename and the pattern and exception tables.
 See the [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 103, Address Book row selection
+
+The Address Book uses one-index sets to restore outline selection
+and select newly added or imported records. All 12 focused checks
+passed before and after the edit at `cd44cbf`, including wide indexes,
+missing rows, and replacement selection.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 -m unittest discover -s Tests/WarningResolution -p 'test_address_book_*_indexes.py' -v
+```
+
+The fresh universal Debug build removed four app warning sites on
+arm64 and x86_64. Atlantis dropped from 413 to 405 warning lines
+with no new sites. Lemuria stayed at 694. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
