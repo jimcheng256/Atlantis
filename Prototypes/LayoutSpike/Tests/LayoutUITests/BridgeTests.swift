@@ -9,13 +9,15 @@ import Testing
 /// ``WindowCleanup`` trait closes its windows when the test returns.
 @MainActor
 final class BridgeFixture {
-    private static var live: [BridgeFixture] = []
+    /// Live fixtures, with the test that created each.
+    private static var live: [(test: Test.ID?, fixture: BridgeFixture)] = []
 
-    static func cleanUpAll() {
-        for fixture in live {
+    /// Cleans up the fixtures the finished test created.
+    static func cleanUp(after test: Test.ID) {
+        for (owner, fixture) in live where owner == nil || owner == test {
             fixture.cleanUp()
         }
-        live.removeAll()
+        live.removeAll { $0.test == nil || $0.test == test }
     }
 
     let manager: NestedViewManager
@@ -40,7 +42,7 @@ final class BridgeFixture {
         }
         client = SpikeAtlantisClient(manager: manager)
         store.addObserver { [weak self] _ in self?.recordControllers() }
-        Self.live.append(self)
+        Self.live.append((Test.current?.id, self))
     }
 
     @discardableResult

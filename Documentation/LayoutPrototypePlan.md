@@ -30,10 +30,9 @@ Atlantis app.
 Read this section first when picking up the spike in a new session.
 
 1. **Next step.** Check the status table below for the first stage that
-   is not done, currently stage 9. Read every stage notes entry, then the
-   open items aimed at that stage. Stage 9 is an optional, time-boxed
-   native tabbing experiment. Stage 10 compiles the findings and answers
-   the question at the top of this plan. Checking A6's
+   is not done, currently stage 10. Read every stage notes entry, then the
+   open items aimed at that stage. Stage 10 compiles the findings and
+   answers the question at the top of this plan. Checking A6's
    timing against Atlantis is still open from stage 6. Exact fidelity to
    Atlantis's placement and saved state is out of scope (see
    [Scope](#scope)).
@@ -105,7 +104,7 @@ Read this section first when picking up the spike in a new session.
 | 6. Detach and reattach | Done | Clean `swift build --build-tests` with no warnings. `swift test` ran 235 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 8 runs passed. The other 2 failed only the pre-existing traffic test, which also failed 1 of 10 runs before this stage. Six deliberate bugs were each caught. The manual drag, cancel, placeholder, and keyboard menu checks passed. The VoiceOver checks were deferred by decision. |
 | 7. Relaunch and legacy defaults | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 267 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 11 deliberate bugs were each caught. The relaunch round trip passes under each policy. A manual import of this machine's Atlantis export placed the sample views in `lemuria_main` at Lemuria's saved frame. Comparing against Atlantis's own windows was dropped by decision on 2026-11-30. |
 | 8. Objective-C bridge | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 286 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 14 deliberate bugs were each caught. An Objective-C client drives the Swift implementation through Lemuria-shaped protocols, and an Objective-C view subclass keeps its instance and state through moves, drags, style switches, and collapsing the view list. |
-| 9. Native window tabbing experiment | Not started | |
+| 9. Native window tabbing experiment | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 296 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. Six deliberate bugs were each caught. Tab group changes made in code map back to the store. `-nativeTabbing YES` showed native tabs with activity counts in the running app. Dragging a tab with the mouse was not tried. |
 | 10. Findings | Not started | |
 
 The agent updates this table at the end of each stage.
@@ -627,6 +626,15 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   display, through `-displayForWindow:`.
 - `AtlantisStandIn` declares the protocols in Objective-C and holds the
   stand-in spawn and client. It does not import Swift.
+
+### Native tabbing experiment
+
+`NativeTabbingCoordinator` in `LayoutUI` replaces `WindowCoordinator`
+when the app launches with `-nativeTabbing YES`. Each real view has its
+own `NSWindow`, and each store window is a native tab group. It mirrors
+the store into the groups, and maps tab selection, moved and merged tabs,
+reordering, and tab close buttons back to the store. See the stage 9
+notes.
 
 ## Implementation guidelines
 

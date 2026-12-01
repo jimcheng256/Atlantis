@@ -35,19 +35,25 @@ struct WindowCleanup: SuiteTrait, TestTrait, TestScoping {
     ) async throws {
         // Clean up before returning on every path. Scheduling the cleanup for
         // later instead could close the next test's windows.
+        let id = test.id
         do {
             try await function()
         } catch {
-            await MainActor.run { Self.cleanUpAll() }
+            await MainActor.run { Self.cleanUp(after: id) }
             throw error
         }
-        await MainActor.run { Self.cleanUpAll() }
+        await MainActor.run { Self.cleanUp(after: id) }
     }
 
+    /// The bridge and native tabbing fixtures clean up only the finished
+    /// test's fixtures, because closing another test's windows while it runs
+    /// in parallel fails it. `CoordinatorFixture` still cleans up every
+    /// fixture, as before.
     @MainActor
-    private static func cleanUpAll() {
+    private static func cleanUp(after test: Test.ID) {
         CoordinatorFixture.cleanUpAll()
-        BridgeFixture.cleanUpAll()
+        BridgeFixture.cleanUp(after: test)
+        NativeTabbingFixture.cleanUp(after: test)
     }
 }
 

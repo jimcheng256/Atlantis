@@ -111,6 +111,15 @@ defaults export net.riverdark.Atlantis /path/to/atlantis.plist
 swift run LayoutSpike -openSampleViews YES -importLemuriaLayout /path/to/atlantis.plist
 ```
 
+`-nativeTabbing YES` runs stage 9's experiment, which shows each view in
+its own window, with each layout window as a native tab group. The Window
+menu then has the system's tab commands. `-startTraffic <lines per second>`
+starts random traffic at launch.
+
+```sh
+swift run LayoutSpike -openSampleViews YES -nativeTabbing YES -startTraffic 5
+```
+
 Back up the `LayoutSpike` domain first if you want to keep its layout:
 `defaults export LayoutSpike /path/to/backup.plist`, then
 `defaults delete LayoutSpike` and `defaults import LayoutSpike

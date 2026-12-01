@@ -20,10 +20,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         viewInformation: { [session] in session.closeInformation(for: $0) }
     )
 
+    /// Stage 9's experiment: `-nativeTabbing YES` shows each view in its own
+    /// window, with each store window as a native tab group, in place of the
+    /// container windows.
+    private lazy var nativeTabbing: NativeTabbingCoordinator? =
+        UserDefaults.standard.bool(forKey: "nativeTabbing")
+        ? NativeTabbingCoordinator(store: session.store) { [session] in session.content.controller(for: $0) }
+        : nil
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         // Container windows host their own views, so turn off the system's
-        // automatic window tabbing and its Window menu items.
-        NSWindow.allowsAutomaticWindowTabbing = false
+        // automatic window tabbing and its Window menu items, except for the
+        // native tabbing experiment.
+        NSWindow.allowsAutomaticWindowTabbing = UserDefaults.standard.bool(forKey: "nativeTabbing")
         let menus = MainMenu.make(appName: ProcessInfo.processInfo.processName)
         NSApp.mainMenu = menus.main
         NSApp.windowsMenu = menus.windows
@@ -38,11 +47,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        _ = coordinator
+        if nativeTabbing == nil {
+            _ = coordinator
+        }
         controlPanel.showWindow(nil)
         // `-openSampleViews YES` on the command line opens the sample views.
         if UserDefaults.standard.bool(forKey: "openSampleViews") {
             session.openSampleViews()
+        }
+        // `-startTraffic <lines per second>` starts random traffic at launch.
+        let trafficRate = UserDefaults.standard.integer(forKey: "startTraffic")
+        if trafficRate > 0 {
+            session.startTraffic(linesPerSecond: trafficRate)
         }
         // `-importLemuriaLayout <plist>` imports an export of Atlantis's
         // defaults, as the control panel's Import Lemuria Layout does.
@@ -86,6 +102,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc private func windowDidBecomeKey(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
-        session.windowBecameKey(window)
+        if let nativeTabbing {
+            session.store.setKeyWindow(nativeTabbing.windowID(for: window))
+        } else {
+            session.windowBecameKey(window)
+        }
     }
 }
