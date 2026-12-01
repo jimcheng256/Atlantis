@@ -113,8 +113,24 @@ Compiled in stage 10 on 2026-11-30 from the [stage notes](#stage-notes).
 
 ### Answer
 
-Yes. Replacing Lemuria with a Swift implementation built on AppKit and
-SwiftUI is feasible. Native components cover most of the work. A few
+**Scope of this answer.** The spike covers Lemuria's Nested View
+System: the view hierarchy, windows, the three display styles, tabs,
+dragging views between windows, activity, focus, and saving layout. It
+also replaces RBSplitView in the sidebar. It does not cover Lemuria's
+other areas:
+
+- **Text Handling**, `RDTextView`, `RDScrollView`, and `RDLayoutManager`,
+  the spawn output view. Decided on 2026-11-30: it will be replaced by a
+  significantly redesigned version that reuses at most Lemuria's API
+  shape, not its architecture.
+- **The Chained List System**, `RDChainedListView` and its items, used by
+  the Event Editor. Decided on 2026-11-30: it will also be redesigned,
+  reusing at most the API shape.
+- **RBSplitView in the spawn**, the split between output and input.
+  Expected to be a straightforward change to `NSSplitView`. Not tried.
+
+Within that scope: yes. Replacing Lemuria with a Swift implementation
+built on AppKit and SwiftUI is feasible. Native components cover most of the work. A few
 custom views fill the gaps, and delegates and glue code give Atlantis the
 same management of spawns across tabs and windows through the
 Objective-C API shape it uses today.
@@ -305,8 +321,12 @@ From stage 8's inventory:
   native tabbing afterward, as the migration plan already suggests.
 - **Collapsing the view list.** Keep Lemuria's window resize, which works,
   or accept the native collapse, which keeps the window's size and is
-  standard on macOS. Recommendation: native, which removes the resize
-  code and the one-point shifts it causes in the content.
+  standard on macOS. The native collapse widens the content, and
+  Atlantis reports the main spawn's columns to the server: a change in
+  `SpawnController.updateScreenDimensions` posts
+  `RDAtlantisMainScreenDidChangeNotification`, and `RDTelnetFilter`
+  resends NAWS. Each toggle would then change the width the server
+  wraps to. Recommendation: keep Lemuria's resize.
 - **W2's default window.** Keep the full-size 800×600 frame, or add the
   chrome so new windows show Lemuria's content area.
 
