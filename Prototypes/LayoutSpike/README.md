@@ -2,7 +2,7 @@
 
 A standalone prototype of a replacement for Lemuria's Nested View System.
 The plan, behavior rules, and stage status are in
-[Documentation/LayoutPrototypePlan.md](../../Documentation/LayoutPrototypePlan.md).
+[LayoutPrototypePlan.md](LayoutPrototypePlan.md).
 
 This is a proof of concept. It tests whether Lemuria's core behaviors can
 feasibly be reproduced with Swift, AppKit, and SwiftUI. It is not

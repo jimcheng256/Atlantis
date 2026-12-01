@@ -226,7 +226,7 @@ conditions are added and removed.
 
 ### 4. Nested view model
 
-The [layout prototype plan](LayoutPrototypePlan.md) specifies the
+The [layout prototype plan](../Prototypes/LayoutSpike/LayoutPrototypePlan.md) specifies the
 current behavior in detail and builds a standalone prototype of
 increments 4 and 5. Use its findings before starting this increment.
 

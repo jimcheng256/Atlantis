@@ -22,7 +22,7 @@ express the required behavior. See
 [Implementation guidelines](#implementation-guidelines).
 
 The prototype informs increments 4 and 5 of the
-[Lemuria migration plan](LemuriaMigrationPlan.md). It does not change the
+[Lemuria migration plan](../../Documentation/LemuriaMigrationPlan.md). It does not change the
 Atlantis app.
 
 ## Resuming work
@@ -32,7 +32,7 @@ Read this section first when picking up the spike in a new session.
 1. **Next step.** Every stage is done. Read the [Findings](#findings),
    which answer the question at the top of this plan, and their decisions
    and recommendation for the [Lemuria migration
-   plan](LemuriaMigrationPlan.md). Exact fidelity to Atlantis's placement
+   plan](../../Documentation/LemuriaMigrationPlan.md). Exact fidelity to Atlantis's placement
    and saved state is out of scope (see [Scope](#scope)).
 2. **Toolchain.** This machine's active developer directory is the
    Command Line Tools, where Swift Testing does not load. Prefix every
@@ -82,7 +82,7 @@ Read this section first when picking up the spike in a new session.
    - Commit each stage in two steps, code and then stage notes, as the
      instructions below describe. Check each notes entry against the
      instruction list before committing it.
-   - Leave AI attribution out of commits, as [AGENTS.md](../AGENTS.md)
+   - Leave AI attribution out of commits, as [AGENTS.md](../../AGENTS.md)
      requires.
    - Report at the end of each stage: what was built, the findings, the
      departures, and the open items.
@@ -378,7 +378,7 @@ it in the port rather than in the spike.
   world's main view. The spike refuses it (H4), and through the bridge
   the descriptor is neither shown nor closed, and the caller is not told.
   Close it, report the refusal, or give it its own window.
-- [ ] Update the [Lemuria migration plan](LemuriaMigrationPlan.md):
+- [ ] Update the [Lemuria migration plan](../../Documentation/LemuriaMigrationPlan.md):
   combine increments 4 and 5, and replace `NSTabViewController` and
   frame autosave names.
 
@@ -543,6 +543,7 @@ Prototypes/LayoutSpike/
     LayoutModelTests/
     LayoutUITests/
   README.md           How to build, run, and test the prototype
+  LayoutPrototypePlan.md  This plan, its stage notes, and the findings
 ```
 
 Package settings:
@@ -1403,7 +1404,7 @@ cover:
   Lemuria's selectors, what changed, and what Atlantis's scripting,
   events, toolbars, and `RDAtlantisSpawn` would still need.
 - A recommendation for increments 4 and 5 of the
-  [Lemuria migration plan](LemuriaMigrationPlan.md), including what code
+  [Lemuria migration plan](../../Documentation/LemuriaMigrationPlan.md), including what code
   can move into Atlantis.
 
 ## Instructions for the coding agent
@@ -1466,7 +1467,7 @@ cover:
   changes the stage's code, commit the fix first, then update the entry
   with the fix's hash. Do not amend a code commit after its hash appears
   in the notes.
-- Follow the repository's commit conventions in [AGENTS.md](../AGENTS.md).
+- Follow the repository's commit conventions in [AGENTS.md](../../AGENTS.md).
   Stop and report when a stage's exit criteria cannot be met.
 
 ## Stage notes
@@ -1486,7 +1487,7 @@ Commit `ff57679`.
   `no such module 'Testing'`, even though they ship `Testing.framework`.
   With `DEVELOPER_DIR` set to Xcode 26.6 (Swift 6.3.3), Swift Testing
   works. Verified with a throwaway package before writing the prototype.
-  See the [package README](../Prototypes/LayoutSpike/README.md).
+  See the [package README](README.md).
 - Test targets can `@testable import` the `LayoutSpike` executable, and
   tests can create windows after touching `NSApplication.shared`, without
   running the app's event loop. Verified by the stage 0 tests.
@@ -2850,7 +2851,7 @@ Commit `2a2f6ec`.
 
 - The decisions in the findings: the tabbed style, collapsing the view
   list, and W2's default window.
-- Updating the [Lemuria migration plan](LemuriaMigrationPlan.md) from
+- Updating the [Lemuria migration plan](../../Documentation/LemuriaMigrationPlan.md) from
   the recommendation.
 - Still open from earlier stages and listed in the findings: the window
   update order, the main-actor delay in the parallel suite, the deferred
