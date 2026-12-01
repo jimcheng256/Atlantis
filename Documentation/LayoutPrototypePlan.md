@@ -2676,3 +2676,37 @@ The three questions:
 - Still open from stage 6: the VoiceOver checks, the sidebar arrow-key
   finding, and the control panel's empty Move to Window submenu.
 - Still open from stage 2: check A6's timing in Atlantis.
+
+### Stage 10: Findings (2026-11-30)
+
+Commit `2a2f6ec`.
+
+**Process**
+
+- The [Findings](#findings) were compiled from every stage notes entry,
+  the behavior specification, the migration plan's increments 4 and 5,
+  and a scan that maps each rule ID to the tests that cite it. No code
+  changed, so no tests were rerun.
+- Sizes were measured from the sources: lines with and without comments
+  and blank lines in each target, and Lemuria's nested view system,
+  RBSplitView, and PSMTabBarControl.
+
+**Departures from the plan**
+
+- The findings add decisions for the user and a correction to the
+  migration plan, which recommends `NSTabViewController` and frame
+  autosave names. The migration plan itself is not changed.
+- Stage 9's open item about `CoordinatorFixture` cleanup is not fixed.
+  It closes every fixture's windows after each test, which has not
+  failed a run, and it does not affect the findings.
+
+**Open items**
+
+- The decisions in the findings: the tabbed style, collapsing the view
+  list, and W2's default window.
+- Updating the [Lemuria migration plan](LemuriaMigrationPlan.md) from
+  the recommendation.
+- Still open from earlier stages and listed in the findings: the window
+  update order, the main-actor delay in the parallel suite, the deferred
+  VoiceOver and appearance checks, the sidebar arrow-key behavior, and
+  A6's timing in Atlantis.
