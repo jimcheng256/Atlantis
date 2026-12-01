@@ -2326,3 +2326,113 @@ classes, which move to two manager methods with the same answers.
 - Still open from stage 6: the VoiceOver checks, the sidebar arrow-key
   finding, and the control panel's empty Move to Window submenu.
 - Still open from stage 2: check A6's timing in Atlantis.
+
+### Stage 9: Native window tabbing experiment (2026-11-30)
+
+Commit `79f342c`.
+
+**Result**
+
+Native window tabbing can serve as the tabbed style. Each view keeps its
+own window, so its content never moves, and AppKit provides tab close
+buttons, dragging tabs between windows, Move Tab to New Window, Merge
+All Windows, and the tab overview. The store stays the source of truth,
+and the adapter is about 300 lines. Two limits remain: tabs are flat, as
+in the custom tabbed style, and the order can only be enforced after the
+user changes it. Dragging a tab with the mouse was not tried, so stage 10
+should not depend on it until someone does.
+
+The three questions:
+
+- **Tab group changes can be observed and mapped back.** AppKit posts no
+  public notification, but key-value observing reports each window's
+  `tabGroup` and each group's `windows` and `selectedWindow` for Move
+  Tab to New Window, Merge All Windows, `addTabbedWindow(_:ordered:)`,
+  `removeWindow(_:)`, `insertWindow(_:at:)`, and selection. Verified by
+  probe tests and the hosted tests, which make each change in code.
+  A drag with the mouse should go through the same group API, but that
+  is not verified.
+- **`NSWindowTab.accessoryView` shows activity counts.** In the running
+  app, each tab showed its count beside its title. In hosted tests the
+  accessory is placed in a stack view that is not in any window, so only
+  the running app shows it. Verified by capturing the tab window.
+- **Placeholders, the hierarchy, and remembered mappings still work** in
+  the store, which is unchanged. Placeholders have no tab and the tabs
+  are flat, in tree order, as in the custom tabbed style. A world's tab
+  moved out takes its spawns' tabs along, because the store moves the
+  subtree, and a tab moved out is remembered in its new window (A6, A7).
+  Verified by hosted tests.
+
+**Toolchain**
+
+- A block sent to the main queue does not run during a test's nested
+  run-loop spin, because the test itself runs as a main-queue job. The
+  adapter schedules its reconcile with `RunLoop.main.perform`, which runs
+  in nested spins too. Found when the reconcile ran only after a test's
+  wait had timed out.
+- `WindowCleanup` closed every live fixture's windows after each test,
+  including tests still running in parallel. The bridge and native
+  fixtures now record `Test.current?.id`, which is set while a suite
+  instance is created, and clean up only their own test's windows.
+  `CoordinatorFixture` still cleans up every fixture. Found when the
+  native tests failed together in some full runs, with their windows
+  gone.
+
+**Process**
+
+- The adapter and its tests were written together, after probe tests
+  of the tab API.
+- Six deliberate bugs were each caught, with every test running each
+  time: ignoring the group a store window owned, not restoring tab
+  order, ignoring tab selection, counting only a view's own activity,
+  not requesting a close, and not moving tabs merged into another group.
+  The first was missed at first, because Move Tab to New Window leaves a
+  one-against-one tie, and caught after a test moved two tabs out.
+- 10 consecutive complete runs of 296 tests passed.
+
+**Platform behavior**
+
+- With automatic tabbing on, which it is outside the app's own setting,
+  a `.preferred` window ordered front joins any group with its tabbing
+  identifier. Each store window's first window opens with tabbing
+  disallowed, then switches to `.preferred`. Verified by hosted tests,
+  where store windows otherwise ran together.
+- Tabs can only move between windows that share a tabbing identifier,
+  and Merge All Windows takes every window in the app with it. The
+  adapter uses one identifier for all view windows. Tests use one each,
+  because a merge took other tests' windows and crashed in AppKit.
+- `moveTabToNewWindow(_:)` leaves the remaining tabs in the original
+  group object, and the moved tab gets a new one. The adapter keeps the
+  group each store window owned, and that group keeps the store window.
+- AppKit gives every window in a tab group the same frame. Verified by
+  probe.
+- AppKit raised internal exceptions in `NSWindowStackController` twice:
+  when Merge All Windows met windows that were closing, and when the
+  adapter changed tab groups from an observer while AppKit closed a tab.
+  The adapter stops observing before it closes windows, and reconciles
+  after AppKit finishes a change. Found from the crash stacks.
+- AppKit lets the user reorder tabs, and has no way to prevent it. The
+  adapter puts the store's order back after a change.
+
+**Departures from the plan**
+
+- The experiment's tab close button shows no confirmation sheet, so a
+  live view stays open. The container windows' sheet would carry over.
+- The experiment does not save frames. Frames would be saved per store
+  window, because the group shares one.
+- `-startTraffic` was added to show counts in a capture.
+
+**Open items**
+
+- Stage 10: drag a tab between windows and to the desktop with the
+  mouse, with `-nativeTabbing YES`, and confirm the store follows.
+- Stage 10: decide between native tabbing and the custom tab strip for
+  the tabbed style. Native tabbing does not help the source and outline
+  styles, which need the sidebar.
+- Stage 10: `CoordinatorFixture` still cleans up every fixture after
+  each test.
+- Still open from stage 8: update windows in a fixed order.
+- Still open from stage 7: the main-actor delay in the parallel suite.
+- Still open from stage 6: the VoiceOver checks, the sidebar arrow-key
+  finding, and the control panel's empty Move to Window submenu.
+- Still open from stage 2: check A6's timing in Atlantis.
