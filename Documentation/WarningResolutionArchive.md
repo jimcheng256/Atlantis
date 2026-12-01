@@ -2168,3 +2168,16 @@ warning lines. Lemuria stayed at 694, and no new warning sites
 appeared after rejoining the split XIB diagnostic. All 106 Intel
 hosted smoke tests passed. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 97, MUSH single underline
+
+The MUSH Text Editor compares the underline attribute against
+`NSUnderlineStyleSingle`. The SDK specifies it as the replacement
+for `NSSingleUnderlineStyle`, and the standalone alias check
+verified equal values before and after the edit at `c30c752`.
+
+The fresh universal Debug build removed the comparison warning on
+arm64 and x86_64. Atlantis dropped from 439 to 437 warning lines
+with no new sites, and Lemuria stayed at 694. All 106 hosted smoke
+tests passed on Intel. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

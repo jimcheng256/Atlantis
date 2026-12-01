@@ -328,7 +328,7 @@
 {
     NSNumber *underline = [attrDict objectForKey:NSUnderlineStyleAttributeName];
     if (underline) {
-        if ([underline intValue] == NSSingleUnderlineStyle)
+        if ([underline intValue] == NSUnderlineStyleSingle)
             return YES;
     }
     
