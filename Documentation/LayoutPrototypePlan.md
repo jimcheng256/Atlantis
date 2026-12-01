@@ -353,6 +353,11 @@ it in the port rather than in the spike.
 - [ ] W2's default window: the full-size 800×600 frame or Lemuria's
   content area.
 - [ ] H7 case handling and the A8 tie-break, from the open questions.
+- [ ] What happens to a second view whose path is already open. Lemuria
+  merges it into the first and calls its `close`, which disconnects a
+  world's main view. The spike refuses it (H4), and through the bridge
+  the descriptor is neither shown nor closed, and the caller is not told.
+  Close it, report the refusal, or give it its own window.
 - [ ] Update the [Lemuria migration plan](LemuriaMigrationPlan.md):
   combine increments 4 and 5, and replace `NSTabViewController` and
   frame autosave names.
@@ -361,6 +366,22 @@ it in the port rather than in the spike.
 
 - [ ] Make the coordinator update windows in a fixed order, so a moved
   view always reparents the same way.
+- [ ] Give every world instance a unique base path, chosen in one place
+  when the instance is created. Atlantis builds base paths in five
+  places, and only the address book's second copy, the World menu's
+  double connect, and the script bridge add a number such as
+  "Avalon (2)". Auto-connect and auto-open at launch
+  (`WorldCollection.m`) and shortcut files
+  (`RDAtlantisMainController.m`) use the plain name, so two worlds with
+  the same name and character can open at the same path. Read from
+  source, not run: their main views then share a path and a window,
+  Lemuria closes the second, and its removal also drops the first from
+  the connected-worlds registry, which is keyed by lowercased path.
+- [ ] Make the World menu match an open world by its UUID, as the script
+  bridge does, not by name. It now reuses any open world with the same
+  name, so choosing a second world named "Avalon" focuses or reconnects
+  the first, even when they point at different servers. The address book
+  does the same when the open world is not connected.
 - [ ] Wire `RDAtlantisSpawn` and `WorldNotesView` to the kept protocols.
   Move a real spawn between windows and switch styles, and check its
   output, input, split view, scroll position, and tooltips.
