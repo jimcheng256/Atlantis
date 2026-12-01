@@ -37,8 +37,8 @@
     if (selected.length) {
         NSAttributedString *string = [[self textStorage] attributedSubstringFromRange:selected];
         NSPasteboard *generalPboard = [NSPasteboard generalPasteboard];
-        [generalPboard declareTypes:[NSArray arrayWithObjects:NSStringPboardType,@"RDTextType",nil] owner:nil];
-        [generalPboard setString:[string string] forType:NSStringPboardType];
+        [generalPboard declareTypes:[NSArray arrayWithObjects:NSPasteboardTypeString,@"RDTextType",nil] owner:nil];
+        [generalPboard setString:[string string] forType:NSPasteboardTypeString];
         [generalPboard setData:[NSArchiver archivedDataWithRootObject:string] forType:@"RDTextType"];
     }
     else {
