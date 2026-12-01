@@ -133,7 +133,7 @@
             NSColor *tempColor = [NSColor colorWithCalibratedRed:(1.0 - backgroundRed) green:(1.0 - backgroundGreen) blue:(1.0 - backgroundBlue) alpha:1.0];            
             [tempColor set];
 
-            NSRectFillUsingOperation(imgRect,NSCompositeSourceAtop);
+            NSRectFillUsingOperation(imgRect, NSCompositingOperationSourceAtop);
             [iBeamImg unlockFocus];
             _rdBaseCursor = [[NSCursor alloc] initWithImage:iBeamImg hotSpot:[iBeam hotSpot]];
             [_rdBaseCursor setOnMouseEntered:YES];

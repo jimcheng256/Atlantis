@@ -3,6 +3,23 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 96](WarningResolutionArchive.md#batch-96-i-beam-cursor-compositing).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch96.bi94mT/build.log`.
+  Compared with `cc0ae4d`, it removed four Atlantis deprecation lines,
+  leaving 439 Atlantis lines and 694 Lemuria lines. The comparison
+  rejoined one split XIB warning and found no new warning sites.
+- All 16 numeric alias checks passed before and after the edit. Xcode
+  26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 106 hosted smoke tests passed on Intel. The smoke log, capture,
+  and result bundle are under `/tmp/atlantis-batch96.bi94mT/smoke`.
+  The capture records the pre-commit revision `cc0ae4d`.
+- Check current usage before choosing the next deprecated API batch.
+  Consult the [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+  for reports that overlap the remaining warnings.
+
+## Batch 95 checkpoint
+
+- Increment 5 is through
   [batch 95](WarningResolutionArchive.md#batch-95-plain-text-pasteboard-types).
   The fresh universal Debug baseline is
   `/tmp/atlantis-batch95.WuIaE6/build.log`. Compared with rebased
