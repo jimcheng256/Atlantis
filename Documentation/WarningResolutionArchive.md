@@ -104,6 +104,9 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 
 ### Deferred pasteboard migration
 
+The plain-text type migration was completed in
+[batch 95](#batch-95-plain-text-pasteboard-types).
+
 - During deprecated API replacements, add a standalone test in
   `Tests/WarningResolution` using a uniquely named pasteboard in the current user
   session. Write with each of `NSStringPboardType` and
@@ -2123,4 +2126,30 @@ Atlantis app target at the deprecated calls in
 `WorldHighlightEditor.m:244` and `WorldUserconfEditor.m:149`. Atlantis
 dropped from 445 to 441 warning lines, Lemuria stayed at 698, and the
 comparison found no new warning sites. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 95, Plain-text pasteboard types
+
+Input Copy, Output Copy, and the MUSH Text Editor use
+`NSPasteboardTypeString` to declare and write plain text. The three
+copy paths still write the same Unicode text. MUSH also publishes
+the same styled-text archive bytes under `RDTextType`.
+
+The standalone probe compiles the production pasteboard writes and
+runs them against a uniquely named pasteboard in the current user
+session. On the rebased baseline at `11afd02` and after the change,
+both type names read the same text after writes with either name.
+The probe also verifies exact MUSH archive bytes and round-trips the
+attributed text through the existing reader.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 -m unittest discover -s Tests/WarningResolution -p 'test_pasteboard_string_types.py' -v
+```
+
+The universal Debug comparison removed two deprecation sites per file
+in the Atlantis app target on both architectures. Atlantis dropped
+from 455 to 443 warning lines, and Lemuria stayed at 694. No new
+warning sites appeared. All 106 hosted smoke tests passed on Intel
+before and after the change. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

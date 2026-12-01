@@ -3,6 +3,26 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 95](WarningResolutionArchive.md#batch-95-plain-text-pasteboard-types).
+  The fresh universal Debug baseline is
+  `/tmp/atlantis-batch95.WuIaE6/build.log`. Compared with rebased
+  `11afd02` (`/tmp/atlantis-rebase.fu0nFQ/verified-build.log`), it removed
+  12 Atlantis deprecation lines, leaving 443 Atlantis lines and 694 Lemuria
+  lines. The warning comparison and numbered extract are beside the build log.
+- The focused pasteboard test passed before and after the edit. The build
+  used Xcode 26.6 (17F113) and macOS SDK 26.5 for arm64 and x86_64.
+  All 156 standalone checks and the 15-alias check passed on the revised
+  code. All 106 hosted smoke tests passed on Intel before and after the
+  edit. The smoke logs, captures, and result bundles are under
+  `/tmp/atlantis-rebase.fu0nFQ/smoke` and `/tmp/atlantis-batch95.WuIaE6/smoke`.
+  The revised capture records the pre-commit revision `11afd02`.
+- Check current usage before choosing the next deprecated API batch.
+  Consult the [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+  for reports that overlap the remaining warnings.
+
+## Batch 94 checkpoint
+
+- Increment 5 is through
   [batch 94](WarningResolutionArchive.md#batch-94-highlights-and-user-variables-row-selection).
   The fresh universal Debug baseline is
   `/tmp/atlantis-batch94.EFg0zW/build.log`. Compared with `8e0ef2a`,

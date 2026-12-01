@@ -37,8 +37,8 @@
     NSString *inputContents = [state textFromInput];
     if (inputContents && [inputContents length]) {
         NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
-        [pasteboard declareTypes:[NSArray arrayWithObject:NSStringPboardType] owner:nil];
-        [pasteboard setString:inputContents forType:NSStringPboardType];        
+        [pasteboard declareTypes:[NSArray arrayWithObject:NSPasteboardTypeString] owner:nil];
+        [pasteboard setString:inputContents forType:NSPasteboardTypeString];
     }
 
     return NO;

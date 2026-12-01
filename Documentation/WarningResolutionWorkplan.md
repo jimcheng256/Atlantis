@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-11-30 is **increment 5 through batch 94**, Highlights
-and User Variables row selection. Increment 4 passed its review gate at
+Status as of 2026-11-30 is **increment 5 through batch 95**, plain-text
+pasteboard types. Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline
 and the remaining diagnostic groups. Consult the
@@ -9,8 +9,8 @@ and the remaining diagnostic groups. Consult the
 or their batch logs.
 
 The scope is Atlantis code, resources, and project settings. Lemuria stays
-in the build for integration coverage. Leave its 698 path-attributed warning
-lines and its own project settings outside this workplan. Track Xcode
+in the build for integration coverage. Leave its 694 path-attributed warning
+lines in the rebased capture and its own project settings outside this workplan. Track Xcode
 environment diagnostics separately from the Atlantis warning counts.
 
 ## Review and verification rules
@@ -65,14 +65,15 @@ repeats. Count distinct warning sites separately during each increment.
 
 | Increment | Baseline lines | Mitigation risk and verification |
 | --- | ---: | --- |
-| 5. Deprecated API replacements | 302 | Split by subsystem, such as nib and sheet lifecycle, drawing and presentation, and archive or file handling. Treat persistence migrations separately. Test old archives, current round trips, and error paths, and compare visible output where applicable. |
+| 5. Deprecated API replacements | 292 | Split by subsystem, such as nib and sheet lifecycle, drawing and presentation, and archive or file handling. Treat persistence migrations separately. Test old archives, current round trips, and error paths, and compare visible output where applicable. |
 | 6. XIB layout and compatibility | 132 | Work by window or pane. Compare initial layout, resizing, minimum size, clipping, labels, key-view order, and focus on the affected resources in the hosted app. |
 | 7. Atlantis project and build settings | 1 bundle identifier line and 4 hosted-test linker lines, plus pathless build diagnostics | Review bundle identifier, header search, script phase, and metadata diagnostics separately. Lint project-file changes, build with fresh Derived Data, and inspect the app bundle, embedded frameworks, resources, and version metadata. |
 
-The second increment deferred
-[pasteboard migration](WarningResolutionArchive.md#deferred-pasteboard-migration) and
-[MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
-Review those verification notes when taking up the deferred work.
+[Batch 95](WarningResolutionArchive.md#batch-95-plain-text-pasteboard-types)
+completed the plain-text pasteboard migration deferred in increment 2.
+[MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup)
+remains deferred. The rebased baseline also includes 12 main actor isolation
+warning lines from main's hosted sidebar tests.
 
 ### Pending fixes that overlap warning batches
 
@@ -85,7 +86,7 @@ proposed behavior change to review under the rules above.
 | Warning work | Pending overlap and verification |
 | --- | --- |
 | Increment 5, world archive loading | [World root validation](DiscoveredBugs.md#validate-world-archive-roots-before-startup-sorting) and [secure coding](DiscoveredBugs.md#adopt-secure-coding-for-archives) share the deprecated reader in `WorldCollection.loadAllWorlds`. Plan a world archive batch around valid legacy files, mixed directories, rejected roots, default seeding, and recovery. Handle hotkeys, toolbar events, and global settings with their own archive fixtures. |
-| Increment 5, MUSH pasteboard | The MUSH pasteboard portion of [secure coding](DiscoveredBugs.md#adopt-secure-coding-for-archives) shares the deprecated `NSArchiver` and `NSUnarchiver` calls. The pasteboard type rename should preserve exact `RDTextType` bytes and Unicode plain text. If the archive format changes, verify that the new reader accepts legacy fixtures and that styled text survives a round trip. |
+| Increment 5, MUSH pasteboard | The MUSH pasteboard portion of [secure coding](DiscoveredBugs.md#adopt-secure-coding-for-archives) shares the deprecated `NSArchiver` and `NSUnarchiver` calls. Batch 95 verified exact `RDTextType` bytes and Unicode plain text for the type migration. If the archive format changes, verify that the new reader accepts legacy fixtures and that styled text survives a round trip. |
 | Increment 5, outgoing URL shortening | [Autoshrink behavior](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting), [the URL ownership portion of the leak report](DiscoveredBugs.md#fix-small-leaks-in-url-shortening-and-the-script-action), and [transport and failure handling](DiscoveredBugs.md#account-for-app-transport-security-in-url-shortening) share the deprecated fetch and escaping calls in all three shortening entry points. Review behavior and ownership across the filter, event action, and input view before choosing a replacement. Use controlled responses for successful, invalid, and failed requests and check the resulting command text. |
 | Increment 5, incoming link lookup | [Clickable schemes](DiscoveredBugs.md#limit-clickable-schemes-in-incoming-links) shares the deprecated `LSGetApplicationForURL` call and its ownership problem. Review the scheme policy before replacing the lookup. Keep the existing end-of-string coverage and check how allowed and disallowed schemes render. |
 
