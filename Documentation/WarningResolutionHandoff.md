@@ -3,6 +3,24 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 100](WarningResolutionArchive.md#batch-100-i-beam-cursor-registration).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch100.e0dtu0/build.log`.
+  Compared with `4f1a472`, it removed four Atlantis deprecation lines,
+  leaving 425 Atlantis lines and 694 Lemuria lines. The comparison and
+  numbered warning extract are beside the build log.
+- The focused AppKit cursor test passed before and after the edit. Xcode
+  26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 159 standalone tests, 17 numeric alias checks, and 106 hosted
+  smoke tests on Intel passed. The smoke log, capture, and result
+  bundle are under `/tmp/atlantis-batch100.e0dtu0/smoke`.
+  The capture records the pre-commit revision `4f1a472`.
+- Check current usage before choosing the next deprecated API batch.
+  Consult the [issue reconciliation](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches)
+  for reports that overlap the remaining warnings.
+
+## Batch 99 checkpoint
+
+- Increment 5 is through
   [batch 99](WarningResolutionArchive.md#batch-99-i-beam-cursor-color-space).
   The fresh universal Debug baseline is `/tmp/atlantis-batch99.qrr0oD/build.log`.
   Compared with `bf1cdf9`, it removed four Atlantis deprecation lines,
