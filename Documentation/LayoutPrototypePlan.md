@@ -2175,3 +2175,146 @@ net.riverdark.Atlantis` on this machine, read only.
   hosted tests that wait on tasks could also hit.
 - Still open from stage 6: the VoiceOver checks, the sidebar arrow-key
   finding, and the control panel's empty Move to Window submenu.
+
+### Stage 8: Objective-C bridge (2026-11-30)
+
+Commit `d0e91a6`.
+
+**Inventory**
+
+From Atlantis's sources and Lemuria's headers, read only. Counts are
+call sites of `[[RDNestedViewManager manager] …]` in Atlantis's `.m`
+files.
+
+| Lemuria API | Atlantis use | Bridge |
+| --- | --- | --- |
+| `+manager` | Every call site | Kept. Returns the instance the host sets at launch, rather than creating one. |
+| `currentFocusedView` | 17 | Kept. |
+| `viewByPath:` | 21 | Kept, ignoring case across windows (H7). |
+| `selectView:` | 10, one through `performSelector:afterDelay:` | Kept. |
+| `addView:`, `removeView:`, `viewRequestedClose:` | 1 each, plus `removeView:` in world teardown | Kept. A duplicate path is refused (H4), where Lemuria added it anyway. |
+| `viewByUid:` | 1 | Kept. |
+| `view:hasActivity:` | 2, always `YES` | Kept. `NO` is ignored, because focus clears activity. |
+| `hasActivitySelf:`, `activeViews`, `selectNextActiveView` | 1 each | Kept. |
+| `currentWindowUID` | 1 | Kept: the main window's ID, or the new window's during its toolbar request. |
+| `setDelegate:`, delegate `weightForView:` and `nestedWindowToolbar:` | Main controller | Kept. The delegate is a protocol now, where Lemuria declared it as an `@interface`, and is held weakly. |
+| `windowForUID:` | 2, toolbar items | Changed: returns `NSWindow`. |
+| `renameWindow:withTitle:` | Rename panel | Changed: takes `NSWindow`. |
+| `[window isKindOfClass:[RDNestedViewWindow class]]`, `[window windowUID]` | Main controller, application, event state, four event actions, two toolbar items, rename panel | Changed: `-windowUIDForWindow:`, which answers `nil` for other windows. |
+| `[window displayView]`: `selectedView`, `nextView`, `previousView`, `isViewListCollapsed`, `expandViewList`, `collapseViewList` | Application keys, Toggle Spawn List, event state, Atlantis tests | Changed: the same methods on `-displayForWindow:`'s object. |
+| `[[display collection] realViewsFlattened]` | Command-digit | Changed: `realViewsFlattened` on the display object. |
+| `RDLemuriaHasNewActivityNotification`, `RDLemuriaHasNoActivityNotification`, `RDLemuriaViewSelectionDidChange` | Main controller, two toolbar items | Kept, with the view as the object, in Lemuria's order. |
+| `RDNestedViewDescriptor` | `RDAtlantisSpawn` (Swift), `WorldNotesView` | Kept. The tree methods, `isFolder`, `subviewDescriptors`, `addSubview:`, `removeSubview:`, and `sortSubviews`, are optional and never called, because the store owns the tree. The protocol now adopts `NSObject`. |
+| `isLeopard` | `EventEditor.m` | Dropped. Always true on supported systems. |
+| `setDisplayClass:`, `syncDisplayClass`, display classes | `WindowingPreferences.swift` maps the style to a class | Dropped. The style preference drives the store. |
+| `isTiger`, `updateAllViews`, `uidCounter`, `placeholderView:inWindow:`, `beginDraggingView:onEvent:`, `isDragging`, `removeWindow:`, `hasActivity:`, `activityCount:`, `activityCountSelf:`, `viewReceivedFocus:` | None | Dropped. |
+
+So every manager call and notification Atlantis uses carries over
+unchanged, except the four that reach Lemuria's window and display
+classes, which move to two manager methods with the same answers.
+
+**Toolchain**
+
+- An Objective-C target in SwiftPM needs no settings. It compiles with
+  ARC, which `SpikeSpawn.m` checks with `#error`.
+- SwiftPM generates `LayoutBridge-Swift.h` in the build folder. It
+  declares `@interface RDNestedViewManager : NSObject
+  <RDNestedViewManaging>` with Lemuria's selectors and the `manager`
+  class property. An Xcode app target like Atlantis imports its own
+  generated header. In the package, the Objective-C target cannot
+  import it, because the bridge depends on that target, so the client
+  receives the manager as a protocol object. Verified by reading the
+  header.
+- With `NS_SWIFT_UI_ACTOR` on the Objective-C protocols, the
+  `@MainActor` Swift class conforms without `@preconcurrency`, which
+  `RDAtlantisSpawn` needs today. Swift's imported names matched the
+  bridge's methods with no `@objc(…)` renames except the class and
+  `+manager`. Verified by compiling.
+- Swift 6.3.3 crashed in SIL generation on `responds(to:)` called on a
+  class held as `AnyObject` inside `#expect`. The test uses
+  `class_getClassMethod` instead.
+
+**Process**
+
+- The adjacent-view model test and the style-switch focus test were
+  written before their code. The first failed before the fix. The
+  bridge and its tests were written together.
+- 14 deliberate bugs were each caught, with every test running each
+  time: no unfocus call, no activity-cleared notification, the
+  selection notification first, no close call, a case-sensitive
+  `viewByPath:`, no current window during the toolbar request, a
+  duplicate replacing the open descriptor, live state not read before a
+  close, no focus call, Next View ignoring the visible order, no refocus
+  after a style switch, the adjacent-view query reversed, the client
+  logging other managers' spawns, and no `+manager`. The client bug is
+  caught only because other tests post notifications in parallel.
+- 10 consecutive complete runs of 286 tests passed.
+
+**Platform behavior**
+
+- The descriptor's own `NSView` stayed the same instance, with its
+  subclass state, text, selections, and unsent input, through Move to
+  New Window, a move back, a drag that ended over another window, every
+  style, and collapsing and expanding the view list. Verified by hosted
+  tests with an Objective-C `NSView` subclass.
+- The scroll position was kept exactly through moves, where the size
+  does not change. A style switch moved it by up to 42 points and a
+  collapse by 1 point, even at the same final size, because the content
+  is laid out at other sizes on the way. Keeping output at the end
+  through a resize is the content's job, as `SpawnController` already
+  watches its output's frame. Measured in a probe test.
+- `NSTextView` lays out text lazily, so a document's height grows after
+  the first measurement. Measurements force layout with
+  `ensureLayout(for:)`. Found when the height grew from 2816 to 3063
+  points at the same width.
+- A style switch takes the view out of its window and adds it to the
+  new display: `will:nil`, `did:nil`, `will:window`, `did:window`. A move
+  does the same, or reparents straight into the new window, depending
+  on which window the coordinator updates first. It iterates a `Set`,
+  so the order varies between runs. Observed in test runs.
+- Lemuria's notifications go through the default center, so every
+  manager in a process sees them. Atlantis has one manager. The stand-in
+  client logs only its own spawns, because parallel tests have several.
+
+**Fixed in review**
+
+- A style switch left the window's first responder on the window or the
+  sidebar, so the focused view lost keyboard focus. The coordinator now
+  focuses the focused view's content after rebuilding displays. Found by
+  the bridge's state test, with a coordinator test added.
+
+**Departures from the plan**
+
+- The bridge does not repeat Simulate Relaunch. Quitting ends the
+  views' sessions in the app, and stage 7 covers what carries over. The
+  stage 8 text says so.
+- `ToolbarProviding` returns an optional toolbar, because Lemuria's
+  delegate method may return `nil`.
+
+**Lemuria behaviors**
+
+- **V3 order.** Lemuria's `viewReceivedFocus:` tells the old view it
+  lost focus, then the new view it gained it, clears the new view's
+  activity, and posts the selection change. The bridge does the same.
+  Source and tests.
+- **V1, H5 close order.** Lemuria's `removeView:` removes subviews first,
+  then the view from its display, which reselects, then calls `close`.
+  So the replacement view gains focus before the closed view hears
+  `close`. The bridge matches. Unlike Lemuria, the closed view is not
+  told it lost focus, as decided in stage 3. Source and tests.
+- **Spawn focus.** `RDAtlantisSpawn.viewWasFocused` does nothing while
+  the app is inactive. Hosted tests run inactive, so the stand-in always
+  takes focus. Source.
+
+**Open items**
+
+- Stage 10: make the coordinator update windows in a fixed order, so a
+  move reparents a view the same way every time.
+- Stage 10: Atlantis would replace `RDNestedViewWindow` uses in 11
+  source files and one test, and drop Lemuria's display classes from
+  `WindowingPreferences.swift`. Its other call sites match the kept
+  protocols. Counted by searching Atlantis's sources.
+- Still open from stage 7: the main-actor delay in the parallel suite.
+- Still open from stage 6: the VoiceOver checks, the sidebar arrow-key
+  finding, and the control panel's empty Move to Window submenu.
+- Still open from stage 2: check A6's timing in Atlantis.
