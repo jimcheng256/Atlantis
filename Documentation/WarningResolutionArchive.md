@@ -2223,3 +2223,24 @@ on arm64 and x86_64. Atlantis dropped from 433 to 429 warning lines
 with no new sites. Lemuria stayed at 694, and all 106 Intel hosted
 smoke tests passed. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 100, I-beam cursor registration
+
+The input view and MUSH Text Editor dropped the unused AppKit
+`setOnMouseEntered:` calls. Their recoloring methods install the
+custom I-beam on the scroll view and register a cursor rectangle.
+The focused probe compiles both production methods against AppKit
+text and scroll views. The checks for the document cursor, visible
+rect, image size, hotspot, and cursor reuse passed before and after
+the edit at `4f1a472`.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 -m unittest discover -s Tests/WarningResolution -p 'test_cursor_registration.py' -v
+```
+
+The universal Debug build removed both Atlantis app warning sites
+on arm64 and x86_64. Atlantis dropped from 429 to 425 warning lines
+with no new sites. Lemuria stayed at 694, and all 106 Intel hosted
+smoke tests passed. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
