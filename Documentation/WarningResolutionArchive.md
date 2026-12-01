@@ -2181,3 +2181,23 @@ arm64 and x86_64. Atlantis dropped from 439 to 437 warning lines
 with no new sites, and Lemuria stayed at 694. All 106 hosted smoke
 tests passed on Intel. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 98, Carbon hotkey signature
+
+The hotkey center uses a shared `OSType` constant for registration and
+dispatch validation. The standalone probe compiles the production
+expressions and verifies the exact bytes `PTHk`, acceptance of the
+registered signature, and rejection of zero, a case mismatch,
+reversed bytes, and the maximum unsigned 32-bit value. It passed
+before and after the change at `7e9f2bf`.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 -m unittest discover -s Tests/WarningResolution -p 'test_hotkey_signature.py' -v
+```
+
+The fresh universal Debug build removed both Atlantis app warning
+sites on arm64 and x86_64. Atlantis dropped from 437 to 433 warning
+lines, with no new sites, and Lemuria stayed at 694. The 106 hosted
+smoke tests passed on Intel before and after the edit. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
