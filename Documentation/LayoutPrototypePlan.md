@@ -6,9 +6,12 @@ hierarchy, the three window grouping policies, the three display styles,
 tabs, detaching and reattaching views, windows, activity, focus, and
 persistence. A coding agent should follow the stages in order.
 
-The prototype is a proof of concept. Its purpose is to establish whether
-Lemuria's core behaviors can feasibly be reproduced with Swift, AppKit,
-and SwiftUI, and to find what that takes. It is not production code. For
+The prototype is a proof of concept. It answers one question: is it
+feasible to replace what Lemuria provides with a Swift implementation
+that uses SwiftUI and AppKit components, adds custom renderers and views
+only where those fall short, and uses delegates and glue code to give
+Atlantis the same management of spawns across tabs and windows? It also
+finds what that takes. It is not production code. For
 now, light mode, dark mode, and increased contrast are not a primary
 concern for testing. The UI still uses semantic colors, so those modes
 should work, but no stage waits on checking them.
@@ -905,7 +908,9 @@ code.
 ### 9. Findings
 
 Compile a findings section from the [stage notes](#stage-notes) and add it
-to this document:
+to this document. Open it with a direct answer to the question at the top
+of this plan, with the evidence for it and what remains unproven. Then
+cover:
 
 - The behavior rules that were confirmed, changed, or found wrong, with
   test names.
