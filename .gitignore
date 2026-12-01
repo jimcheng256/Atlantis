@@ -8,3 +8,9 @@ Atlantis.xcodeproj/xcuserdata/*
 
 # Generated in the source tree by the GenerateVersionInfo build phase.
 English.lproj/InfoPlist.strings
+
+# Xcode 3 per-user state, which current Xcode does not read.
+*.pbxuser
+*.mode1
+*.mode1v3
+*.perspectivev3
