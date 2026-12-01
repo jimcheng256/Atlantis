@@ -84,6 +84,17 @@ struct NavigationTests {
         #expect(store.window(.main)?.selectedViewID == "view:Avalon:chat")
     }
 
+    @Test("V6: the adjacent-view query answers as next and previous would, without selecting")
+    func adjacentViewQuery() {
+        openViews()
+
+        #expect(store.adjacentView(in: .main, forward: true) == "view:Avalon:ooc")
+        #expect(store.adjacentView(in: .main, forward: false) == "view:Brigadoon")
+        #expect(store.adjacentView(in: .main, displayOrder: ["view:Avalon:chat", "view:Brigadoon"], forward: true) == "view:Brigadoon")
+        #expect(store.adjacentView(in: "missing", forward: true) == nil)
+        #expect(store.window(.main)?.selectedViewID == "view:Avalon:chat")
+    }
+
     @Test("V6: an unknown window is rejected")
     func unknownWindow() {
         #expect(store.selectNextView(in: "missing") == [.rejected(.unknownWindow("missing"))])

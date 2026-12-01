@@ -46,6 +46,8 @@ You can also open `Package.swift` in Xcode and use the `LayoutSpike` scheme.
 | `LayoutModel` | The layout model. Foundation only, with no AppKit or SwiftUI imports. |
 | `LayoutUI` | The AppKit window layer: container windows and layout commands. |
 | `LayoutSpike` | The executable: app delegate, session, main menu, mock toolbar, mock content, and the control panel. |
+| `AtlantisStandIn` | Objective-C stand-ins for Atlantis: protocols shaped like Lemuria's, a spawn whose view is an `NSView` subclass with state, and a client that calls the manager as Atlantis does. It does not import Swift. |
+| `LayoutBridge` | The Objective-C bridge: `RDNestedViewManager` over the store and window layer. The only `@objc` code in the package. |
 | `LayoutModelTests` | Model tests. |
 | `LayoutUITests` | Tests that create real windows and view controllers. They import `LayoutSpike` with `@testable` to reach the mocks. |
 

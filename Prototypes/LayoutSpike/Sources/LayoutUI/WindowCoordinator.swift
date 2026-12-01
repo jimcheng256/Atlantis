@@ -115,6 +115,12 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
                 reloaded.insert(id)
                 selected.insert(id)
             }
+            // The rebuilt display took the content out of the window, which
+            // dropped its keyboard focus, so the focused view takes it again.
+            if !focusChanged, let current = store.focusedViewID {
+                focused = current
+                focusChanged = true
+            }
         }
         for id in reloaded {
             guard let state = store.window(id) else { continue }
@@ -309,6 +315,13 @@ public final class WindowCoordinator: ContainerWindowControllerDelegate {
         } else {
             store.selectPreviousView(in: controller.windowID, displayOrder: order)
         }
+    }
+
+    /// Asks to close a view or placeholder, as a close button does, with a
+    /// confirmation sheet on its window when V1 needs one.
+    public func requestCloseView(_ id: ViewID) {
+        guard let windowID = store.windowID(containing: id) else { return }
+        requestCloseView(id, in: windowID)
     }
 
     public func closeSelectedView(in controller: ContainerWindowController) {

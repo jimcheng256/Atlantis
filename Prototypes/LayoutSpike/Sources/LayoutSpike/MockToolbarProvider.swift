@@ -52,7 +52,7 @@ final class MockToolbarProvider: NSObject, ToolbarProviding, NSToolbarDelegate {
         ),
     ]
 
-    func makeToolbar(for windowID: WindowID) -> NSToolbar {
+    func makeToolbar(for windowID: WindowID) -> NSToolbar? {
         let toolbar = NSToolbar(identifier: windowID.rawValue)
         toolbar.delegate = self
         toolbar.allowsUserCustomization = true

@@ -325,3 +325,24 @@ final class StyleSwitchTests {
         #expect(try #require(controller.window).frame == frame)
     }
 }
+
+@MainActor
+@Suite(.cleansUpWindows)
+final class StyleSwitchFocusTests {
+    private let fixture = CoordinatorFixture()
+    private let windowID = uniqueWindowID()
+
+    @Test("D4, V3: the focused view's content takes keyboard focus again after a style switch", arguments: [DisplayStyle.tabbed, .outline])
+    func focusSurvivesStyleSwitch(style: DisplayStyle) throws {
+        let avalon = fixture.open("Avalon", in: windowID)
+        fixture.store.setKeyWindow(windowID)
+        let content = try #require(fixture.contents[avalon])
+        let window = try #require(try fixture.controller(windowID).window)
+        #expect(window.firstResponder === content.textView)
+
+        fixture.store.setDisplayStyle(style)
+
+        #expect(content.focusCount == 2)
+        #expect(window.firstResponder === content.textView)
+    }
+}

@@ -30,11 +30,10 @@ Atlantis app.
 Read this section first when picking up the spike in a new session.
 
 1. **Next step.** Check the status table below for the first stage that
-   is not done, currently stage 8. Read every stage notes entry, then the
-   open items aimed at that stage. Stage 8 bridges the Swift
-   implementation to Objective-C callers shaped like Atlantis, and moves
-   an Objective-C view subclass with state between windows. Stage 9 is
-   an optional, time-boxed native tabbing experiment. Checking A6's
+   is not done, currently stage 9. Read every stage notes entry, then the
+   open items aimed at that stage. Stage 9 is an optional, time-boxed
+   native tabbing experiment. Stage 10 compiles the findings and answers
+   the question at the top of this plan. Checking A6's
    timing against Atlantis is still open from stage 6. Exact fidelity to
    Atlantis's placement and saved state is out of scope (see
    [Scope](#scope)).
@@ -105,7 +104,7 @@ Read this section first when picking up the spike in a new session.
 | 5. Outline and tabbed styles | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 204 tests in 9 consecutive complete runs after the last fix, checked by summary line, leaving no autosave keys or suite files. Six deliberate bugs were each caught. The app launched in each style with sample views and no console output. |
 | 6. Detach and reattach | Done | Clean `swift build --build-tests` with no warnings. `swift test` ran 235 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 8 runs passed. The other 2 failed only the pre-existing traffic test, which also failed 1 of 10 runs before this stage. Six deliberate bugs were each caught. The manual drag, cancel, placeholder, and keyboard menu checks passed. The VoiceOver checks were deferred by decision. |
 | 7. Relaunch and legacy defaults | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 267 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 11 deliberate bugs were each caught. The relaunch round trip passes under each policy. A manual import of this machine's Atlantis export placed the sample views in `lemuria_main` at Lemuria's saved frame. Comparing against Atlantis's own windows was dropped by decision on 2026-11-30. |
-| 8. Objective-C bridge | Not started | |
+| 8. Objective-C bridge | Done | Clean `swift build --build-tests` with no warnings. `swift test` passed 286 tests in each of 10 consecutive complete runs, checked by summary line, leaving no autosave keys or suite files. 14 deliberate bugs were each caught. An Objective-C client drives the Swift implementation through Lemuria-shaped protocols, and an Objective-C view subclass keeps its instance and state through moves, drags, style switches, and collapsing the view list. |
 | 9. Native window tabbing experiment | Not started | |
 | 10. Findings | Not started | |
 
@@ -154,6 +153,8 @@ Prototypes/LayoutSpike/
     LayoutModel/      Foundation only, no AppKit or SwiftUI imports
     LayoutUI/         AppKit window, display, and drag layer
     LayoutSpike/      Executable: app delegate, menus, control panel, mocks
+    AtlantisStandIn/  Objective-C stand-ins for Atlantis (stage 8)
+    LayoutBridge/     The Objective-C bridge, shaped like Lemuria (stage 8)
   Tests/
     LayoutModelTests/
     LayoutUITests/
@@ -609,6 +610,24 @@ The style is stored in `lemuria.display.style`. Its values are `source`,
   goes through the coordinator's `move(_:_:)`, which the Move to Window
   commands also use, after the session has ended.
 
+### LayoutBridge
+
+- `NestedViewManager`, named `RDNestedViewManager` in the Objective-C
+  runtime, adopts the Objective-C `RDNestedViewManaging` protocol over a
+  store and a coordinator. `+manager` returns the instance the host sets.
+- A descriptor's `viewUID` is its `ViewID`. Its `view` is hosted by a
+  `DescriptorContent` view controller, so the same `NSView` instance
+  moves between windows.
+- The manager turns store events into descriptor calls and Lemuria's
+  notifications: `viewWasUnfocused` before the coordinator focuses the
+  next view, `viewWasFocused` through `FocusableContent`, activity
+  notifications, then `RDLemuriaViewSelectionDidChange`, and `close` as
+  each view leaves.
+- `WindowDisplay` answers what Atlantis asked of a window's Lemuria
+  display, through `-displayForWindow:`.
+- `AtlantisStandIn` declares the protocols in Objective-C and holds the
+  stand-in spawn and client. It does not import Swift.
+
 ## Implementation guidelines
 
 ### Swift
@@ -947,10 +966,12 @@ split view, or scrollback beyond what proves the state survives.
      receive the callbacks Atlantis relies on.
    - Move a view between windows through the move command and through
      the drag path's end, switch display styles, collapse and expand the
-     view list, and use Simulate Relaunch. After each, the content view
-     is the same instance, its subclass state is unchanged, its text,
-     selection, scroll position, and unsent input are kept, and its
-     input becomes first responder when the view gains focus.
+     view list. After each, the content view is the same instance, its
+     subclass state is unchanged, its text, selection, and unsent input
+     are kept, its scroll position is kept when its size is, and its
+     input has keyboard focus. A relaunch is not repeated here: in the
+     app, quitting ends the views' sessions, and stage 7 covers what
+     carries over.
    - Record the order of window-move callbacks, and whether the view
      passes through no window during a move.
 

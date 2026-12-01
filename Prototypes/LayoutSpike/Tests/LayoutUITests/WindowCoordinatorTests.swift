@@ -38,10 +38,16 @@ struct WindowCleanup: SuiteTrait, TestTrait, TestScoping {
         do {
             try await function()
         } catch {
-            await MainActor.run { CoordinatorFixture.cleanUpAll() }
+            await MainActor.run { Self.cleanUpAll() }
             throw error
         }
-        await MainActor.run { CoordinatorFixture.cleanUpAll() }
+        await MainActor.run { Self.cleanUpAll() }
+    }
+
+    @MainActor
+    private static func cleanUpAll() {
+        CoordinatorFixture.cleanUpAll()
+        BridgeFixture.cleanUpAll()
     }
 }
 

@@ -11,5 +11,6 @@ import LayoutModel
 /// the provider, so the host must keep the provider alive.
 @MainActor
 public protocol ToolbarProviding: AnyObject {
-    func makeToolbar(for windowID: WindowID) -> NSToolbar
+    /// The window's toolbar, or `nil` for none.
+    func makeToolbar(for windowID: WindowID) -> NSToolbar?
 }

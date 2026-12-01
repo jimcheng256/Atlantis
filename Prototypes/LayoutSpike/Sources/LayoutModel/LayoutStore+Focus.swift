@@ -168,20 +168,27 @@ extension LayoutStore {
         return [.selectionChanged(windowID, id)]
     }
 
-    private func step(in windowID: WindowID, displayOrder: [ViewID]?, by offset: Int) -> [LayoutEvent] {
-        guard let window = windows[windowID] else {
-            return publish([.rejected(.unknownWindow(windowID))])
-        }
+    /// The view that Next or Previous View would select in a window, without
+    /// selecting it (V6), as Lemuria's display answers `nextView` and
+    /// `previousView`. Returns `nil` for an unknown window or one with no
+    /// real views.
+    public func adjacentView(in windowID: WindowID, displayOrder: [ViewID]? = nil, forward: Bool) -> ViewID? {
+        guard let window = windows[windowID] else { return nil }
         let realViews = Set(window.viewsInDisplayOrder.map(\.id))
         let order = (displayOrder ?? window.viewsInDisplayOrder.map(\.id)).filter(realViews.contains)
-        guard !order.isEmpty else { return [] }
-
-        let next: ViewID
+        guard !order.isEmpty else { return nil }
+        let offset = forward ? 1 : -1
         if let selected = window.selectedViewID, let index = order.firstIndex(of: selected) {
-            next = order[(index + offset + order.count) % order.count]
-        } else {
-            next = offset > 0 ? order[0] : order[order.count - 1]
+            return order[(index + offset + order.count) % order.count]
         }
+        return forward ? order[0] : order[order.count - 1]
+    }
+
+    private func step(in windowID: WindowID, displayOrder: [ViewID]?, by offset: Int) -> [LayoutEvent] {
+        guard windows[windowID] != nil else {
+            return publish([.rejected(.unknownWindow(windowID))])
+        }
+        guard let next = adjacentView(in: windowID, displayOrder: displayOrder, forward: offset > 0) else { return [] }
         return finish(changeSelection(in: windowID, to: next))
     }
 }
