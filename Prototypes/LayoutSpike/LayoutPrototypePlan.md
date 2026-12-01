@@ -310,6 +310,15 @@ From stage 8's inventory:
 
 ### Decisions for you
 
+- **The minimum macOS version.** Decided on 2026-11-30: macOS 14, for
+  compatibility. It removes the frictions the spike hit at macOS 13:
+  `@Observable`, `NSViewController.loadViewIfNeeded()`, and SwiftUI's
+  `.selection` shape style were unavailable, and Swift Testing built the
+  tests for macOS 14 while the package targeted 13. Advancing it further
+  is acceptable when that avoids development complications, such as
+  APIs the redesigned output view needs. macOS 26 is the last release
+  for Intel Macs, so a baseline above it cannot be built and tested on
+  an Intel development Mac.
 - **The tabbed style.** Keep the custom tab strip, or use native window
   tabbing. Native tabbing gives AppKit's tab drags, merging, overview,
   and accessibility, and content never changes windows. It costs a second
@@ -370,6 +379,8 @@ it in the port rather than in the spike.
 - [ ] The tabbed style: the custom tab strip or native window tabbing.
 - [x] Collapsing the view list: keep Lemuria's window resize, decided on
   2026-11-30.
+- [x] The minimum macOS version: macOS 14, decided on 2026-11-30, and
+  open to advancing further to avoid development complications.
 - [ ] W2's default window: the full-size 800×600 frame or Lemuria's
   content area.
 - [ ] H7 case handling and the A8 tie-break, from the open questions.
@@ -386,6 +397,10 @@ it in the port rather than in the spike.
 
 - [ ] Make the coordinator update windows in a fixed order, so a moved
   view always reparents the same way.
+- [ ] Raise the deployment target to macOS 14: the app and test targets
+  in `Atlantis.xcodeproj`, the macOS 13.5 line in `AGENTS.md` and the
+  README's setup notes, the spike package's `platforms`, and Lemuria's
+  project while it is still built.
 - [ ] Give every world instance a unique base path, chosen in one place
   when the instance is created. Atlantis builds base paths in five
   places, and only the address book's second copy, the World menu's
