@@ -1,5 +1,6 @@
 """Exercise the log-closing table methods with synthetic row indexes."""
 
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -18,7 +19,7 @@ def method(source, name):
 
 
 def probe_source():
-    source = SOURCE.read_text()
+    source = Path(os.environ.get("ATLANTIS_LOG_CLOSER_TEST_SOURCE", SOURCE)).read_text()
     methods = "\n".join(
         method(source, name)
         for name in ("numberOfRowsInTableView:", "tableView:", "closeLogs:")
@@ -34,6 +35,7 @@ def probe_source():
 - (NSString *)filename { return @"/fixture/session.log"; }
 - (NSString *)shortTypeName { return @"Text"; }
 - (NSString *)spawnPath { return nil; }
+- (BOOL)isOpen { return !self.closed; }
 - (void)closeFile { self.closed = YES; }
 @end
 
@@ -55,6 +57,7 @@ def probe_source():
 @implementation StateFixture
 - (StateFixture *)world { return self; }
 - (void)removeLogfile:(RDLogType *)log {
+    [log closeFile];
     if (log.closed) {
         self.removals++;
     }

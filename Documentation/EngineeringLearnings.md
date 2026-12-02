@@ -142,6 +142,10 @@ for detailed design and test instructions.
   exposed the mismatch, and a wide row separately showed truncation in the
   label and metadata lookup. Check the Objective-C signature alongside
   the returned values when testing these callbacks.
+- The Close Logs sheet keeps the logs it displayed when it opened.
+  Background actions can still close logs while a sheet is attached.
+  Resolve selected rows against the displayed list and check that
+  each log is still open before closing it.
 - AppKit row selections and Foundation object lookups have different
   index contracts. Event Editor table callbacks take signed `NSInteger`
   rows and check the collection bounds before passing an unsigned index

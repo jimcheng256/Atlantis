@@ -2376,3 +2376,28 @@ The fresh universal Debug test build removed three warning sites on arm64
 and x86_64. Atlantis dropped from 397 to 391 warning lines with no new
 sites. Lemuria stayed at 694. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 108, Close Logs sheet
+
+The sheet keeps a snapshot of the logs it displayed when it opened.
+An event or other action can close logs while the sheet is attached.
+Confirming the selection now resolves rows against the snapshot and
+skips logs that have already closed. A probe at `6402775` reproduced
+`NSRangeException` when the active list emptied after selection.
+
+The updated nib loading retains the top-level objects for the sheet's
+lifetime. The sheet completion clears the table data source and releases
+its hold on the owner. The four focused table checks passed before and
+after the edit.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 -m unittest discover -s Tests/WarningResolution -p test_log_closer_indexes.py -v
+```
+
+The hosted test opened the actual sheet, selected two rows, closed one
+selected log outside the sheet, and confirmed the selection. The other
+selected log closed and the unselected log stayed open. The fresh
+universal Debug test build removed both warning sites on arm64 and
+x86_64. Atlantis dropped from 391 to 387 warning lines. Lemuria stayed
+at 694. See the [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
