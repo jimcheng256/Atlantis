@@ -3,6 +3,24 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 113](WarningResolutionArchive.md#batch-113-quit-confirmation-alert).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch113.kjEMHL/build.log`.
+  Compared with batch 112, it removed four Atlantis warning lines,
+  leaving 363 Atlantis lines and 694 Lemuria lines.
+- The quit response test passed at `7959305` and after the edit. The AppKit
+  probe verified both button responses and the expected key equivalents.
+  Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 167 standalone tests, 17 numeric alias checks, and 114 Intel
+  hosted smoke tests passed.
+  Smoke results are under `/tmp/atlantis-batch113.kjEMHL/smoke` and
+  record the pre-commit revision `7959305`.
+- The [toolbar icon picker migration](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid)
+  is deferred pending image validation.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 112 checkpoint
+
+- Increment 5 is through
   [batch 112](WarningResolutionArchive.md#batch-112-toolbar-nib-loading).
   The fresh universal Debug baseline is `/tmp/atlantis-batch112.XzAZ4v/build.log`.
   Compared with batch 111, it removed four Atlantis warning lines,

@@ -1461,16 +1461,16 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     
     if (hasOpen) {
         // TODO: Localize
-        NSAlert *alert =
-            [NSAlert alertWithMessageText:@"Really Quit?" defaultButton:@"Quit" alternateButton:@"Don't Quit" otherButton:nil informativeTextWithFormat:@"There are still connected worlds.  Are you sure you want to quit?"];
-            
-        NSArray *buttons = [alert buttons];
-        NSButton *noButton = [buttons objectAtIndex:1];
+        NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+        [alert setMessageText:@"Really Quit?"];
+        [alert setInformativeText:@"There are still connected worlds.  Are you sure you want to quit?"];
+        [alert addButtonWithTitle:@"Quit"];
+        NSButton *noButton = [alert addButtonWithTitle:@"Don't Quit"];
         [noButton setKeyEquivalent:@"\e"];        
             
         NSModalResponse result = [alert runModal];
 
-        if (result != NSAlertDefaultReturn)
+        if (result != NSAlertFirstButtonReturn)
             return NSTerminateCancel;
         else {
             [[RDAtlantisMainController controller] disconnectAllWorlds];
