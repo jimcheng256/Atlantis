@@ -22,10 +22,11 @@ Atlantis creates one `RDAtlantisSpawn` for each main or secondary world view. Ob
 
 Keep editor identity stable during status updates and window moves. A future replacement can implement the corresponding input or output operations at the controller boundary. The spawn facade keeps the same entry points for scripts, events, toolbars, and Lemuria.
 
-The toolbar search controller handles Return through the AppKit control
-text-editing delegate. It passes the search field to the focused spawn so
-the output editor can read the query and return focus to the same field.
-Other editing commands continue through AppKit.
+Each toolbar gets a Search item keyed by the ID of its requesting window.
+The search controller handles Return through the AppKit control text-editing
+delegate. Search and Clear use the selected spawn in the search field's
+window. The output editor reads the query from that field and returns focus
+to it. Other editing commands continue through AppKit.
 
 ## Former Interface Builder wiring
 
@@ -62,6 +63,11 @@ xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
 ```
 
 The controller extraction was checked with the XIB in place using the existing tests and a new timestamp and attribute preservation test. The SwiftUI tests cover the host layout and status message, Objective-C selectors, input submission and editor command routing, output filtering and selection, saved divider proportions, and draft, selection, and scrollback preservation across status updates and a window move.
+
+The Toolbar Search tests open two Lemuria windows with separate spawns.
+They verify that each toolbar gets its own Search item and view, and that
+Search and Clear affect only the selected spawn in the field's window
+when the other spawn has focus.
 
 The capture test sends world output through `handleOutput:` with a configured spawn pattern. Lemuria adds a placeholder for the world's path, and the test checks that the new capture spawn receives only matching lines. Lemuria's tab collections must keep `indexOfObject:` results as `NSUInteger`. If the result is truncated to `int`, the placeholder's `NSNotFound` passes the guard as `-1` and throws while the app handles world output.
 

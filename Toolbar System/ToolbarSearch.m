@@ -63,7 +63,7 @@
         item = _rdToolbarItem;
     }
     else {
-        NSString *windowUID = [state extraDataForKey:@"application.windowUID"];
+        NSString *windowUID = [state extraDataForKey:@"toolbar.windowUID"];
         if (windowUID) {
             item = [_rdToolbarItemDict objectForKey:windowUID];
             if (!item) {

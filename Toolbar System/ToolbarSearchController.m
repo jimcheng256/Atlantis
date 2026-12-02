@@ -52,16 +52,28 @@ NSMenu *g_searchMenu = nil;
     return _rdSearchView;
 }
 
+- (RDAtlantisSpawn *) selectedSpawnInSearchWindow
+{
+    NSWindow *window = [_rdSearchField window];
+    if (![window isKindOfClass:[RDNestedViewWindow class]]) {
+        return nil;
+    }
+
+    RDNestedViewWindow *searchWindow = (RDNestedViewWindow *)window;
+    id <RDNestedViewDescriptor> selected = [[searchWindow displayView] selectedView];
+    if ([(NSObject *)selected isKindOfClass:[RDAtlantisSpawn class]]) {
+        return (RDAtlantisSpawn *)selected;
+    }
+    return nil;
+}
+
 - (void) cancelButtonClicked:(id) sender
 {
-    id <RDNestedViewDescriptor> curView = [[RDNestedViewManager manager] currentFocusedView];
-
-    if (curView && [(NSObject *)curView isKindOfClass:[RDAtlantisSpawn class]]) {
-        RDAtlantisSpawn *spawn = (RDAtlantisSpawn *)curView;
-        
+    RDAtlantisSpawn *spawn = [self selectedSpawnInSearchWindow];
+    if (spawn) {
         [spawn clearSearchString:self];
         [_rdSearchField setStringValue:@""];
-    }        
+    }
 }
 
 - (BOOL)control:(NSControl *)control textView:(NSTextView *)textView doCommandBySelector:(SEL)command
@@ -71,13 +83,7 @@ NSMenu *g_searchMenu = nil;
         return NO;
     }
 
-    id <RDNestedViewDescriptor> curView = [[RDNestedViewManager manager] currentFocusedView];
-
-    if (curView && [(NSObject *)curView isKindOfClass:[RDAtlantisSpawn class]]) {
-        RDAtlantisSpawn *spawn = (RDAtlantisSpawn *)curView;
-        
-        [spawn searchForString:_rdSearchField];
-    }
+    [[self selectedSpawnInSearchWindow] searchForString:_rdSearchField];
     return YES;
 }
 
