@@ -30,7 +30,7 @@ final class SpawnTerminal {
         split.addSubview(outputScroll)
         split.addSubview(inputScroll)
         RDSpawnConfigureDivider(split, NSImage(named: "spawn-dimple"),
-                                NSImage(named: "spawn-splitter")?.copy() as? NSImage)
+                                NSImage(named: "spawn-splitter"))
         split.adjustSubviews()
         self.splitView = split
         self.inputView = input

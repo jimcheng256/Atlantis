@@ -32,7 +32,6 @@ void RDSpawnSetEditorRouting(RDAtlantisTextInputView *input, RDTextView *output,
 void RDSpawnConfigureDivider(RBSplitView *split, NSImage *dimple, NSImage *background)
 {
     [split setDivider:dimple];
-    [background setFlipped:YES];
     [split setDividerBackground:background];
     [split setDividerThickness:8];
 }
