@@ -1,4 +1,4 @@
-"""Exercise the Spawn editor's selection across its removal sheet callback."""
+"""Exercise the Spawn editor's record identity across its removal sheet callback."""
 
 from pathlib import Path
 import re
@@ -13,11 +13,11 @@ SOURCE = Path(__file__).resolve().parents[2] / "Preferences/World/WorldSpawnEdit
 def probe_source():
     editor = SOURCE.read_text().split("@implementation WorldSpawnEditor", 1)[1]
     methods = re.findall(
-        r"^- \([^)]+\)\s*(?:removeSpawn|handleRemoveResult):[^\n]*\n\{.*?^\}",
+        r"^- \([^)]+\)\s*(?:(?:removeSpawn|handleRemoveResult):[^\n]*|currentSelectedSpawn)\n\{.*?^\}",
         editor, re.M | re.S,
     )
-    if len(methods) != 2:
-        raise ValueError(f"Expected the removal action and callback in {SOURCE}")
+    if len(methods) != 3:
+        raise ValueError(f"Expected the selection helper, removal action, and callback in {SOURCE}")
     return r'''
 #import <AppKit/AppKit.h>
 
@@ -29,14 +29,19 @@ def probe_source():
 @end
 
 @interface OutlineFixture : NSObject
-@property (retain) WindowFixture *window;
-@property NSInteger selectedRow, lookedUpRow, deselectedRow;
+@property (retain) NSWindow *window;
+@property NSInteger selectedRow, lookedUpRow, deselectedRow, currentRow;
+@property (retain) NSObject *record;
 @property NSUInteger reloads;
 @end
 @implementation OutlineFixture
 - (id)itemAtRow:(NSInteger)row {
     self.lookedUpRow = row;
-    return self;
+    return self.record;
+}
+- (NSInteger)rowForItem:(id)item {
+    NSCAssert(item == self.record, @"Use the originally selected record");
+    return self.currentRow;
 }
 - (void)deselectRow:(NSInteger)row { self.deselectedRow = row; }
 - (void)reloadData { self.reloads++; }
@@ -47,6 +52,7 @@ typedef NSObject WorldSpawnRecord;
 @interface SpawnRemovalProbe : NSObject {
 @public
     OutlineFixture *_rdSpawnList;
+    WorldSpawnRecord *_rdRootSpawn;
     void *savedContext;
     SEL savedCallback;
     NSUInteger removals;
@@ -58,7 +64,10 @@ typedef NSObject WorldSpawnRecord;
     savedContext = context;
     savedCallback = callback;
 }
-- (void)traverseAndRemove:(WorldSpawnRecord *)record { removals++; }
+- (void)traverseAndRemove:(WorldSpawnRecord *)record {
+    NSCAssert(record == _rdSpawnList.record, @"Remove the originally selected record");
+    removals++;
+}
 ''' + "\n".join(methods) + r'''
 @end
 
@@ -67,9 +76,11 @@ int main(int argc, char **argv) {
         SpawnRemovalProbe *probe = [[[SpawnRemovalProbe alloc] init] autorelease];
         OutlineFixture *outline = [[[OutlineFixture alloc] init] autorelease];
         outline.selectedRow = strtoll(argv[1], NULL, 10);
+        outline.currentRow = strtoll(argv[4], NULL, 10);
+        outline.record = [[[NSObject alloc] init] autorelease];
         outline.lookedUpRow = outline.deselectedRow = -2;
         if (atoi(argv[3])) {
-            outline.window = [[[WindowFixture alloc] init] autorelease];
+            outline.window = (NSWindow *)[[[WindowFixture alloc] init] autorelease];
         }
         probe->_rdSpawnList = outline;
 
@@ -81,11 +92,11 @@ int main(int argc, char **argv) {
             return 0;
         }
 
-        NSInteger savedRow = [(NSNumber *)probe->savedContext integerValue];
+        NSCAssert(probe->savedContext == outline.record, @"Capture the original record");
         IMP callback = [probe methodForSelector:probe->savedCallback];
         ((void (*)(id, SEL, NSAlert *, int, void *))callback)(
             probe, probe->savedCallback, nil, atoi(argv[2]), probe->savedContext);
-        printf("%ld %ld %ld %lu %lu\n", (long)savedRow, (long)outline.lookedUpRow,
+        printf("%ld %ld %lu %lu\n", (long)outline.lookedUpRow,
                (long)outline.deselectedRow, (unsigned long)probe->removals, (unsigned long)outline.reloads);
     }
 }
@@ -106,19 +117,26 @@ class SpawnRemovalIndexTests(unittest.TestCase):
             check=True,
         )
 
-    def run_probe(self, row, confirmed, *, window=True):
+    def run_probe(self, row, confirmed, *, window=True, current_row=None):
+        if current_row is None:
+            current_row = row
         return subprocess.check_output(
-            [self.executable, str(row), str(int(confirmed)), str(int(window))], text=True,
+            [self.executable, str(row), str(int(confirmed)), str(int(window)), str(current_row)],
+            text=True,
         ).strip()
 
-    def test_confirm_uses_original_row_at_full_width(self):
+    def test_confirm_preserves_wide_outline_indexes(self):
         for row in (2, 2**32 + 2, 2**62 + 2):
             with self.subTest(row=row):
-                self.assertEqual(self.run_probe(row, True), f"{row} {row} {row} 1 1")
+                self.assertEqual(self.run_probe(row, True), f"{row} {row} 1 1")
 
-    def test_cancel_and_missing_selection_do_not_remove_a_row(self):
-        self.assertEqual(self.run_probe(2, False), "2 -2 -2 0 0")
-        self.assertEqual(self.run_probe(-1, True), "-1 -2 -2 0 0")
+    def test_confirm_removes_the_record_after_it_moves_or_becomes_hidden(self):
+        self.assertEqual(self.run_probe(2, True, current_row=4), "2 4 1 1")
+        self.assertEqual(self.run_probe(2, True, current_row=-1), "2 -2 1 1")
+
+    def test_cancel_and_missing_selection_do_not_remove_a_record(self):
+        self.assertEqual(self.run_probe(2, False), "2 -2 0 0")
+        self.assertEqual(self.run_probe(-1, True), "no sheet")
 
     def test_detached_editor_does_not_start_a_sheet(self):
         self.assertEqual(self.run_probe(2, True, window=False), "no sheet")

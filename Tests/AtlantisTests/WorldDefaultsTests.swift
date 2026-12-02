@@ -254,6 +254,39 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
+    func testSpawnRemovalTracksTheConfirmedItemAfterRowsShift() throws {
+        try withSpawnEditor { window, outline, content in
+            let buttons = descendants(of: content).compactMap { $0 as? NSButton }
+            let add = try XCTUnwrap(buttons.first { $0.action == NSSelectorFromString("addSpawn:") })
+            let remove = try XCTUnwrap(buttons.first { $0.action == NSSelectorFromString("removeSpawn:") })
+            try addSpawn(in: outline, content: content)
+            XCTAssertTrue(window.makeFirstResponder(window))
+            let parent = try XCTUnwrap(outline.item(atRow: outline.selectedRow) as AnyObject?)
+            try addSpawn(in: outline, content: content)
+            XCTAssertTrue(window.makeFirstResponder(window))
+            let sibling = try XCTUnwrap(outline.item(atRow: outline.selectedRow) as AnyObject?)
+            outline.selectRowIndexes(IndexSet(integer: outline.row(forItem: parent)), byExtendingSelection: false)
+            add.performClick(nil)
+            XCTAssertTrue(window.makeFirstResponder(window))
+            let target = try XCTUnwrap(outline.item(atRow: outline.selectedRow) as AnyObject?)
+            let confirmedRow = outline.selectedRow
+            remove.performClick(nil)
+            let sheet = try XCTUnwrap(window.attachedSheet)
+            outline.collapseItem(parent)
+            XCTAssertTrue(outline.item(atRow: confirmedRow) as AnyObject? === sibling)
+            let alertView = try XCTUnwrap(sheet.contentView)
+            let yes = try XCTUnwrap(descendants(of: alertView).compactMap { $0 as? NSButton }.first {
+                $0.title == "Yes"
+            })
+            yes.performClick(nil)
+
+            outline.expandItem(parent)
+            XCTAssertGreaterThanOrEqual(outline.row(forItem: sibling), 0, "Keep the unrelated sibling")
+            XCTAssertEqual(outline.row(forItem: target), -1, "Remove the confirmed spawn")
+        }
+    }
+
+    @MainActor
     private func withSpawnEditor(
         _ exercise: (NSWindow, NSOutlineView, NSView) throws -> Void
     ) throws {
