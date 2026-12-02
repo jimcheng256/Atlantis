@@ -990,3 +990,18 @@ GitHub issue: [#53](https://github.com/jimcheng256/Atlantis/issues/53)
 enumerating it. A Foundation probe of the same loop visited two of
 three due items, so some sends run a tick late. Pending sends also run
 only while the world is connected.
+
+## Preserve the toolbar icon when a selected file is invalid
+
+GitHub issue: [#57](https://github.com/jimcheng256/Atlantis/issues/57)
+
+The [custom toolbar icon picker](../Toolbar%20System/ToolbarUserEvent.m)
+accepts a non-image file and uses `initByReferencingFile:` to create an
+image. A probe of the production callback with a real text file confirmed
+that AppKit returned a non-nil image object, the callback replaced the
+existing valid icon, and the replacement failed image validation. The
+callback also saved the selected directory.
+
+Keep the existing icon and last successful directory when a selected file
+cannot be decoded. The open-panel deprecation is deferred until the
+picker's validation behavior is addressed.

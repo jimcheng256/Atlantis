@@ -14,6 +14,8 @@
   checks and 114 Intel hosted smoke tests passed. Smoke results are under
   `/tmp/atlantis-batch112.XzAZ4v/smoke` and record the pre-commit revision
   `95eb9de`.
+- The [toolbar icon picker migration](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid)
+  is deferred pending image validation.
 - Check current usage before choosing the next deprecated API batch.
 
 ## Batch 111 checkpoint
