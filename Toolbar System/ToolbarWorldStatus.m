@@ -139,10 +139,12 @@
     
         [item setLabel:@"Status"];
         [item setPaletteLabel:@"Current World Status"];
-        [item setView:[controller contentView]];
-        
-        [item setMinSize:[[controller contentView] frame].size];
-        [item setMaxSize:[[controller contentView] frame].size];
+        NSView *view = [controller contentView];
+        NSSize size = [view frame].size;
+        [[[view widthAnchor] constraintEqualToConstant:size.width] setActive:YES];
+        // AppKit can use a shorter height for the toolbar's display mode.
+        [[[view heightAnchor] constraintLessThanOrEqualToConstant:size.height] setActive:YES];
+        [item setView:view];
         
         [controller release];
     }

@@ -152,6 +152,33 @@ final class RDAtlantisSpawnTests: XCTestCase {
     }
 
     @MainActor
+    func testSearchAndWorldStatusToolbarItemsKeepTheirNibWidths() throws {
+        try withSeparateSearchWindows { spawn, _ in
+            let window = try XCTUnwrap(spawn.view().window)
+            let toolbar = try XCTUnwrap(window.toolbar)
+            let search = NSToolbarItem.Identifier("spawnSearch")
+            let status = NSToolbarItem.Identifier("worldStatus")
+            for index in toolbar.items.indices.reversed() {
+                toolbar.removeItem(at: index)
+            }
+            toolbar.insertItem(withItemIdentifier: search, at: 0)
+            toolbar.insertItem(withItemIdentifier: status, at: 1)
+            toolbar.displayMode = .iconOnly
+
+            let searchView = try XCTUnwrap(toolbar.items.first { $0.itemIdentifier == search }?.view)
+            let statusView = try XCTUnwrap(toolbar.items.first { $0.itemIdentifier == status }?.view)
+            for width: CGFloat in [850, 550] {
+                window.setContentSize(NSSize(width: width, height: 420))
+                window.displayIfNeeded()
+                XCTAssertTrue(searchView.window === window)
+                XCTAssertTrue(statusView.window === window)
+                XCTAssertEqual(searchView.frame.width, 139)
+                XCTAssertEqual(statusView.frame.width, 140)
+            }
+        }
+    }
+
+    @MainActor
     func testToolbarSearchCreatesSeparateItemsForRequestingWindows() throws {
         try withSeparateSearchWindows { first, second in
             let manager = RDSpawnViewManager()

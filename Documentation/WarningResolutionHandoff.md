@@ -3,6 +3,21 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 111](WarningResolutionArchive.md#batch-111-toolbar-view-sizing).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch111.ZlIf2E/build.log`.
+  Compared with the fresh build at `f30fbce`, it removed eight Atlantis
+  warning lines, leaving 371 Atlantis lines and 694 Lemuria lines.
+- The standalone sizing check and hosted resize check passed before and
+  after the edit. Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64
+  and x86_64. All 166 standalone tests, 17 numeric alias checks, and 113
+  Intel hosted smoke tests passed. The smoke results are under
+  `/tmp/atlantis-batch111.ZlIf2E/smoke` and record the pre-commit revision
+  `f30fbce`.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 110 checkpoint
+
+- Increment 5 is through
   [batch 110](WarningResolutionArchive.md#batch-110-main-toolbar-items).
   The fresh universal Debug baseline is `/tmp/atlantis-batch110.KqsAAs/build.log`.
   Compared with `fba1bbd`, it removed six Atlantis warning lines,
