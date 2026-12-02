@@ -18,10 +18,8 @@
 - (id) init
 {
     self = [super init];
-    if (self) {
-        if ([NSBundle loadNibNamed:@"ToolbarStatus" owner:self]) {
-        
-        }    
+    if (self && [[NSBundle mainBundle] loadNibNamed:@"ToolbarStatus" owner:self topLevelObjects:NULL]) {
+        [_rdStatusView retain];
     }
     return self;
 }
@@ -31,7 +29,6 @@
     [_rdSSLButton setTarget:nil];
     [_rdMCCPButton setTarget:nil];
     [_rdMCPButton setTarget:nil];
-    // The legacy nib loader transfers ownership of the top-level view.
     [_rdStatusView release];
     [super dealloc];
 }
