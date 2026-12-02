@@ -27,6 +27,9 @@ The search controller handles Return through the AppKit control text-editing
 delegate. Search and Clear use the selected spawn in the search field's
 window. The output editor reads the query from that field and returns focus
 to it. Other editing commands continue through AppKit.
+Search and World Status constrain their views to the width from the nib.
+AppKit chooses the toolbar height for each display mode up to the nib's
+height.
 
 ## Former Interface Builder wiring
 

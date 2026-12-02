@@ -2439,3 +2439,27 @@ The fresh universal Debug test build removed three Atlantis app warning
 sites on arm64 and x86_64. Atlantis dropped from 385 to 379 warning
 lines. Lemuria stayed at 694. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 111, toolbar view sizing
+
+Toolbar Search and World Status now use a width constraint set to the
+nib width and a height constraint capped at the nib height. AppKit
+still chooses the effective toolbar height. An exact height constraint
+made both views taller in the standalone window, so the final change
+uses an upper bound.
+
+At `f30fbce` and after the edit, the standalone check compared both
+production setup paths with the former item sizing in AppKit windows.
+The rendered sizes agreed at widths of 850 and 550 points in both
+icon-only and icon-and-label modes. The hosted test uses the real
+toolbar items and checks attachment and width before and after resize.
+
+```sh
+python3 -m unittest discover -s Tests/WarningResolution -p test_toolbar_view_sizing.py -v
+```
+
+The fresh universal Debug build removed four Atlantis app warning sites
+on both architectures. Atlantis dropped from 379 to 371 warning lines
+and Lemuria stayed at 694. The log wrapped one existing World Formatting
+XIB warning, which was rejoined for the comparison. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
