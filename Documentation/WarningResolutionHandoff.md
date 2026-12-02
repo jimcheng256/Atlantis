@@ -3,6 +3,22 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 109](WarningResolutionArchive.md#batch-109-html-logfile-options).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch109.uGoD1l/build.log`.
+  Compared with `fd031f9`, it removed two Atlantis deprecation lines,
+  leaving 385 Atlantis lines and 694 Lemuria lines.
+- The AppKit probe reproduced the stuck modal before the edit and passed
+  after the edit. The standalone response check passed before and after.
+  Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 164 standalone tests, 17 numeric alias checks, and 110 hosted smoke
+  tests on Intel passed. The final smoke results are under
+  `/tmp/atlantis-batch109.uGoD1l/smoke-final`. The capture records the
+  pre-commit revision `fd031f9`.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 108 checkpoint
+
+- Increment 5 is through
   [batch 108](WarningResolutionArchive.md#batch-108-close-logs-sheet).
   The fresh universal Debug baseline is `/tmp/atlantis-batch108.KX8fqj/build.log`.
   Compared with `6402775`, it removed four Atlantis deprecation lines,
