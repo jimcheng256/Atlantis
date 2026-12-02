@@ -40,6 +40,7 @@ static NSUserDefaults *RDAtlantisDefaults(void) { return defaults; }
     NSString *_rdSoundFilename;
     Field *_rdSoundFilenameField;
     BOOL _rdPanelIsOpen;
+    NSOpenPanel *_rdOpenPanel;
 }
 @end
 @implementation SoundProbe

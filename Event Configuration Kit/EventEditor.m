@@ -135,6 +135,7 @@ static NSImage *s_downArrow;
 
 - (void) dealloc
 {
+    [_rdActionChainView removeAllItems];
     [_rdCondItem release];
     [_rdEventData release];
     [_rdNibObjects release];

@@ -10,6 +10,7 @@
             <connections>
                 <outlet property="_rdInternalConfigurationView" destination="5" id="9"/>
                 <outlet property="_rdSoundFilenameField" destination="7" id="10"/>
+                <outlet property="_rdBrowseButton" destination="8" id="19"/>
             </connections>
         </customObject>
         <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>

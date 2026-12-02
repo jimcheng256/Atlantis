@@ -111,6 +111,12 @@ after the user chooses Remove.
 The User Variables tab uses the variable name and saves deletions through
 the editor's normal commit path.
 
+An action can keep its configuration view when the editor switches
+events. A discarded action row clears both of its content references.
+The Play Sound action owns its top-level nib view, clears the Browse
+target on teardown, and cancels its open panel when the editor window
+closes. This lets the action's completion release the action and its view.
+
 `EventEditor` asks for confirmation before **Remove Event**,
 **Remove Condition**, and **Remove Action** when `confirmsEventRemoval`,
 `confirmsConditionRemoval`, and `confirmsActionRemoval` are set. The Address
