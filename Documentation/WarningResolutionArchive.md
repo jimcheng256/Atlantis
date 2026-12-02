@@ -2313,3 +2313,25 @@ The fresh universal Debug test build removed the warning on arm64 and
 x86_64. Atlantis dropped from 405 to 403 warning lines with no new sites.
 Lemuria stayed at 694. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 105, file removal
+
+Startup preferences reset and world archive deletion use
+`NSFileManager.removeItemAtPath:error:` for the same expanded file paths.
+The two standalone tests passed at `271d20b` and after the edit. The
+removal test exercises both call sites with disposable files and checks
+that repeated deletion leaves neighboring file contents intact. The
+startup test covers the version and profile guard. The
+[startup reset policy review](DiscoveredBugs.md#investigate-the-zero-version-startup-preferences-reset)
+remains a separate follow-up.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 -m unittest discover -s Tests/WarningResolution -p test_file_removal.py -v
+python3 -m unittest discover -s Tests/WarningResolution -p test_startup_version.py -v
+```
+
+The fresh universal Debug test build removed two warning sites on arm64
+and x86_64. Atlantis dropped from 403 to 399 warning lines with no new
+sites. Lemuria stayed at 694. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

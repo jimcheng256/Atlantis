@@ -302,7 +302,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     if (lastVersion == 0 && !RDAtlantisHasProfile()) {
         NSString *atlantisPlistFile = @"~/Library/Preferences/net.riverdark.Atlantis.plist";
         [NSUserDefaults resetStandardUserDefaults];
-        [[NSFileManager defaultManager] removeFileAtPath:[atlantisPlistFile stringByExpandingTildeInPath] handler:NULL];
+        [[NSFileManager defaultManager] removeItemAtPath:[atlantisPlistFile stringByExpandingTildeInPath] error:NULL];
     }
     
     if (lastVersion < 65) {
