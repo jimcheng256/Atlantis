@@ -85,6 +85,27 @@ The hosted test verifies the search results, repeated Return,
 ordinary cursor movement, and focus with the original and revised
 implementations.
 
+## Toolbar Search can act on a different window
+
+At `852b7ed`, Toolbar Search keyed its item cache by the active
+application window. A probe requesting items for two toolbars with the
+same active window got the same item and view. Without an active window
+ID, it got no item. Search and Clear also looked up the globally focused
+spawn. In the hosted baseline, searching from one window selected text
+in the other, and a toolbar request returned no Search item.
+
+The fix keys each Search item by the requesting toolbar's window ID.
+Search and Clear resolve the selected spawn through the search field's
+own window. Lemuria supplies the selected tab or sidebar row, and the
+window's search field keeps its query when the selection changes.
+
+Both two-window regression tests failed on the baseline and passed with
+the fix. The existing Return and focus test passed before and after.
+The Debug test build compiled arm64 and x86_64, and all 112 hosted smoke
+tests passed on Intel. The baseline, focused rerun, and smoke results are
+under `/tmp/atlantis-search-windows.5KpOyZ`. See
+[Spawn views](RDAtlantisSpawn.md#tests) for the hosted test command.
+
 ## Registering a scripted global hotkey calls a missing initializer
 
 `ScriptEventAction` calls `initWithIdentifier:keyCombo:` on
