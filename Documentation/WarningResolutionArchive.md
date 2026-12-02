@@ -2556,3 +2556,19 @@ The fresh universal Debug build removed the Atlantis app warning on both
 architectures. Atlantis dropped from 357 to 355 warning lines and
 Lemuria stayed at 694. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 116, About box credits
+
+The About box reads the bundled credits with the supported attributed
+string URL initializer. The standalone probe compares the real RTF's
+text and attributes with the legacy reader and checks that a missing file
+returns nil. It passed at `b9288ec` and after the edit.
+
+```sh
+python3 -m unittest discover -s Tests/WarningResolution -p test_about_credits.py -v
+```
+
+The fresh universal Debug build removed the Atlantis app warning on both
+architectures. Atlantis dropped from 355 to 353 warning lines and Lemuria
+stayed at 694. See the [handoff](WarningResolutionHandoff.md#resume-here)
+for artifacts.
