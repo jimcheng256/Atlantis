@@ -16,11 +16,46 @@ def probe_source():
         r"^- \([^)]+\)\s*(?:(?:removeSpawn|handleRemoveResult):[^\n]*|currentSelectedSpawn)\n\{.*?^\}",
         editor, re.M | re.S,
     )
-    if len(methods) != 3:
-        raise ValueError(f"Expected the selection helper, removal action, and callback in {SOURCE}")
+    if len(methods) not in (2, 3):
+        raise ValueError(f"Expected the selection helper and removal action in {SOURCE}")
     return r'''
 #import <AppKit/AppKit.h>
 
+static void (^completeSheet)(NSModalResponse);
+static NSString *cancelKey;
+
+@interface AlertFixture : NSObject
+@property(copy) NSString *messageText;
+@property(copy) NSString *informativeText;
+@property(retain) NSMutableArray *buttonTitles;
+@end
+@implementation AlertFixture
+- (instancetype)init {
+    self = [super init];
+    if (self) self.buttonTitles = [NSMutableArray array];
+    return self;
+}
+- (NSButton *)addButtonWithTitle:(NSString *)title {
+    [self.buttonTitles addObject:title];
+    return (NSButton *)self;
+}
+- (void)setKeyEquivalent:(NSString *)key { cancelKey = key; }
+- (void)beginSheetModalForWindow:(NSWindow *)window completionHandler:(void (^)(NSModalResponse))handler {
+    NSArray *expectedButtons = @[@"Yes", @"No"];
+    NSCAssert([self.messageText isEqual:@"Really Remove?"], @"Original heading");
+    NSCAssert([self.informativeText isEqual:@"Removing this spawn or folder will remove it and all its children."], @"Original message");
+    NSCAssert([self.buttonTitles isEqual:expectedButtons] && [cancelKey isEqual:@"\e"], @"Button order and Escape");
+    completeSheet = [handler copy];
+}
+- (void)dealloc {
+    [_messageText release];
+    [_informativeText release];
+    [_buttonTitles release];
+    [super dealloc];
+}
+@end
+
+#define NSAlert AlertFixture
 @interface WindowFixture : NSObject
 - (BOOL)makeFirstResponder:(id)responder;
 @end
@@ -87,15 +122,22 @@ int main(int argc, char **argv) {
         @autoreleasepool {
             [probe removeSpawn:nil];
         }
-        if (!probe->savedContext) {
+        if (!probe->savedContext && !completeSheet) {
             puts("no sheet");
             return 0;
         }
 
-        NSCAssert(probe->savedContext == outline.record, @"Capture the original record");
-        IMP callback = [probe methodForSelector:probe->savedCallback];
-        ((void (*)(id, SEL, NSAlert *, int, void *))callback)(
-            probe, probe->savedCallback, nil, atoi(argv[2]), probe->savedContext);
+        NSModalResponse response = strtoll(argv[2], NULL, 10);
+        if (completeSheet) {
+            completeSheet(response);
+            [completeSheet release];
+        } else {
+            NSCAssert(probe->savedContext == outline.record, @"Capture the original record");
+            int legacyResponse = response == NSAlertFirstButtonReturn ? NSAlertDefaultReturn : NSAlertAlternateReturn;
+            IMP callback = [probe methodForSelector:probe->savedCallback];
+            ((void (*)(id, SEL, NSAlert *, int, void *))callback)(
+                probe, probe->savedCallback, nil, legacyResponse, probe->savedContext);
+        }
         printf("%ld %ld %lu %lu\n", (long)outline.lookedUpRow,
                (long)outline.deselectedRow, (unsigned long)probe->removals, (unsigned long)outline.reloads);
     }
@@ -117,11 +159,13 @@ class SpawnRemovalIndexTests(unittest.TestCase):
             check=True,
         )
 
-    def run_probe(self, row, confirmed, *, window=True, current_row=None):
+    def run_probe(self, row, confirmed, *, window=True, current_row=None, response=None):
         if current_row is None:
             current_row = row
+        if response is None:
+            response = 1000 if confirmed else 1001
         return subprocess.check_output(
-            [self.executable, str(row), str(int(confirmed)), str(int(window)), str(current_row)],
+            [self.executable, str(row), str(response), str(int(window)), str(current_row)],
             text=True,
         ).strip()
 
@@ -137,6 +181,10 @@ class SpawnRemovalIndexTests(unittest.TestCase):
     def test_cancel_and_missing_selection_do_not_remove_a_record(self):
         self.assertEqual(self.run_probe(2, False), "2 -2 0 0")
         self.assertEqual(self.run_probe(-1, True), "no sheet")
+
+    def test_unexpected_responses_do_not_confirm(self):
+        for response in (-1001, 1, 2**32 + 1000):
+            self.assertEqual(self.run_probe(2, False, response=response), "2 -2 0 0")
 
     def test_detached_editor_does_not_start_a_sheet(self):
         self.assertEqual(self.run_probe(2, True, window=False), "no sheet")

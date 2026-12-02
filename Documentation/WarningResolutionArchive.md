@@ -2510,3 +2510,28 @@ The fresh universal Debug build removed two Atlantis app warning sites
 on both architectures. Atlantis dropped from 367 to 363 warning lines,
 and Lemuria stayed at 694. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 114, spawn removal sheet
+
+The [record identity fix](DiscoveredBugs.md#keep-spawn-removal-bound-to-the-confirmed-record)
+landed separately in `db8db8a`. The sheet now uses the AppKit completion
+handler and captures the selected record until the sheet finishes. Only
+the exact first-button response removes it. The heading, message, Yes
+and No buttons, and Escape shortcut are preserved.
+
+The standalone probe passed at `db8db8a` and after the migration. It
+covers cancellation, unexpected responses, moved and hidden records,
+wide row indexes, and detached editors. The hosted tests exercise Yes
+and No and confirm that collapsing a folder leaves an unrelated sibling
+in place.
+
+```sh
+python3 -m unittest discover -s Tests/WarningResolution -p test_spawn_removal_indexes.py -v
+```
+
+The fresh universal Debug build removed all three Atlantis app sites
+on both architectures. Atlantis dropped from 363 to 357 warning lines,
+and Lemuria stayed at 694. The general format probe no longer extracts
+the retired spawn formatter. The focused sheet probe checks the exact
+message. See the [handoff](WarningResolutionHandoff.md#resume-here) for
+artifacts.

@@ -960,31 +960,6 @@
     [record release];
 }
 
-- (void) askQuestion:(NSString *) question info:(NSString *) info action:(SEL)selector context:(void *) context
-{
-    NSAlert *alert =
-        [NSAlert alertWithMessageText:question defaultButton:@"Yes" alternateButton:@"No" otherButton:nil informativeTextWithFormat:@"%@", info];
-        
-    NSArray *buttons = [alert buttons];
-    NSButton *noButton = [buttons objectAtIndex:1];
-    [noButton setKeyEquivalent:@"\e"];
-        
-    [alert beginSheetModalForWindow:[_rdSpawnList window] modalDelegate:self didEndSelector:selector contextInfo:context];
-}
-
-- (void)handleRemoveResult:(NSAlert *)alert returnCode:(int)returnCode  contextInfo:(void  *)contextInfo
-{
-    WorldSpawnRecord *record = (WorldSpawnRecord *)contextInfo;
-    if (returnCode == NSAlertDefaultReturn) {
-        NSInteger row = [_rdSpawnList rowForItem:record];
-        if (row != -1)
-            [_rdSpawnList deselectRow:row];
-        [self traverseAndRemove:record];
-        [_rdSpawnList reloadData];
-    }
-    [record release];
-}
-
 - (IBAction) removeSpawn:(id) sender
 {
     NSWindow *window = [_rdSpawnList window];
@@ -996,9 +971,21 @@
     if (!record || record == _rdRootSpawn)
         return;
 
-    // Keep the selected record alive until the sheet callback releases it.
-    [record retain];
-    [self askQuestion:@"Really Remove?" info:@"Removing this spawn or folder will remove it and all its children." action:@selector(handleRemoveResult:returnCode:contextInfo:) context:record];
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setMessageText:@"Really Remove?"];
+    [alert setInformativeText:@"Removing this spawn or folder will remove it and all its children."];
+    [alert addButtonWithTitle:@"Yes"];
+    NSButton *cancel = [alert addButtonWithTitle:@"No"];
+    [cancel setKeyEquivalent:@"\e"];
+    [alert beginSheetModalForWindow:window completionHandler:^(NSModalResponse response) {
+        if (response == NSAlertFirstButtonReturn) {
+            NSInteger row = [_rdSpawnList rowForItem:record];
+            if (row != -1)
+                [_rdSpawnList deselectRow:row];
+            [self traverseAndRemove:record];
+            [_rdSpawnList reloadData];
+        }
+    }];
 }
 
 - (IBAction) toggleActivity:(id) sender
