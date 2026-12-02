@@ -2357,3 +2357,22 @@ The fresh universal Debug test build removed one warning site on arm64
 and x86_64. Atlantis dropped from 399 to 397 warning lines with no new
 sites. Lemuria stayed at 694. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 107, log timestamps
+
+Plain, formatted, and HTML logs share the log clock formatter. It
+extracts Gregorian clock components in the default time zone and writes
+the existing 24-hour format. The focused probe checked the actual text
+and HTML fragments against the legacy formatter across three time zones,
+including daylight-saving transitions and a fractional UTC offset.
+It passed at `9bc16f0` and after the edit.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 -m unittest discover -s Tests/WarningResolution -p test_log_timestamps.py -v
+```
+
+The fresh universal Debug test build removed three warning sites on arm64
+and x86_64. Atlantis dropped from 397 to 391 warning lines with no new
+sites. Lemuria stayed at 694. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

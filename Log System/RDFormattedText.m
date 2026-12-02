@@ -293,7 +293,7 @@
     if ([self writeTimestamps]) {
         NSDate *timestamp = [attrs objectForKey:@"RDTimeStamp"];
         if (timestamp) {
-            [newString appendString:[timestamp descriptionWithCalendarFormat:@"[%H:%M:%S] " timeZone:nil locale:nil]];
+            [newString appendFormat:@"[%@] ", [self timeStringForLogTimestamp:timestamp]];
         }
     }
     

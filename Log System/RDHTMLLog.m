@@ -521,8 +521,7 @@
             else {
                 [result appendString:@"<span class='timestamp'>"];
             }
-            [result appendFormat:@"%@</span>",
-                [timestamp descriptionWithCalendarFormat:@"[%H:%M:%S] " timeZone:nil locale:nil]];
+            [result appendFormat:@"[%@] </span>", [self timeStringForLogTimestamp:timestamp]];
         }
     }
         

@@ -84,7 +84,7 @@
                 
             if (timestamp) {
                 [self writeStringToFile:[NSString stringWithFormat:@"[%@] %@\n",
-                    [timestamp descriptionWithCalendarFormat:@"%H:%M:%S" timeZone:nil locale:nil], realString]];
+                    [self timeStringForLogTimestamp:timestamp], realString]];
             }
             else 
                 [self writeStringToFile:[NSString stringWithFormat:@"%@\n", realString]];

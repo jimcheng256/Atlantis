@@ -18,6 +18,7 @@ typedef NSObject AtlantisState;
 @end
 
 @implementation Probe
+FORMATTER
 - (void)writeStringToFile:(NSString *)string {
     NSData *bytes = [string dataUsingEncoding:NSUTF8StringEncoding];
     if (!bytes) exit(2);
@@ -56,6 +57,11 @@ class FormattedLogWrapTests(unittest.TestCase):
             SOURCE.read_text(), re.M | re.S,
         )
         self.assertIsNotNone(writer)
+        formatter = re.search(
+            r"^- \(NSString \*\)timeStringForLogTimestamp:.*?^}",
+            SOURCE.with_name("RDLogType.m").read_text(), re.M | re.S,
+        )
+        self.assertIsNotNone(formatter)
         cases = [
             ("soft wrap", 5, 2, 0, "one two", "one\n  two\n"),
             ("hard wrap", 4, 2, 0, "abcdef", "abc-\n  d-\n  ef\n"),
@@ -71,7 +77,7 @@ class FormattedLogWrapTests(unittest.TestCase):
         ]
         with tempfile.TemporaryDirectory(prefix="atlantis-formatted-log.") as temp:
             path = Path(temp) / "probe.m"
-            path.write_text(PROBE.replace("WRITER", writer[0]))
+            path.write_text(PROBE.replace("FORMATTER", formatter[0]).replace("WRITER", writer[0]))
             binary = path.with_suffix("")
             subprocess.run(
                 ["xcrun", "clang", "-Wno-deprecated-declarations", "-framework",

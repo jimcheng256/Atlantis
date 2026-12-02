@@ -20,6 +20,16 @@
     BOOL _openingSavePanelFile;
 }
 
+- (NSString *)timeStringForLogTimestamp:(NSDate *)timestamp
+{
+    NSCalendar *calendar = [[[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian] autorelease];
+    [calendar setTimeZone:[NSTimeZone defaultTimeZone]];
+    NSDateComponents *clock = [calendar components:(NSCalendarUnitHour | NSCalendarUnitMinute | NSCalendarUnitSecond)
+                                         fromDate:timestamp];
+    return [NSString stringWithFormat:@"%02ld:%02ld:%02ld", (long)[clock hour],
+            (long)[clock minute], (long)[clock second]];
+}
+
 + (NSString *) logtypeName
 {
     // TODO: Localize

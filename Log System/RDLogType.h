@@ -58,6 +58,7 @@ typedef NS_ENUM(NSInteger, RDLogSaveMode) {
 
 - (BOOL) writeTimestamps;
 - (void) setWriteTimestamps:(BOOL) timestamps;
+- (NSString *)timeStringForLogTimestamp:(NSDate *)timestamp;
 
 - (void) writeStringToFile:(NSString *)string;
 
