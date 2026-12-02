@@ -3,6 +3,24 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 114](WarningResolutionArchive.md#batch-114-spawn-removal-sheet).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch114.DCrmhJ/build.log`.
+  Compared with batch 113, it removed six Atlantis warning lines,
+  leaving 357 Atlantis lines and 694 Lemuria lines.
+- The same five focused cases passed at `db8db8a` and after migration.
+  Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 168 standalone tests passed across the suite and a rerun of the
+  six format checks after removal of the obsolete spawn formatter probe.
+  All 17 numeric alias checks and 115 Intel hosted smoke tests passed.
+  Smoke results under `/tmp/atlantis-batch114.DCrmhJ/smoke` record the
+  pre-commit revision `db8db8a`.
+- The [toolbar icon picker migration](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid)
+  is deferred pending image validation.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 113 checkpoint
+
+- Increment 5 is through
   [batch 113](WarningResolutionArchive.md#batch-113-quit-confirmation-alert).
   The fresh universal Debug baseline is `/tmp/atlantis-batch113.kjEMHL/build.log`.
   Compared with batch 112, it removed four Atlantis warning lines,

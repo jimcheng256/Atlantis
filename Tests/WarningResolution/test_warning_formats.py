@@ -35,7 +35,6 @@ def probe_source():
         r'(NSLog\([^;\n]*Ignoring invalid regexp:[^;\n]+\);)',
     )
     alert_pattern = r'(\[NSAlert alertWithMessageText:question[^\n]+\])'
-    spawn_alert = expression("Preferences/World/WorldSpawnEditor.m", alert_pattern)
     address_alert = expression("Worlds/AddressBook.m", alert_pattern)
     return (
         '#import <Cocoa/Cocoa.h>\n#import "MCP System/MCPMessage.m"\n'
@@ -43,7 +42,6 @@ def probe_source():
         f"static NSString *idle(double _rdInterval) {{ return {idle}; }}\n"
         f"static NSString *session(double seconds) {{ return {session}; }}\n"
         f"static void logRegex(NSString *_rdPattern) {{ {regex_log} }}\n"
-        f"static NSAlert *spawnAlert(NSString *question, NSString *info) {{ return {spawn_alert}; }}\n"
         f"static NSAlert *addressAlert(NSString *question, NSString *info) {{ return {address_alert}; }}\n"
         + r'''
 static void printLine(NSString *value) {
@@ -67,12 +65,10 @@ int main(int argc, char **argv) {
         } else if ([test isEqualToString:@"regex"]) {
             logRegex(@"[abc");
             logRegex(@"[%@ 100%%");
-        } else if ([test isEqualToString:@"spawn-alert"] || [test isEqualToString:@"address-alert"]) {
+        } else if ([test isEqualToString:@"address-alert"]) {
             [NSApplication sharedApplication];
-            NSAlert *(*alert)(NSString *, NSString *) =
-                [test isEqualToString:@"spawn-alert"] ? spawnAlert : addressAlert;
-            printLine([alert(@"Confirm?", [NSString stringWithFormat:@"Remove %@?", @"sample"]) informativeText]);
-            printLine([alert(@"Confirm?", [NSString stringWithFormat:@"Remove %@ at 100%%?", @"sample"]) informativeText]);
+            printLine([addressAlert(@"Confirm?", [NSString stringWithFormat:@"Remove %@?", @"sample"]) informativeText]);
+            printLine([addressAlert(@"Confirm?", [NSString stringWithFormat:@"Remove %@ at 100%%?", @"sample"]) informativeText]);
         } else if ([test isEqualToString:@"mcp"]) {
             s_dataCounter = strtoul(argv[2], NULL, 16);
             MCPMessage *message = [[MCPMessage alloc] initWithNamespace:@"test" command:@"probe"];
@@ -130,9 +126,6 @@ class WarningFormatTests(unittest.TestCase):
             if b"Ignoring invalid regexp: " in line
         ]
         self.assertEqual(payloads, [b"[abc", b"[%@ 100%%"])
-
-    def test_world_spawn_alert_preserves_plain_and_percent_text(self):
-        self.assertEqual(self.probe("spawn-alert").stdout, b"Remove sample?\nRemove sample at 100%?\n")
 
     def test_address_book_alert_preserves_plain_and_percent_text(self):
         self.assertEqual(self.probe("address-alert").stdout, b"Remove sample?\nRemove sample at 100%?\n")
