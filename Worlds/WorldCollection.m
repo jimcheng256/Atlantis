@@ -319,7 +319,7 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
         [_worldDirectory stringByAppendingPathComponent:[worldName stringByAppendingPathExtension:@"awd"]];
         
         filename = [filename stringByExpandingTildeInPath];
-        [[NSFileManager defaultManager] removeFileAtPath:filename handler:nil];
+        [[NSFileManager defaultManager] removeItemAtPath:filename error:NULL];
     }
 }
 
