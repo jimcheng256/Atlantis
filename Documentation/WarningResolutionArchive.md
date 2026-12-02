@@ -2418,3 +2418,24 @@ options. The hosted test exercises the standard window close button.
 The fresh universal Debug test build removed the HTML options nib warning
 on both architectures, leaving 385 Atlantis warning lines and 694 Lemuria
 lines. See the [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 110, main toolbar items
+
+Removed the deprecated separator and customize identifiers from the
+main toolbar delegate. The AppKit SDK documents both as ignored on macOS
+10.7 and later. The toolbar still offers regular space and flexible
+space items.
+
+`Tests/WarningResolution/test_main_toolbar_items.py` loads the production
+default item list into an AppKit toolbar and verifies the installed
+items and their order. The same assertion passed at `fba1bbd` and after
+the edit.
+
+```sh
+python3 -m unittest discover -s Tests/WarningResolution -p test_main_toolbar_items.py -v
+```
+
+The fresh universal Debug test build removed three Atlantis app warning
+sites on arm64 and x86_64. Atlantis dropped from 385 to 379 warning
+lines. Lemuria stayed at 694. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

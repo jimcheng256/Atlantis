@@ -3,6 +3,22 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 110](WarningResolutionArchive.md#batch-110-main-toolbar-items).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch110.KqsAAs/build.log`.
+  Compared with `fba1bbd`, it removed six Atlantis warning lines,
+  leaving 379 Atlantis lines and 694 Lemuria lines.
+- The focused AppKit test passed before and after the edit. Xcode 26.6
+  (17F113) and macOS SDK 26.5 compiled arm64 and x86_64. All 165
+  standalone tests and 17 numeric alias checks passed, including the
+  current-user rerun of the pasteboard test. All 110 Intel hosted smoke
+  tests passed. Results are under `/tmp/atlantis-batch110.KqsAAs/smoke-final`.
+  The sandboxed smoke attempt could not reach the XCTest helper.
+  The capture records the pre-commit revision `fba1bbd`.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 109 checkpoint
+
+- Increment 5 is through
   [batch 109](WarningResolutionArchive.md#batch-109-html-logfile-options).
   The fresh universal Debug baseline is `/tmp/atlantis-batch109.uGoD1l/build.log`.
   Compared with `fd031f9`, it removed two Atlantis deprecation lines,

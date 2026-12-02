@@ -817,15 +817,13 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     NSMutableArray *array = [[[_rdToolbarOptions allKeys] mutableCopy] autorelease];
     [array addObjectsFromArray:[_rdToolbarEvents identifiers]];
     [array addObject:NSToolbarFlexibleSpaceItemIdentifier];
-    [array addObject:NSToolbarCustomizeToolbarItemIdentifier];
-    [array addObject:NSToolbarSeparatorItemIdentifier];
     [array addObject:NSToolbarSpaceItemIdentifier];
     return array;
 }
 
 - (NSArray *) toolbarDefaultItemIdentifiers:(NSToolbar *) toolbar
 {
-    return [NSArray arrayWithObjects:@"addressBook",NSToolbarSeparatorItemIdentifier,@"worldConnection",NSToolbarFlexibleSpaceItemIdentifier,@"spawnSearch",nil];
+    return [NSArray arrayWithObjects:@"addressBook",@"worldConnection",NSToolbarFlexibleSpaceItemIdentifier,@"spawnSearch",nil];
 }
 
 - (id <ToolbarOption>) toolbarOptionForIdentifier:(NSString *) identifier
