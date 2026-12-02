@@ -5,6 +5,53 @@ import XCTest
 
 @MainActor
 final class ApplicationSmokeTests: XCTestCase {
+    func testCloseLogsSheetSkipsAnAlreadyClosedSelection() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil, withBasePath: "Log close fixture"))
+        defer { world.closeAndRemove() }
+        let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: world.mainSpawn()))
+        let parent = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 300),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        parent.isReleasedWhenClosed = false
+        parent.makeKeyAndOrderFront(nil)
+        defer { parent.close() }
+
+        let logs = try (0..<3).map { index in
+            let url = directory.appendingPathComponent("log-\(index).txt")
+            let log = try XCTUnwrap(RDPlainText(filename: url.path, forSpawn: nil, inWorld: world))
+            XCTAssertTrue(log.openFile())
+            world.addLogfile(log)
+            return log
+        }
+        weak var sheetOwner: RDLogCloser?
+        try autoreleasepool {
+            let closer = try XCTUnwrap(RDLogCloser(state: state))
+            sheetOwner = closer
+            _ = closer.perform(NSSelectorFromString("openPanelForWindow:"), with: parent)
+            XCTAssertNotNil(parent.attachedSheet)
+        }
+        let closer = try XCTUnwrap(sheetOwner)
+        let sheet = try XCTUnwrap(parent.attachedSheet)
+        defer {
+            if parent.attachedSheet === sheet { parent.endSheet(sheet) }
+        }
+        let table = try XCTUnwrap(closer.value(forKey: "rdTableView") as? NSTableView)
+        table.selectRowIndexes(IndexSet([0, 2]), byExtendingSelection: false)
+        world.removeLogfile(logs[0])
+        XCTAssertEqual(table.numberOfRows, 3)
+        XCTAssertTrue(NSApp.sendAction(NSSelectorFromString("closeLogs:"), to: closer, from: nil))
+
+        XCTAssertFalse(logs[0].isOpen())
+        XCTAssertTrue(logs[1].isOpen())
+        XCTAssertFalse(logs[2].isOpen())
+        XCTAssertEqual(world.logfiles()?.count, 1)
+        XCTAssertNil(parent.attachedSheet)
+    }
+
     func testOpenLogOptionsFollowSelectedFormat() throws {
         let actionType = try XCTUnwrap(NSClassFromString("Action_OpenLog") as? NSObject.Type)
         let action = actionType.init()

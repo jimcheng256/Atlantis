@@ -17,6 +17,7 @@
     IBOutlet NSTableView                *_rdTableView;
     
     NSArray                             *_rdLogfiles;
+    NSArray                             *_rdNibObjects;
     
     AtlantisState                       *_rdState;
 
