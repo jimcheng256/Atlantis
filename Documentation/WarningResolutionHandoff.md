@@ -3,6 +3,20 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 116](WarningResolutionArchive.md#batch-116-about-box-credits).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch116.jxSkVC/build.log`.
+  Compared with batch 115, it removed two Atlantis warning lines,
+  leaving 353 Atlantis lines and 694 Lemuria lines.
+- The credits probe passed at `b9288ec` and after the edit. Xcode 26.6
+  (17F113) and macOS SDK 26.5 compiled arm64 and x86_64. All 170
+  standalone tests, 17 numeric alias checks, and 115 Intel hosted smoke
+  tests passed. Smoke results under `/tmp/atlantis-batch116.jxSkVC/smoke` record the
+  pre-commit revision `b9288ec`.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 115 checkpoint
+
+- Increment 5 is through
   [batch 115](WarningResolutionArchive.md#batch-115-spawn-divider-background).
   The fresh universal Debug baseline is `/tmp/atlantis-batch115.V0EArJ/build.log`.
   Compared with batch 114, it removed two Atlantis warning lines,

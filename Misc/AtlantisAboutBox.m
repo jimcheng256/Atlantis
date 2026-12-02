@@ -35,7 +35,10 @@
             NSString *creditFile = [[NSBundle mainBundle] pathForResource:@"credits" ofType:@"rtf"];
             if (creditFile) {
                 NSAttributedString *creditString =
-                [[NSAttributedString alloc] initWithPath:creditFile documentAttributes:NULL];
+                [[NSAttributedString alloc] initWithURL:[NSURL fileURLWithPath:creditFile]
+                                               options:@{}
+                                    documentAttributes:NULL
+                                                 error:NULL];
                 
                 if (creditString) {
                     [[_rdCreditInfo textStorage] setAttributedString:creditString];
