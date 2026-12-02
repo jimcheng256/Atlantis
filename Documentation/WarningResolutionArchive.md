@@ -2301,3 +2301,15 @@ The fresh universal Debug build removed four app warning sites on
 arm64 and x86_64. Atlantis dropped from 413 to 405 warning lines
 with no new sites. Lemuria stayed at 694. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 104, log command filename declaration
+
+`LogsCommand.m` saw only a forward declaration of `RDLogType`. Clang
+resolved the compile-time declaration of `filename` to the deprecated
+AppKit selector. Importing `RDLogType.h` gives Clang the actual method
+signature and preserves the existing Objective-C message and status text.
+
+The fresh universal Debug test build removed the warning on arm64 and
+x86_64. Atlantis dropped from 405 to 403 warning lines with no new sites.
+Lemuria stayed at 694. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

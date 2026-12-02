@@ -3,6 +3,22 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 104](WarningResolutionArchive.md#batch-104-log-command-filename-declaration).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch104.z8er93/build.log`.
+  Compared with `0a374f4`, it removed two Atlantis deprecation lines,
+  leaving 403 Atlantis lines and 694 Lemuria lines. The comparison and
+  numbered warning extract are beside the build log.
+- Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 160 standalone tests, 17 numeric alias checks, and 106 hosted
+  smoke tests on Intel passed. The standalone pasteboard test needed
+  a current-user rerun to access the isolated pasteboard service.
+  The smoke results are under `/tmp/atlantis-batch104.z8er93/smoke`.
+  The capture records the pre-commit revision `0a374f4`.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 103 checkpoint
+
+- Increment 5 is through
   [batch 103](WarningResolutionArchive.md#batch-103-address-book-row-selection).
   The fresh universal Debug baseline is `/tmp/atlantis-batch103.Ffvbvr/build.log`.
   Compared with `cd44cbf`, it removed eight Atlantis deprecation lines,
