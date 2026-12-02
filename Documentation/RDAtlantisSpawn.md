@@ -29,9 +29,10 @@ window. The output editor reads the query from that field and returns focus
 to it. Other editing commands continue through AppKit.
 Search and World Status constrain their views to the width from the nib.
 AppKit chooses the toolbar height for each display mode up to the nib's
-height. The Search and World Status items retain their controllers. Their
-views are detached and their per-window cache entries are removed when
-the window closes. The customization palette
+height. The Search and World Status items retain their controllers, and
+the controllers retain the top-level views from their nibs. The views
+are detached and their per-window cache entries are removed when the
+window closes. The customization palette
 holds its own items.
 
 ## Former Interface Builder wiring

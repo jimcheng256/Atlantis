@@ -3,6 +3,22 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 112](WarningResolutionArchive.md#batch-112-toolbar-nib-loading).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch112.XzAZ4v/build.log`.
+  Compared with batch 111, it removed four Atlantis warning lines,
+  leaving 367 Atlantis lines and 694 Lemuria lines.
+- The ownership probe passed at `95eb9de` and after the edit. Xcode 26.6
+  (17F113) and macOS SDK 26.5 compiled arm64 and x86_64. The standalone
+  run passed 166 tests, and the new test passed on rerun after its fixture
+  was corrected to accept a null output argument. All 17 numeric alias
+  checks and 114 Intel hosted smoke tests passed. Smoke results are under
+  `/tmp/atlantis-batch112.XzAZ4v/smoke` and record the pre-commit revision
+  `95eb9de`.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 111 checkpoint
+
+- Increment 5 is through
   [batch 111](WarningResolutionArchive.md#batch-111-toolbar-view-sizing).
   The fresh universal Debug baseline is `/tmp/atlantis-batch111.ZlIf2E/build.log`.
   Compared with the fresh build at `f30fbce`, it removed eight Atlantis

@@ -2463,3 +2463,26 @@ on both architectures. Atlantis dropped from 379 to 371 warning lines
 and Lemuria stayed at 694. The log wrapped one existing World Formatting
 XIB warning, which was rejoined for the comparison. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 112, toolbar nib loading
+
+The [toolbar lifecycle fix](DiscoveredBugs.md#closed-windows-leave-toolbar-views-cached)
+landed separately in `95eb9de`. It established that each controller
+releases the legacy nib view when the window closes.
+
+Toolbar Search and World Status now use the supported bundle loader
+and retain their view outlets explicitly. The focused standalone test
+runs the production setup and teardown methods against the ownership
+contracts of both loaders. At `95eb9de` and after the migration, both
+views survived the load pool and deallocated with their controllers.
+The hosted regression exercises the compiled nibs and the window close
+path.
+
+```sh
+python3 -m unittest discover -s Tests/WarningResolution -p test_toolbar_nib_ownership.py -v
+```
+
+The fresh universal Debug build removed two Atlantis app sites on
+both architectures. Atlantis dropped from 371 to 367 warning lines,
+and Lemuria stayed at 694. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

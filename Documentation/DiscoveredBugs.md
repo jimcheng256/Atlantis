@@ -116,7 +116,9 @@ autorelease pool drained.
 Window close now detaches the views, releases the controllers, and
 evicts the matching entries. Each item keeps its controller alive while
 in use. Each controller releases the top-level view returned by the
-legacy nib loader. The hosted regression checks cache eviction and view
+legacy nib loader. [Batch 112](WarningResolutionArchive.md#batch-112-toolbar-nib-loading)
+moved the controllers to the supported loader with explicit view
+ownership. The hosted regression checks cache eviction and view
 release after the autorelease pool drains and AppKit finishes teardown.
 The Debug build compiled arm64 and x86_64, and all 114 Intel hosted
 smoke tests passed.

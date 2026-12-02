@@ -18,7 +18,8 @@ NSMenu *g_searchMenu = nil;
 {
     self = [super init];
     if (self) {
-        if ([NSBundle loadNibNamed:@"ToolbarSearch" owner:self]) {
+        if ([[NSBundle mainBundle] loadNibNamed:@"ToolbarSearch" owner:self topLevelObjects:NULL]) {
+            [_rdSearchView retain];
             if (!g_searchMenu) {
                 g_searchMenu = [[NSMenu alloc] initWithTitle:@"Search Menu"];
 
@@ -51,7 +52,6 @@ NSMenu *g_searchMenu = nil;
 {
     [_rdSearchField setDelegate:nil];
     [[[_rdSearchField cell] cancelButtonCell] setTarget:nil];
-    // The legacy nib loader transfers ownership of the top-level view.
     [_rdSearchView release];
     [super dealloc];
 }
