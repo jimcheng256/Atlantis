@@ -5,6 +5,44 @@ import XCTest
 
 @MainActor
 final class ANSIColorTests: XCTestCase {
+    func testClosingHTMLLogOptionsCancelsWithoutLeavingAModalLoop() throws {
+        let log = RDHTMLLog()
+        let originalOptions = ["css": false]
+        let wakeModalLoop: @MainActor @Sendable () -> Void = {
+            // A timer-triggered click has no input event to wake AppKit.
+            if let event = NSEvent.otherEvent(with: .applicationDefined, location: .zero,
+                modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                subtype: 0, data1: 0, data2: 0) {
+                NSApp.postEvent(event, atStart: false)
+            }
+        }
+        let clickClose = Timer(timeInterval: 0.05, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                let closeButton = NSApp.modalWindow?.standardWindowButton(.closeButton)
+                XCTAssertNotNil(closeButton)
+                closeButton?.performClick(nil)
+                wakeModalLoop()
+            }
+        }
+        let watchdog = Timer(timeInterval: 1, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                XCTFail("Closing the window should end the modal loop")
+                NSApp.abortModal()
+                wakeModalLoop()
+            }
+        }
+        RunLoop.main.add(clickClose, forMode: .modalPanel)
+        RunLoop.main.add(watchdog, forMode: .modalPanel)
+        defer {
+            clickClose.invalidate()
+            watchdog.invalidate()
+        }
+
+        XCTAssertEqual(log.configureOptions(originalOptions) as? [String: Bool], originalOptions)
+        XCTAssertFalse(clickClose.isValid)
+        XCTAssertNil(NSApp.modalWindow)
+    }
+
     func testTelnetAdvertisesTruecolorAndRestartsTerminalTypeCycle() {
         let world = ColorTestWorld()
         let filter = RDTelnetFilter(world: world)!

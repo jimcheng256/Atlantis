@@ -2401,3 +2401,20 @@ selected log closed and the unselected log stayed open. The fresh
 universal Debug test build removed both warning sites on arm64 and
 x86_64. Atlantis dropped from 391 to 387 warning lines. Lemuria stayed
 at 694. See the [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 109, HTML logfile options
+
+Clicking the red close button in HTML Logfile Options used to hide the
+window while its AppKit modal loop kept running. The window delegate
+now invokes the existing Cancel action, which exits the loop and
+returns the original options. The logger retains the top-level objects
+from the supported nib-loading API for the lifetime of the options UI.
+
+The probe loaded the compiled nib and exercised the production modal
+method. At `fd031f9`, a watchdog had to release the modal loop. After
+the edit the loop exited before the watchdog and returned the original
+options. The hosted test exercises the standard window close button.
+
+The fresh universal Debug test build removed the HTML options nib warning
+on both architectures, leaving 385 Atlantis warning lines and 694 Lemuria
+lines. See the [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

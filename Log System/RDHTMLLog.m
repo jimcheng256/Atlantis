@@ -13,7 +13,12 @@
 #import "NSStringExtensions.h"
 #import "RDAtlantisWorldInstance.h"
 
-@implementation RDHTMLLog
+@interface RDHTMLLog () <NSWindowDelegate>
+@end
+
+@implementation RDHTMLLog {
+    NSArray *_rdConfigNibObjects;
+}
 
 + (NSString *) logtypeName
 {
@@ -42,6 +47,7 @@
 
 - (void) dealloc
 {
+    [_rdConfigNibObjects release];
     [super dealloc];
 }
 
@@ -98,7 +104,10 @@
 - (NSDictionary *) configureOptions:(NSDictionary *)oldOptions
 {
     if (!_rdConfigWindow) {
-        [NSBundle loadNibNamed:@"LogConf_HTML" owner:self];
+        NSArray *topLevelObjects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"LogConf_HTML" owner:self topLevelObjects:&topLevelObjects])
+            return oldOptions;
+        _rdConfigNibObjects = [topLevelObjects retain];
     }
 
     [_rdCssEnabled setState:NSControlStateValueOff];
@@ -179,7 +188,9 @@
         [[_rdFooterData textStorage] replaceCharactersInRange:NSMakeRange(0,[[_rdFooterData textStorage] length]) withString:footerData];
     }
     
+    [_rdConfigWindow setDelegate:self];
     NSModalResponse result = [NSApp runModalForWindow:_rdConfigWindow];
+    [_rdConfigWindow setDelegate:nil];
     
     NSDictionary *results = oldOptions;
     
@@ -200,6 +211,12 @@
 - (void) cancelButton:(id) sender
 {
     [NSApp stopModalWithCode:0];
+}
+
+- (BOOL)windowShouldClose:(NSWindow *)window
+{
+    [self cancelButton:window];
+    return NO;
 }
 
 - (void) cssToggled:(id) sender
