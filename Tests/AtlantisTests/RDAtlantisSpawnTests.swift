@@ -179,6 +179,49 @@ final class RDAtlantisSpawnTests: XCTestCase {
     }
 
     @MainActor
+    func testClosedWindowReleasesSearchAndWorldStatusViews() throws {
+        weak var searchView: NSView?
+        weak var statusView: NSView?
+        var windowUID: String!
+        try autoreleasepool {
+            try withSeparateSearchWindows { spawn, _ in
+                let window = try XCTUnwrap(spawn.view().window as? RDNestedViewWindow)
+                windowUID = try XCTUnwrap(window.windowUID())
+                let toolbar = try XCTUnwrap(window.toolbar)
+                let search = NSToolbarItem.Identifier("spawnSearch")
+                let status = NSToolbarItem.Identifier("worldStatus")
+                if !toolbar.items.contains(where: { $0.itemIdentifier == search }) {
+                    toolbar.insertItem(withItemIdentifier: search, at: toolbar.items.count)
+                }
+                toolbar.insertItem(withItemIdentifier: status, at: toolbar.items.count)
+                searchView = try XCTUnwrap(toolbar.items.first { $0.itemIdentifier == search }?.view)
+                statusView = try XCTUnwrap(toolbar.items.first { $0.itemIdentifier == status }?.view)
+            }
+            let manager = RDSpawnViewManager()
+            if let window = manager.window(forUID: windowUID) {
+                manager.remove(window)
+            }
+        }
+        XCTAssertNil(RDSpawnViewManager().window(forUID: windowUID))
+        let controller = try XCTUnwrap(RDPreferenceMainController())
+        let lookup = NSSelectorFromString("toolbarOptionForIdentifier:")
+        for identifier in ["spawnSearch", "worldStatus"] {
+            let option = try XCTUnwrap(controller.perform(lookup, with: identifier)?.takeUnretainedValue() as? NSObject)
+            let items = try XCTUnwrap(option.value(forKey: "rdToolbarItemDict") as? [String: NSToolbarItem])
+            XCTAssertNil(items[windowUID], "Closed window item still cached for \(identifier)")
+        }
+        // AppKit may finish removing toolbar item viewers on the next run loop turn.
+        let deadline = Date().addingTimeInterval(1)
+        while (searchView != nil || statusView != nil) && Date() < deadline {
+            autoreleasepool {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            }
+        }
+        XCTAssertNil(searchView)
+        XCTAssertNil(statusView)
+    }
+
+    @MainActor
     func testToolbarSearchCreatesSeparateItemsForRequestingWindows() throws {
         try withSeparateSearchWindows { first, second in
             let manager = RDSpawnViewManager()

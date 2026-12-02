@@ -26,6 +26,16 @@
     return self;
 }
 
+- (void) dealloc
+{
+    [_rdSSLButton setTarget:nil];
+    [_rdMCCPButton setTarget:nil];
+    [_rdMCPButton setTarget:nil];
+    // The legacy nib loader transfers ownership of the top-level view.
+    [_rdStatusView release];
+    [super dealloc];
+}
+
 - (NSView *) contentView
 {
     return _rdStatusView;
