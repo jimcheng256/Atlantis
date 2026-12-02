@@ -102,7 +102,10 @@ class ToolbarViewSizingTests(unittest.TestCase):
         probe = PROBE
         for marker, name in [("SEARCH_SETUP", "ToolbarSearch"), ("STATUS_SETUP", "ToolbarWorldStatus")]:
             source = (TOOLBAR / f"{name}.m").read_text()
-            setup = re.search(r'\[item setPaletteLabel:[^\n]+\n(.*?)(?:\n    }|\n        \[controller release\])', source, re.S)[1]
+            setup = re.search(
+                r'\[item setPaletteLabel:[^\n]+\n(.*?)(?:\n    }|\n        objc_setAssociatedObject|\n        \[controller release\])',
+                source, re.S,
+            )[1]
             probe = probe.replace(marker, setup.rstrip())
         with tempfile.TemporaryDirectory(prefix="atlantis-toolbar-sizing.") as temp:
             source = Path(temp) / "probe.m"

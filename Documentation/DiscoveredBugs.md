@@ -106,6 +106,21 @@ tests passed on Intel. The baseline, focused rerun, and smoke results are
 under `/tmp/atlantis-search-windows.5KpOyZ`. See
 [Spawn views](RDAtlantisSpawn.md#tests) for the hosted test command.
 
+## Closed windows leave toolbar views cached
+
+At `e851644`, the app-wide Search and World Status options kept their
+per-window items after Lemuria removed a closed window. A hosted probe
+found both cache entries and both views still alive after the
+autorelease pool drained.
+
+Window close now detaches the views, releases the controllers, and
+evicts the matching entries. Each item keeps its controller alive while
+in use. Each controller releases the top-level view returned by the
+legacy nib loader. The hosted regression checks cache eviction and view
+release after the autorelease pool drains and AppKit finishes teardown.
+The Debug build compiled arm64 and x86_64, and all 114 Intel hosted
+smoke tests passed.
+
 ## Registering a scripted global hotkey calls a missing initializer
 
 `ScriptEventAction` calls `initWithIdentifier:keyCombo:` on

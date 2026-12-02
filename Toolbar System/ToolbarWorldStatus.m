@@ -12,6 +12,9 @@
 #import "RDAtlantisSpawn.h"
 #import "RDAtlantisWorldInstance.h"
 #import <Lemuria/Lemuria.h>
+#import <objc/runtime.h>
+
+static char WorldStatusControllerKey;
 
 @interface ToolbarWorldStatus (Private)
 - (void) updateTimerFired:(NSTimer *) timer;
@@ -27,7 +30,8 @@
     if (self) {
         _rdToolbarItem = nil;
         _rdToolbarItemDict = [[NSMutableDictionary alloc] init];
-        _rdToolbarControllerDict = [[NSMutableDictionary alloc] init];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(windowWillClose:)
+                                                     name:NSWindowWillCloseNotification object:nil];
         
         _rdUpdateTimer = [[NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(updateTimerFired:) userInfo:nil repeats:YES] retain];    
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(selectionChanged:) name:@"RDLemuriaViewSelectionDidChange" object:nil];
@@ -40,7 +44,6 @@
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [_rdUpdateTimer invalidate];
     [_rdUpdateTimer release];
-    [_rdToolbarControllerDict release];
     [_rdToolbarItemDict release];
     [_rdToolbarItem release];
     [super dealloc];
@@ -58,12 +61,33 @@
             
             NSString *windowUID = [nestedWindow windowUID];
             if (windowUID) {
-                ToolbarWorldStatusController *controller = [_rdToolbarControllerDict objectForKey:windowUID];
+                ToolbarWorldStatusController *controller = objc_getAssociatedObject([_rdToolbarItemDict objectForKey:windowUID], &WorldStatusControllerKey);
             
                 if (controller) {
                     [controller updateForWorld:[spawn world]];
                 }
             }            
+        }
+    }
+}
+
+- (void) windowWillClose:(NSNotification *)notification
+{
+    NSWindow *window = [notification object];
+    if ([window isKindOfClass:[RDNestedViewWindow class]]) {
+        NSString *windowUID = [(RDNestedViewWindow *)window windowUID];
+        NSToolbarItem *item = [_rdToolbarItemDict objectForKey:windowUID];
+        if (item) {
+            NSToolbar *toolbar = [window toolbar];
+            NSUInteger index = [[toolbar items] indexOfObjectIdenticalTo:item];
+            if (toolbar && index != NSNotFound) {
+                // Teardown must not change the saved toolbar configuration.
+                [toolbar setAutosavesConfiguration:NO];
+                [toolbar removeItemAtIndex:index];
+            }
+            [item setView:nil];
+            objc_setAssociatedObject(item, &WorldStatusControllerKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            [_rdToolbarItemDict removeObjectForKey:windowUID];
         }
     }
 }
@@ -78,7 +102,7 @@
                 if ([window toolbar] && ([[window toolbar] displayMode] == NSToolbarDisplayModeLabelOnly))
                     return NO;
                     
-                ToolbarWorldStatusController *controller = [_rdToolbarControllerDict objectForKey:windowUID];
+                ToolbarWorldStatusController *controller = objc_getAssociatedObject([_rdToolbarItemDict objectForKey:windowUID], &WorldStatusControllerKey);
             
                 if (controller) {
                     id <RDNestedViewDescriptor> view = [[window displayView] selectedView];
@@ -116,27 +140,15 @@
         if (windowUID) {
             item = [_rdToolbarItemDict objectForKey:windowUID];
             if (!item) {
-                item = [[NSToolbarItem alloc] initWithItemIdentifier:[self toolbarItemIdentifier]];
+                item = [[[NSToolbarItem alloc] initWithItemIdentifier:[self toolbarItemIdentifier]] autorelease];
                 needsInit = YES;
                 [_rdToolbarItemDict setObject:item forKey:windowUID];
-//                [item autorelease];
             }
         }
     }
 
     if (needsInit) {        
         ToolbarWorldStatusController *controller = [[ToolbarWorldStatusController alloc] init];      
-        NSString *windowUID = nil;
-        
-        if (state)
-            windowUID = [state extraDataForKey:@"toolbar.windowUID"];
-        
-        if (!windowUID)
-            windowUID = @"palette";
-        
-        if (windowUID)
-            [_rdToolbarControllerDict setObject:controller forKey:windowUID];  
-    
         [item setLabel:@"Status"];
         [item setPaletteLabel:@"Current World Status"];
         NSView *view = [controller contentView];
@@ -145,6 +157,7 @@
         // AppKit can use a shorter height for the toolbar's display mode.
         [[[view heightAnchor] constraintLessThanOrEqualToConstant:size.height] setActive:YES];
         [item setView:view];
+        objc_setAssociatedObject(item, &WorldStatusControllerKey, controller, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         
         [controller release];
     }
@@ -167,7 +180,7 @@
         if ([windowWalk isVisible] && [windowWalk isKindOfClass:[RDNestedViewWindow class]]) {
             NSString *windowUID = [(RDNestedViewWindow *)windowWalk windowUID];
             
-            ToolbarWorldStatusController *controller = [_rdToolbarControllerDict objectForKey:windowUID];
+            ToolbarWorldStatusController *controller = objc_getAssociatedObject([_rdToolbarItemDict objectForKey:windowUID], &WorldStatusControllerKey);
             if (controller) {
                 RDAtlantisWorldInstance *world = nil;
                 RDAtlantisSpawn *spawn = nil;

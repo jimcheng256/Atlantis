@@ -47,6 +47,15 @@ NSMenu *g_searchMenu = nil;
     return self;
 }
 
+- (void) dealloc
+{
+    [_rdSearchField setDelegate:nil];
+    [[[_rdSearchField cell] cancelButtonCell] setTarget:nil];
+    // The legacy nib loader transfers ownership of the top-level view.
+    [_rdSearchView release];
+    [super dealloc];
+}
+
 - (NSView *) contentView
 {
     return _rdSearchView;
