@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-02 is **increment 5 through batch 114**, spawn removal sheet.
+Status as of 2026-12-02 is **increment 5 through batch 115**, spawn divider background.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline

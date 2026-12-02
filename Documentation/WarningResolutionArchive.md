@@ -2535,3 +2535,24 @@ and Lemuria stayed at 694. The general format probe no longer extracts
 the retired spawn formatter. The focused sheet probe checks the exact
 message. See the [handoff](WarningResolutionHandoff.md#resume-here) for
 artifacts.
+
+### Batch 115, spawn divider background
+
+Atlantis supplies the named divider background to Lemuria's
+`setDividerBackground:`. Lemuria already copies an unflipped image
+and flips its copy. Atlantis now relies on that contract for the
+same drawing orientation.
+
+The standalone probe exercises the production setup and both Lemuria
+image setters. The assertions passed at `0597486` and after the edit.
+They verify the flipped background, exact TIFF representations, divider
+thickness, and absent assets.
+
+```sh
+python3 -m unittest discover -s Tests/WarningResolution -p test_spawn_divider_image.py -v
+```
+
+The fresh universal Debug build removed the Atlantis app warning on both
+architectures. Atlantis dropped from 357 to 355 warning lines and
+Lemuria stayed at 694. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

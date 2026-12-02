@@ -3,6 +3,21 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 115](WarningResolutionArchive.md#batch-115-spawn-divider-background).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch115.V0EArJ/build.log`.
+  Compared with batch 114, it removed two Atlantis warning lines,
+  leaving 355 Atlantis lines and 694 Lemuria lines.
+- The divider asset assertions passed at `0597486` and after the edit.
+  Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 169 standalone tests, 17 numeric alias checks, and 115 Intel
+  hosted smoke tests passed. Smoke results under
+  `/tmp/atlantis-batch115.V0EArJ/smoke` record the pre-commit revision
+  `0597486`.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 114 checkpoint
+
+- Increment 5 is through
   [batch 114](WarningResolutionArchive.md#batch-114-spawn-removal-sheet).
   The fresh universal Debug baseline is `/tmp/atlantis-batch114.DCrmhJ/build.log`.
   Compared with batch 113, it removed six Atlantis warning lines,
