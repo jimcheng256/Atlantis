@@ -974,16 +974,15 @@
 
 - (void)handleRemoveResult:(NSAlert *)alert returnCode:(int)returnCode  contextInfo:(void  *)contextInfo
 {
-    NSNumber *rowNum = (NSNumber *)contextInfo;
-    NSInteger row = [rowNum integerValue];
-    
-    if ((row != -1) && (returnCode == NSAlertDefaultReturn)) {
-        WorldSpawnRecord *current = [_rdSpawnList itemAtRow:row];
-        [_rdSpawnList deselectRow:row];
-        [self traverseAndRemove:current];
+    WorldSpawnRecord *record = (WorldSpawnRecord *)contextInfo;
+    if (returnCode == NSAlertDefaultReturn) {
+        NSInteger row = [_rdSpawnList rowForItem:record];
+        if (row != -1)
+            [_rdSpawnList deselectRow:row];
+        [self traverseAndRemove:record];
         [_rdSpawnList reloadData];
     }
-    [rowNum release];
+    [record release];
 }
 
 - (IBAction) removeSpawn:(id) sender
@@ -993,11 +992,13 @@
         return;
 
     [window makeFirstResponder:window];
-    NSInteger row = [_rdSpawnList selectedRow];
-    // The sheet callback releases the context after reading the row.
-    NSNumber *current = [[NSNumber alloc] initWithInteger:row];
+    WorldSpawnRecord *record = [self currentSelectedSpawn];
+    if (!record || record == _rdRootSpawn)
+        return;
 
-    [self askQuestion:@"Really Remove?" info:@"Removing this spawn or folder will remove it and all its children." action:@selector(handleRemoveResult:returnCode:contextInfo:) context:current];
+    // Keep the selected record alive until the sheet callback releases it.
+    [record retain];
+    [self askQuestion:@"Really Remove?" info:@"Removing this spawn or folder will remove it and all its children." action:@selector(handleRemoveResult:returnCode:contextInfo:) context:record];
 }
 
 - (IBAction) toggleActivity:(id) sender

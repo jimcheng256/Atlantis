@@ -1005,3 +1005,16 @@ callback also saved the selected directory.
 Keep the existing icon and last successful directory when a selected file
 cannot be decoded. The open-panel deprecation is deferred until the
 picker's validation behavior is addressed.
+
+## Keep spawn removal bound to the confirmed record
+
+At `341a417`, the Spawns editor stored the selected outline row when it
+opened a removal sheet. A hosted test collapsed a folder programmatically
+while the sheet was open. The original row moved to an unrelated sibling,
+which the confirmation deleted while leaving the intended spawn intact.
+
+The confirmation now retains the selected spawn record and removes that
+record from the editor's model. It uses the record's current row only to
+update selection. If a folder collapses, the originally selected child
+can still be removed. The hosted regression checks that the unrelated
+sibling remains.
