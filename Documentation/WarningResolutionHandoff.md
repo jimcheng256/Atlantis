@@ -3,6 +3,19 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 118](WarningResolutionArchive.md#batch-118-sound-action-configuration-lifecycle).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch118.zBJWta/build.log`.
+  At `1fa4c35`, it removed two Atlantis warning lines compared with
+  batch 117, leaving 345 Atlantis lines and 694 Lemuria lines.
+- Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 171 standalone tests, 17 numeric alias checks, and 118 Intel
+  hosted smoke tests passed. Smoke results under `/tmp/atlantis-batch118.zBJWta/smoke`
+  include the three Sound configuration lifecycle tests.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 117 checkpoint
+
+- Increment 5 is through
   [batch 117](WarningResolutionArchive.md#batch-117-play-sound-file-picker).
   The fresh universal Debug baseline is `/tmp/atlantis-batch117.wwnA8G/build.log`.
   Compared with batch 116, it removed six Atlantis warning lines,
