@@ -3,6 +3,25 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 106](WarningResolutionArchive.md#batch-106-world-archive-loading).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch106.oXOcAu/build.log`.
+  Compared with `572296b`, it removed two Atlantis deprecation lines,
+  leaving 397 Atlantis lines and 694 Lemuria lines. The comparison and
+  numbered warning extract are beside the build log.
+- The legacy archive probe passed on `572296b` and after the edit.
+  The rejection probe passed after the edit. The first standalone run
+  passed 160 tests and exposed a stale method extraction in the world
+  count probe. After updating the extraction, all seven world probes
+  passed, including the two new archive checks.
+- Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 17 numeric alias checks and 108 hosted smoke tests on Intel passed.
+  The smoke results are under `/tmp/atlantis-batch106.oXOcAu/smoke`.
+  The capture records the pre-commit revision `572296b`.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 105 checkpoint
+
+- Increment 5 is through
   [batch 105](WarningResolutionArchive.md#batch-105-file-removal).
   The fresh universal Debug baseline is `/tmp/atlantis-batch105.25hIKC/build.log`.
   Compared with `271d20b`, it removed four Atlantis deprecation lines,

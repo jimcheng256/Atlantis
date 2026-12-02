@@ -9,6 +9,11 @@ import unittest
 
 SOURCE = Path(__file__).resolve().parents[2] / "Worlds/WorldCollection.m"
 PROBE = r'''
+@interface RDAtlantisWorldPreferences : NSObject
+@end
+@implementation RDAtlantisWorldPreferences
+@end
+
 @interface SyntheticWorlds : NSObject
 @property NSUInteger count;
 @end
@@ -57,7 +62,10 @@ class WorldCollectionCountTests(unittest.TestCase):
         source = SOURCE.read_text()
         methods = [
             re.search(pattern, source, re.M | re.S)[0]
-            for pattern in (r"^- \(\w+\) count\n\{.*?^}", r"^- \(void\) loadAllWorlds\n\{.*?^}")
+            for pattern in (
+                r"^- \(\w+\) count\n\{.*?^}",
+                r"^- \(void\) loadAllWorlds\n.*?(?=^- \(void\) doAutoconnects)",
+            )
         ]
         with tempfile.TemporaryDirectory(prefix="atlantis-world-count.") as temp:
             path = Path(temp) / "probe.m"

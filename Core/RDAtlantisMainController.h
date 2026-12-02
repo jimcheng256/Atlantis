@@ -59,6 +59,7 @@
     ToolbarCollection *   _rdToolbarEvents;
     
     WorldCollection *     _rdWorlds;
+    NSArray<NSString *> * _rdRejectedWorldArchivePaths;
     AddressBook *         _rdAddressBook;
     
     AtlantisPreferenceController *  _rdPreferenceWindow;

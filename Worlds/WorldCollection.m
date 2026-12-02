@@ -226,7 +226,13 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
 
 - (void) loadAllWorlds
 {
+    [self loadWorldsReturningRejectedArchivePaths];
+}
+
+- (NSArray<NSString *> *)loadWorldsReturningRejectedArchivePaths
+{
     NSString *worldPath = _worldDirectory;
+    NSMutableArray<NSString *> *rejectedPaths = [NSMutableArray array];
 
     NSDirectoryEnumerator *dirEnum = [[NSFileManager defaultManager] enumeratorAtPath:worldPath];
     NSString *filename;
@@ -235,16 +241,34 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
         if ([[filename pathExtension] isEqualToString:@"awd"]) {
             NSString *fullPath = [NSString stringWithFormat:@"%@/%@", worldPath, filename];
             
-            RDAtlantisWorldPreferences *newPrefs = [NSKeyedUnarchiver unarchiveObjectWithFile:fullPath];
-            if (newPrefs) {
-                [_rdWorlds addObject:newPrefs];                
+            NSData *data = [NSData dataWithContentsOfFile:fullPath];
+            NSKeyedUnarchiver *decoder = nil;
+            @try {
+                if (data) {
+                    decoder = [[NSKeyedUnarchiver alloc] initForReadingFromData:data error:NULL];
+                    // Existing world archives contain classes that implement NSCoding.
+                    [decoder setRequiresSecureCoding:NO];
+                    [decoder setDecodingFailurePolicy:NSDecodingFailurePolicySetErrorAndReturn];
+                    id root = [decoder decodeObjectForKey:NSKeyedArchiveRootObjectKey];
+                    [decoder finishDecoding];
+                    if (![decoder error] && [root isKindOfClass:[RDAtlantisWorldPreferences class]]) {
+                        [_rdWorlds addObject:root];
+                        continue;
+                    }
+                }
+            } @catch (NSException *exception) {
+                NSLog(@"Could not decode world archive %@: %@", fullPath, [exception reason]);
+            } @finally {
+                [decoder release];
             }
+            [rejectedPaths addObject:fullPath];
         }
     }
     [self sortWorlds];
     if ([self count] == 0) {
         [self addDefaultWorlds];
     }
+    return [rejectedPaths sortedArrayUsingSelector:@selector(compare:)];
 }
 
 - (void) doAutoconnects

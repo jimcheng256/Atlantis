@@ -26,6 +26,7 @@
 - (RDAtlantisWorldPreferences *) worldForUUID:(NSString *) uuid;
 
 - (void) loadAllWorlds;
+- (NSArray<NSString *> *)loadWorldsReturningRejectedArchivePaths;
 - (void) saveAllWorlds;
 - (void) saveDirtyWorlds;
 - (void) saveWorld:(RDAtlantisWorldPreferences *)world;

@@ -4,6 +4,71 @@ import XCTest
 
 final class AddressBookTests: XCTestCase {
     @MainActor
+    func testWorldArchiveLoaderKeepsValidWorldsAndReportsRejectedPaths() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let validArchive = directory.appendingPathComponent("valid.awd")
+        let world = try XCTUnwrap(RDAtlantisWorldPreferences())
+        world.setPreference("Archive fixture", forKey: "atlantis.world.name", withCharacter: nil)
+        try NSKeyedArchiver.archivedData(withRootObject: world, requiringSecureCoding: false)
+            .write(to: validArchive)
+        let wrongType = directory.appendingPathComponent("wrong-type.awd")
+        let wrongTypeData = try NSKeyedArchiver.archivedData(withRootObject: "fixture", requiringSecureCoding: false)
+        try wrongTypeData.write(to: wrongType)
+        let corrupt = directory.appendingPathComponent("corrupt.awd")
+        let corruptData = Data("invalid archive".utf8)
+        try corruptData.write(to: corrupt)
+
+        let collection = try XCTUnwrap(WorldCollection(worldDirectory: directory.path))
+        XCTAssertEqual(collection.loadWorldsReturningRejectedArchivePaths(), [corrupt.path, wrongType.path])
+        XCTAssertEqual(collection.count(), 1)
+        XCTAssertNotNil(collection.world(forName: "Archive fixture"))
+        XCTAssertEqual(try Data(contentsOf: wrongType), wrongTypeData)
+        XCTAssertEqual(try Data(contentsOf: corrupt), corruptData)
+
+        try FileManager.default.removeItem(at: validArchive)
+        let recoveryCollection = try XCTUnwrap(WorldCollection(worldDirectory: directory.path))
+        XCTAssertEqual(recoveryCollection.loadWorldsReturningRejectedArchivePaths(), [corrupt.path, wrongType.path])
+        XCTAssertGreaterThan(recoveryCollection.count(), 0)
+    }
+
+    @MainActor
+    func testRejectedWorldArchiveAlertNamesFileAndHasOneOKButton() throws {
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let path = "/tmp/fixture/rejected.awd"
+        let dismissAlert = Timer(timeInterval: 0.05, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                guard let content = NSApp.modalWindow?.contentView else {
+                    XCTFail("Expected a modal alert")
+                    NSApp.stopModal()
+                    return
+                }
+                var pending = [content]
+                var views: [NSView] = []
+                while let view = pending.popLast() {
+                    views.append(view)
+                    pending.append(contentsOf: view.subviews)
+                }
+                XCTAssertTrue(views.compactMap { $0 as? NSTextField }
+                    .contains { $0.stringValue.contains(path) })
+                let buttons = views.compactMap { $0 as? NSButton }
+                XCTAssertEqual(buttons.map(\.title), ["OK"])
+                if let button = buttons.first(where: { $0.title == "OK" }) {
+                    button.performClick(nil)
+                } else {
+                    NSApp.stopModal()
+                }
+            }
+        }
+        RunLoop.main.add(dismissAlert, forMode: .modalPanel)
+        defer { dismissAlert.invalidate() }
+        _ = controller.perform(NSSelectorFromString("showRejectedWorldArchiveAtPath:"), with: path)
+        XCTAssertFalse(dismissAlert.isValid, "The rejected archive should open a modal alert")
+    }
+
+    @MainActor
     func testOpeningEmptyWorldXMLPresentsAnAlertAndAllowsAnotherImport() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

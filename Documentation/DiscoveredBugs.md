@@ -445,6 +445,11 @@ directory contains mixed entries, and handle default seeding when
 every existing archive is rejected. Keep the failing files available
 for recovery and verify loading existing world archives.
 
+Batch 106 validates the decoded root before adding it to the collection.
+Startup shows an OK-only alert with each rejected archive's path. Valid
+worlds still load, rejected files stay on disk, and the built-in worlds
+appear when none load. The secure-coding migration remains tracked separately.
+
 ## Handle unterminated AML tags without throwing
 
 GitHub issue: [#20](https://github.com/jimcheng256/Atlantis/issues/20)
