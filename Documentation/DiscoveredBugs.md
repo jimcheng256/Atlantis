@@ -1039,3 +1039,23 @@ The Play Sound picker currently lists WAV, AIF/AIFF, SND, MP3, and AAC.
 Evaluate additional formats such as M4A, FLAC, and CAF with real fixtures
 on supported macOS versions. Verify selection, playback, and archive
 round trips for the formats added, and update the action description.
+
+## Release the Play Sound configuration view after editor teardown
+
+At `e1f3d77`, the Sound action's legacy nib view stayed alive after
+the action deallocated. In the hosted Event Editor, discarding a row
+could also leave its Lemuria content container holding the view. Closing
+the editor with Browse open removed the sheet without completing the
+picker callback, which kept the action alive.
+
+The Sound action now retains its top-level view explicitly and clears
+the Browse target before releasing that view. The editor clears action
+row content when it discards the row, and a window close cancels the
+pending Browse sheet. Hosted tests exercise view reuse after switching
+events, confirmed removal, and closing the editor with Browse open.
+
+The [shared action creation audit](#event-creation-skips-initialization-and-loses-the-world-idle-default)
+covers a separate ownership path. The editor menu and Action Picker
+allocate with `class_createInstance` and pass the owned object to the
+delegate without balancing that reference. These lifecycle tests
+exercise configured actions whose ownership is already balanced.

@@ -47,6 +47,9 @@
 
 - (void) dealloc
 {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [_rdBrowseButton setTarget:nil];
+    [_rdInternalConfigurationView release];
     [_rdSound release];
     [_rdSoundFilename release];
     [super dealloc];
@@ -89,8 +92,9 @@
 
 - (NSView *) actionConfigurationView
 {
-    if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_PlaySound" owner:self];
+    if (!_rdInternalConfigurationView
+        && [[NSBundle mainBundle] loadNibNamed:@"ActionConf_PlaySound" owner:self topLevelObjects:NULL]) {
+        [_rdInternalConfigurationView retain];
     }
 
     if (_rdSoundFilename)
@@ -112,13 +116,20 @@
         [_rdSoundFilenameField setStringValue:_rdSoundFilename];
     }    
     
+    [[NSNotificationCenter defaultCenter] removeObserver:self name:NSWindowWillCloseNotification object:nil];
+    _rdOpenPanel = nil;
     _rdPanelIsOpen = NO;
 }
 
+- (void) soundEditorWindowWillClose:(NSNotification *)notification
+{
+    [_rdOpenPanel cancel:nil];
+}
 
 - (void) browseForFile:(id) sender
 {
-    if (_rdPanelIsOpen)
+    NSWindow *window = [_rdInternalConfigurationView window];
+    if (_rdPanelIsOpen || !window)
         return;
         
     NSString *lastPath = [RDAtlantisDefaults() stringForKey:@"action.sound.lastDirectory"];
@@ -136,8 +147,11 @@
         [types addObject:[UTType typeWithFilenameExtension:extension]];
     }
     [panel setAllowedContentTypes:types];
+    _rdOpenPanel = panel;
     _rdPanelIsOpen = YES;
-    [panel beginSheetModalForWindow:[_rdInternalConfigurationView window] completionHandler:^(NSModalResponse response) {
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(soundEditorWindowWillClose:)
+                                                 name:NSWindowWillCloseNotification object:window];
+    [panel beginSheetModalForWindow:window completionHandler:^(NSModalResponse response) {
         [self completeSoundPanel:panel response:response];
     }];
 }

@@ -196,6 +196,140 @@ final class EventRemovalTests: XCTestCase {
     }
 
     @MainActor
+    func testDetachedSoundConfigurationViewReleasesWithAction() throws {
+        weak var releasedAction: NSObject?
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let type = try XCTUnwrap(NSClassFromString("Action_SoundPlay") as? NSObject.Type)
+            let action = type.init()
+            let view = try XCTUnwrap(action.perform(NSSelectorFromString("actionConfigurationView"))?
+                .takeUnretainedValue() as? NSView)
+            let window = testHostWindow(for: view)
+            releasedAction = action
+            releasedView = view
+            XCTAssertTrue(view.window === window)
+            window.contentView = nil
+            window.close()
+        }
+        XCTAssertNil(releasedAction)
+        XCTAssertNil(releasedView, "The detached configuration view should release with its action")
+    }
+
+    @MainActor
+    func testSoundActionReusesItsViewAndReleasesItOnRemoval() throws {
+        weak var removedAction: AnyObject?
+        weak var removedView: NSView?
+        try autoreleasepool {
+            try withSoundActionEditor { editor, table, chain, event, window in
+                let action = try XCTUnwrap(event.eventActions()?.first as AnyObject?)
+                let row = table.selectedRow
+                let view = try XCTUnwrap(chain.item(atPosition: 0)?.mainContentView())
+                removedAction = action
+                removedView = view
+
+                let otherRow = row == 0 ? 1 : 0
+                table.selectRowIndexes(IndexSet(integer: otherRow), byExtendingSelection: false)
+                editor.refreshSelection()
+                XCTAssertEqual(table.selectedRow, otherRow)
+                XCTAssertNil(chain.item(atPosition: 0))
+                XCTAssertNil(view.window)
+                table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+                editor.refreshSelection()
+
+                let item = try XCTUnwrap(chain.item(atPosition: 0))
+                XCTAssertTrue(item.mainContentView() === view)
+                XCTAssertTrue(view.window === window)
+                let browse = try XCTUnwrap(view.subviews.compactMap { $0 as? NSButton }.first)
+                XCTAssertTrue(browse.target as AnyObject? === action)
+                XCTAssertEqual(browse.action, NSSelectorFromString("browseForFile:"))
+
+                let point = item.convert(NSPoint(x: item.bounds.midX, y: item.bounds.midY), to: nil)
+                let click = try XCTUnwrap(NSEvent.mouseEvent(
+                    with: .leftMouseDown, location: point, modifierFlags: [], timestamp: 0,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+                ))
+                chain.mouseDown(with: click)
+                XCTAssertTrue(chain.currentActiveItem() === item)
+                editor.removeAction(nil)
+                let sheet = try XCTUnwrap(window.attachedSheet)
+                window.endSheet(sheet, returnCode: .alertSecondButtonReturn)
+                XCTAssertEqual(event.eventActions()?.count, 0)
+                XCTAssertNil(view.window)
+            }
+        }
+        XCTAssertNil(removedAction)
+        XCTAssertNil(removedView, "parent: \(String(describing: removedView?.superview)), window: \(String(describing: removedView?.window))")
+    }
+
+    @MainActor
+    func testClosingEventEditorEndsSoundBrowseAndReleasesItsAction() throws {
+        weak var closedAction: AnyObject?
+        weak var closedView: NSView?
+        try autoreleasepool {
+            try withSoundActionEditor { _, _, chain, event, window in
+                let action = try XCTUnwrap(event.eventActions()?.first as? NSObject)
+                let view = try XCTUnwrap(chain.item(atPosition: 0)?.mainContentView())
+                closedAction = action
+                closedView = view
+                let browse = try XCTUnwrap(view.subviews.compactMap { $0 as? NSButton }.first)
+                browse.performClick(nil)
+                XCTAssertNotNil(window.attachedSheet)
+                XCTAssertEqual(action.value(forKey: "rdPanelIsOpen") as? Bool, true)
+
+                window.close()
+                waitForSoundTeardown {
+                    window.attachedSheet == nil && action.value(forKey: "rdPanelIsOpen") as? Bool == false
+                }
+                XCTAssertNil(window.attachedSheet)
+                XCTAssertEqual(action.value(forKey: "rdPanelIsOpen") as? Bool, false)
+            }
+        }
+        waitForSoundTeardown { closedAction == nil && closedView == nil }
+        XCTAssertNil(closedAction)
+        XCTAssertNil(closedView, "parent: \(String(describing: closedView?.superview)), window: \(String(describing: closedView?.window))")
+    }
+
+    @MainActor
+    private func waitForSoundTeardown(_ finished: () -> Bool) {
+        let deadline = Date().addingTimeInterval(2)
+        while !finished() && Date() < deadline {
+            autoreleasepool { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+        }
+    }
+
+    @MainActor
+    private func withSoundActionEditor(
+        _ body: (EventEditor, NSTableView, RDChainedListView, ToolbarUserEvent, NSWindow) throws -> Void
+    ) throws {
+        let collection = ToolbarCollection()
+        let editor = EventEditor()
+        editor.confirmsActionRemoval = true
+        editor.setDataRepresentation(collection)
+        editor.setForEventType(ToolbarUserEvent())
+        let delegate = ToolbarEventEditorDelegate(editor: editor, collection: collection)
+        let view = try XCTUnwrap(editor.editorView())
+        let window = testHostWindow(for: view)
+        defer {
+            window.contentView = nil
+            window.close()
+            withExtendedLifetime(delegate) {}
+        }
+        delegate.addEvent()
+        let event = try XCTUnwrap(collection.events()?.first as? ToolbarUserEvent)
+        let actionType = try XCTUnwrap(NSClassFromString("Action_SoundPlay") as? NSObject.Type)
+        let action = try XCTUnwrap(actionType.init() as? EventActionProtocol)
+        event.eventAddAction(action)
+        delegate.addEvent()
+        editor.selectEvent(event)
+        editor.refreshSelection()
+        let table = try XCTUnwrap(testPreferenceTable(in: view))
+        let tabs = try XCTUnwrap(testTabView(in: view))
+        tabs.selectTabViewItem(withIdentifier: "eventActs")
+        let chain = try XCTUnwrap(testChainedListView(in: try XCTUnwrap(tabs.selectedTabViewItem?.view)))
+        try body(editor, table, chain, event, window)
+    }
+
+    @MainActor
     private func assertChainRemovalsWaitForConfirmation(
         in view: NSView,
         supportsConditions: Bool,

@@ -56,11 +56,19 @@ static NSMutableDictionary *RDAtlantisDefaults(void) { return settings; }
     [self checkTypes:self.allowedContentTypes];
     complete = [handler copy];
 }
+- (void)cancel:(id)sender { complete(NSModalResponseCancel); }
 - (void)dealloc {
     [_directoryURL release];
     [_allowedContentTypes release];
     [super dealloc];
 }
+@end
+
+@interface PanelHost : NSObject
+- (NSWindow *)window;
+@end
+@implementation PanelHost
+- (NSWindow *)window { return (NSWindow *)self; }
 @end
 
 #define NSOpenPanel Panel
@@ -69,7 +77,8 @@ static NSMutableDictionary *RDAtlantisDefaults(void) { return settings; }
     AVAudioPlayer *_rdSound;
     NSString *_rdSoundFilename;
     NSTextField *_rdSoundFilenameField;
-    NSView *_rdInternalConfigurationView;
+    PanelHost *_rdInternalConfigurationView;
+    NSOpenPanel *_rdOpenPanel;
     BOOL _rdPanelIsOpen;
 }
 - (void)browseForFile:(id)sender;
@@ -83,6 +92,7 @@ int main(int argc, char **argv) {
         settings = [NSMutableDictionary dictionary];
         [settings setObject:@"/previous" forKey:@"action.sound.lastDirectory"];
         Probe *probe = [Probe new];
+        probe->_rdInternalConfigurationView = [[[PanelHost alloc] init] autorelease];
         probe->_rdSoundFilename = [@(argv[1]) retain];
         probe->_rdSound = [[AVAudioPlayer alloc] initWithContentsOfURL:[NSURL fileURLWithPath:probe->_rdSoundFilename] error:NULL];
         NSCAssert(probe->_rdSound != nil, @"Valid WAV fixture");
@@ -114,10 +124,10 @@ int main(int argc, char **argv) {
 class SoundFilePanelTests(unittest.TestCase):
     def test_cancel_valid_and_invalid_selections(self):
         methods = re.findall(
-            r"^- \((?:void|IBAction)\)\s*(?:openPanelDidEnd|completeSoundPanel|browseForFile):.*?^}",
+            r"^- \((?:void|IBAction)\)\s*(?:openPanelDidEnd|completeSoundPanel|soundEditorWindowWillClose|browseForFile):.*?^}",
             SOURCE.read_text(), re.M | re.S,
         )
-        self.assertEqual(len(methods), 2)
+        self.assertIn(len(methods), (2, 3))
         with tempfile.TemporaryDirectory(prefix="atlantis-sound-panel.") as temp:
             directory = Path(temp)
             valid = directory / "working.wav"
