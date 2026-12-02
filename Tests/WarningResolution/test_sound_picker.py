@@ -22,6 +22,8 @@ static NSUserDefaults *RDAtlantisDefaults(void) { return defaults; }
 @property (copy) NSString *directory;
 @end
 @implementation Panel
+- (NSURL *)URL { return [NSURL fileURLWithPath:self.filename]; }
+- (NSURL *)directoryURL { return [NSURL fileURLWithPath:self.directory isDirectory:YES]; }
 - (void)dealloc { [_filename release]; [_directory release]; [super dealloc]; }
 @end
 
@@ -59,7 +61,7 @@ int main(int argc, char **argv) {
         panel.directory = [panel.filename stringByDeletingLastPathComponent];
 
         @try {
-            [probe openPanelDidEnd:(NSOpenPanel *)panel returnCode:NSModalResponseCancel contextInfo:NULL];
+            [probe completeSoundPanel:(NSOpenPanel *)panel response:NSModalResponseCancel];
             assert(!probe->_rdPanelIsOpen && !probe->_rdSound);
             assert([probe->_rdSoundFilename isEqualToString:@"original.wav"]);
             assert([field.stringValue isEqualToString:@"original.wav"]);
@@ -67,7 +69,7 @@ int main(int argc, char **argv) {
 
             if (strcmp(argv[2], "accept") == 0) {
                 probe->_rdPanelIsOpen = YES;
-                [probe openPanelDidEnd:(NSOpenPanel *)panel returnCode:NSModalResponseOK contextInfo:NULL];
+                [probe completeSoundPanel:(NSOpenPanel *)panel response:NSModalResponseOK];
                 assert(!probe->_rdPanelIsOpen);
                 assert([probe->_rdSoundFilename isEqualToString:panel.filename]);
                 assert([field.stringValue isEqualToString:panel.filename]);
@@ -94,7 +96,7 @@ class SoundPickerTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="atlantis-sound-picker.")
         cls.addClassCleanup(temporary.cleanup)
         root = Path(temporary.name)
-        method = re.search(r"^- \(void\)openPanelDidEnd:[^\n]+\n\{.*?^}", SOURCE.read_text(), re.M | re.S)[0]
+        method = re.search(r"^- \(void\)completeSoundPanel:[^\n]+\n\{.*?^}", SOURCE.read_text(), re.M | re.S)[0]
         probe = root / "probe.m"
         probe.write_text(FIXTURE.replace("COMPLETION", method))
         cls.binary = root / "probe"
