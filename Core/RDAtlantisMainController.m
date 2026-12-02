@@ -174,6 +174,12 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) applicationDidFinishLaunching:(NSNotification *)notification
 {
+    for (NSString *path in _rdRejectedWorldArchivePaths) {
+        [self showRejectedWorldArchiveAtPath:path];
+    }
+    [_rdRejectedWorldArchivePaths release];
+    _rdRejectedWorldArchivePaths = nil;
+
     if (!RDAtlantisHasProfile()) [[SUUpdater sharedUpdater] resetUpdateCycle];
     [_rdScriptSystem refreshEngines:nil];
     
@@ -624,6 +630,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) dealloc
 {
+    [_rdRejectedWorldArchivePaths release];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [self saveAllData];
 
@@ -1409,9 +1416,20 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) loadWorlds
 {
-    [_rdWorlds loadAllWorlds];
+    [_rdRejectedWorldArchivePaths release];
+    _rdRejectedWorldArchivePaths = [[_rdWorlds loadWorldsReturningRejectedArchivePaths] copy];
     _rdAddressBook = [[AddressBook alloc] init];
     [_rdAddressBook setWorldCollection:_rdWorlds];    
+}
+
+- (void)showRejectedWorldArchiveAtPath:(NSString *)path
+{
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setMessageText:@"World archive could not be loaded"];
+    [alert setInformativeText:[NSString stringWithFormat:@"Atlantis skipped this world archive:\n%@", path]];
+    [alert addButtonWithTitle:@"OK"];
+    [alert runModal];
+    [alert release];
 }
 
 - (void) saveWorlds

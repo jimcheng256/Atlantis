@@ -12,6 +12,10 @@ The suite name derives from the canonical path. Reopening that path reuses
 the suite. macOS stores suite preferences separately from the profile's
 archive files. Moving the directory changes the suite identity.
 
+During startup, Atlantis loads valid world archives and shows an OK-only
+dialog with the path of each rejected `.awd` file. The rejected files
+stay on disk. If no worlds load, Atlantis displays its built-in worlds.
+
 Atlantis-owned preferences, worlds, hotkeys, toolbar events, globals,
 and the default log directory use the selected profile. In **Open
 Specific Logfile**, a relative path such as `MUD/session.txt` resolves

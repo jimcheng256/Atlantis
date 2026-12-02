@@ -2335,3 +2335,25 @@ The fresh universal Debug test build removed two warning sites on arm64
 and x86_64. Atlantis dropped from 403 to 399 warning lines with no new
 sites. Lemuria stayed at 694. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 106, world archive loading
+
+The startup loader accepts existing keyed world archives, checks decoded
+root types before sorting, and collects rejected file paths. Startup
+shows a modal alert for each rejected path and continues when the user
+clicks OK. Valid worlds load from mixed directories, rejected files stay
+on disk, and the existing built-in fallback applies when no worlds load.
+
+The legacy archive probe passed on `572296b` and after the edit.
+The rejection probe and hosted tests covered wrong root types, corrupt
+data, mixed directories, the all-rejected fallback, and the actual alert.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 -m unittest discover -s Tests/WarningResolution -p test_world_archive_loading.py -v
+```
+
+The fresh universal Debug test build removed one warning site on arm64
+and x86_64. Atlantis dropped from 399 to 397 warning lines with no new
+sites. Lemuria stayed at 694. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
