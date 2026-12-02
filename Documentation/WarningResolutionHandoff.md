@@ -3,6 +3,25 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 117](WarningResolutionArchive.md#batch-117-play-sound-file-picker).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch117.wwnA8G/build.log`.
+  Compared with batch 116, it removed six Atlantis warning lines,
+  leaving 347 Atlantis lines and 694 Lemuria lines.
+- The sound panel probe passed at `834a4c7` and after the edit.
+  Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  The full standalone run passed 169 tests. The two existing sound
+  completion tests passed on rerun after updating their selector and URL
+  fixture. All 17 numeric alias checks and 115 Intel hosted smoke tests
+  passed. Smoke results under `/tmp/atlantis-batch117.wwnA8G/smoke`
+  record the pre-commit revision `834a4c7`.
+- The Play Sound follow-ups track
+  [decode failures](DiscoveredBugs.md#preserve-the-working-sound-when-a-selected-file-cannot-decode)
+  and [modern formats](DiscoveredBugs.md#expand-play-sound-to-modern-audio-file-formats).
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 116 checkpoint
+
+- Increment 5 is through
   [batch 116](WarningResolutionArchive.md#batch-116-about-box-credits).
   The fresh universal Debug baseline is `/tmp/atlantis-batch116.jxSkVC/build.log`.
   Compared with batch 115, it removed two Atlantis warning lines,

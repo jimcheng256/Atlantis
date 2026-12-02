@@ -1018,3 +1018,24 @@ record from the editor's model. It uses the record's current row only to
 update selection. If a folder collapses, the originally selected child
 can still be removed. The hosted regression checks that the unrelated
 sibling remains.
+
+## Preserve the working sound when a selected file cannot decode
+
+GitHub issue: [#58](https://github.com/jimcheng256/Atlantis/issues/58)
+
+Play Sound accepts a file whose extension passes the picker filter. A
+probe with a valid WAV followed by a text file named `broken.wav`
+confirmed that the action saves the replacement filename and directory
+even when `AVAudioPlayer` returns nil. The action then plays nothing.
+The panel API migration preserves this behavior. The follow-up can
+validate the selection before replacing the working sound and report
+the decode failure.
+
+## Expand Play Sound to modern audio file formats
+
+GitHub issue: [#59](https://github.com/jimcheng256/Atlantis/issues/59)
+
+The Play Sound picker currently lists WAV, AIF/AIFF, SND, MP3, and AAC.
+Evaluate additional formats such as M4A, FLAC, and CAF with real fixtures
+on supported macOS versions. Verify selection, playback, and archive
+round trips for the formats added, and update the action description.

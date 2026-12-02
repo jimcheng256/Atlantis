@@ -8,6 +8,7 @@
 //
 
 #import "Action-SoundPlay.h"
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 
 @implementation Action_SoundPlay
@@ -98,13 +99,13 @@
     return _rdInternalConfigurationView;
 }
 
-- (void)openPanelDidEnd:(NSOpenPanel *)panel returnCode:(int)returnCode  contextInfo:(void  *)contextInfo
+- (void)completeSoundPanel:(NSOpenPanel *)panel response:(NSModalResponse)returnCode
 {
     if (returnCode == NSModalResponseOK) {
-        [RDAtlantisDefaults() setObject:[panel directory] forKey:@"action.sound.lastDirectory"];
+        [RDAtlantisDefaults() setObject:[[panel directoryURL] path] forKey:@"action.sound.lastDirectory"];
         
         [_rdSoundFilename release];
-        _rdSoundFilename = [[panel filename] retain];
+        _rdSoundFilename = [[[panel URL] path] retain];
         [_rdSound release];
         NSURL *fileURL = [NSURL fileURLWithPath:_rdSoundFilename];
         _rdSound = [[AVAudioPlayer alloc] initWithContentsOfURL:fileURL error:nil];
@@ -128,9 +129,17 @@
     lastPath = [lastPath stringByExpandingTildeInPath];
         
     NSOpenPanel *panel = [NSOpenPanel openPanel];
-    NSArray *allowed = [NSArray arrayWithObjects:@"wav",@"aif",@"aiff",@"snd",@"mp3",@"aac",nil];
+    [panel setDirectoryURL:[NSURL fileURLWithPath:lastPath isDirectory:YES]];
+    NSArray *extensions = @[@"wav", @"aif", @"aiff", @"snd", @"mp3", @"aac"];
+    NSMutableArray<UTType *> *types = [NSMutableArray arrayWithCapacity:[extensions count]];
+    for (NSString *extension in extensions) {
+        [types addObject:[UTType typeWithFilenameExtension:extension]];
+    }
+    [panel setAllowedContentTypes:types];
     _rdPanelIsOpen = YES;
-    [panel beginSheetForDirectory:lastPath file:nil types:allowed modalForWindow:[_rdInternalConfigurationView window] modalDelegate:self didEndSelector:@selector(openPanelDidEnd:returnCode:contextInfo:) contextInfo:nil];
+    [panel beginSheetModalForWindow:[_rdInternalConfigurationView window] completionHandler:^(NSModalResponse response) {
+        [self completeSoundPanel:panel response:response];
+    }];
 }
 
 @end

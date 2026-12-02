@@ -2572,3 +2572,26 @@ The fresh universal Debug build removed the Atlantis app warning on both
 architectures. Atlantis dropped from 355 to 353 warning lines and Lemuria
 stayed at 694. See the [handoff](WarningResolutionHandoff.md#resume-here)
 for artifacts.
+
+### Batch 117, Play Sound file picker
+
+The Play Sound action now uses the open panel's completion handler, file
+URLs, and allowed content types. AppKit's conversion of the legacy
+extension list matched the current content type list. The standalone
+probe ran the production panel methods against valid and invalid WAV
+fixtures. Cancel, valid selection, and invalid selection produced the
+same results at `834a4c7` and after migration. The probe also verifies
+that a second Browse request is ignored while the sheet is open.
+
+The [decode failure](DiscoveredBugs.md#preserve-the-working-sound-when-a-selected-file-cannot-decode)
+and [format expansion](DiscoveredBugs.md#expand-play-sound-to-modern-audio-file-formats)
+are tracked independently.
+
+```sh
+python3 -m unittest discover -s Tests/WarningResolution -p test_sound_file_panel.py -v
+```
+
+The fresh universal Debug build removed three Atlantis app warning sites
+on both architectures. Atlantis dropped from 353 to 347 warning lines,
+and Lemuria stayed at 694. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
