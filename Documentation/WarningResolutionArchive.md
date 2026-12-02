@@ -2486,3 +2486,27 @@ The fresh universal Debug build removed two Atlantis app sites on
 both architectures. Atlantis dropped from 371 to 367 warning lines,
 and Lemuria stayed at 694. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 113, quit confirmation alert
+
+The quit confirmation now builds its two-button AppKit alert directly
+and disconnects worlds only for `NSAlertFirstButtonReturn`. The alert
+keeps the existing wording, Return default, and Escape cancellation.
+
+At `7959305` and after the edit, the focused test verified the prompt,
+button order, Escape shortcut, and termination behavior with and without
+connected worlds. It exercises Cancel, abort, and wide values that would
+alias a confirmation response if narrowed to 32 bits.
+
+```sh
+python3 -m unittest discover -s Tests/WarningResolution -p test_quit_confirmation.py -v
+```
+
+A real AppKit probe confirmed matching alert styles and key equivalents.
+The legacy button actions returned 1 and 0. The current button actions
+returned 1000 and 1001.
+
+The fresh universal Debug build removed two Atlantis app warning sites
+on both architectures. Atlantis dropped from 367 to 363 warning lines,
+and Lemuria stayed at 694. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.

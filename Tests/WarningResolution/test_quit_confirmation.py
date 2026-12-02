@@ -17,20 +17,53 @@ static NSString *cancelKey;
 static int modalRuns;
 
 @interface FakeAlert : NSObject
+@property BOOL legacy;
+@property(copy) NSString *messageText;
+@property(copy) NSString *informativeText;
+@property(retain) NSMutableArray *buttonTitles;
 + (instancetype)alertWithMessageText:(id)title defaultButton:(id)accept
                     alternateButton:(id)cancel otherButton:(id)other
           informativeTextWithFormat:(id)message;
 @end
 @implementation FakeAlert
+- (instancetype)init {
+    self = [super init];
+    if (self) self.buttonTitles = [NSMutableArray array];
+    return self;
+}
 + (instancetype)alertWithMessageText:(id)title defaultButton:(id)accept
                     alternateButton:(id)cancel otherButton:(id)other
           informativeTextWithFormat:(id)message {
-    NSCAssert([accept isEqual:@"Quit"] && [cancel isEqual:@"Don't Quit"], @"legacy button order");
-    return [[[self alloc] init] autorelease];
+    FakeAlert *alert = [[[self alloc] init] autorelease];
+    alert.legacy = YES;
+    alert.messageText = title;
+    alert.informativeText = message;
+    [alert addButtonWithTitle:accept];
+    [alert addButtonWithTitle:cancel];
+    return alert;
+}
+- (NSButton *)addButtonWithTitle:(NSString *)title {
+    [self.buttonTitles addObject:title];
+    return (NSButton *)self;
 }
 - (NSArray *)buttons { return @[self, self]; }
 - (void)setKeyEquivalent:(NSString *)key { cancelKey = key; }
-- (NSModalResponse)runModal { modalRuns++; return response; }
+- (NSModalResponse)runModal {
+    NSCAssert([self.messageText isEqual:@"Really Quit?"], @"Original title");
+    NSCAssert([self.informativeText isEqual:@"There are still connected worlds.  Are you sure you want to quit?"], @"Original message");
+    NSArray *expectedButtons = @[@"Quit", @"Don't Quit"];
+    NSCAssert([self.buttonTitles isEqual:expectedButtons], @"Button order");
+    modalRuns++;
+    if (response == NSAlertFirstButtonReturn && self.legacy) return NSAlertDefaultReturn;
+    if (response == NSAlertSecondButtonReturn && self.legacy) return NSAlertAlternateReturn;
+    return response;
+}
+- (void)dealloc {
+    [_messageText release];
+    [_informativeText release];
+    [_buttonTitles release];
+    [super dealloc];
+}
 @end
 
 @interface Probe : NSObject
@@ -54,9 +87,9 @@ int main(void) {
     @autoreleasepool {
         controller = [Probe new];
         for (NSNumber *connected in @[@NO, @YES]) {
-            for (NSNumber *result in @[@(NSAlertDefaultReturn), @(NSAlertAlternateReturn),
+            for (NSNumber *result in @[@(NSAlertFirstButtonReturn), @(NSAlertSecondButtonReturn),
                                         @(NSAlertErrorReturn), @(NSModalResponseAbort),
-                                        @4294967297LL, @4294967296LL]) {
+                                        @(4294967296LL + NSAlertFirstButtonReturn), @4294967297LL]) {
                 response = result.integerValue;
                 modalRuns = 0;
                 controller.connected = connected.boolValue;
