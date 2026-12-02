@@ -2595,3 +2595,22 @@ The fresh universal Debug build removed three Atlantis app warning sites
 on both architectures. Atlantis dropped from 353 to 347 warning lines,
 and Lemuria stayed at 694. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 118, Sound action configuration lifecycle
+
+The approved lifecycle fix landed separately in `1fa4c35`. Play Sound
+uses the supported nib loader and owns the top-level configuration view.
+Discarded action rows clear both content references, and closing an
+editor cancels its open Browse sheet.
+
+The hosted baseline showed a detached view outliving its action and an
+open picker keeping the action alive after window close. The final
+hosted tests cover detached ownership, selection changes and confirmed
+removal in the Event Editor, and closing the editor with Browse open.
+The [shared action creation audit](DiscoveredBugs.md#event-creation-skips-initialization-and-loses-the-world-idle-default)
+remains separate.
+
+A fresh universal Debug build at `1fa4c35` removed the Sound action nib
+warning on both architectures. Atlantis dropped from 347 to 345 warning
+lines and Lemuria stayed at 694. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
