@@ -3,6 +3,24 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 107](WarningResolutionArchive.md#batch-107-log-timestamps).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch107.C8Crh0/build.log`.
+  Compared with `9bc16f0`, it removed six Atlantis deprecation lines,
+  leaving 391 Atlantis lines and 694 Lemuria lines. The comparison and
+  numbered warning extract are beside the build log.
+- The focused exact-output probe passed before and after the edit.
+  The first standalone run passed 163 tests. The formatted-log wrap
+  probe needed to include the shared timestamp method. Its two
+  affected assertions and all other wrap cases passed on rerun.
+- Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 17 numeric alias checks and 108 hosted smoke tests on Intel passed.
+  The smoke results are under `/tmp/atlantis-batch107.C8Crh0/smoke`.
+  The capture records the pre-commit revision `9bc16f0`.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 106 checkpoint
+
+- Increment 5 is through
   [batch 106](WarningResolutionArchive.md#batch-106-world-archive-loading).
   The fresh universal Debug baseline is `/tmp/atlantis-batch106.oXOcAu/build.log`.
   Compared with `572296b`, it removed two Atlantis deprecation lines,
