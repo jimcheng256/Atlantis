@@ -16,7 +16,9 @@
   in the sandbox. The isolated pasteboard check passed in the macOS user
   session on rerun, completing the 180 checks. All 17 numeric aliases matched.
 - The next proposed migration is the [MUSH Text Editor nib loader](#mush-text-editor-ownership-review).
-  Work stopped for ownership review. Check current usage before resuming.
+  The investigation and [repair plan](#proposed-mush-editor-repair-plan) are
+  documented. Implementation awaits approval. HEAD is `e2d3261`, and the
+  pending changes are documentation only. Check current usage before resuming.
 
 ### MUSH Text Editor ownership review
 
@@ -28,11 +30,94 @@ during setup. The next open can create a second ruler and layout manager
 because the controller sees a nil ruler. The deallocator also calls
 `[super dealloc]` before reading its ivars.
 
-Source review identified these paths. A hosted reproduction has yet to
-establish the first-open effects or observe a teardown crash. Before changing
-the loader, characterize initial setup, first open and reopening, and the
-release of a disposable editor and its nib window. Review ownership of the
-font, ruler, layout manager, and selected world together.
+Hosted probes at `e2d3261` confirmed that the first open replaces the startup
+ruler and layout manager. Weak references survived autorelease pool drainage
+after the original ruler lost its superview and the original manager lost
+its text storage. Closing and reopening reused the replacements. Closing the
+editor and removing its world still left the editor holding that world.
+Reopening with a nil world cleared the reference.
+
+Evidence is under `/tmp/atlantis-mush-ownership.glxzzR`. An AddressSanitizer
+hosted run under `/tmp/atlantis-mush-asan.Kpt436` passed open, text conversion,
+and three close/reopen cycles. These runs kept the shared controller alive.
+Final controller deallocation remains untested at runtime. Clang's ownership
+checker reported the ivar read after `[super dealloc]` in `analysis.log`.
+Its `RDMUSHTextView.log` also reports the copied cursor image's outstanding
+allocation reference.
+
+The temporary probes were removed from the checkout after building.
+The ASan probe source remains at `/tmp/atlantis-mush-asan.Kpt436/probe.swift`.
+Its selected test is `MUSHLifetimeDiagnostics/testSharedWindowLifecycle`.
+The earlier probe selected
+`MUSHOwnershipProbe/testStartupObjectsAndWorldRetention`.
+Both hosted runs passed one test on Intel. The earlier build compiled arm64
+and x86_64, and the ASan build compiled x86_64 with
+`-enableAddressSanitizer YES ONLY_ACTIVE_ARCH=YES`.
+Each capture contains `hosted/test.log`, `hosted/capture.json`, and
+`hosted/Smoke.xcresult`. Temporary artifacts can disappear. Recreate the
+assertions from this record if the directories are unavailable.
+
+To rerun the existing ASan products while they remain available, use full
+Xcode and the disposable-profile smoke runner:
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+python3 Tests/Smoke/run.py \
+  /tmp/atlantis-mush-asan.Kpt436/dd/Build/Products/Atlantis_macosx26.5-x86_64.xctestrun \
+  /tmp/atlantis-mush-asan-rerun \
+  --build-log /tmp/atlantis-mush-asan.Kpt436/build.log --revision e2d3261
+```
+
+Choose a new output directory for each run. GUI execution requires the
+current macOS user session. The selected test checks retained detached
+objects, text conversion, and three reopen cycles. It provides no runtime
+coverage of the destructor. The [bug log](DiscoveredBugs.md#mush-text-editor-loses-startup-objects-and-reads-ivars-after-deallocation)
+tracks that remaining gap and the separate cursor image leak.
+
+### Proposed MUSH editor repair plan
+
+This plan awaits implementation approval.
+
+1. Preserve reproducible baseline probes in hosted XCTest coverage. Use a
+   disposable controller, temporary world preferences, and autorelease pools.
+   Record weak references to the controller, window, original and active rulers,
+   layout managers, and world. Cover startup, first open, text conversion,
+   reopening, world switching, and closing the world while the editor holds
+   a draft. Verify existing draft and palette behavior before changing ownership.
+2. Exercise final controller release in its own hosted AddressSanitizer run.
+   Close the disposable window and drop all test-owned strong references before
+   draining the pool. Capture the allocation, deallocation, and invalid-read
+   stacks if the current destructor fails. If the controller survives, trace
+   remaining window/controller ownership with Instruments Allocations or
+   reference tracking before changing the test. Use weak references for release
+   assertions. Retain counts alone cannot establish correctness.
+3. Fix initialization and teardown as a distinct ownership change. Let zeroed
+   allocation state provide the initial nil values, and preserve objects created
+   by `awakeFromNib` when nib loading returns. Release the editor's owned world,
+   font, layout manager, and ruler before calling `[super dealloc]` last.
+   Account for the text system's manager ownership and the scroll view's ruler
+   ownership. Verify that the original objects stay installed on first open,
+   replacements occur only when intended, and the disposable controller and
+   its owned graph release after pool drainage. Check notification cleanup for
+   the ruler. Keep world retention through close consistent with the existing
+   reusable editor and draft behavior, pending a separate product decision.
+4. Fix the cursor image allocation reference in a separate small change.
+   Balance the copied image after cursor construction. Exercise repeated cursor
+   rebuilds and background changes, then verify cursor and image release using
+   allocation tracking. Confirm the cursor remains usable after the local image
+   reference is released. Rerun Clang's retain-count analysis.
+5. Migrate the deprecated nib loader after ownership verification. Trace every
+   top-level nib object and the inherited strong `window` property. Use the
+   supported bundle loader with balanced ownership and check failed loading.
+   Repeat first-open, close/reopen, conversion, and final-release assertions.
+6. Before each commit, rerun focused baseline assertions and static analysis,
+   plus hosted AddressSanitizer coverage for teardown. Then run the shared
+   hosted smoke suite, standalone warning tests, and a fresh universal warning
+   comparison with Lemuria included. Save logs and result bundles outside the
+   checkout. Update this handoff with observed results and any residual
+   retention. Stop for review if testing exposes additional lifecycle behavior
+   changes. Commit each verified repair separately before resuming warning
+   batches.
 
 ## Batch 120 checkpoint
 

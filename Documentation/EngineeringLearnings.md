@@ -7,6 +7,16 @@ for detailed design and test instructions.
 
 ## Objective-C and Swift interoperability
 
+- Nib loading invokes the owner's `awakeFromNib` before returning.
+  Clearing owning ivars afterward can discard objects created during that
+  callback. The MUSH editor's first-open hosted probe found detached startup
+  rulers and layout managers still alive after autorelease pool drainage.
+  Check both the controller's references and AppKit's installed objects.
+  Closing a reusable window keeps its controller alive, so teardown coverage
+  must explicitly drop a disposable controller's final references.
+  The [MUSH editor handoff](WarningResolutionHandoff.md#mush-text-editor-ownership-review)
+  records the runtime and static-analysis evidence and remaining release check.
+
 - Check the actual Objective-C selector behind a Swift initializer or
   factory call. During the preferences migration, the importer suggested
   `RDAtlantisMainController()` for `+controller`, but the compiled call
