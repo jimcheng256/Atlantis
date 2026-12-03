@@ -17,24 +17,11 @@
 }
 
 
-- (id) initWithFile:(NSString *) filename forWorld:(RDAtlantisWorldInstance *)world atInterval:(NSTimeInterval)timerLen withPrefix:(NSString *) prefix suffix:(NSString *) suffix;
-{
-    self = [super initWithFile:filename forWorld:world atInterval:timerLen withPrefix:prefix suffix:suffix];
-    if (self) {
-        // Custom initialization
-        _rdCodefileHandle = fopen([filename cString],"r");
-    }
-    return self;
-}
-
-- (void) dealloc
-{
-    // Custom deallocation
-    [super dealloc];
-}
-
 - (void) fireTimer
 {
+    if (!_rdFile)
+        return;
+
     char lineBuffer[16000];
     
     memset(lineBuffer,0,16000);
@@ -46,7 +33,7 @@
     
     
     while (!done) {
-        if (fgets(&lineBuffer[0],15999,_rdCodefileHandle)) {
+        if (fgets(&lineBuffer[0],15999,_rdFile)) {
             if (strlen(lineBuffer)) {
                 while ((lineBuffer[strlen(lineBuffer) - 1] == '\n') || (lineBuffer[strlen(lineBuffer) - 1] == '\r')) {
                     lineBuffer[strlen(lineBuffer) - 1] = 0;
@@ -78,12 +65,6 @@
     if (fileDone) {
         [self finishUpload];
     }
-}
-
-- (void) finishUpload
-{
-    [super finishUpload];
-    fclose(_rdCodefileHandle);
 }
 
 @end

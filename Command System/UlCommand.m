@@ -49,6 +49,7 @@
         [[state world] outputStatus:[NSString stringWithFormat:@"Uploading '%@'", target] toSpawn:[state spawnPath]];
     else
         [[state world] outputStatus:@"Error in upload engine!" toSpawn:[state spawnPath]];
+    [ulEngine release];
 }
 
 @end

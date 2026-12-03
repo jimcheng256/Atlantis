@@ -9,10 +9,6 @@
 #import <Cocoa/Cocoa.h>
 #import "UploadEngine.h"
 
-@interface CodeUploader : UploadEngine {
-
-    FILE                *_rdCodefileHandle;
-
-}
+@interface CodeUploader : UploadEngine
 
 @end

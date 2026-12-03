@@ -58,7 +58,8 @@
             if (uploader)    
                 [[_rdState world] outputStatus:[NSString stringWithFormat:@"Uploading '%@'", filename] toSpawn:[_rdState spawnPath]];
             else
-                [[_rdState world] outputStatus:@"Error in upload engine!" toSpawn:[_rdState spawnPath]];        
+                [[_rdState world] outputStatus:@"Error in upload engine!" toSpawn:[_rdState spawnPath]];
+            [uploader release];
         }
         else {
             unsigned int delay = [_rdDelayField intValue];
@@ -70,7 +71,8 @@
             if (uploader)    
                 [[_rdState world] outputStatus:[NSString stringWithFormat:@"Uploading '%@'", filename] toSpawn:[_rdState spawnPath]];
             else
-                [[_rdState world] outputStatus:@"Error in upload engine!" toSpawn:[_rdState spawnPath]];        
+                [[_rdState world] outputStatus:@"Error in upload engine!" toSpawn:[_rdState spawnPath]];
+            [uploader release];
         }
     }
 }

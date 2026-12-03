@@ -12,6 +12,7 @@
 
 @interface UploadEngine : NSObject {
 
+    FILE                    *_rdFile;
     NSTimer                 *_rdTimer;
     NSString                *_rdPrefix;
     NSString                *_rdSuffix;

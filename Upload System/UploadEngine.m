@@ -18,7 +18,15 @@
 
 - (id) initWithFile:(NSString *) filename forWorld:(RDAtlantisWorldInstance *)world atInterval:(NSTimeInterval)timerLen withPrefix:(NSString *) prefix suffix:(NSString *) suffix;
 {
+    self = [super init];
     if (self) {
+        const char *path = [filename fileSystemRepresentation];
+        _rdFile = path ? fopen(path, "r") : NULL;
+        if (!_rdFile) {
+            [self release];
+            return nil;
+        }
+
         if (prefix)
             _rdPrefix = [prefix retain];
         else
@@ -42,6 +50,8 @@
 - (void) dealloc
 {
     [_rdTimer invalidate];
+    if (_rdFile)
+        fclose(_rdFile);
     [_rdPrefix release];
     [_rdSuffix release];
     [_rdWorld release];
@@ -57,9 +67,17 @@
 
 - (void) finishUpload
 {
+    if (!_rdFile)
+        return;
+
+    [self retain];
     [_rdTimer invalidate];
+    FILE *file = _rdFile;
+    _rdFile = NULL;
+    fclose(file);
     [_rdWorld handleStatusOutput:[NSString stringWithFormat:@"Finished uploading %@\n", _rdFilename]]; 
     [_rdWorld removeUploader:self];
+    [self release];
 }
 
 - (RDAtlantisWorldInstance *) world

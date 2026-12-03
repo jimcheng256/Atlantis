@@ -9,10 +9,6 @@
 #import <Cocoa/Cocoa.h>
 #import "UploadEngine.h"
 
-@interface TextfileUploader : UploadEngine {
-
-    FILE                    *_rdTextfileHandle;
-
-}
+@interface TextfileUploader : UploadEngine
 
 @end
