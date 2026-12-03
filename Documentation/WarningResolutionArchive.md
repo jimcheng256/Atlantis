@@ -2614,3 +2614,26 @@ A fresh universal Debug build at `1fa4c35` removed the Sound action nib
 warning on both architectures. Atlantis dropped from 347 to 345 warning
 lines and Lemuria stayed at 694. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+
+### Batch 119, formatted uploader text
+
+The [upload startup fix](DiscoveredBugs.md#open-an-upload-file-before-starting-its-timer)
+landed separately in `5eb1094`. Its fresh build removed both deprecated
+filename conversions, leaving 341 Atlantis warning lines.
+
+Formatted Code now passes the default C string encoding explicitly.
+The standalone probe compares the emitted bytes with the legacy
+conversion for non-ASCII byte sequences. The same test passed at
+`5eb1094` and after migration. The baseline also reproduced a
+stack-buffer underflow under AddressSanitizer when trimming a blank
+line. The bounded trim passes with CRLF and LF blank lines and keeps
+the same command block boundaries.
+
+```sh
+python3 -m unittest discover -s Tests/WarningResolution -p test_uploader_file_startup.py -v
+```
+
+The fresh universal Debug build removed the formatted conversion warning
+on both architectures. Atlantis dropped from 341 to 339 warning lines
+and Lemuria stayed at 694. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for verification.
