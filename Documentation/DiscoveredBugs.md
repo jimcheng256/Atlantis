@@ -1,5 +1,35 @@
 # Discovered Atlantis bugs
 
+## MUSH Text Editor loses startup objects and reads ivars after deallocation
+
+At `e2d3261`, `MUSHTextEditor.init` clears its font, ruler, and layout manager
+ivars after nib loading has invoked `awakeFromNib` and allocated or retained
+those objects. The first open installs a second ruler and layout manager.
+A hosted probe verified that the detached originals survived autorelease
+pool drainage. The initial font reference is also lost, and the final font
+reference has no release in the destructor.
+
+The destructor calls `[super dealloc]` before reading its world, layout
+manager, and ruler ivars. Clang's Objective-C ownership checker reports the
+first read after deallocation. The hosted AddressSanitizer probe passed open,
+conversion, and close/reopen cycles while retaining the shared controller.
+Final controller destruction still requires a runtime probe.
+
+The editor retains its selected world through window close and world removal.
+Reopening for another world releases the previous reference. Preserve the
+current draft behavior while repairing ownership. See the
+[evidence and proposed repair plan](WarningResolutionHandoff.md#mush-text-editor-ownership-review).
+
+## MUSH editor cursor rebuild leaks its copied image
+
+`RDMUSHTextView.recolorCursor` copies the I-beam cursor image and passes it
+to a newly allocated cursor. Its local image release is commented out.
+Clang's retain-count checker reports the outstanding allocation reference.
+Cursor replacement and view destruction release the cursor, leaving the
+image's extra reference outstanding. The
+[repair plan](WarningResolutionHandoff.md#proposed-mush-editor-repair-plan)
+calls for a separate repair and allocation tracking across repeated rebuilds.
+
 ## Relative log paths create directories at the filesystem root
 
 The [Open Specific Logfile action](../Event%20System/Actions/Action-OpenLog.m)
