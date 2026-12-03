@@ -16,6 +16,39 @@
   `/tmp/atlantis-batch119.emgRj0/smoke` record the pre-commit revision `5eb1094`.
 - Check current usage before choosing the next deprecated API batch.
 
+### Address Book confirmation review
+
+The Address Book confirmation review started at `0597486` after
+batch 114. The migration in `Worlds/AddressBook.m` is pending a decision
+on obsolete confirmations. Its legacy sheet passes an unretained
+`AddressBookRecord` through `contextInfo`. The duplicate connection,
+world removal, and character removal paths share the sheet helper.
+
+The hosted probe used `AddressBookTests.withAddressBook` and the real
+**Remove World?** sheet:
+
+1. Select the fixture world and keep a zeroing weak reference to its
+   outline record inside an autorelease pool.
+2. Invoke `removeWorld:` and verify the sheet is attached.
+3. With the sheet open, call `setWorldCollection:` with an empty
+   disposable collection and drain the pool.
+4. Verify the sheet is still attached. The weak record reference is
+   already nil.
+5. Cancel the sheet. The probe never submitted Yes, so it established
+   the lifetime gap without observing a crash.
+
+Collection replacement was a direct code call. No ordinary UI workflow
+has been reproduced. The temporary test was removed from the checkout.
+If the temporary artifacts are still available, see
+`/tmp/atlantis-address-book-review.y78Bml/probe-test.swift` and
+`/tmp/atlantis-address-book-review.y78Bml/baseline/test.log`.
+
+Before migrating these sheets, decide whether collection replacement
+should cancel pending confirmations or completion should verify that the
+captured record still belongs to the active collection. Before migrating
+the shared helper, verify ordinary Yes and No and that an obsolete
+confirmation cannot act on a replacement world or character.
+
 ## Batch 118 checkpoint
 
 - Increment 5 is through
