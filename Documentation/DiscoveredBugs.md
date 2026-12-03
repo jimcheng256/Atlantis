@@ -1074,3 +1074,20 @@ show their existing error. The engine closes the stream at completion
 or teardown. The standalone checks cover missing and unreadable files,
 non-ASCII names, exactly-once close, and the original command bytes
 for both upload modes.
+
+## Evaluate UTF-8 as the default for file uploads
+
+GitHub issue: [#60](https://github.com/jimcheng256/Atlantis/issues/60)
+
+Textfile and Formatted Code interpret user-selected file contents using
+Foundation's default C-string encoding. Neither detects the file's
+encoding or offers a source encoding setting. The world applies its
+outgoing encoding after decoding. The batch 119 probe showed that a
+UTF-8 fixture spelling `café` decoded incorrectly with the tested
+default. Batch 120 changed the upload panel's lifetime. Both upload
+modes still use the same source decoding.
+
+Evaluate UTF-8 as the default for both upload modes. Use future Discord
+reports to assess reliance on legacy encodings. Check how each mode
+handles invalid UTF-8 and multibyte characters across read boundaries
+before choosing whether to offer an explicit legacy encoding option.
