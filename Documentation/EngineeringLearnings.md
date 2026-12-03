@@ -33,6 +33,15 @@ for detailed design and test instructions.
   [hosted Address Book test](../Tests/AtlantisTests/AddressBookTests.swift)
   checks immediate tab and cache removal, archive deletion, and eventual
   release of the model, editors, views, and pages with weak references.
+- A legacy sheet's raw `contextInfo` pointer does not retain its
+  Objective-C target record. An attached sheet also does not prove the
+  record still belongs to the active model. Use a weak reference after
+  draining an autorelease pool to check lifetime, and exercise collection
+  replacement during the confirmation to check target validity. The
+  [Address Book probe](WarningResolutionHandoff.md#address-book-confirmation-review)
+  observed the record deallocate while the sheet stayed attached.
+  The probe canceled the sheet, so it established a lifetime issue
+  without exercising the stale pointer on confirmation.
 - An AppKit view hosted in SwiftUI can carry field-editing state, selection,
   scrollback, and responder relationships. Retain the native view instance
   across SwiftUI updates when those behaviors matter. The spawn tests

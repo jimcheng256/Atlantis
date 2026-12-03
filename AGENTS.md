@@ -29,6 +29,11 @@ setup.
   migrations, characterize the old behavior before replacing it. Exercise
   the actual hosted window or editor for layout, focus, and responder changes.
   Use temporary defaults suites and archive paths for persistence tests.
+- When migrating confirmation sheets, trace ownership of callback context
+  and check that the confirmed record still belongs to the active model.
+  If the backing collection can change while a sheet is pending, use a
+  hosted test with disposable data to exercise replacement. Verify Yes,
+  No, and what happens when the original record is no longer current.
 - When changing editor teardown, trace ownership through containers,
   views, delegates, and observers. Check release with weak references
   after the relevant autorelease pool drains, and verify final writes
