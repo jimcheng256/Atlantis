@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-02 is **increment 5 through batch 121**, About window nib loading.
+Status as of 2026-12-03 is **increment 5 through batch 122**, outgoing punctuation encoding.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline
@@ -74,6 +74,13 @@ completed the plain-text pasteboard migration deferred in increment 2.
 [MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup)
 remains deferred. The rebased baseline also includes 12 main actor isolation
 warning lines from main's hosted sidebar tests.
+
+Lemuria lifecycle hardening is deferred to a separate future work item.
+Use Lemuria `main` at `67a9eba` for the next Atlantis warning baseline.
+The lifecycle research and hosted regression probes are recorded in
+`Documentation/LifecycleHardening.md` on Atlantis `fix/mush-editor-lifetime`
+at `c532921`, with the related Lemuria changes on `fix/tab-item-lifetime`
+at `c722a67`.
 
 ### Pending fixes that overlap warning batches
 

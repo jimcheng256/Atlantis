@@ -2667,3 +2667,17 @@ The fresh universal Debug build removed one deprecated loader site on both
 architectures. Atlantis dropped from 331 to 329 warning lines, and Lemuria
 stayed at 694. See the [handoff](WarningResolutionHandoff.md#resume-here)
 for verification artifacts.
+
+### Batch 122, outgoing punctuation encoding
+
+`RDAtlantisWorldInstance` now passes Foundation's default C-string
+encoding explicitly when decoding the six punctuation literals in the
+outgoing input path. The deprecated method used the same encoding.
+The ellipsis replacement still runs before command handling. The five
+remaining substitutions still run only when the outgoing encoding
+cannot represent the input.
+
+The standalone punctuation probe compiles the production replacements
+and compares exact ASCII and UTF-8 bytes. It passed against the original
+source at `706120f` and the replacement. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for build and test captures.

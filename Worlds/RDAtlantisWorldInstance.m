@@ -1363,7 +1363,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     RDAtlantisSpawn *spawn = eventSpawn;
 
     // Nuke obnoxious Lion ellipsis conversion.
-    [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\311"] withString:@"..." options:0 range:NSMakeRange(0,[baseString length])];
+    [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\311" encoding:[NSString defaultCStringEncoding]] withString:@"..." options:0 range:NSMakeRange(0,[baseString length])];
     
     if (!spawn)
         spawn = _rdMainView;
@@ -1467,11 +1467,11 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
             if (![baseString canBeConvertedToEncoding:_rdOutputEncoding]) {
                 
                 // Attempt our 'default' fallback to get rid of Unicode markup, then try once more
-                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\320"] withString:@"-" options:0 range:NSMakeRange(0,[baseString length])];
-                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\324"] withString:@"'" options:0 range:NSMakeRange(0,[baseString length])];
-                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\325"] withString:@"'" options:0 range:NSMakeRange(0,[baseString length])];
-                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\322"] withString:@"\"" options:0 range:NSMakeRange(0,[baseString length])];
-                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\323"] withString:@"\"" options:0 range:NSMakeRange(0,[baseString length])];
+                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\320" encoding:[NSString defaultCStringEncoding]] withString:@"-" options:0 range:NSMakeRange(0,[baseString length])];
+                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\324" encoding:[NSString defaultCStringEncoding]] withString:@"'" options:0 range:NSMakeRange(0,[baseString length])];
+                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\325" encoding:[NSString defaultCStringEncoding]] withString:@"'" options:0 range:NSMakeRange(0,[baseString length])];
+                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\322" encoding:[NSString defaultCStringEncoding]] withString:@"\"" options:0 range:NSMakeRange(0,[baseString length])];
+                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\323" encoding:[NSString defaultCStringEncoding]] withString:@"\"" options:0 range:NSMakeRange(0,[baseString length])];
                 
                 if (![baseString canBeConvertedToEncoding:_rdOutputEncoding]) {                
                     // Give up and warn...

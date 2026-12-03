@@ -3,6 +3,33 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 122](WarningResolutionArchive.md#batch-122-outgoing-punctuation-encoding).
+  The Atlantis baseline was `706120f` with Lemuria `67a9eba`. The fresh
+  universal Debug build removed six deprecated C-string conversion sites
+  on each architecture, reducing Atlantis warning lines from 329 to 317.
+  Lemuria held at 692 lines for this batch. Its scrollback fix removed two
+  lines since batch 121. The other nine warning lines were unchanged.
+- Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  The build logs and numbered warning extracts are under
+  `/tmp/atlantis-batch122-base.oe4eRh` and
+  `/tmp/atlantis-batch122-final.XdUSxV`. The outgoing punctuation probe
+  passed against the baseline and current source with exact ASCII and
+  UTF-8 byte assertions. All 17 numeric aliases matched.
+- All 121 hosted smoke tests passed on Intel before and after the change.
+  Each capture directory contains `smoke/test.log`, `smoke/capture.json`,
+  and `smoke/Smoke.xcresult`. The standalone run completed 180 checks on
+  the baseline and 181 after the change, with one sandbox pasteboard
+  error in each run. The isolated pasteboard check passed in the macOS
+  user session. See `standalone.log`, `outgoing-punctuation.log`, and
+  the final capture's `pasteboard.log`.
+- Lemuria lifecycle hardening is deferred to a separate work item as
+  recorded in the [workplan](WarningResolutionWorkplan.md#remaining-increment-order).
+  The MUSH Text Editor migration still awaits review. Check usage and
+  consult a fresh warning capture before selecting another batch.
+
+## Batch 121 checkpoint
+
+- Increment 5 is through
   [batch 121](WarningResolutionArchive.md#batch-121-about-window-nib-loading).
   The baseline revision was `b05b476`. The fresh universal Debug capture at
   `/tmp/atlantis-batch121.DExYXK/build.log` removed two Atlantis warning lines,
@@ -17,8 +44,8 @@
   session on rerun, completing the 180 checks. All 17 numeric aliases matched.
 - The next proposed migration is the [MUSH Text Editor nib loader](#mush-text-editor-ownership-review).
   The investigation and [repair plan](#proposed-mush-editor-repair-plan) are
-  documented. Implementation awaits approval. HEAD is `e2d3261`, and the
-  pending changes are documentation only. Check current usage before resuming.
+  documented. Implementation awaits approval. The batch 121 commit is
+  `e2d3261`.
 
 ### MUSH Text Editor ownership review
 
