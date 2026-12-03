@@ -28,6 +28,92 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertTrue(about.value(forKey: "rdAboutBox") as? NSWindow === window)
     }
 
+    func testScrollbackProgressSheetPresentsAndHandlesCancel() throws {
+        let controllerType = try XCTUnwrap(NSClassFromString("AtlantisProgressSheet") as? NSObject.Type)
+        let parent = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 300),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        parent.isReleasedWhenClosed = false
+        parent.orderFront(nil)
+        defer { parent.close() }
+        let getter = try XCTUnwrap(class_getInstanceMethod(NSApplication.self, #selector(getter: NSApplication.keyWindow)))
+        let fixtureParent: @convention(block) (NSApplication) -> NSWindow? = { _ in nil }
+        let replacement = imp_implementationWithBlock(fixtureParent)
+        let original = method_setImplementation(getter, replacement)
+        defer {
+            method_setImplementation(getter, original)
+            imp_removeBlock(replacement)
+        }
+
+        for cancel in [false, true] {
+            let controller = controllerType.init()
+            let openSelector = NSSelectorFromString("openPanel:withMaxValue:forWindow:")
+            typealias Open = @convention(c) (NSObject, Selector, NSString, Double, NSWindow) -> Void
+            let open = unsafeBitCast(try XCTUnwrap(controller.method(for: openSelector)), to: Open.self)
+            open(controller, openSelector, "Preparing log...", 12, parent)
+            defer { _ = controller.perform(NSSelectorFromString("closePanel")) }
+
+            let sheet = try XCTUnwrap(controller.value(forKey: "rdProgressSheet") as? NSPanel)
+            XCTAssertTrue(parent.attachedSheet === sheet)
+            let label = try XCTUnwrap(controller.value(forKey: "rdProgressLabel") as? NSTextField)
+            let indicator = try XCTUnwrap(controller.value(forKey: "rdProgressBar") as? NSProgressIndicator)
+            XCTAssertEqual(label.stringValue, "Preparing log...")
+            XCTAssertFalse(indicator.isIndeterminate)
+            XCTAssertEqual(indicator.maxValue, 12)
+
+            if cancel {
+                let button = try XCTUnwrap(controller.value(forKey: "rdCancelButton") as? NSButton)
+                button.performClick(nil)
+            }
+            let runSelector = NSSelectorFromString("modalRun")
+            typealias Run = @convention(c) (NSObject, Selector) -> ObjCBool
+            let run = unsafeBitCast(try XCTUnwrap(controller.method(for: runSelector)), to: Run.self)
+            XCTAssertEqual(run(controller, runSelector).boolValue, cancel)
+        }
+        XCTAssertNil(parent.attachedSheet)
+    }
+
+    func testOpenLogRequiresTheActiveWorldsKeyWindow() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil,
+                                                          withBasePath: "Log dialog fixture"))
+        defer { world.closeAndRemove() }
+        let spawn = try XCTUnwrap(world.mainSpawn())
+        RDSpawnViewManager().selectView(spawn)
+        let worldWindow = try XCTUnwrap(spawn.view().window)
+        let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: spawn))
+        let opener = try XCTUnwrap(RDLogOpener(state: state))
+        let inactiveState = try XCTUnwrap(AtlantisState(string: nil, inWorld: nil, for: nil))
+        let inactiveOpener = try XCTUnwrap(RDLogOpener(state: inactiveState))
+
+        let getter = try XCTUnwrap(class_getInstanceMethod(NSApplication.self, #selector(getter: NSApplication.keyWindow)))
+        var keyWindow: NSWindow?
+        let fixtureKeyWindow: @convention(block) (NSApplication) -> NSWindow? = { _ in keyWindow }
+        let replacement = imp_implementationWithBlock(fixtureKeyWindow)
+        let original = method_setImplementation(getter, replacement)
+        defer {
+            method_setImplementation(getter, original)
+            imp_removeBlock(replacement)
+        }
+
+        XCTAssertFalse(opener.openPanel())
+        let unrelatedWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 320, height: 240),
+                                       styleMask: [.titled], backing: .buffered, defer: false)
+        unrelatedWindow.isReleasedWhenClosed = false
+        defer { unrelatedWindow.close() }
+        keyWindow = unrelatedWindow
+        XCTAssertFalse(opener.openPanel())
+        XCTAssertNil(unrelatedWindow.attachedSheet)
+
+        keyWindow = worldWindow
+        XCTAssertFalse(inactiveOpener.openPanel())
+        XCTAssertNil(worldWindow.attachedSheet)
+        XCTAssertTrue(opener.openPanel())
+        let sheet = try XCTUnwrap(worldWindow.attachedSheet as? NSSavePanel)
+        worldWindow.endSheet(sheet, returnCode: .cancel)
+        XCTAssertNil(worldWindow.attachedSheet)
+    }
+
     func testCloseLogsSheetSkipsAnAlreadyClosedSelection() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
