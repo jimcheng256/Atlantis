@@ -3,6 +3,40 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 121](WarningResolutionArchive.md#batch-121-about-window-nib-loading).
+  The baseline revision was `b05b476`. The fresh universal Debug capture at
+  `/tmp/atlantis-batch121.DExYXK/build.log` removed two Atlantis warning lines,
+  leaving 329 Atlantis lines and 694 Lemuria lines. The other nine diagnostic
+  lines were unchanged.
+- Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  All 121 Intel hosted smoke tests passed before and after migration,
+  including `ApplicationSmokeTests/testAboutWindowReopensWithBuildInformationAndCredits`.
+  The hosted captures are in `baseline-gui` and `smoke` under
+  `/tmp/atlantis-batch121.DExYXK`. The standalone suite passed 179 checks
+  in the sandbox. The isolated pasteboard check passed in the macOS user
+  session on rerun, completing the 180 checks. All 17 numeric aliases matched.
+- The next proposed migration is the [MUSH Text Editor nib loader](#mush-text-editor-ownership-review).
+  Work stopped for ownership review. Check current usage before resuming.
+
+### MUSH Text Editor ownership review
+
+The [editor initializer](../Misc/MUSHTextEditor.m) loads the nib before
+clearing its font, ruler, and layout manager references. The owner's
+`awakeFromNib` invokes `setupForWorld:nil`, which sets those references.
+Clearing the references loses the editor's ownership of the objects created
+during setup. The next open can create a second ruler and layout manager
+because the controller sees a nil ruler. The deallocator also calls
+`[super dealloc]` before reading its ivars.
+
+Source review identified these paths. A hosted reproduction has yet to
+establish the first-open effects or observe a teardown crash. Before changing
+the loader, characterize initial setup, first open and reopening, and the
+release of a disposable editor and its nib window. Review ownership of the
+font, ruler, layout manager, and selected world together.
+
+## Batch 120 checkpoint
+
+- Increment 5 is through
   [batch 120](WarningResolutionArchive.md#batch-120-upload-panel-ownership).
   The fresh Debug warning capture is
   `/tmp/atlantis-upload-panel-fix.OO9QeF/fresh.log`. It removed eight
@@ -11,8 +45,7 @@
   Intel hosted smoke tests include the upload panel ownership checks.
   The hosted capture is under
   `/tmp/atlantis-upload-panel-fix.OO9QeF/final-smoke`.
-- Work is paused by request. Check current usage before selecting another
-  deprecated API batch.
+- Work paused by request at the end of this batch.
 
 ## Batch 119 checkpoint
 

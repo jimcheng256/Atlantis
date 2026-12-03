@@ -5,6 +5,29 @@ import XCTest
 
 @MainActor
 final class ApplicationSmokeTests: XCTestCase {
+    func testAboutWindowReopensWithBuildInformationAndCredits() throws {
+        let aboutType = try XCTUnwrap(NSClassFromString("AtlantisAboutBox") as? NSObject.Type)
+        let about = autoreleasepool { aboutType.init() }
+        let window = try XCTUnwrap(about.value(forKey: "rdAboutBox") as? NSWindow)
+        defer { window.close() }
+        let display = NSSelectorFromString("display")
+
+        _ = about.perform(display)
+        XCTAssertTrue(window.isVisible)
+        let version = try XCTUnwrap(about.value(forKey: "rdBuildInfo1") as? NSTextField)
+        let release = try XCTUnwrap(about.value(forKey: "rdBuildInfo2") as? NSTextField)
+        let credits = try XCTUnwrap(about.value(forKey: "rdCreditInfo") as? NSTextView)
+        XCTAssertFalse(version.stringValue.trimmingCharacters(in: .whitespaces).isEmpty)
+        XCTAssertTrue(release.stringValue.hasPrefix("Release "))
+        XCTAssertTrue(credits.string.contains("Lemuria Windowing Toolkit"))
+
+        window.close()
+        XCTAssertFalse(window.isVisible)
+        _ = about.perform(display)
+        XCTAssertTrue(window.isVisible)
+        XCTAssertTrue(about.value(forKey: "rdAboutBox") as? NSWindow === window)
+    }
+
     func testCloseLogsSheetSkipsAnAlreadyClosedSelection() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

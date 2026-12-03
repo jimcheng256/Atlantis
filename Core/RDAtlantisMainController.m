@@ -621,7 +621,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
                            
     _rdEventTimer = [[NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(eventsTimerFired:) userInfo:nil repeats:YES] retain];    
     
-    _rdAboutBox = [[[AtlantisAboutBox alloc] init] retain];
+    _rdAboutBox = [[AtlantisAboutBox alloc] init];
     
     _rdTextEditor = [[MUSHTextEditor alloc] init];
     
