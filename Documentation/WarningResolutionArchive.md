@@ -2652,3 +2652,18 @@ The hosted tests check startup rejection, Cancel, and closing the parent
 window. The fresh build removed four Atlantis API warning sites on
 both architectures, leaving 331 Atlantis warning lines and 694 Lemuria
 lines. See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 121, About window nib loading
+
+The About controller uses the supported bundle nib loader and explicitly
+owns the top-level window. The main controller keeps the reference it
+already owns from allocation. The About window stays available for reuse
+after close.
+
+The same hosted test passed at `b05b476` and after migration. It checks
+build information and credits on the real window, then verifies that closing
+and reopening uses the same window. The standalone credits probe also passed.
+The fresh universal Debug build removed one deprecated loader site on both
+architectures. Atlantis dropped from 331 to 329 warning lines, and Lemuria
+stayed at 694. See the [handoff](WarningResolutionHandoff.md#resume-here)
+for verification artifacts.

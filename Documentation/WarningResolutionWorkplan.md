@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-02 is **increment 5 through batch 120**, upload panel ownership.
+Status as of 2026-12-02 is **increment 5 through batch 121**, About window nib loading.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline
@@ -91,6 +91,7 @@ proposed behavior change to review under the rules above.
 | Increment 5, Address Book confirmation sheets | The [hosted lifetime probe](WarningResolutionHandoff.md#address-book-confirmation-review) found that collection replacement deallocates the legacy callback's record while its sheet is still attached. The migration is pending a decision on whether to cancel obsolete sheets or check record membership on completion. Cover ordinary Yes and No and collection replacement before migrating the shared helper. |
 | Increment 5, toolbar icon picker | [Invalid icon files](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid) overlap the deprecated open-panel calls. Defer the picker migration until the validation behavior is addressed. |
 | Increment 5, incoming link lookup | [Clickable schemes](DiscoveredBugs.md#limit-clickable-schemes-in-incoming-links) shares the deprecated `LSGetApplicationForURL` call and its ownership problem. Review the scheme policy before replacing the lookup. Keep the existing end-of-string coverage and check how allowed and disallowed schemes render. |
+| Increment 5, MUSH Text Editor nib loading | [Editor ownership review](WarningResolutionHandoff.md#mush-text-editor-ownership-review) covers setup from `awakeFromNib` and teardown. Characterize editor ownership before migrating the loader. |
 
 [Batch 92](WarningResolutionArchive.md#batch-92-date-expansion) completed the
 `NSCalendarDate` portion of the [API review](DiscoveredBugs.md#replace-deprecated-apis-found-in-the-review).
