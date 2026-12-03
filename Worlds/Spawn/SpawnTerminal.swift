@@ -23,6 +23,9 @@ final class SpawnTerminal {
         Self.configure(outputScroll, document: output, minimumHeight: 0)
         Self.configure(inputScroll, document: input, minimumHeight: 46)
         output.isEditable = false
+        // Lay out only near what is shown. Contiguous layout rewraps all
+        // scrollback on every resize, which takes seconds for long sessions.
+        output.layoutManager?.allowsNonContiguousLayout = true
         input.allowsUndo = true
         RDSpawnSetEditorRouting(input, output, true)
 

@@ -66,6 +66,7 @@ final class RDAtlantisSpawnTests: XCTestCase {
             XCTAssertTrue(input.value(forKey: "passInputsTo") as AnyObject? === output)
             XCTAssertTrue(output.value(forKey: "_rdRedirectFocusOnKeyTo") as AnyObject? === input)
             XCTAssertFalse(output.isEditable)
+            XCTAssertEqual(output.layoutManager?.allowsNonContiguousLayout, true)
             XCTAssertTrue(input.isEditable)
             XCTAssertTrue(spawn.world() === world)
             XCTAssertTrue((output.enclosingScrollView?.documentView) === output)
@@ -628,6 +629,108 @@ final class RDAtlantisSpawnTests: XCTestCase {
             RunLoop.main.run(until: Date().addingTimeInterval(0.01))
         } while Date() < deadline
         return false
+    }
+
+    // MARK: Scrollback limit
+
+    private func lines(_ range: Range<Int>, _ text: (Int) -> String) -> String {
+        range.map { text($0) + "\n" }.joined()
+    }
+
+    @MainActor
+    func testScrollbackLimitTrimsOldestWholeLines() throws {
+        try withSpawn { spawn, _ in
+            let output = spawn.controller.outputView
+            output.setMaxLines(10)
+            spawn.appendStringNoTimestamp(NSAttributedString(string: lines(0..<20) { "line \($0)" }))
+            _ = output.commit()
+
+            // Reaching the limit removes the excess plus a quarter of the limit, rounded down.
+            XCTAssertEqual(output.string, lines(12..<20) { "line \($0)" })
+        }
+    }
+
+    @MainActor
+    func testScrollbackLimitTrimsWholeLinesContainingNonASCIIText() throws {
+        try withSpawn { spawn, _ in
+            let output = spawn.controller.outputView
+            output.setMaxLines(10)
+            spawn.appendStringNoTimestamp(NSAttributedString(string: lines(0..<20) { "café 日本 🙂 \($0)" }))
+            _ = output.commit()
+
+            XCTAssertEqual(output.string, lines(12..<20) { "café 日本 🙂 \($0)" })
+        }
+    }
+
+    @MainActor
+    func testClearingScrollbackResetsTheLineCount() throws {
+        try withSpawn { spawn, _ in
+            let output = spawn.controller.outputView
+            output.setMaxLines(10)
+            spawn.appendStringNoTimestamp(NSAttributedString(string: lines(0..<9) { "old \($0)" }))
+            _ = output.commit()
+            spawn.clearScrollback()
+
+            spawn.appendStringNoTimestamp(NSAttributedString(string: lines(0..<5) { "new \($0)" }))
+            _ = output.commit()
+            XCTAssertEqual(output.string, lines(0..<5) { "new \($0)" })
+        }
+    }
+
+    @MainActor
+    func testRepeatingASearchAfterClearingScrollbackStartsOver() throws {
+        try withSpawn { spawn, _ in
+            let output = spawn.controller.outputView
+            let field = NSTextField(string: "needle")
+            spawn.appendStringNoTimestamp(NSAttributedString(string: lines(0..<40) { "filler \($0)" } + "needle\n"))
+            output.searchForString(field)
+            XCTAssertEqual(output.selectedRange().length, 6)
+
+            spawn.clearScrollback()
+            spawn.appendStringNoTimestamp(NSAttributedString(string: "needle again\n"))
+            output.searchForString(field)
+            XCTAssertEqual(output.selectedRange(), NSRange(location: 0, length: 6))
+        }
+    }
+
+    @MainActor
+    func testTrimmingKeepsAScrolledBackReadingPosition() throws {
+        try withSpawn { spawn, _ in
+            let output = spawn.controller.outputView
+            let scroll = try XCTUnwrap(output.enclosingScrollView as? RDScrollView)
+            output.setMaxLines(20_000)
+            spawn.appendStringNoTimestamp(NSAttributedString(string: lines(0..<18_000) { "line \($0)" }))
+            _ = output.commit()
+
+            let target = (output.string as NSString).range(of: "line 12000\n")
+            output.scrollRangeToVisible(target)
+            scroll.reflectScrolledClipView(scroll.contentView)
+            scroll.recalculateAutoScroll()  // As a scroll wheel or scroller drag does.
+            XCTAssertFalse(scroll.autoScroll())
+            let before = middleLine(of: output)
+            XCTAssertTrue(before.hasPrefix("line "))
+
+            // Reaching the limit trims a quarter of it from the top.
+            spawn.appendStringNoTimestamp(NSAttributedString(string: lines(18_000..<20_000) { "line \($0)" }))
+            _ = output.commit()
+            XCTAssertTrue(output.string.hasPrefix("line 5000\n"))
+            XCTAssertEqual(middleLine(of: output), before)
+        }
+    }
+
+    @MainActor
+    // The clip view rounds scroll positions to pixels, so check the middle
+    // of the view rather than its top edge.
+    private func middleLine(of output: NSTextView) -> String {
+        let manager = output.layoutManager!
+        let container = output.textContainer!
+        let visible = output.visibleRect
+        let point = NSPoint(x: visible.minX - output.textContainerOrigin.x,
+                            y: visible.midY - output.textContainerOrigin.y)
+        let glyph = manager.glyphIndex(for: point, in: container)
+        let index = manager.characterIndexForGlyph(at: glyph)
+        let text = output.string as NSString
+        return text.substring(with: text.lineRange(for: NSRange(location: index, length: 0)))
     }
 
     @MainActor
