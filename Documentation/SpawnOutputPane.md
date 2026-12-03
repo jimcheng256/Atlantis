@@ -395,26 +395,40 @@ takes. Otherwise wrapped rows overflow or leave gaps.
   not inserted into the text. `screenWidth` subtracts them, as it subtracts
   11 columns for timestamps today.
 - **Cache.** Each line's wrap points are cached by line, section revision,
-  column count, and wrap settings.
-- **Row index.** A Fenwick tree holds the row count of each section, so
-  finding the section at a given row, or the first row of a section, is
-  fast even with long scrollback. A collapsed section counts only its
-  summary rows.
-- **Resizing.** After a resize, Atlantis rewraps the visible rows and the
-  area around the scroll anchor first, then the rest in small batches.
-  Unmeasured sections use an estimate of one row per line until they are
-  wrapped.
+  column count, and wrap settings. The cache can be limited to sections
+  near the visible rows, as Codex does.
+- **Scrolling without a row index.** At first, scrolling moves row by row
+  from the anchor and wraps only the sections it passes. This never
+  measures the whole scrollback, even after a resize, but it gives no
+  exact scroller position. See
+  [Prior art: Codex owned transcript](#prior-art-codex-owned-transcript).
+- **Optional row index.** If an exact scroller turns out to matter, a
+  Fenwick tree can hold the row count of each section, so finding the
+  section at a given row, or the first row of a section, stays fast with
+  long scrollback. A collapsed section counts only its summary rows.
+  After a resize, Atlantis would rewrap the rows near the anchor first and
+  the rest in small batches, estimating one row per line until each
+  section is wrapped.
 
 ### Viewport
 
-- **Anchor.** The scroll position is an anchor: a section, a line, and a
-  row within that line. Collapsing, expanding, hiding, or updating content
-  above the visible rows does not move what the player is reading.
-- **Following the end.** Following replaces `RDScrollView` autoscroll. It
-  is on while the view is at the end, off when the player scrolls back,
-  and on again after scrolling to the end.
-- **Scroller.** The renderer has no scrollback, so Atlantis provides its
-  own scroller, sized from the row index.
+- **Position.** The viewport is either following the end of the output,
+  or reading at an anchor. Following replaces `RDScrollView` autoscroll.
+  It stops when the player scrolls back and resumes after scrolling to the
+  end.
+- **Anchor.** An anchor is a section, a line, a cluster offset within that
+  line, and a marker for generated rows. Generated rows, such as
+  separators, summaries, and disclosure controls, have no text of their
+  own, so the marker says whether the anchor sits before or after the
+  source text. Collapsing, expanding, hiding, rewrapping, or updating
+  content above the visible rows does not move what the player is
+  reading.
+- **Generated rows.** Separators, summaries, disclosure controls, and the
+  timestamp column are drawn by layout. They are never part of selectable
+  or searchable text.
+- **Scroller.** The renderer has no scrollback. Without a row index,
+  Atlantis can show an approximate scroller from line counts, or none at
+  first. With the optional row index, it can show an exact one.
 - **Selection.** Selection positions are a section, a line, and a cluster.
   They survive redraws and rewrapping. Dragging past the edge scrolls the
   view. Copying builds plain text and the `RDTextType` attributed string
@@ -429,12 +443,14 @@ takes. Otherwise wrapped rows overflow or leave gaps.
 
 ### Frame builder
 
-- It produces the visible rows as cells. Each cell holds a cluster, its
-  width, a style ID, and a link ID. The selection, search matches, and
-  decorations are applied on top.
-- It compares each frame with the previous one and sends only the rows
-  that changed. While following the end, an append scrolls the region up
-  and draws the new rows.
+- It draws the visible rows into a buffer of cells each frame, in immediate
+  mode. Each cell holds a cluster, its width, a style ID, and a link ID.
+  The selection, search matches, and decorations are applied on top.
+- It compares the buffer with the previous frame's buffer and sends only
+  the cells that changed, with care around wide characters and
+  clear-to-end-of-line. This is simpler than tracking changed rows by
+  hand. While following the end, an append can also scroll the region up
+  and draw only the new rows.
 - It builds at most one frame per display refresh, replacing the 5 ms
   buffer in `RDTextView`.
 
@@ -495,6 +511,122 @@ turns each `FrameUpdate` into bytes:
 
 Both are pinned to exact commits if adopted. SwiftTerm's API is moving
 toward 2.0, and tecolot pins it by revision.
+
+## Prior art: Codex owned transcript
+
+OpenAI's Codex CLI is open source under the Apache-2.0 license. Its
+terminal interface is the `codex-rs/tui` crate, built with ratatui and
+crossterm. These notes come from commit `c4c02a3` (December 2026).
+
+### Two transcript modes
+
+Codex has two modes for its transcript (`transcript_mode.rs`):
+
+- **Terminal.** Codex keeps a small live area at the bottom of the screen
+  and writes finished history into the terminal's own scrollback with
+  escape sequences (`insert_history.rs`). After a resize, it clears what
+  it wrote and writes all of it again at the new width
+  (`transcript_reflow.rs`). Its comment states the problem: once Codex
+  writes wrapped lines into the terminal, "the terminal owns those rows."
+- **Owned.** This mode needs the alternate screen. A `TranscriptView`
+  owns the reading position, selection, search, disclosure, bookmarks, and
+  a control to return to the latest output. Code comments describe it as
+  part of a newer refresh of the interface.
+
+The owned mode is close to the target design here. The terminal mode
+shows the cost of the alternative: writing into scrollback the program
+does not control.
+
+### Backing model
+
+The app keeps an ordered list of history cells. Each cell is a typed
+object that implements the `HistoryCell` trait: a user prompt, an agent
+message, a command run, a patch, a tool call, or an activity group. Each
+cell renders itself at a given width, with several presentations:
+
+- rich display lines;
+- plain lines for copying;
+- detailed lines for the full transcript;
+- compact and expanded lines for disclosure.
+
+Cells also report stable activity IDs, which key the disclosure state,
+and whether their height can be cached. Only the live cell at the end
+changes while output streams, except that activity groups can absorb
+later reasoning. Older history is loaded page by page from Codex's
+backend. The interface keeps no separate append-only log; the backend
+keeps the session record.
+
+### Owned transcript view
+
+- **Position.** The view is at `Latest`, following new output, or at
+  `Reading(Anchor)`. An anchor is an entry, a logical line index, an
+  offset, and a bias for generated rows such as separators and disclosure
+  controls. Anchors survive older history being loaded above them, and
+  rewrapping.
+- **Scrolling.** The view moves row by row from the anchor (`move_rows`).
+  It lays out only entries near the viewport, within a cache limited to
+  512 entries and 8 MB. It keeps no index of total rows and draws no
+  scrollbar.
+- **Layout.** Each layout maps wrapped rows back to source offsets.
+  Painting and selection share that map. Generated rows are never part of
+  the selectable text.
+- **Disclosure, search, and selection.** Collapsing is a choice of
+  presentation, keyed by activity IDs. Search covers the full content
+  independent of what is collapsed. It scans a bounded chunk each frame,
+  and accepting a match keeps it visible. Selection takes a snapshot of
+  entry order and revisions while new history keeps arriving.
+
+### Drawing
+
+Each frame, widgets draw into a ratatui buffer of cells. A forked
+ratatui `Terminal` (`custom_terminal.rs`) compares the buffer with the
+previous frame and emits only the cells that changed. It handles
+clear-to-end-of-line next to wide characters carefully, and wraps each
+frame in a synchronized update. Widths follow ratatui and `unicode-width`.
+Wrapping keeps URLs intact. Control characters in content are filtered
+before trusted OSC 8 hyperlinks are added.
+
+Codex offers no accessibility layer to learn from. `screen_reader.rs` only
+detects a screen reader so it can turn animations off by default.
+
+### Comparison
+
+| | Codex owned transcript | Atlantis target design |
+| --- | --- | --- |
+| Backing | Typed cells that render themselves | Data sections over journal lines, with a kind |
+| Log of record | Backend session record, loaded page by page | Append-only journal in the app |
+| Mutability | Live tail cell; activity groups absorb later content | Live section, generated content, decorations, hiding, merging |
+| Disclosure | Compact or expanded presentation, keyed by activity IDs | Collapsed state and summary per section |
+| Anchor | Entry, line, offset, and a bias for generated rows | Section, line, cluster offset, and a marker for generated rows |
+| Scrolling | Relative to the anchor; no row index or scrollbar | Relative to the anchor at first; optional row index |
+| Layout cache | Near the viewport, bounded by entries and bytes | By line and revision, which can be bounded the same way |
+| Selection and search | Over source content; selection snapshots revisions | Over the journal and display model |
+| Drawing | Immediate-mode cell buffer, compared with the last frame | The same approach |
+| Renderer | The user's terminal, through crossterm | SwiftTerm in the app, through escape sequences |
+
+### What Atlantis takes from it
+
+1. **The direction holds.** Codex moved from writing into the terminal's
+   scrollback toward an owned transcript on the alternate screen.
+2. **Anchors with a marker for generated rows, and a separate following
+   state.** The Viewport section above adopts both.
+3. **Relative scrolling first.** Scrolling from the anchor, with a layout
+   cache near the viewport, avoids measuring the whole scrollback,
+   including after a resize. The Fenwick tree becomes optional, needed
+   only for an exact scroller.
+4. **An immediate-mode cell buffer and a diff as the frame builder.**
+   Codex's `diff_buffers` and its tests are a useful reference for
+   wide-character cases. Porting its code would require Apache-2.0
+   attribution.
+5. **Section kinds play the role of typed cells.** Codex's compact and
+   expanded presentations correspond to a section's summary and full
+   content. Atlantis sections stay data, because triggers and scripts
+   create them, but each kind can have its own renderer, for rooms,
+   combat, channels, or commands.
+
+Several parts do not carry over: Markdown, streaming model output, images,
+and paging history from a server. Codex keeps no journal, which a MUD
+client needs for logs.
 
 ## Accessibility
 

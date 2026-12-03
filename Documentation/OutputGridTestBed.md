@@ -102,8 +102,19 @@ of `scrollbackData`.
   record where they disagree with SwiftTerm.
 - Wrap lines at the window's column count. Draw a timestamp column and a
   disclosure marker column separately from the text.
-- Keep row counts per section, so collapsing changes only one entry. A
-  plain prefix-sum array is enough at first.
+- Try both ways of measuring scroll position, since the first version
+  only follows the end and can afford either:
+  - **Relative to the anchor**, as Codex does. Layout wraps only the
+    sections near the visible rows, keeps them in a bounded cache, and
+    never measures the whole scrollback. A resize rewraps a screenful,
+    whatever the size of the journal. There is no exact scroller.
+  - **A row count per section**, in a prefix-sum array or Fenwick tree,
+    so collapsing changes only one entry and an exact scroller is
+    possible. A width change invalidates every count, so large
+    scrollback should rewrap near the anchor first and the rest in the
+    background, using estimates until then.
+- Record what a resize costs with each approach on a long journal, to
+  decide whether an exact scroller is worth it for the real pane.
 
 ### Viewport
 
@@ -147,7 +158,7 @@ of `scrollbackData`.
 - Whether cell widths and wrapping agree with SwiftTerm for emoji, CJK,
   combining, and flag sequences.
 - How the window keeps up with bursts of output, and how fast it rewraps
-  long scrollback after a resize.
+  long scrollback after a resize, with and without a row index.
 - Whether the journal and display model are good enough to become the
   source of `scrollbackData`, logging, speech, and review.
 
