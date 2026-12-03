@@ -2,6 +2,18 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 125](WarningResolutionArchive.md#batch-125-log-save-dialog-nib-ownership).
+  The baseline was Atlantis `338f9d9` with Lemuria `67a9eba`.
+  The fresh universal Debug build removed the log save dialog's
+  deprecated nib loader warning on arm64 and x86_64. Counts are
+  311 Atlantis, 692 Lemuria, and nine other warning lines.
+- The hosted save dialog test verifies that the opener remains alive
+  through presentation and releases after Cancel. All 127 hosted smoke
+  tests passed on Intel, and eight focused standalone log checks passed. The build, diagnostics, and hosted
+  capture are under `/tmp/atlantis-batch125.ZCizdf`.
+
+## Batch 124 checkpoint
+
 - Increment 5 is through [batch 124](WarningResolutionArchive.md#batch-124-log-dialog-and-progress-sheet-parent).
   Baseline Atlantis `549aea7` and Lemuria `67a9eba` had 317 Atlantis
   warning lines. The fresh universal build removed the two progress

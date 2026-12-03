@@ -35,6 +35,7 @@
 {
     RDLogOpener *opener = [[RDLogOpener alloc] initWithState:state];
     [opener openPanel];
+    [opener release];
 
     return NO;
 }
