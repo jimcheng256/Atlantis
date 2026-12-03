@@ -426,3 +426,57 @@ private func testChainedListView(in view: NSView) -> RDChainedListView? {
     if let chain = view as? RDChainedListView { return chain }
     return view.subviews.lazy.compactMap { testChainedListView(in: $0) }.first
 }
+
+private final class UploadPanelTestWorld: RDAtlantisWorldInstance {
+    override func isConnected() -> Bool { true }
+    override func closeAndRemove() {}
+}
+
+extension EventRemovalTests {
+    @MainActor
+    func testUploadPanelReleasesItsOwnerAfterCancelOrWindowClose() throws {
+        for closeParent in [false, true] {
+            weak var releasedOpener: UploadPanel?
+            weak var releasedAccessory: NSView?
+            try autoreleasepool {
+                let window = testHostWindow(for: NSView(frame: NSRect(x: 0, y: 0, width: 500, height: 400)))
+                defer { window.close() }
+                window.makeKeyAndOrderFront(nil)
+                let world = UploadPanelTestWorld()
+                let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: nil))
+                var opener = UploadPanel(state: state)
+                releasedOpener = opener
+                XCTAssertTrue(try XCTUnwrap(opener).open(in: window))
+                opener = nil
+                XCTAssertNotNil(releasedOpener)
+                let panel = try XCTUnwrap(window.attachedSheet as? NSOpenPanel)
+                releasedAccessory = try XCTUnwrap(panel.accessoryView)
+                if closeParent {
+                    window.close()
+                } else {
+                    panel.cancel(nil)
+                }
+                let deadline = Date().addingTimeInterval(3)
+                while panel.accessoryView != nil && Date() < deadline {
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+                }
+                XCTAssertNil(window.attachedSheet)
+                XCTAssertNil(panel.accessoryView)
+                XCTAssertNil(panel.delegate)
+            }
+            XCTAssertNil(releasedOpener)
+            XCTAssertNil(releasedAccessory)
+        }
+    }
+
+    @MainActor
+    func testUploadPanelRejectsMissingState() throws {
+        weak var releasedOpener: UploadPanel?
+        try autoreleasepool {
+            let opener = try XCTUnwrap(UploadPanel(state: nil))
+            releasedOpener = opener
+            XCTAssertFalse(opener.open())
+        }
+        XCTAssertNil(releasedOpener)
+    }
+}
