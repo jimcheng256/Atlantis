@@ -2,6 +2,22 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 124](WarningResolutionArchive.md#batch-124-log-dialog-and-progress-sheet-parent).
+  Baseline Atlantis `549aea7` and Lemuria `67a9eba` had 317 Atlantis
+  warning lines. The fresh universal build removed the two progress
+  sheet deprecation sites on arm64 and x86_64, leaving 313 Atlantis,
+  692 Lemuria, and nine other warning lines.
+- The legacy progress sheet raised an exception without a key window.
+  The parented hosted baseline passed presentation, Cancel, and close.
+  The updated guard rejects an invalid world or window before opening the
+  dialog, and the progress test passes with the same explicit parent and
+  no key window. Baseline captures are under
+  `/tmp/atlantis-batch123-final.OP9xzS`. All 127 hosted smoke tests passed
+  on Intel, and eight focused standalone log checks passed. The final
+  captures are under `/tmp/atlantis-log-window-guard.02WL45`.
+
+## Batch 123 checkpoint
+
 - Increment 5 is through [batch 123](WarningResolutionArchive.md#batch-123-canceling-scrollback-exports).
   The baseline was Atlantis `7825cfe` with Lemuria `67a9eba`. The
   [scrollback export fix](DiscoveredBugs.md#preserve-the-destination-when-canceling-scrollback-log-export)
@@ -12,7 +28,6 @@
   bytes, lock and conflict checks, canceled HTML export, and stylesheet
   collision rejection. Nine focused standalone log and stylesheet checks
   passed. Captures are under `/tmp/atlantis-batch123-final.OP9xzS`.
-  The progress sheet API migration is still pending.
 
 ## Batch 122 checkpoint
 

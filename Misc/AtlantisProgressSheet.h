@@ -23,7 +23,7 @@
     BOOL                             _rdCancelled;
 }
 
-- (void) openPanel:(NSString *)label withMaxValue:(double)maxValue;
+- (void)openPanel:(NSString *)label withMaxValue:(double)maxValue forWindow:(NSWindow *)window;
 - (void) setMaxValue:(double) newMax;
 - (void) setProgress:(double) newValue;
 - (void) setLabel:(NSString *)label;

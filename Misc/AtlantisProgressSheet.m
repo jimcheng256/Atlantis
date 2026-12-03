@@ -9,16 +9,21 @@
 #import "AtlantisProgressSheet.h"
 
 
-@implementation AtlantisProgressSheet
+@implementation AtlantisProgressSheet {
+    NSArray *_progressNibObjects;
+}
 
 - (id) init
 {
     self = [super init];
     if (self) {
-        [NSBundle loadNibNamed:@"AtlantisProgressSheet" owner:self];
-        _rdOpen = NO;
-        _rdCancelled = NO;
-        _rdSheetSession = nil;
+        NSArray *topLevelObjects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"AtlantisProgressSheet" owner:self topLevelObjects:&topLevelObjects] ||
+            !_rdProgressSheet) {
+            [self release];
+            return nil;
+        }
+        _progressNibObjects = [topLevelObjects retain];
     }
     return self;
 }
@@ -27,10 +32,11 @@
 {
     if (_rdOpen)
         [self closePanel];
+    [_progressNibObjects release];
     [super dealloc];
 }
 
-- (void) openPanel:(NSString *)label withMaxValue:(double)maxValue
+- (void)openPanel:(NSString *)label withMaxValue:(double)maxValue forWindow:(NSWindow *)window
 {
     if (maxValue != -1) {
         [_rdProgressBar setMinValue:0];
@@ -42,9 +48,9 @@
     }
     [_rdProgressLabel setStringValue:label];
  
-    _rdSheetSession = [NSApp beginModalSessionForWindow:[NSApp keyWindow]];
+    _rdSheetSession = [NSApp beginModalSessionForWindow:window];
  
-    [NSApp beginSheet:_rdProgressSheet modalForWindow:[NSApp keyWindow] modalDelegate:nil didEndSelector:nil contextInfo:nil];
+    [window beginSheet:_rdProgressSheet completionHandler:nil];
     _rdOpen = YES;
 }
 
@@ -73,7 +79,7 @@
 - (void) closePanel
 {
     [NSApp endModalSession:_rdSheetSession];
-    [NSApp endSheet:_rdProgressSheet];
+    [[_rdProgressSheet sheetParent] endSheet:_rdProgressSheet];
     [_rdProgressSheet orderOut:self];
     _rdSheetSession = nil;
     _rdOpen = NO;

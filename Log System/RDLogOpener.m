@@ -98,7 +98,7 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
         [alert runModal];
 }
 
-- (void)savePanelDidEnd:(NSSavePanel *)sheet response:(NSModalResponse)response
+- (void)savePanelDidEnd:(NSSavePanel *)sheet response:(NSModalResponse)response forWindow:(NSWindow *)window
 {
     if (response == NSModalResponseOK) {
         NSArray *logtypes = [[RDAtlantisMainController controller] logTypes];
@@ -167,7 +167,7 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
         BOOL (^exportScrollback)(void) = nil;
         if ([_rdScrollbackButton state] == NSControlStateValueOn) {
             exportScrollback = [[^{
-                return [self exportScrollbackToLogger:logger];
+                return [self exportScrollbackToLogger:logger forWindow:window];
             } copy] autorelease];
         }
 
@@ -182,7 +182,7 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
     }
 }
 
-- (BOOL)exportScrollbackToLogger:(RDLogType *)logger
+- (BOOL)exportScrollbackToLogger:(RDLogType *)logger forWindow:(NSWindow *)window
 {
     RDAtlantisWorldInstance *world = [_rdState world];
     NSArray *spawns = nil;
@@ -191,7 +191,11 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
 
     NSMutableArray *scrollbackData = nil;
     AtlantisProgressSheet *progressSheet = [[AtlantisProgressSheet alloc] init];
-    [progressSheet openPanel:@"Preparing log..." withMaxValue:-1];
+    if (!progressSheet) {
+        NSLog(@"Cannot open the scrollback export progress sheet.");
+        return NO;
+    }
+    [progressSheet openPanel:@"Preparing log..." withMaxValue:-1 forWindow:window];
 
     @try {
         if (spawns) {
@@ -282,6 +286,20 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
 {
     if (_rdSavePanel)
         return NO;
+
+    RDAtlantisWorldInstance *world = [_rdState world];
+    NSWindow *window = [NSApp keyWindow];
+    if (!world || ![window isKindOfClass:[RDNestedViewWindow class]]) {
+        NSLog(@"Cannot open the log save dialog without an active world window.");
+        return NO;
+    }
+    id selectedView = [[(RDNestedViewWindow *)window displayView] selectedView];
+    if (![selectedView isKindOfClass:[RDAtlantisSpawn class]] ||
+        [(RDAtlantisSpawn *)selectedView world] != world) {
+        NSLog(@"Cannot open the log save dialog because the key window does not show the active world.");
+        return NO;
+    }
+
     if ([NSBundle loadNibNamed:@"LogOptionPanel" owner:self])
     {
         [_rdSpawnOnlyButton setState:NSControlStateValueOff];
@@ -320,8 +338,6 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
             [_rdTimestampButton setState:NSControlStateValueOn];
         }
         
-        NSWindow *window = [NSApp keyWindow];
-        
         _rdSavePanel = [[NSSavePanel savePanel] retain];
         [_rdSavePanel setAccessoryView:_rdOptionsView];
         NSString *lastDirectory = [RDAtlantisDefaults() objectForKey:@"atlantis.logsave.directory"];
@@ -330,16 +346,13 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
         [_rdSavePanel setDirectoryURL:[NSURL fileURLWithPath:lastDirectory isDirectory:YES]];
         void (^completion)(NSModalResponse) = ^(NSModalResponse result) {
             [_rdSavePanel orderOut:self];
-            [self savePanelDidEnd:_rdSavePanel response:result];
+            [self savePanelDidEnd:_rdSavePanel response:result forWindow:window];
             [_rdSavePanel release];
             _rdSavePanel = nil;
             [_rdCurrentOptions release];
             _rdCurrentOptions = nil;
         };
-        if (window)
-            [_rdSavePanel beginSheetModalForWindow:window completionHandler:completion];
-        else
-            [_rdSavePanel beginWithCompletionHandler:completion];
+        [_rdSavePanel beginSheetModalForWindow:window completionHandler:completion];
         return YES;
     }
     else

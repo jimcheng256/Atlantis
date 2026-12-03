@@ -1003,6 +1003,23 @@ replacement that changes the line's length shifts later registers, so
 a second substitution in the same event replaces the wrong text. Found
 by inspection.
 
+## Scrollback progress requires a key window
+
+The log save panel supports a standalone presentation when Atlantis has
+no key window. After the save panel closes, `AtlantisProgressSheet`
+looks up the current key window to start a modal session and attach the
+progress sheet. In a hosted probe with no key window, AppKit raised
+`NSInvalidArgumentException` on the call to
+`beginModalSessionForWindow:`. A separate hosted probe with a
+disposable parent confirmed that the sheet attaches, reports Cancel,
+and detaches on close. Source review identified the configurable global
+Open Logfile Panel hotkey as a route without a key window.
+
+The log opener now requires a world and a key Lemuria window whose
+selected spawn belongs to that world. It logs a diagnostic and returns
+before loading the dialog when that check fails. The scrollback progress
+sheet uses the same parent as the save sheet.
+
 ## Preserve the destination when canceling scrollback log export
 
 `RDLogOpener` previously opened and registered the logger before showing the progress

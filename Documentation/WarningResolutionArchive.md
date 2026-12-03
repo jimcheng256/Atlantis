@@ -2697,3 +2697,16 @@ Hosted tests cover exact destination bytes, cancellation and publication
 in all three modes, a competing Atlantis logger, a writer that ignores
 the lock, and deferred stylesheet creation and collision handling.
 See the [handoff](WarningResolutionHandoff.md#resume-here) for captures.
+
+### Batch 124, log dialog and progress sheet parent
+
+Opening the log save dialog requires an active world and a key Lemuria
+window showing a spawn in that world. A missing or unrelated window
+is rejected before loading the dialog. The save panel passes its
+validated parent through to the scrollback progress sheet.
+
+The progress controller retains the top-level objects from the modern
+bundle nib loader and presents the sheet through its parent window.
+The focused hosted baseline established the parented flow and reproduced
+the legacy no-key-window exception. The updated probes cover the dialog
+guard, progress presentation with an explicit parent, and Cancel.

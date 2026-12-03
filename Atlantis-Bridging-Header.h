@@ -53,6 +53,7 @@ static inline RDAtlantisMainController * _Nullable RDPreferenceMainController(vo
 #import "Filter System/RDTelnetFilter.h"
 #import "Log System/RDHTMLLog.h"
 #import "Log System/RDLogCloser.h"
+#import "Log System/RDLogOpener.h"
 #import "Log System/RDPlainText.h"
 #import "Log System/RDFormattedText.h"
 
