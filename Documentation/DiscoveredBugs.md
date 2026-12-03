@@ -1003,6 +1003,24 @@ replacement that changes the line's length shifts later registers, so
 a second substitution in the same event replaces the wrong text. Found
 by inspection.
 
+## Preserve the destination when canceling scrollback log export
+
+`RDLogOpener` previously opened and registered the logger before showing the progress
+sheet for scrollback collection and writing. In Replace mode,
+`RDLogType` installed the new file and unlinked the displaced file during
+open. Cancel from the progress sheet closed and unregistered the logger,
+leaving a new or replacement file with only its header or partial
+scrollback. Cancel during Append could leave appended bytes.
+
+The agreed behavior is to discard canceled output and publish the staged
+log only after export succeeds. For Append, copy the existing bytes under
+an exclusive advisory lock and recheck the destination before publication.
+
+The fix defers HTML stylesheet creation until scrollback writing succeeds.
+It rejects a stylesheet path that resolves to the log destination and uses
+an exclusive write to preserve a stylesheet that appears during preparation.
+See the [verification captures](WarningResolutionHandoff.md#resume-here).
+
 ## Log the configured spawn's scrollback
 
 GitHub issue: [#52](https://github.com/jimcheng256/Atlantis/issues/52)

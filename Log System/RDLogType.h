@@ -45,8 +45,16 @@ typedef NS_ENUM(NSInteger, RDLogSaveMode) {
 - (BOOL)openFileForSavePanelWithMode:(RDLogSaveMode)mode
                      existingFile:(NSDictionary *)existingFile
                             error:(NSError **)error;
+- (BOOL)openFileForSavePanelWithMode:(RDLogSaveMode)mode
+                     existingFile:(NSDictionary *)existingFile
+                  exportScrollback:(BOOL (^)(void))exportScrollback
+                            error:(NSError **)error;
 - (BOOL) closeFile;
 - (BOOL) isOpen;
+
+// Format-specific preparation that must wait until a staged export succeeds.
+- (BOOL)isPreparingSavePanelFile;
+- (BOOL)prepareLogCompanionFiles;
 
 - (NSString *) filename;
 - (NSString *) spawnPath;

@@ -2,6 +2,20 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 123](WarningResolutionArchive.md#batch-123-canceling-scrollback-exports).
+  The baseline was Atlantis `7825cfe` with Lemuria `67a9eba`. The
+  [scrollback export fix](DiscoveredBugs.md#preserve-the-destination-when-canceling-scrollback-log-export)
+  stages log output and defers HTML stylesheet creation until scrollback
+  writing succeeds. The fresh Debug build compiled arm64 and x86_64 with
+  317 Atlantis, 692 Lemuria, and nine other warning lines.
+- All 125 hosted smoke tests passed on Intel, including exact destination
+  bytes, lock and conflict checks, canceled HTML export, and stylesheet
+  collision rejection. Nine focused standalone log and stylesheet checks
+  passed. Captures are under `/tmp/atlantis-batch123-final.OP9xzS`.
+  The progress sheet API migration is still pending.
+
+## Batch 122 checkpoint
+
 - Increment 5 is through
   [batch 122](WarningResolutionArchive.md#batch-122-outgoing-punctuation-encoding).
   The Atlantis baseline was `706120f` with Lemuria `67a9eba`. The fresh

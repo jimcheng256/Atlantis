@@ -164,96 +164,79 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
                                                        inWorld:[_rdState world] withOptions:_rdCurrentOptions] autorelease];
         [logger setWriteTimestamps:showTimestamps];
         NSError *openError = nil;
-        if ([logger openFileForSavePanelWithMode:mode existingFile:existingFile error:&openError]) {
-            [[_rdState world] addLogfile:logger];
-            
-            if ([_rdScrollbackButton state] == NSControlStateValueOn) {
-                
-                NSMutableArray *scrollbackData = nil; 
-                AtlantisProgressSheet *progressSheet = [[AtlantisProgressSheet alloc] init];
-                
-                [progressSheet openPanel:@"Preparing log..." withMaxValue:-1];
-                BOOL cancelled = NO;                
-                
-                if (([[_rdState world] countOpenSpawns] != 1) && ([_rdSpawnOnlyButton state] == NSControlStateValueOff)) {
-                    // Generate combined scrollback
-                    scrollbackData = [[NSMutableArray alloc] init];
-
-                    NSEnumerator *spawnEnum = [[_rdState world] spawnEnumerator];
-                    RDAtlantisSpawn *spawnWalk;
-                    
-                    while (spawnWalk = [spawnEnum nextObject]) {
-                        [progressSheet setLabel:[NSString stringWithFormat:@"Adding %@ to scrollback...", [spawnWalk viewName]]];
-                        cancelled = [progressSheet modalRun];
-                        if (cancelled) {
-                            [logger closeFile];
-                            [[_rdState world] removeLogfile:logger];
-                            [scrollbackData release];
-                            [progressSheet closePanel];
-                            [progressSheet release];                
-                            return;                        
-                        }
-                        [scrollbackData addObjectsFromArray:[spawnWalk scrollbackData]];
-                    }
-                    
-                    [progressSheet setLabel:@"Sorting combined scrollback..."];
-                    [scrollbackData sortUsingFunction:scrollbackSort context:nil];
-                }
-                else {
-                    scrollbackData = [[[_rdState spawn] scrollbackData] mutableCopy];                
-                }
-                
-                // Write out lines
-                if (scrollbackData) {
-                    NSEnumerator *scrollbackEnum = [scrollbackData objectEnumerator];
-                    NSAttributedString *stringWalk;
-                    
-                    NSUInteger totalLines = [scrollbackData count];
-                    
-                    [progressSheet setLabel:[NSString stringWithFormat:@"Writing %lu lines...", (unsigned long)totalLines]];
-                    [progressSheet setMaxValue:(double)totalLines];
-                    
-                    double progress = 0;
-                    [progressSheet setProgress:0];
-                    
-                    while (stringWalk = [scrollbackEnum nextObject]) {
-                        NSRange effRange;
-                        NSDictionary *attrs = nil;
-                        
-                        if ([stringWalk length])
-                            attrs = [stringWalk attributesAtIndex:0 effectiveRange:&effRange];
-                        
-                        progress++;
-                        NSString *lineClass = [attrs objectForKey:@"RDLineClass"];
-                        [progressSheet setProgress:progress];
-                        cancelled = [progressSheet modalRun];
-                        if (cancelled) {
-                            [logger closeFile];
-                            [[_rdState world] removeLogfile:logger];
-                            [scrollbackData release];
-                            [progressSheet closePanel];
-                            [progressSheet autorelease];                
-                            return;
-                        }
-                        
-                        if (!(lineClass && [lineClass isEqualToString:@"console"])) {
-                            if ([attrs objectForKey:@"RDOmitSpan"]) {
-                                [logger writeString:[stringWalk attributedSubstringFromRange:NSMakeRange(effRange.length,[stringWalk length] - effRange.length)] withState:_rdState];
-                            }
-                            else
-                                [logger writeString:stringWalk withState:_rdState];
-                        }
-                    }
-                    [scrollbackData release];
-                }
-                [progressSheet closePanel];
-                [progressSheet autorelease];                
-            }            
+        BOOL (^exportScrollback)(void) = nil;
+        if ([_rdScrollbackButton state] == NSControlStateValueOn) {
+            exportScrollback = [[^{
+                return [self exportScrollbackToLogger:logger];
+            } copy] autorelease];
         }
-        else {
+
+        if ([logger openFileForSavePanelWithMode:mode existingFile:existingFile
+                               exportScrollback:exportScrollback error:&openError]) {
+            [[_rdState world] addLogfile:logger];
+        }
+        else if (![[openError domain] isEqualToString:NSPOSIXErrorDomain] ||
+                 [openError code] != ECANCELED) {
             [self showLogOpenError:openError];
         }
-        
+    }
+}
+
+- (BOOL)exportScrollbackToLogger:(RDLogType *)logger
+{
+    RDAtlantisWorldInstance *world = [_rdState world];
+    NSArray *spawns = nil;
+    if ([world countOpenSpawns] != 1 && [_rdSpawnOnlyButton state] == NSControlStateValueOff)
+        spawns = [[world spawnEnumerator] allObjects];
+
+    NSMutableArray *scrollbackData = nil;
+    AtlantisProgressSheet *progressSheet = [[AtlantisProgressSheet alloc] init];
+    [progressSheet openPanel:@"Preparing log..." withMaxValue:-1];
+
+    @try {
+        if (spawns) {
+            scrollbackData = [[NSMutableArray alloc] init];
+            for (RDAtlantisSpawn *spawn in spawns) {
+                [progressSheet setLabel:[NSString stringWithFormat:@"Adding %@ to scrollback...", [spawn viewName]]];
+                if ([progressSheet modalRun])
+                    return NO;
+                [scrollbackData addObjectsFromArray:[spawn scrollbackData]];
+            }
+            [progressSheet setLabel:@"Sorting combined scrollback..."];
+            [scrollbackData sortUsingFunction:scrollbackSort context:nil];
+        }
+        else {
+            scrollbackData = [[[_rdState spawn] scrollbackData] mutableCopy];
+        }
+
+        NSUInteger totalLines = [scrollbackData count];
+        [progressSheet setLabel:[NSString stringWithFormat:@"Writing %lu lines...", (unsigned long)totalLines]];
+        [progressSheet setMaxValue:(double)totalLines];
+        [progressSheet setProgress:0];
+
+        double progress = 0;
+        for (NSAttributedString *line in scrollbackData) {
+            [progressSheet setProgress:++progress];
+            if ([progressSheet modalRun])
+                return NO;
+
+            NSRange effectiveRange;
+            NSDictionary *attributes = nil;
+            if ([line length])
+                attributes = [line attributesAtIndex:0 effectiveRange:&effectiveRange];
+            if ([attributes[@"RDLineClass"] isEqualToString:@"console"])
+                continue;
+            if (attributes[@"RDOmitSpan"])
+                line = [line attributedSubstringFromRange:NSMakeRange(effectiveRange.length,
+                                                                      [line length] - effectiveRange.length)];
+            [logger writeString:line withState:_rdState];
+        }
+        return YES;
+    }
+    @finally {
+        [scrollbackData release];
+        [progressSheet closePanel];
+        [progressSheet release];
     }
 }
 

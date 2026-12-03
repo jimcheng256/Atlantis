@@ -418,6 +418,122 @@ final class ANSIColorTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), [url.lastPathComponent])
     }
 
+    func testScrollbackExportPublishesOnlyOnSuccess() throws {
+        for mode in [RDLogSaveMode.create, .replace, .append] {
+            for completes in [false, true] {
+                let directory = try temporaryLogDirectory()
+                defer { try? FileManager.default.removeItem(at: directory) }
+                let destination = directory.appendingPathComponent("log.txt")
+                let original = Data([0, 1, 2, 0xFF])
+                if mode != .create {
+                    try original.write(to: destination)
+                }
+                let attributes = mode == .create ? nil :
+                    try FileManager.default.attributesOfItem(atPath: destination.path)
+                let expectedBefore = mode == .create ? nil : original
+                let logger = try XCTUnwrap(RDPlainText(filename: destination.path, forSpawn: nil, inWorld: nil))
+                let export = {
+                    XCTAssertEqual(try? Data(contentsOf: destination), expectedBefore)
+                    logger.writeString(toFile: "scrollback\n")
+                    XCTAssertEqual(try? Data(contentsOf: destination), expectedBefore)
+                    return completes
+                }
+
+                if completes {
+                    try logger.openFileForSavePanel(with: mode, existingFile: attributes, exportScrollback: export)
+                    logger.writeString(toFile: "live\n")
+                    XCTAssertTrue(logger.closeFile())
+                    let prefix = mode == .append ? original : Data()
+                    XCTAssertEqual(try Data(contentsOf: destination), prefix + Data("scrollback\nlive\n".utf8))
+                } else {
+                    XCTAssertThrowsError(try logger.openFileForSavePanel(
+                        with: mode, existingFile: attributes, exportScrollback: export
+                    )) { error in
+                        XCTAssertEqual((error as NSError).domain, NSPOSIXErrorDomain)
+                        XCTAssertEqual((error as NSError).code, Int(ECANCELED))
+                    }
+                    XCTAssertFalse(logger.isOpen())
+                    XCTAssertEqual(try? Data(contentsOf: destination), expectedBefore)
+                }
+                let expectedFiles = completes || mode != .create ? [destination.lastPathComponent] : []
+                XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), expectedFiles)
+            }
+        }
+    }
+
+    func testStagedHTMLScrollbackDefersStylesheetUntilSuccess() throws {
+        let fixture = Fixture()
+        let directory = try temporaryLogDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let destination = directory.appendingPathComponent("session.html")
+        let stylesheet = directory.appendingPathComponent("session.css")
+        let logger = try XCTUnwrap(RDHTMLLog(filename: destination.path, forSpawn: nil, inWorld: fixture.world,
+                                            withOptions: ["css": true]))
+
+        XCTAssertThrowsError(try logger.openFileForSavePanel(with: .create, existingFile: nil) {
+            XCTAssertFalse(FileManager.default.fileExists(atPath: stylesheet.path))
+            logger.writeString(toFile: "scrollback")
+            return false
+        }) { error in
+            XCTAssertEqual((error as NSError).code, Int(ECANCELED))
+        }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), [])
+
+        try logger.openFileForSavePanel(with: .create, existingFile: nil) {
+            XCTAssertFalse(FileManager.default.fileExists(atPath: stylesheet.path))
+            logger.writeString(toFile: "scrollback")
+            return true
+        }
+        XCTAssertTrue(logger.closeFile())
+        XCTAssertTrue(try String(contentsOf: destination, encoding: .utf8).contains("href=\"session.css\""))
+        XCTAssertTrue(try String(contentsOf: stylesheet, encoding: .utf8).contains(".mushText"))
+    }
+
+    func testStagedHTMLScrollbackRejectsStylesheetAtLogDestination() throws {
+        let fixture = Fixture()
+        let directory = try temporaryLogDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let destination = directory.appendingPathComponent("session.html")
+        let logger = try XCTUnwrap(RDHTMLLog(filename: destination.path, forSpawn: nil, inWorld: fixture.world,
+                                            withOptions: ["css": true, "cssFile": "./session.html"]))
+
+        XCTAssertThrowsError(try logger.openFileForSavePanel(with: .create, existingFile: nil) {
+            logger.writeString(toFile: "scrollback")
+            return true
+        })
+        XCTAssertFalse(logger.isOpen())
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), [])
+    }
+
+    func testStagedScrollbackAppendLocksOriginalAndRejectsExternalChanges() throws {
+        let directory = try temporaryLogDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let destination = directory.appendingPathComponent("log.txt")
+        let original = Data("original\n".utf8)
+        let externalChange = Data("external change\n".utf8)
+        try original.write(to: destination)
+        let attributes = try FileManager.default.attributesOfItem(atPath: destination.path)
+        let logger = try XCTUnwrap(RDPlainText(filename: destination.path, forSpawn: nil, inWorld: nil))
+        let competingLogger = try XCTUnwrap(RDPlainText(filename: destination.path, forSpawn: nil, inWorld: nil))
+
+        XCTAssertThrowsError(try logger.openFileForSavePanel(with: .append, existingFile: attributes) {
+            XCTAssertFalse(competingLogger.openFile())
+            logger.writeString(toFile: "scrollback\n")
+            do {
+                let file = try FileHandle(forWritingTo: destination)
+                defer { try? file.close() }
+                try file.seekToEnd()
+                try file.write(contentsOf: externalChange)
+            } catch {
+                XCTFail("Could not simulate an external writer: \(error)")
+            }
+            return true
+        })
+        XCTAssertFalse(logger.isOpen())
+        XCTAssertEqual(try Data(contentsOf: destination), original + externalChange)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), [destination.lastPathComponent])
+    }
+
     func testLogReplacementPreservesOriginalOnPreparationAndPublicationFailure() throws {
         let directory = try temporaryLogDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
