@@ -2637,3 +2637,18 @@ The fresh universal Debug build removed the formatted conversion warning
 on both architectures. Atlantis dropped from 341 to 339 warning lines
 and Lemuria stayed at 694. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for verification.
+
+### Batch 120, upload panel ownership
+
+The upload action at `ade465c` leaked its allocated opener even when
+opening returned No. The action now releases its initial reference.
+A successful sheet keeps the opener alive through its completion.
+Completion clears the delegate and accessory, and parent-window close
+cancels the pending sheet. The opener uses the supported nib loader and
+keeps the options view until teardown.
+
+The standalone test checks the caller's reference on both open results.
+The hosted tests check startup rejection, Cancel, and closing the parent
+window. The fresh build removed four Atlantis API warning sites on
+both architectures, leaving 331 Atlantis warning lines and 694 Lemuria
+lines. See the [handoff](WarningResolutionHandoff.md#resume-here).

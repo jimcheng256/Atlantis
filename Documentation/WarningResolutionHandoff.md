@@ -3,6 +3,20 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 120](WarningResolutionArchive.md#batch-120-upload-panel-ownership).
+  The fresh Debug warning capture is
+  `/tmp/atlantis-upload-panel-fix.OO9QeF/fresh.log`. It removed eight
+  Atlantis warning lines, leaving 331 Atlantis lines and 694 Lemuria lines.
+- The final universal build and 180 standalone tests passed. The 120
+  Intel hosted smoke tests include the upload panel ownership checks.
+  The hosted capture is under
+  `/tmp/atlantis-upload-panel-fix.OO9QeF/final-smoke`.
+- Work is paused by request. Check current usage before selecting another
+  deprecated API batch.
+
+## Batch 119 checkpoint
+
+- Increment 5 is through
   [batch 119](WarningResolutionArchive.md#batch-119-formatted-uploader-text).
   The fresh universal Debug baseline is `/tmp/atlantis-batch119.emgRj0/build.log`.
   The separately approved upload startup fix at `5eb1094` removed four
