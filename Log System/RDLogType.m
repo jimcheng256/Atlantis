@@ -10,6 +10,7 @@
 #import "AtlantisState.h"
 #import "AtlantisProfile.h"
 #include <errno.h>
+#include <copyfile.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <sys/file.h>
@@ -231,6 +232,15 @@ static BOOL RDLogFileMatchesDescriptor(NSDictionary *file, int descriptor)
                      existingFile:(NSDictionary *)existingFile
                             error:(NSError **)error
 {
+    return [self openFileForSavePanelWithMode:mode existingFile:existingFile
+                            exportScrollback:nil error:error];
+}
+
+- (BOOL)openFileForSavePanelWithMode:(RDLogSaveMode)mode
+                     existingFile:(NSDictionary *)existingFile
+                  exportScrollback:(BOOL (^)(void))exportScrollback
+                            error:(NSError **)error
+{
     NSFileManager *manager = [NSFileManager defaultManager];
     NSString *destination = [self filename];
     const char *destinationPath = [destination fileSystemRepresentation];
@@ -241,6 +251,7 @@ static BOOL RDLogFileMatchesDescriptor(NSDictionary *file, int descriptor)
     int descriptor = -1;
     int originalDescriptor = -1;
     NSString *recoveryPath = nil;
+    BOOL stageAppend = mode == RDLogSaveModeAppend && exportScrollback != nil;
 
     if (!destination.length || [self isOpen] ||
         (mode != RDLogSaveModeCreate && mode != RDLogSaveModeReplace && mode != RDLogSaveModeAppend) ||
@@ -251,7 +262,7 @@ static BOOL RDLogFileMatchesDescriptor(NSDictionary *file, int descriptor)
              !RDSameLogFile(existingFile, [manager attributesOfItemAtPath:destination error:NULL])) {
         failure = ESTALE;
     }
-    else if (mode == RDLogSaveModeAppend) {
+    else if (mode == RDLogSaveModeAppend && !stageAppend) {
         descriptor = open(destinationPath, O_WRONLY | O_APPEND | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
         if (descriptor < 0) {
             failure = errno;
@@ -263,8 +274,9 @@ static BOOL RDLogFileMatchesDescriptor(NSDictionary *file, int descriptor)
         }
     }
     else {
-        if (mode == RDLogSaveModeReplace) {
-            originalDescriptor = open(destinationPath, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+        if (mode != RDLogSaveModeCreate) {
+            int accessMode = stageAppend ? O_RDWR : O_RDONLY;
+            originalDescriptor = open(destinationPath, accessMode | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
             if (originalDescriptor < 0)
                 failure = errno;
             else if (!RDLogFileMatchesDescriptor(existingFile, originalDescriptor))
@@ -279,7 +291,7 @@ static BOOL RDLogFileMatchesDescriptor(NSDictionary *file, int descriptor)
         }
     }
 
-    if (failure == 0 && mode != RDLogSaveModeAppend) {
+    if (failure == 0 && (mode != RDLogSaveModeAppend || stageAppend)) {
         NSString *pattern = [[destination stringByDeletingLastPathComponent]
             stringByAppendingPathComponent:@".atlantis-log.XXXXXX"];
         char *buffer = strdup([pattern fileSystemRepresentation]);
@@ -304,13 +316,26 @@ static BOOL RDLogFileMatchesDescriptor(NSDictionary *file, int descriptor)
         close(descriptor);
         descriptor = -1;
     }
+    if (descriptor >= 0 && stageAppend &&
+        (fcopyfile(originalDescriptor, descriptor, NULL, COPYFILE_ALL) != 0 ||
+         lseek(descriptor, 0, SEEK_END) < 0)) {
+        failure = errno;
+        close(descriptor);
+        descriptor = -1;
+    }
     if (descriptor >= 0) {
         _rdLogfile = [[NSFileHandle alloc] initWithFileDescriptor:descriptor closeOnDealloc:YES];
         _openingSavePanelFile = YES;
         @try {
             opened = [self openFile] && [self isOpen];
+            if (opened && exportScrollback && !exportScrollback()) {
+                failure = ECANCELED;
+                opened = NO;
+            }
             if (opened && staging)
                 opened = [_rdLogfile synchronizeAndReturnError:NULL];
+            if (opened)
+                opened = [self prepareLogCompanionFiles];
         }
         @catch (NSException *exception) {
             opened = NO;
@@ -329,13 +354,13 @@ static BOOL RDLogFileMatchesDescriptor(NSDictionary *file, int descriptor)
             failure = ESTALE;
             opened = NO;
         }
-        else if (mode == RDLogSaveModeReplace &&
+        else if (mode != RDLogSaveModeCreate &&
             !RDSameLogFile(existingFile, [manager attributesOfItemAtPath:destination error:NULL])) {
             failure = ESTALE;
             opened = NO;
         }
         else if (renamex_np(stagingPath, destinationPath,
-                            mode == RDLogSaveModeReplace ? RENAME_SWAP : RENAME_EXCL) != 0) {
+                            mode == RDLogSaveModeCreate ? RENAME_EXCL : RENAME_SWAP) != 0) {
             failure = errno;
             opened = NO;
         }
@@ -420,6 +445,16 @@ static BOOL RDLogFileMatchesDescriptor(NSDictionary *file, int descriptor)
     [_rdLogfile seekToEndOfFile];
     [_rdWorld outputStatus:[NSString stringWithFormat:@"Began logging to file: %@", [self filename]]
                    toSpawn:[self spawnPath]];
+    return YES;
+}
+
+- (BOOL)isPreparingSavePanelFile
+{
+    return _openingSavePanelFile;
+}
+
+- (BOOL)prepareLogCompanionFiles
+{
     return YES;
 }
 

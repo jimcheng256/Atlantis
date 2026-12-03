@@ -2681,3 +2681,19 @@ The standalone punctuation probe compiles the production replacements
 and compares exact ASCII and UTF-8 bytes. It passed against the original
 source at `706120f` and the replacement. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for build and test captures.
+
+### Batch 123, canceling scrollback exports
+
+Scrollback export writes to a temporary file in the destination directory.
+Cancel discards that file. On success, Atlantis publishes it atomically and
+then registers the live logger. Staged Append copies the original under an
+exclusive advisory lock and checks the original's identity, size, and
+modification date before publication. Those checks can detect changes from
+writers that ignore the lock, with a race remaining for such writers.
+
+HTML export defers stylesheet creation until scrollback writing succeeds.
+It rejects a stylesheet path that resolves to the log destination.
+Hosted tests cover exact destination bytes, cancellation and publication
+in all three modes, a competing Atlantis logger, a writer that ignores
+the lock, and deferred stylesheet creation and collision handling.
+See the [handoff](WarningResolutionHandoff.md#resume-here) for captures.
