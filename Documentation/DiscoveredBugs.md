@@ -1059,3 +1059,18 @@ covers a separate ownership path. The editor menu and Action Picker
 allocate with `class_createInstance` and pass the owned object to the
 delegate without balancing that reference. These lifecycle tests
 exercise configured actions whose ownership is already balanced.
+
+## Open an upload file before starting its timer
+
+The Textfile and Formatted Code uploaders previously started their
+timer and registered with the world before calling `fopen`. A process
+probe at `e5a63c1` showed that both initializers returned an uploader for
+a missing file and both crashed on the first timer tick. The former
+path conversion also failed to open the probe's valid `café.txt`.
+
+The shared initializer now opens the filesystem path first. If opening
+fails, no uploader is registered and the upload panel and commands can
+show their existing error. The engine closes the stream at completion
+or teardown. The standalone checks cover missing and unreadable files,
+non-ASCII names, exactly-once close, and the original command bytes
+for both upload modes.

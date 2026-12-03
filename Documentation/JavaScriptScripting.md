@@ -104,7 +104,7 @@ Use an empty character string to address world-level preferences.
 | `replaceEventLineInSession(aml, session)` | Replace the current event line. |
 | `setLineSpawnCopyInSession(spawn, copy, session)` | Route the current line to a spawn. Pass `"1"` to copy or `"0"` to move. |
 | `setPrefixForSpawnInSession(prefix, spawn, session)` | Set the input prefix for a spawn in the event world. |
-| `uploadTextfileToWorld(path, world)`, `uploadCodefileToWorld(path, world)` | Upload a local file with Atlantis's text or code uploader. |
+| `uploadTextfileToWorld(path, world)`, `uploadCodefileToWorld(path, world)` | Upload a local file with Atlantis's text or code uploader. The file must open successfully before the upload starts. |
 
 The AML, line replacement, and status bar functions all parse
 [AML](Developers/AML.md). Pass `AtlantisState["event.uuid"]` for the
