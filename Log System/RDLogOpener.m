@@ -15,7 +15,9 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 
-@implementation RDLogOpener
+@implementation RDLogOpener {
+    NSArray *_optionNibObjects;
+}
 
 - (id) initWithState:(AtlantisState *) state
 {
@@ -37,6 +39,7 @@
 {
     [_rdSavePanel release];
     [_rdCurrentOptions release];
+    [_optionNibObjects release];
     [_rdState release];
     [super dealloc];
 }
@@ -300,8 +303,11 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
         return NO;
     }
 
-    if ([NSBundle loadNibNamed:@"LogOptionPanel" owner:self])
+    NSArray *topLevelObjects = nil;
+    if ([[NSBundle mainBundle] loadNibNamed:@"LogOptionPanel" owner:self topLevelObjects:&topLevelObjects])
     {
+        [_optionNibObjects release];
+        _optionNibObjects = [topLevelObjects retain];
         [_rdSpawnOnlyButton setState:NSControlStateValueOff];
         [_rdScrollbackButton setState:NSControlStateValueOff];
         [_rdTimestampButton setState:NSControlStateValueOff];
@@ -347,6 +353,7 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
         void (^completion)(NSModalResponse) = ^(NSModalResponse result) {
             [_rdSavePanel orderOut:self];
             [self savePanelDidEnd:_rdSavePanel response:result forWindow:window];
+            [_rdSavePanel setAccessoryView:nil];
             [_rdSavePanel release];
             _rdSavePanel = nil;
             [_rdCurrentOptions release];

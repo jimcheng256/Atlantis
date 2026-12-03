@@ -2710,3 +2710,16 @@ bundle nib loader and presents the sheet through its parent window.
 The focused hosted baseline established the parented flow and reproduced
 the legacy no-key-window exception. The updated probes cover the dialog
 guard, progress presentation with an explicit parent, and Cancel.
+
+### Batch 125, log save dialog nib ownership
+
+The log opener retains the top-level objects from the supported bundle
+nib loader. The action releases its initial opener reference after
+attempting to present the dialog. On a successful open, the save-sheet
+completion keeps the opener alive and clears the accessory when the
+sheet finishes.
+
+The hosted guard test still verifies the valid and invalid window cases.
+Its weak reference now verifies the opener survives while the sheet is
+attached and releases after Cancel. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for the verification.

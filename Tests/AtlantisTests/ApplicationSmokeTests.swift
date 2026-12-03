@@ -108,10 +108,20 @@ final class ApplicationSmokeTests: XCTestCase {
         keyWindow = worldWindow
         XCTAssertFalse(inactiveOpener.openPanel())
         XCTAssertNil(worldWindow.attachedSheet)
-        XCTAssertTrue(opener.openPanel())
+        weak var sheetOpener: RDLogOpener?
+        try autoreleasepool {
+            let validOpener = try XCTUnwrap(RDLogOpener(state: state))
+            sheetOpener = validOpener
+            XCTAssertTrue(validOpener.openPanel())
+        }
+        XCTAssertNotNil(sheetOpener)
         let sheet = try XCTUnwrap(worldWindow.attachedSheet as? NSSavePanel)
-        worldWindow.endSheet(sheet, returnCode: .cancel)
+        autoreleasepool { worldWindow.endSheet(sheet, returnCode: .cancel) }
+        for _ in 0..<40 where sheetOpener != nil {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.025))
+        }
         XCTAssertNil(worldWindow.attachedSheet)
+        XCTAssertNil(sheetOpener)
     }
 
     func testCloseLogsSheetSkipsAnAlreadyClosedSelection() throws {
