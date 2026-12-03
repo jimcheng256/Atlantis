@@ -592,7 +592,8 @@ line is drawn.
 4. Build the display model, layout, viewport, and frame builder as code
    with no window. Test them by replaying recorded sessions.
 5. Prototype the grid renderer outside the app, with SwiftTerm first, in
-   `Prototypes/`.
+   `Prototypes/`. [OutputGridTestBed.md](OutputGridTestBed.md) proposes a
+   read-only debug window that mirrors a spawn's output as a first step.
 6. Build speech and review on the journal and display model. This can
    start any time after step 3.
 7. Switch `SpawnTerminal` to the grid output once the characterization
