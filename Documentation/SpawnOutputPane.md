@@ -757,6 +757,8 @@ line is drawn.
   is full? The second matches today's terminal behavior.
 - **Section limits.** What section size, journal limit, and disk storage
   keep memory bounded? Measure with recorded sessions.
+  [OutputPaneTailWindow.md](OutputPaneTailWindow.md) describes an option to
+  bound the current pane's memory with a journal before the grid exists.
 - **Speech defaults.** Should spoken output be on by default when VoiceOver
   is running? Should the system speech engine or VoiceOver announcements be
   the default? `AVSpeechSynthesizer` may be able to follow the user's
