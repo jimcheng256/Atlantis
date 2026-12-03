@@ -69,6 +69,13 @@ UPLOADER_CLASSES
 
 int main(int argc, char **argv) {
     @autoreleasepool {
+        if (strcmp(argv[3], "reference") == 0) {
+            const char *contents = [[NSData dataWithContentsOfFile:@(argv[2])] bytes];
+            NSString *value = [NSString stringWithCString:contents];
+            printf("<%s>", value.UTF8String);
+            return 0;
+        }
+
         messages = [NSMutableArray array];
         RDAtlantisWorldInstance *world = [RDAtlantisWorldInstance new];
         Class type = strcmp(argv[1], "code") == 0 ? CodeUploader.class : TextfileUploader.class;
@@ -124,9 +131,11 @@ class UploaderFileStartupTests(unittest.TestCase):
         source = directory / "probe.m"
         source.write_text(PROBE.replace("UPLOADER_CLASSES", "\n".join(declarations + implementations)))
         cls.binary = source.with_suffix("")
+        compiler = ["xcrun", "clang", "-Wno-deprecated-declarations", "-framework", "Foundation"]
+        subprocess.run([*compiler, str(source), "-o", str(cls.binary)], check=True)
+        cls.sanitized_binary = source.with_name("probe-asan")
         subprocess.run(
-            ["xcrun", "clang", "-Wno-deprecated-declarations", "-framework", "Foundation",
-             str(source), "-o", str(cls.binary)],
+            [*compiler, "-fsanitize=address", str(source), "-o", str(cls.sanitized_binary)],
             check=True,
         )
         cls.file = directory / "sample.txt"
@@ -168,6 +177,23 @@ class UploaderFileStartupTests(unittest.TestCase):
                          b"<first><second>")
         self.assertEqual(subprocess.check_output([self.binary, "text", self.unicode_file, "valid"]),
                          b"<# ignored in code\r\n><  first\r\n><-\n><second\n>")
+
+    def test_formatted_upload_preserves_legacy_decoding_for_non_ascii_bytes(self):
+        path = self.file.with_name("encoded.txt")
+        for payload in (b"caf\x8e", "café".encode(), b"\xff"):
+            with self.subTest(payload=payload):
+                path.write_bytes(payload + b"\0")
+                expected = subprocess.check_output([self.binary, "code", path, "reference"])
+                path.write_bytes(payload + b"\n")
+                self.assertEqual(subprocess.check_output([self.binary, "code", path, "valid"]), expected)
+
+    def test_blank_lines_are_trimmed_without_reading_before_the_buffer(self):
+        path = self.file.with_name("blank-lines.txt")
+        path.write_bytes(b"\r\n\nfirst\r\n-\n\nsecond\n")
+        self.assertEqual(
+            subprocess.check_output([self.sanitized_binary, "code", path, "valid"]),
+            b"<first><second>",
+        )
 
     def test_finishing_twice_neither_closes_nor_sends_twice(self):
         for mode, expected in (

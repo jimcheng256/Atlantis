@@ -34,13 +34,12 @@
     
     while (!done) {
         if (fgets(&lineBuffer[0],15999,_rdFile)) {
-            if (strlen(lineBuffer)) {
-                while ((lineBuffer[strlen(lineBuffer) - 1] == '\n') || (lineBuffer[strlen(lineBuffer) - 1] == '\r')) {
-                    lineBuffer[strlen(lineBuffer) - 1] = 0;
-                }
+            size_t length = strlen(lineBuffer);
+            while (length > 0 && (lineBuffer[length - 1] == '\n' || lineBuffer[length - 1] == '\r')) {
+                lineBuffer[--length] = '\0';
             }
-            
-            if ((strlen(lineBuffer) == 1) && (lineBuffer[0] == '-')) {
+
+            if (length == 1 && lineBuffer[0] == '-') {
                 done = YES;
             }
             else if (lineBuffer[0] != '#') {
@@ -49,7 +48,7 @@
                 while (*ptr && isspace(*ptr))
                     ptr++;
                 
-                [outputString appendString:[NSString stringWithCString:ptr]];
+                [outputString appendString:[NSString stringWithCString:ptr encoding:[NSString defaultCStringEncoding]]];
             }
         }
         else {

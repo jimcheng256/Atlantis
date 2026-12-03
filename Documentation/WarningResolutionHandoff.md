@@ -3,6 +3,22 @@
 ## Resume here
 
 - Increment 5 is through
+  [batch 119](WarningResolutionArchive.md#batch-119-formatted-uploader-text).
+  The fresh universal Debug baseline is `/tmp/atlantis-batch119.emgRj0/build.log`.
+  The separately approved upload startup fix at `5eb1094` removed four
+  Atlantis warning lines. Batch 119 removed two more, leaving 339
+  Atlantis lines and 694 Lemuria lines.
+- The byte comparison passed at `5eb1094` and after the edit. The blank
+  line probe reproduced a buffer underflow under AddressSanitizer and
+  passed after the bounded trim. Xcode 26.6 (17F113) and macOS SDK 26.5
+  compiled arm64 and x86_64. All 179 standalone tests, 17 numeric alias
+  checks, and 118 Intel hosted smoke tests passed. Smoke results under
+  `/tmp/atlantis-batch119.emgRj0/smoke` record the pre-commit revision `5eb1094`.
+- Check current usage before choosing the next deprecated API batch.
+
+## Batch 118 checkpoint
+
+- Increment 5 is through
   [batch 118](WarningResolutionArchive.md#batch-118-sound-action-configuration-lifecycle).
   The fresh universal Debug baseline is `/tmp/atlantis-batch118.zBJWta/build.log`.
   At `1fa4c35`, it removed two Atlantis warning lines compared with
