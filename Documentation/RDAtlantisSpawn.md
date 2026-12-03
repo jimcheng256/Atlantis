@@ -20,7 +20,7 @@ Atlantis creates one `RDAtlantisSpawn` for each main or secondary world view. Ob
 | Sizing and scrolling | `RDScrollView` and its scroller provide sticky autoscroll. The controller observes output viewport and split resize notifications and calculates rows and columns from the visible rect, font metrics, and text-container padding. The main spawn posts `RDAtlantisMainScreenDidChangeNotification` when those dimensions change. |
 | Focus and styling | Lemuria calls `viewWasFocused()` and `viewWasUnfocused()` on the spawn. These set the AppKit first responder and show or hide the output tooltip as appropriate. The output requests tooltip permission via `shouldShowTooltipFor:`. The controller applies fonts, colors, paragraph style, link attributes, and scrollback limits. |
 
-Keep editor identity stable during status updates and window moves. A future replacement can implement the corresponding input or output operations at the controller boundary. The spawn facade keeps the same entry points for scripts, events, toolbars, and Lemuria.
+Keep editor identity stable during status updates and window moves. A future replacement can implement the corresponding input or output operations at the controller boundary. [SpawnOutputPane.md](SpawnOutputPane.md) describes the design for the output side. The spawn facade keeps the same entry points for scripts, events, toolbars, and Lemuria.
 
 Each toolbar gets a Search item keyed by the ID of its requesting window.
 The search controller handles Return through the AppKit control text-editing

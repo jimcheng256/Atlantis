@@ -544,6 +544,7 @@
 		A71A5D000000000000000004 /* Documentation/DiscoveredBugs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/DiscoveredBugs.md; sourceTree = "<group>"; };
 		A71A5D000000000000000005 /* Documentation/EngineeringLearnings.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/EngineeringLearnings.md; sourceTree = "<group>"; };
 		A71A5D0000000000000000FD /* Documentation/SessionOwnershipModel.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/SessionOwnershipModel.md; sourceTree = "<group>"; };
+		A71A5D0000000000000000FC /* Documentation/SpawnOutputPane.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/SpawnOutputPane.md; sourceTree = "<group>"; };
 		A71A5D000000000000000006 /* Documentation/JavaScriptScripting.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/JavaScriptScripting.md; sourceTree = "<group>"; };
 		A71A5D000000000000000007 /* Documentation/TruecolorWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/TruecolorWorkplan.md; sourceTree = "<group>"; };
 		A71A5D000000000000000008 /* Documentation/WarningResolutionHandoff.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/WarningResolutionHandoff.md; sourceTree = "<group>"; };
@@ -1961,6 +1962,7 @@
 				A71A5D000000000000000005 /* Documentation/EngineeringLearnings.md */,
 				A71A5D000000000000000006 /* Documentation/JavaScriptScripting.md */,
 				A71A5D0000000000000000FD /* Documentation/SessionOwnershipModel.md */,
+				A71A5D0000000000000000FC /* Documentation/SpawnOutputPane.md */,
 				A71A5D000000000000000007 /* Documentation/TruecolorWorkplan.md */,
 				A71A5D000000000000000008 /* Documentation/WarningResolutionHandoff.md */,
 				A71A5D000000000000000009 /* Documentation/WarningResolutionWorkplan.md */,
