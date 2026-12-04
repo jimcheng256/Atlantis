@@ -16,7 +16,7 @@ GitHub issue: [#61](https://github.com/jimcheng256/Atlantis/issues/61)
 
 ## MUD worlds match triggers against partial-line fragments
 
-**Source finding, not yet reproduced.** In worlds configured as MUD,
+**Confirmed at runtime.** In worlds configured as MUD,
 `RDAtlantisWorldInstance.handleData:afterFilter:` delivers the text after
 the last newline of each read to `handleOutput:` at once, without a
 newline. A line split across reads is evaluated as separate fragments.
@@ -31,9 +31,14 @@ Fragments of one line can be routed to different spawns, and each
 fragment is still delivered once per receiving spawn. TinyMU and IRE
 worlds hold partial text until a newline and are not affected.
 
-Reproduce with a disposable MUD-type world and the hosted
-`LoopbackFixture`: send `hel`, then `lo world\n`, with a trigger and
-highlight for `hello world`, and compare with a TinyMU world. Decide
+`PartialLineMatchingTests` on `main` (`174f8ca`) characterizes the
+current behavior through the `handleData:` receive path. With a MUD
+world, receiving `hel` and then `lo world\n` shows the fragment at once,
+evaluates a world event on each fragment separately, never fires the
+event's action, and creates no spawn for the `hello world` pattern. A
+TinyMU world, the control, holds `hel` and evaluates and routes the whole
+line once. Both tests pass; they assert today's behavior, so a fix should
+change the MUD expectations deliberately. Decide
 when a line is complete for matching before changing behavior, and
 preserve prompt display. See
 [Grab and FugueEdit newline handling](#review-newline-and-read-boundaries-in-grab-and-fugueedit)
