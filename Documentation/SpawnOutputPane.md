@@ -290,6 +290,16 @@ The journal is the record of what the spawn displayed.
 - It is trimmed by line count, matching `setMaxLines:`. It could later move
   older lines to disk.
 
+An alternative under discussion moves the journal from the spawn to the
+world session. The session would record each line once, with the spawns
+it was routed to, and each spawn's display model would become a filtered
+view of that journal. The display model, layout, viewport, frame builder
+and grid renderer below stay per spawn. The alternative changes who owns
+the record, how `setMaxLines:` trims it, how logs and the scrollback merge
+read it, and when line events fire. It is described in
+`Documentation/SessionOwnershipModel.md` on the `warning-resolution`
+branch, under "Candidate extension: a session journal with spawn views".
+
 Lines are not stored as `NSAttributedString`. The journal converts each
 attributed string once, when the line arrives:
 
@@ -720,7 +730,9 @@ line is drawn.
    `RDAtlantisSpawnTests`. The input's `passInputsTo` outlet is declared as
    `NSTextView *`, so a grid renderer cannot use it.
 3. Add the journal to the controller. `scrollbackData` and log backfill
-   read from it, while `RDTextView` still draws the output.
+   read from it, while `RDTextView` still draws the output. If the journal
+   moves to the session, this step instead adds per-spawn views over the
+   session journal, after the session records routing.
 4. Build the display model, layout, viewport, and frame builder as code
    with no window. Test them by replaying recorded sessions.
 5. Prototype the grid renderer outside the app, with SwiftTerm first, in
@@ -755,6 +767,13 @@ line is drawn.
   section, should copying include the summary or the full content?
 - **Wrapping defaults.** Break at spaces by default, or only where the row
   is full? The second matches today's terminal behavior.
+- **Journal owner.** Should the journal belong to each spawn, as described
+  here, or to the world session, with spawns as filtered views? A session
+  journal stores a line routed to several spawns once, gives logs and
+  exports one ordered record, and keeps the record independent of window
+  and spawn lifetime. It also requires routing to be recorded when lines
+  arrive and a retention rule that keeps busy spawns from evicting quiet
+  ones.
 - **Section limits.** What section size, journal limit, and disk storage
   keep memory bounded? Measure with recorded sessions.
   [OutputPaneTailWindow.md](OutputPaneTailWindow.md) describes an option to
