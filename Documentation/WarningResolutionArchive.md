@@ -2805,3 +2805,11 @@ the supported configuration nib loader.
 The Foundation probe exercises missing, blank, and configured values.
 The hosted test covers both fields, a pending prefix, and updating a
 live spawn. See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 133, Computer Idle configuration
+
+Computer Idle retains the configuration nib's top-level objects and
+clears the interval field's delegate on teardown. The editor test
+verifies the initial value and reopens the view after a fractional edit.
+The registry initialization bug remains deferred. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

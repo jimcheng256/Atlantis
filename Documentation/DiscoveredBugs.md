@@ -320,6 +320,13 @@ and Open Specific Logfile has no log type. The
 lists them. All eleven `class_createInstance` call sites are unchanged
 at `795469f`.
 
+Batch 133 confirmed that Computer Idle also loses its 600-second default.
+The production condition registry created a zero-second condition that
+matched a successful HID read of zero nanoseconds. A directly initialized
+condition retained the 600-second default and did not match. The probe
+produced the same results with both nib loaders. Reuse the event-creation
+review to distinguish newly created conditions from archived zero values.
+
 ## Review certificate trust for direct TLS connections
 
 GitHub issue: [#13](https://github.com/jimcheng256/Atlantis/issues/13)

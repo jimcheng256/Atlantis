@@ -367,6 +367,23 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertTrue(condition.isTrue(for: state))
     }
 
+    func testComputerIdleConfigurationKeepsEditedInterval() throws {
+        let type = try XCTUnwrap(NSClassFromString("Condition_ComputerIdle") as? BaseCondition.Type)
+        let condition = type.init()
+        let view = try XCTUnwrap(condition.conditionConfigurationView())
+        let field = try XCTUnwrap(condition.value(forKey: "rdActualText") as? NSTextField)
+        XCTAssertTrue(field.isDescendant(of: view))
+        XCTAssertTrue(field.delegate === condition)
+        XCTAssertEqual(field.doubleValue, 600)
+
+        field.doubleValue = 15.5
+        condition.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                          with: Notification(name: NSText.didEndEditingNotification, object: field))
+        field.doubleValue = 0
+        XCTAssertTrue(condition.conditionConfigurationView() === view)
+        XCTAssertEqual(field.doubleValue, 15.5)
+    }
+
     func testOpenLogKeepsSelectedFormatWithoutPerActionOptions() throws {
         let actionType = try XCTUnwrap(NSClassFromString("Action_OpenLog") as? BaseAction.Type)
         let action = actionType.init()

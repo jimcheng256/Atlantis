@@ -9,7 +9,9 @@
 #import "Condition-ComputerIdle.h"
 #import "HIDIdleTime.h"
 
-@implementation Condition_ComputerIdle
+@implementation Condition_ComputerIdle {
+    NSArray *_configurationNibObjects;
+}
 
 + (NSString *) conditionName
 {
@@ -68,6 +70,13 @@
 
 #pragma mark Configuration
 
+- (void) dealloc
+{
+    [_rdActualText setDelegate:nil];
+    [_configurationNibObjects release];
+    [super dealloc];
+}
+
 - (void) controlTextDidEndEditing:(NSNotification *) notification
 {
     _rdInterval = [_rdActualText doubleValue];
@@ -77,7 +86,10 @@
 - (NSView *) conditionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"CondConf_ComputerIdle" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"CondConf_ComputerIdle" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
 
     [_rdActualText setDelegate:self];

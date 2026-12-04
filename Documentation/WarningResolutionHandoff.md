@@ -2,6 +2,23 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 133](WarningResolutionArchive.md#batch-133-computer-idle-configuration).
+  The baseline was Atlantis `551ffe0` with Lemuria `67a9eba`. The
+  [condition creation bug](DiscoveredBugs.md#event-creation-skips-initialization-and-loses-the-world-idle-default)
+  also applies to Computer Idle. The registry creates a zero-second
+  condition that can match immediately. The broader creation fix is
+  deferred.
+- The batch 133 captures are under `/tmp/atlantis-batch133-baseline.wdStV6`,
+  `/tmp/atlantis-batch133-old.r8pZ7B`, and
+  `/tmp/atlantis-batch133-final.MheLro`. The registry probe is under
+  `/tmp/atlantis-batch133-defaults.6BkQql`. The fresh universal Debug
+  build removed one warning on each architecture, leaving 291 Atlantis,
+  692 Lemuria, and nine other warning lines. The editor test and four
+  standalone idle-reader checks passed before and after the change.
+  All 134 hosted smoke tests passed on Intel with the new loader.
+
+## Batch 132 checkpoint
+
 - Increment 5 is through [batch 132](WarningResolutionArchive.md#batch-132-set-spawn-prefix-defaults).
   The baseline was Atlantis `f4642fd` and Lemuria `67a9eba`.
   The fresh universal Debug test build removed the prefix action's
