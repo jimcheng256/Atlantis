@@ -237,24 +237,46 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(parent.attachedSheet)
     }
 
-    func testOpenLogOptionsFollowSelectedFormat() throws {
-        let actionType = try XCTUnwrap(NSClassFromString("Action_OpenLog") as? NSObject.Type)
+    func testOpenLogKeepsSelectedFormatWithoutPerActionOptions() throws {
+        let actionType = try XCTUnwrap(NSClassFromString("Action_OpenLog") as? BaseAction.Type)
         let action = actionType.init()
-        XCTAssertNotNil(action.perform(NSSelectorFromString("actionConfigurationView")))
+        let selector = NSSelectorFromString("actionConfigurationView")
+        let view = try XCTUnwrap(action.perform(selector)?.takeUnretainedValue() as? NSView)
         let formats = try XCTUnwrap(action.value(forKey: "rdLogTypes") as? NSPopUpButton)
-        let options = try XCTUnwrap(action.value(forKey: "rdOptionsButton") as? NSButton)
         XCTAssertEqual(formats.titleOfSelectedItem, "Plain Text")
-        XCTAssertFalse(options.isEnabled)
+        XCTAssertFalse(view.subviews.compactMap { $0 as? NSButton }.contains { $0.title == "Options" })
 
-        for (title, enabled) in [("Plain Text (Formatted)", true), ("Plain Text", false)] {
+        for title in ["HTML", "Plain Text (Formatted)"] {
             XCTAssertNotNil(formats.item(withTitle: title))
             formats.selectItem(withTitle: title)
             action.perform(NSSelectorFromString("logTypeChanged:"), with: formats)
-            XCTAssertEqual(options.isEnabled, enabled)
-            action.perform(NSSelectorFromString("actionConfigurationView"))
+            XCTAssertTrue(action.perform(selector)?.takeUnretainedValue() === view)
             XCTAssertEqual(formats.titleOfSelectedItem, title)
-            XCTAssertEqual(options.isEnabled, enabled)
         }
+
+        let defaults = RDAtlantisDefaults()
+        let defaultsKey = "log.formatted.defaults"
+        let original = defaults.object(forKey: defaultsKey)
+        defaults.set(["indent": 5, "wrapchars": 57, "wrap": true], forKey: defaultsKey)
+        defer { defaults.set(original, forKey: defaultsKey) }
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let filename = try XCTUnwrap(action.value(forKey: "rdFilename") as? NSTextField)
+        filename.stringValue = directory.appendingPathComponent("output.txt").path
+        action.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                       with: Notification(name: NSText.didEndEditingNotification, object: filename))
+
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil,
+                                                          withBasePath: "Open Log \(UUID())"))
+        defer { world.closeAndRemove() }
+        let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: world.mainSpawn()))
+        _ = action.execute(for: state)
+        let logger = try XCTUnwrap(world.logfiles()?.first as? RDFormattedText)
+        XCTAssertEqual(logger.options()?["wrapchars"] as? Int, 57)
     }
 
     func testWorldConnectsDisplaysOutputAndReconnects() async throws {

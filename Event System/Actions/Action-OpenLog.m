@@ -15,7 +15,9 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 
-@implementation Action_OpenLog
+@implementation Action_OpenLog {
+    NSArray *_configurationNibObjects;
+}
 
 + (NSString *) actionName
 {
@@ -83,6 +85,9 @@
 
 - (void) dealloc
 {
+    [_rdFilename setDelegate:nil];
+    [_rdSpawnTextfield setDelegate:nil];
+    [_configurationNibObjects release];
     [_rdSpawnPath release];
     [_rdPath release];
     [_rdLogType release];
@@ -124,7 +129,7 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
 
         RDLogType *newLog = [self allocNamedType:_rdLogType];
         if (newLog) {
-            [newLog initWithFilename:filename forSpawn:spawn inWorld:[state world] withOptions:_rdOptions];
+            [newLog initWithFilename:filename forSpawn:spawn inWorld:[state world] withOptions:nil];
             [newLog setWriteTimestamps:_rdTimestamps];
             if (![newLog openFile]) {
                 [[state world] outputStatus:[NSString stringWithFormat:@"Could not open log file: %@", filename]
@@ -208,22 +213,12 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
     Class newLogType = [logTypes objectAtIndex:selected];
 
     NSString* (*SendReturningString)(id, SEL) = (NSString* (*)(id, SEL))objc_msgSend;
-    BOOL (*SendReturningBool)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
 
     
     NSString *newLogName = SendReturningString(newLogType,@selector(shortTypeName));
     if (newLogName && ![newLogName isEqualToString:_rdLogType]) {
         [_rdLogType release];
         _rdLogType = [newLogName retain];
-        [_rdOptions release];
-        _rdOptions = nil;
-        
-        if (SendReturningBool(newLogType,@selector(supportsOptions))) {
-            [_rdOptionsButton setEnabled:YES];
-        }
-        else {
-            [_rdOptionsButton setEnabled:NO];
-        }        
     }
 }
 
@@ -247,24 +242,13 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
     _rdTimestamps = ([_rdTimestampsEnabled state] == NSControlStateValueOn);
 }
 
-- (void) optionsButton:(id) sender
-{
-    RDLogType *tempType = [self allocNamedType:_rdLogType];
-    if (tempType) {
-        [tempType init];
-        
-        NSDictionary *options = [tempType configureOptions:_rdOptions];
-        if (options != _rdOptions) {
-            [_rdOptions release];
-            _rdOptions = [options retain];
-        }
-    }
-}
-
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_LogOpen" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_LogOpen" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
         [_rdFilename setDelegate:self];
         [_rdSpawnTextfield setDelegate:self];
     }
@@ -302,10 +286,8 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
     Class logWalk;
     
     NSInteger selectMe = 0;
-    BOOL enabled = YES;
 
     NSString* (*SendReturningString)(id, SEL) = (NSString* (*)(id, SEL))objc_msgSend;
-    BOOL (*SendReturningBool)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
     
     while (logWalk = [logEnum nextObject]) {
         NSString *result = SendReturningString(logWalk,@selector(logtypeName));
@@ -318,12 +300,10 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
         [_rdLogTypes addItemWithTitle:result];        
         if (typeName && [typeName isEqualToString:_rdLogType]) {
             selectMe = [_rdLogTypes indexOfItemWithTitle:result];
-            enabled = SendReturningBool(logWalk,@selector(supportsOptions));
         }
     }
 
     [_rdLogTypes selectItemAtIndex:selectMe];
-    [_rdOptionsButton setEnabled:enabled];
  
     return _rdInternalConfigurationView;
 }

@@ -2760,3 +2760,15 @@ The hosted regression checks registry and window removal, the reopened
 archive's exact text, and a surviving unrelated world. Controller release
 remains part of the deferred Lemuria lifecycle work. See the
 [handoff](WarningResolutionHandoff.md#world-notepad-teardown-review).
+
+### Batch 129, Open Specific Logfile defaults
+
+The action uses the selected log format's profile defaults and no longer
+offers temporary per-action options. Existing archives already omit
+overrides. The save-log dialog continues to offer format options. The
+action retains its configuration nib's top-level objects through the
+supported bundle loader.
+
+The hosted regression checks the format picker and opens a real log
+using a customized profile default. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for verification.
