@@ -235,10 +235,14 @@ only when the state's spawn path equals its own path string. If no
 pattern matches, the main spawn receives the only delivery.
 
 The closest thing to a line identifier is the `RDTimeStamp` attribute.
-`RDAnsiFilter` sets it once per filter pass (`RDAnsiFilter.m:549`). Each
-delivery's copy shares the same `NSDate` object, but other lines from the
-same pass share it too, and it carries no sequence. Logs format it as
-text, and the scrollback export sorts by it, so object identity is lost.
+`RDAnsiFilter` sets it each time it filters an attributed string
+(`RDAnsiFilter.m:549`). `handleData:afterFilter:` runs that pass once per
+complete line, and once per flushed partial line on MUD worlds (see
+[Current line intake](#current-line-intake)), so each delivered fragment
+gets its own `NSDate`. Each delivery's copy shares that object, but
+nothing makes it unique across fragments, and it carries no sequence.
+Logs format it as text, and the scrollback export sorts by it, so object
+identity is lost.
 
 Consequences, from source tracing:
 
@@ -308,7 +312,102 @@ matching the `if (!spawned)` fallback in `handleOutput:`.
   start position that has been trimmed clamps to the oldest entry.
 - Only the newest entry can change. Prompts (`RDPromptMarker`,
   `_rdMudPrompted`), ANSI holdover and partial lines update it until it
-  completes. Logs consume completed entries only.
+  completes. Logs consume completed entries only. See
+  [The live entry](#the-live-entry).
+
+### Current line intake
+
+From source tracing of `handleData:afterFilter:`
+(`RDAtlantisWorldInstance.m`):
+
+1. Each network read passes through the byte-level input filters, such
+   as telnet and compression. The telnet filter turns `IAC GA` and
+   `IAC EOR` into the private sequence `ESC [ 1 a` followed by a newline,
+   so a GA- or EOR-terminated prompt arrives as a complete line.
+2. Any held-over bytes from the previous read are prepended. The data is
+   decoded with the world's input encoding, falling back to ISO Latin-1.
+   All carriage returns are removed.
+3. The text is split at each newline. Each complete line, with its
+   newline restored, passes through the per-line filters, including
+   `RDAnsiFilter`, and is delivered with `handleOutput:`.
+4. Text after the last newline is re-encoded and held in
+   `_rdHoldoverBlock` until the next read.
+5. For worlds whose codebase is MUD (`AtlantisServerMud`), the held text
+   is delivered at once, without a newline, through the per-line filters
+   and `handleOutput:`. TinyMU and IRE worlds keep holding it. No timer
+   flushes held text for any codebase.
+
+Consequences:
+
+- On MUD worlds, partial lines appear in the output pane as they arrive,
+  as observed in use. On TinyMU and IRE worlds, a partial line is not
+  shown until its newline arrives, unless it is a GA or EOR prompt.
+- `RDAnsiFilter` keeps an unterminated escape sequence as its own
+  holdover and prefixes it to the next string, so a displayed fragment
+  contains only complete escape sequences. Its color state carries over.
+- A MUD line split across reads is delivered as separate `handleOutput:`
+  calls. Each fragment is routed, matched against triggers and spawn
+  patterns, and written to logs on its own. A trigger or spawn pattern
+  that needs the whole line can miss, and the fragments of one line can
+  be routed to different spawns. They appear joined in a spawn only
+  because the first fragment has no newline.
+- When the ANSI filter marks a prompt, `handleOutput:` sets
+  `_rdMudPrompted` and removes a newline at the start of the next
+  delivery, so the server's own newline after the prompt is not shown
+  twice.
+- Decoding falls back to Latin-1 for the whole read whenever the input
+  encoding fails. A UTF-8 character split across two reads appears to
+  make the first read fail as UTF-8, so its non-ASCII text would be
+  decoded as Latin-1. Because Latin-1 decoding always succeeds, the
+  branch that holds undecodable data is unreachable. These are source
+  findings to confirm with a test that splits a multibyte character.
+
+### The live entry
+
+This follows the owned-transcript prior art from Codex recorded in
+`SpawnOutputPane.md` on `output-pane-refactor`. In Codex, only the live
+cell at the end of the transcript changes while output streams, and
+finished cells are immutable. Its terminal mode writes only finished
+cells into the terminal's scrollback, because once written "the terminal
+owns those rows", and keeps the live cell in a redrawn area. Its owned
+view follows new output in a `Latest` state or reads from an anchor
+with a bias for generated rows, and selection snapshots entry revisions.
+
+The session journal can use the same split:
+
+- **Display and commit are separate.** Views may show the live entry and
+  redraw it as its revision changes. Consumers that cannot retract text
+  see only finalized entries: logs, exports, speech history and line
+  events. A log is the equivalent of Codex's terminal scrollback; once a
+  line is written, the file owns it.
+- **Two kinds of mutability.** The journal changes only at its live
+  entry. Decorations, gags, collapsing and merges after finalization
+  belong to each view's display model and never change the journal.
+  Codex's activity groups absorbing later content correspond to display
+  model merges, not journal edits.
+- **One live entry, several views.** Codex has one transcript and one
+  view. A session's live entry can appear in several spawn views, so its
+  revision must invalidate the cached layout in each.
+- **Anchors, selection and search** follow Codex: anchors carry a bias,
+  and selections and matches inside the live entry record its revision.
+  Triggers and scripts can change the live entry, not only the network.
+
+Two problems have no Codex counterpart:
+
+- **Routing a partial line.** A Codex cell's type is fixed when it is
+  created. An Atlantis entry's routing depends on its text, and a partial
+  line can match differently once complete. The options are to route on
+  the first fragment and keep that routing, to show the fragment
+  provisionally (for example in the main spawn) and record routing at
+  finalization, or to keep partial lines out of routed views and show
+  them only in a live slot. On MUD worlds today, each fragment is routed
+  separately, which none of these options preserves exactly.
+- **Finalizing a line.** Codex finalizes when a stream or turn ends. MUD
+  prompts often have no newline. Candidate triggers are a newline, a
+  GA or EOR prompt mark, the next data after a prompt, the player sending
+  input, disconnection or session close, and possibly a timeout. Every
+  path must eventually finalize, so a prompt is never kept out of the log
+  indefinitely.
 
 ### Late-opened spawns
 
@@ -393,5 +492,10 @@ session ownership changes.
   or to each spawn, as in `SpawnOutputPane.md` on `output-pane-refactor`?
 - What should a manually opened or reopened spawn show from earlier
   entries, and should the user choose?
+- How should a partial line be routed, and which events finalize the
+  live entry? Should TinyMU and IRE worlds keep holding partial lines, or
+  should all codebases show them as MUD worlds do?
+- Should triggers and spawn patterns see whole lines on MUD worlds, where
+  today they see each fragment separately?
 - Which of the `c532921` probes, and which new probes for the two close
   cases above, should become the acceptance tests for any model?
