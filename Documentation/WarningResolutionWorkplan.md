@@ -19,6 +19,9 @@ environment diagnostics separately from the Atlantis warning counts.
   warning sites, their owning target, and the proposed scope. Keep changes
   for independent subsystems separately reviewable, especially within the
   larger sets. Preserve unrelated working-tree changes.
+- After selecting a batch and before editing, send a progress update with
+  the batch number and the warning sites or subsystem you are starting on.
+  Continue working after the update without waiting for a reply.
 - Treat Xcode fix-its and “equivalent” suggestions as hypotheses. A
   name-only change or a documented deprecated constant replacement can use
   existing coverage after verifying the mapping. Any substantive change
