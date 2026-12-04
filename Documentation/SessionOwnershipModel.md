@@ -219,6 +219,45 @@ Implications to examine:
    but makes session lifetime depend on window operations, which the
    re-windowing features make hard to reason about.
 
+## Line identity and log ownership
+
+Logs belong to the session, not to spawns, and nothing identifies an
+incoming line across the spawns that receive it.
+
+`handleOutput:` makes one working copy and one `AtlantisState` per
+incoming line, then checks each spawn configuration. Each matching spawn
+gets a delivery through `text:toSpawn:processEvents:withState:`, which
+makes a fresh copy, calls `fireEventsForString:onSpawn:withState:` and
+appends the line. That method resets the shared state to the spawn, fires
+line events and then offers the line to every log in `_rdLogfiles`. A log
+with no spawn path accepts every delivery. A spawn log accepts a delivery
+only when the state's spawn path equals its own path string. If no
+pattern matches, the main spawn receives the only delivery.
+
+The closest thing to a line identifier is the `RDTimeStamp` attribute.
+`RDAnsiFilter` sets it once per filter pass (`RDAnsiFilter.m:549`). Each
+delivery's copy shares the same `NSDate` object, but other lines from the
+same pass share it too, and it carries no sequence. Logs format it as
+text, and the scrollback export sorts by it, so object identity is lost.
+
+Consequences, from source tracing:
+
+- A line that matches N spawn patterns is written N times to every
+  world log, and line events fire N times. Each spawn log writes it once.
+- Lines copied or moved through `RDExtraSpawns` are appended to their
+  target spawns without events or log writes, so those spawns' logs miss
+  them. A moved line is logged under the original spawn's path.
+- The combined scrollback export merges each spawn's scrollback and
+  sorts by `RDTimeStamp`. A line routed to two spawns appears twice and
+  cannot be reliably deduplicated. Lines with equal timestamps have no
+  defined order, because `sortUsingFunction:` is not documented as stable.
+
+A session-owned model could assign each incoming line an identifier,
+such as a per-session sequence number, when it arrives. Routing would
+then be recorded once per line. Logs could write each line once, or once
+per spawn by explicit choice, and exports could deduplicate and preserve
+arrival order.
+
 ## Open questions
 
 - Should closing the main spawn always close the session, or should a
@@ -230,5 +269,9 @@ Implications to examine:
   session as a defect.
 - Should a disconnected session with no open views remain registered?
 - Which layer owns spawn identity when a path is reused after close?
+- Should the session assign line identifiers at ingest? If so, should a
+  world log record a line once or once per receiving spawn, should copied
+  and moved lines reach their target spawns' logs, and should line events
+  fire per line or per delivery?
 - Which of the `c532921` probes, and which new probes for the two close
   cases above, should become the acceptance tests for any model?
