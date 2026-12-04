@@ -258,6 +258,122 @@ then be recorded once per line. Logs could write each line once, or once
 per spawn by explicit choice, and exports could deduplicate and preserve
 arrival order.
 
+## Candidate extension: a session journal with spawn views
+
+This extends the candidate model and is also under discussion. The
+session would keep a journal of inbound, outbound and locally generated
+lines. The main spawn's output pane and every other spawn would show
+filtered views of that journal instead of keeping their own copies.
+
+This differs from the output-pane design on the `output-pane-refactor`
+branch (`Documentation/SpawnOutputPane.md`). That design gives each spawn
+its own journal, trimmed by the spawn's `setMaxLines:`. Here the journal
+moves up to the session, and each spawn's display model becomes a
+projection of it. The layout, viewport, frame builder and grid renderer
+layers stay per spawn and do not change:
+
+```
+World output → filters, triggers, scripts
+  → Session journal: entries with recorded routing
+  → Per-view projection: routing filter, start, retention
+  → Display model, layout, viewport, frame builder, grid renderer
+```
+
+### Routing is recorded at arrival
+
+A line's destination depends on spawn patterns in configuration order,
+`RDExtraSpawns` copies and moves, display and log omit flags, event
+actions such as line class and highlights, gags, and the grab and Fugue
+lines taken before routing. Re-evaluating patterns when a view is drawn
+would reinterpret history after a pattern edit and could not reproduce
+script-driven copies. Each entry therefore stores its routing result:
+receiving spawn paths, whether a move hid it from the original spawn, and
+its omit flags. A view's filter is mostly "entries routed to this spawn".
+Showing history that matches a spawn's current pattern would be a
+separate, explicit feature.
+
+The main spawn shows entries with no other route or routed to it,
+matching the `if (!spawned)` fallback in `handleOutput:`.
+
+### Entries and indexing
+
+- Each entry has a per-session sequence number, its own arrival time,
+  a kind (inbound, local echo, status, console, script output) and styled
+  text with the attributes logs and tooltips use (`RDTimeStamp`,
+  `RDLineClass`, `RDOmitSpan`, `RDTooltips`).
+- The sequence number is the line identity asked about in
+  [Line identity and log ownership](#line-identity-and-log-ownership).
+- Views, logs and exports store sequence numbers, not array positions.
+  Scroll anchors, selections and search results survive trimming, and a
+  start position that has been trimmed clamps to the oldest entry.
+- Only the newest entry can change. Prompts (`RDPromptMarker`,
+  `_rdMudPrompted`), ANSI holdover and partial lines update it until it
+  completes. Logs consume completed entries only.
+
+### Late-opened spawns
+
+- A spawn created by a pattern match exists because an entry was routed
+  to it, so that entry is where its history starts. No creation time is
+  needed.
+- A spawn opened manually or reopened after closing needs a policy:
+  start from now (current behavior), restore entries previously routed to
+  its path, or backfill retained entries that match its current pattern.
+  This could be a per-spawn setting or a choice when opening.
+
+### Retention
+
+A single journal limit would let busy main-spawn traffic evict a quiet
+spawn's history, which per-spawn trimming prevents today. The default
+stays unlimited, matching `maxLines` 0. Memory falls compared with
+today, because a line routed to several spawns is stored once instead of
+once per text storage. A spawn's `maxLines` becomes the limit of its
+view, and an entry is discarded only when no view or log position still
+needs it. Moving old entries to disk remains a later option.
+
+### Consequences
+
+Improvements:
+
+- Logs become journal consumers with a position and a filter. A world
+  log writes each entry once, spawn logs can include copied and moved
+  lines by choice, and logs no longer depend on views or windows.
+- Scrollback export becomes an ordered range query, replacing
+  `scrollbackSort` and its undefined order for equal timestamps.
+- Closing windows, moving spawns and switching Lemuria displays only
+  drop or recreate views. Stale Lemuria registration can still occur but
+  can no longer lose or fork the record.
+
+Costs and decisions:
+
+- **Events per entry or per delivery.** Events now fire once per
+  receiving spawn with spawn-specific state and change each copy
+  separately. Firing once per entry is simpler but changes events that
+  depend on the spawn. Keeping per-delivery events requires storing their
+  results per route. Conditions and actions that read the spawn path or
+  active state need an inventory before choosing.
+- **Local text.** Local echo, `handleStatusOutput:`, script echo and
+  console lines each need a routing default and an export rule, including
+  the current export exclusion of `console` lines.
+- **Display cost.** Showing a large filtered history in `NSTextView` is
+  expensive. The design depends on a virtualized, Atlantis-owned viewport
+  like the grid renderer's. Before that exists, views must append
+  incrementally and limit backfill.
+- **Scripts.** Script APIs that read or change scrollback or address a
+  spawn's output need to target either the journal or a view.
+
+### Migration order
+
+1. Assign sequence numbers and record routing in `handleOutput:` while
+   keeping per-spawn appends. Compare the recorded routing with current
+   output.
+2. Move logs to journal positions. This removes repeated world-log lines,
+   a visible change that needs approval.
+3. Serve scrollback export and `scrollbackData` from the journal.
+4. Render output panes from views, together with the grid renderer work.
+
+Steps 1 to 3 do not depend on Lemuria or the renderer, and follow the
+session ownership changes.
+
 ## Open questions
 
 - Should closing the main spawn always close the session, or should a
@@ -273,5 +389,9 @@ arrival order.
   world log record a line once or once per receiving spawn, should copied
   and moved lines reach their target spawns' logs, and should line events
   fire per line or per delivery?
+- Should the journal belong to the session, as in the extension above,
+  or to each spawn, as in `SpawnOutputPane.md` on `output-pane-refactor`?
+- What should a manually opened or reopened spawn show from earlier
+  entries, and should the user choose?
 - Which of the `c532921` probes, and which new probes for the two close
   cases above, should become the acceptance tests for any model?
