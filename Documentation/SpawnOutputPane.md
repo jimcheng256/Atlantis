@@ -285,17 +285,6 @@ The journal is the record of what the spawn displayed.
   tooltips and links.
 - A completed line never changes. Only the newest line can grow until its
   newline arrives.
-
-How lines arrive today matters for the newest line. From source tracing of
-`handleData:afterFilter:`, complete lines are delivered at each newline.
-On worlds whose codebase is MUD, the text after the last newline is also
-delivered at once, without a newline, so partial lines appear as they
-arrive. TinyMU and IRE worlds hold that text until a newline. The telnet
-filter turns `IAC GA` and `IAC EOR` into a prompt mark and a newline, so
-those prompts arrive as complete lines. `RDAnsiFilter` holds back
-unterminated escape sequences, so a delivered fragment contains only
-complete ones. `SessionOwnershipModel.md` on `warning-resolution`
-records the details under "Current line intake" and "The live entry".
 - It supplies `scrollbackData`, log backfill (including the merge across
   spawns by timestamp), and speech for incoming text.
 - It is trimmed by line count, matching `setMaxLines:`. It could later move
@@ -307,9 +296,21 @@ it was routed to, and each spawn's display model would become a filtered
 view of that journal. The display model, layout, viewport, frame builder
 and grid renderer below stay per spawn. The alternative changes who owns
 the record, how `setMaxLines:` trims it, how logs and the scrollback merge
-read it, and when line events fire. It is described in
-`Documentation/SessionOwnershipModel.md` on the `warning-resolution`
-branch, under "Candidate extension: a session journal with spawn views".
+read it, and when line events fire. See
+[Candidate extension: a session journal with spawn views](SessionOwnershipModel.md#candidate-extension-a-session-journal-with-spawn-views).
+
+How lines arrive today matters for the newest line. From source tracing of
+`handleData:afterFilter:`, complete lines are delivered at each newline.
+On worlds whose codebase is MUD, the text after the last newline is also
+delivered at once, without a newline, so partial lines appear as they
+arrive. TinyMU and IRE worlds hold that text until a newline. The telnet
+filter turns `IAC GA` and `IAC EOR` into a prompt mark and a newline, so
+those prompts arrive as complete lines. `RDAnsiFilter` holds back
+unterminated escape sequences, so a delivered fragment contains only
+complete ones. [SessionOwnershipModel.md](SessionOwnershipModel.md)
+records the details under
+[Current line intake](SessionOwnershipModel.md#current-line-intake) and
+[The live entry](SessionOwnershipModel.md#the-live-entry).
 
 Lines are not stored as `NSAttributedString`. The journal converts each
 attributed string once, when the line arrives:

@@ -546,9 +546,11 @@
 		A71A5D0000000000000000FD /* Documentation/SessionOwnershipModel.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/SessionOwnershipModel.md; sourceTree = "<group>"; };
 		A71A5D0000000000000000FC /* Documentation/SpawnOutputPane.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/SpawnOutputPane.md; sourceTree = "<group>"; };
 		A71A5D000000000000000006 /* Documentation/JavaScriptScripting.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/JavaScriptScripting.md; sourceTree = "<group>"; };
+		A71A5D0000000000000000F9 /* Documentation/LemuriaMigrationPlan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/LemuriaMigrationPlan.md; sourceTree = "<group>"; };
 		A71A5D0000000000000000FB /* Documentation/OutputGridTestBed.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/OutputGridTestBed.md; sourceTree = "<group>"; };
 		A71A5D0000000000000000FA /* Documentation/OutputPaneTailWindow.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/OutputPaneTailWindow.md; sourceTree = "<group>"; };
 		A71A5D000000000000000007 /* Documentation/TruecolorWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/TruecolorWorkplan.md; sourceTree = "<group>"; };
+		A71A5D0000000000000000F8 /* Documentation/WarningResolutionArchive.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/WarningResolutionArchive.md; sourceTree = "<group>"; };
 		A71A5D000000000000000008 /* Documentation/WarningResolutionHandoff.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/WarningResolutionHandoff.md; sourceTree = "<group>"; };
 		A71A5D000000000000000009 /* Documentation/WarningResolutionWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/WarningResolutionWorkplan.md; sourceTree = "<group>"; };
 		A71A5D000000000000000100 /* AML.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AML.md; sourceTree = "<group>"; };
@@ -1963,11 +1965,13 @@
 				A71A5D000000000000000004 /* Documentation/DiscoveredBugs.md */,
 				A71A5D000000000000000005 /* Documentation/EngineeringLearnings.md */,
 				A71A5D000000000000000006 /* Documentation/JavaScriptScripting.md */,
+				A71A5D0000000000000000F9 /* Documentation/LemuriaMigrationPlan.md */,
 				A71A5D0000000000000000FB /* Documentation/OutputGridTestBed.md */,
 				A71A5D0000000000000000FA /* Documentation/OutputPaneTailWindow.md */,
 				A71A5D0000000000000000FD /* Documentation/SessionOwnershipModel.md */,
 				A71A5D0000000000000000FC /* Documentation/SpawnOutputPane.md */,
 				A71A5D000000000000000007 /* Documentation/TruecolorWorkplan.md */,
+				A71A5D0000000000000000F8 /* Documentation/WarningResolutionArchive.md */,
 				A71A5D000000000000000008 /* Documentation/WarningResolutionHandoff.md */,
 				A71A5D000000000000000009 /* Documentation/WarningResolutionWorkplan.md */,
 				A71A50000000000000000005 /* RDAtlantisSpawn.md */,

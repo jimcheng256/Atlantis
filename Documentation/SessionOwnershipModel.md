@@ -269,8 +269,8 @@ session would keep a journal of inbound, outbound and locally generated
 lines. The main spawn's output pane and every other spawn would show
 filtered views of that journal instead of keeping their own copies.
 
-This differs from the output-pane design on the `output-pane-refactor`
-branch (`Documentation/SpawnOutputPane.md`). That design gives each spawn
+This differs from the [output-pane design](SpawnOutputPane.md#journal).
+That design gives each spawn
 its own journal, trimmed by the spawn's `setMaxLines:`. Here the journal
 moves up to the session, and each spawn's display model becomes a
 projection of it. The layout, viewport, frame builder and grid renderer
@@ -365,7 +365,8 @@ Consequences:
 ### The live entry
 
 This follows the owned-transcript prior art from Codex recorded in
-`SpawnOutputPane.md` on `output-pane-refactor`. In Codex, only the live
+[SpawnOutputPane.md](SpawnOutputPane.md#prior-art-codex-owned-transcript).
+In Codex, only the live
 cell at the end of the transcript changes while output streams, and
 finished cells are immutable. Its terminal mode writes only finished
 cells into the terminal's scrollback, because once written "the terminal
@@ -489,7 +490,7 @@ session ownership changes.
   and moved lines reach their target spawns' logs, and should line events
   fire per line or per delivery?
 - Should the journal belong to the session, as in the extension above,
-  or to each spawn, as in `SpawnOutputPane.md` on `output-pane-refactor`?
+  or to each spawn, as in [SpawnOutputPane.md](SpawnOutputPane.md#journal)?
 - What should a manually opened or reopened spawn show from earlier
   entries, and should the user choose?
 - How should a partial line be routed, and which events finalize the
