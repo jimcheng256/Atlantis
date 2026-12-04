@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-03 is **increment 5 through batch 125**, log save dialog nib ownership.
+Status as of 2026-12-03 is **increment 5 through batch 126**, formatted log options nib ownership.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline

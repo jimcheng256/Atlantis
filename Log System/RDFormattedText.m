@@ -11,7 +11,9 @@
 #import "RDAtlantisWorldInstance.h"
 #import "AtlantisState.h"
 
-@implementation RDFormattedText
+@implementation RDFormattedText {
+    NSArray *_rdConfigNibObjects;
+}
 
 + (NSString *) logtypeName
 {
@@ -40,6 +42,7 @@
 
 - (void) dealloc
 {
+    [_rdConfigNibObjects release];
     [super dealloc];
 }
 
@@ -70,7 +73,10 @@
 - (NSDictionary *) configureOptions:(NSDictionary *)oldOptions
 {
     if (!_rdConfigWindow) {
-        [NSBundle loadNibNamed:@"LogConf_Formatted" owner:self];
+        NSArray *topLevelObjects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"LogConf_Formatted" owner:self topLevelObjects:&topLevelObjects])
+            return oldOptions;
+        _rdConfigNibObjects = [topLevelObjects retain];
     }
     
     NSDictionary *realOptions = oldOptions;

@@ -2723,3 +2723,16 @@ The hosted guard test still verifies the valid and invalid window cases.
 Its weak reference now verifies the opener survives while the sheet is
 attached and releases after Cancel. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for the verification.
+
+### Batch 126, formatted log options nib ownership
+
+`RDFormattedText` retains the formatted options nib's top-level objects
+for the logger's lifetime. If the nib cannot load, the dialog returns the
+original options. The log save dialog releases its temporary logger after
+retaining any accepted options. This also releases the temporary HTML
+options logger through the same path.
+
+The hosted test opens the formatted options dialog, clicks Cancel, and
+reopens it to accept the displayed values. The standalone response probe
+checks that only the exact accept code replaces the options. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for verification.

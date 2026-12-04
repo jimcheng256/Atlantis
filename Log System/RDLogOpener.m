@@ -12,7 +12,6 @@
 #import "RDLogType.h"
 #import "RDAtlantisSpawn.h"
 #import "AtlantisProgressSheet.h"
-#import <objc/runtime.h>
 #import <objc/message.h>
 
 @implementation RDLogOpener {
@@ -274,15 +273,15 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
     NSArray *logtypes = [[RDAtlantisMainController controller] logTypes];
     Class logClass = [logtypes objectAtIndex:[_rdLogTypes indexOfSelectedItem]];
 
-    RDLogType *tempLog = (RDLogType *)class_createInstance(logClass,0);
-    [tempLog init];
+    RDLogType *tempLog = [[logClass alloc] init];
 
     NSDictionary *newOptions = [tempLog configureOptions:_rdCurrentOptions];
     
     if (newOptions != _rdCurrentOptions) {
         [_rdCurrentOptions release];
         _rdCurrentOptions = [newOptions retain];
-    }        
+    }
+    [tempLog release];
 }
 
 - (BOOL) openPanel

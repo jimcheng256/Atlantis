@@ -2,6 +2,21 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 126](WarningResolutionArchive.md#batch-126-formatted-log-options-nib-ownership).
+  The baseline was Atlantis `260cca6` with Lemuria `67a9eba`.
+  Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  The fresh Debug test build removed the formatted log options nib
+  warning on both architectures, leaving 309 Atlantis, 692 Lemuria,
+  and nine other warning lines.
+- All 128 hosted smoke tests passed on Intel before and after the edit,
+  including Cancel and accept after reopening the formatted options
+  dialog. The standalone modal-response probe passed before and after,
+  and all eight focused log checks passed on the updated source.
+  Captures are under `/tmp/atlantis-batch126-base.zcLoG2` and
+  `/tmp/atlantis-batch126-final.Kd4DpR`.
+
+## Batch 125 checkpoint
+
 - Increment 5 is through [batch 125](WarningResolutionArchive.md#batch-125-log-save-dialog-nib-ownership).
   The baseline was Atlantis `338f9d9` with Lemuria `67a9eba`.
   The fresh universal Debug build removed the log save dialog's
