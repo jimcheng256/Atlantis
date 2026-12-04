@@ -2,6 +2,18 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 128](WarningResolutionArchive.md#batch-128-save-and-close-world-notepads).
+  The baseline was Atlantis `3a12d39` and Lemuria `67a9eba`.
+  The fresh universal Debug build removed the Notepad nib-loader warning
+  on both architectures, leaving 303 Atlantis, 692 Lemuria, and nine
+  other warning lines. See `/tmp/atlantis-batch128-final.t4dTVe`.
+- All 130 hosted smoke tests passed on Intel. Final verification is in
+  `/tmp/atlantis-batch128-accepted.26jNq5`.
+  The release checks remain deferred to lifecycle hardening.
+  See [World Notepad teardown review](#world-notepad-teardown-review).
+
+## Batch 127 checkpoint
+
 - Increment 5 is through [batch 127](WarningResolutionArchive.md#batch-127-per-window-rename-window-sheets).
   The baseline was Atlantis `26c49df` with Lemuria `67a9eba`.
   Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
@@ -18,6 +30,42 @@
   parent. The final build also removes a Swift type inference warning
   from the new test. The captures are under
   `/tmp/atlantis-batch127.NUmPio` and `/tmp/atlantis-batch127-final.rFtL3m`.
+
+### World Notepad teardown review
+
+The remaining `WorldNotesView.m` nib-loader warning overlaps world
+teardown. A hosted probe at `3a12d39` found that closing a world removes
+its Notepad when it is nested under the main spawn. With the Notepad
+placed in a separate window through Lemuria's per-view placement key,
+the Notepad stayed registered and attached after `closeAndRemove`.
+The probe kept the world alive for cleanup. The view's unretained
+world reference is read by its editing and close callbacks.
+
+The user approved saving and closing the Notepad through Lemuria during
+world shutdown, including when it is detached. The regression covers
+final text persistence, removal, and a surviving unrelated world.
+Controller release was deferred with Lemuria lifecycle hardening.
+The original probe sources and results are
+in `/tmp/atlantis-notepad-probe.9wdVGi`.
+
+The fresh universal build reduced Atlantis
+diagnostics from 305 to 303 warning lines. The hosted regression
+verified that both placements close, save the latest draft to a
+disposable world archive, and leave an unrelated world registered.
+Both controller-release assertions failed with Lemuria `67a9eba`.
+The same release assertions also fail on Atlantis `3a12d39`, where
+the detached Notepad additionally remains registered and attached.
+Captures are in `/tmp/atlantis-batch128-base.ZGzkWP` and
+`/tmp/atlantis-batch128-final.t4dTVe`.
+
+Lemuria's deferred `c722a67` balances the tab-item allocations in both
+sidebar displays. A diagnostic build used that revision in an isolated
+checkout under `/tmp/atlantis-batch128-lemuria.B0WWdz`. The focused
+hosted runs against both dependency revisions and the full run with
+`c722a67` encountered an out-of-range toolbar item removal in
+`ToolbarSearch.m` during teardown. The paired lifecycle research at
+Atlantis `c532921` documents a toolbar detachment repair in `b20ac2f`
+as well as the Lemuria change. The workplan still defers those repairs.
 
 ## Batch 126 checkpoint
 

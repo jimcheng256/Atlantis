@@ -40,6 +40,11 @@ attached to that window, and opening Rename Window elsewhere leaves the
 first draft in place. Closing the parent cancels the sheet. Rename applies
 only while Lemuria still registers the original window for its UID.
 
+World shutdown removes its Notepad through Lemuria before tearing down
+the spawns. The Notepad saves its current text to the world's preferences,
+and shutdown writes those preferences to disk for persistent worlds.
+This applies to both docked and detached Notepads.
+
 ## Former Interface Builder wiring
 
 `SpawnView.xib` was removed from the app target. The following table maps its previous owner outlets and cross-editor connections to their current implementations.
