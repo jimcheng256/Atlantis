@@ -2,6 +2,19 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 129](WarningResolutionArchive.md#batch-129-open-specific-logfile-defaults).
+  The baseline was Atlantis `028549a` with Lemuria `67a9eba`.
+  The fresh universal Debug build removed the action's nib-loader
+  warning for arm64 and x86_64, leaving 301 Atlantis, 692 Lemuria,
+  and nine other warning lines. Captures are in
+  `/tmp/atlantis-batch129.fTnJQl`.
+- The hosted Open Specific Logfile test passed. It verifies the format
+  picker and opens a formatted log with the profile's configured
+  57-column wrap width. The Options button is absent. All 130 hosted
+  smoke tests passed on Intel.
+
+## Batch 128 checkpoint
+
 - Increment 5 is through [batch 128](WarningResolutionArchive.md#batch-128-save-and-close-world-notepads).
   The baseline was Atlantis `3a12d39` and Lemuria `67a9eba`.
   The fresh universal Debug build removed the Notepad nib-loader warning
@@ -11,6 +24,17 @@
   `/tmp/atlantis-batch128-accepted.26jNq5`.
   The release checks remain deferred to lifecycle hardening.
   See [World Notepad teardown review](#world-notepad-teardown-review).
+
+### Open Specific Logfile options review
+
+The next candidate is the deprecated configuration nib loader in
+`Action-OpenLog.m`. Source review found that the action keeps the
+options selected in its dialog and passes them to the logger, but its
+archive encoder and decoder omit the options. The persisted action
+therefore retains the selected format but loses its per-action settings.
+The chosen behavior is to remove the action's Options button and
+always use the selected format's profile defaults. Existing archives
+already omit overrides, so this requires no archive migration.
 
 ## Batch 127 checkpoint
 
