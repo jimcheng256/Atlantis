@@ -2772,3 +2772,16 @@ supported bundle loader.
 The hosted regression checks the format picker and opens a real log
 using a customized profile default. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for verification.
+
+### Batch 130, line class configuration
+
+New Mark Line as a Specific Class actions start with an empty string.
+The action also uses an empty string when decoding an archive without
+a class or executing with an unset value. Existing saved classes still
+populate the editor and are written to matching lines. The action and
+condition both retain their configuration nibs' top-level objects.
+
+The Foundation probe exercises unset, empty, and nonempty writes. The
+hosted test covers a new action, a legacy archive without a class, a
+saved class, and the matching condition. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for verification.

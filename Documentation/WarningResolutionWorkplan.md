@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-03 is **increment 5 through batch 129**, Open Specific Logfile defaults.
+Status as of 2026-12-03 is **increment 5 through batch 130**, line class configuration.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline
