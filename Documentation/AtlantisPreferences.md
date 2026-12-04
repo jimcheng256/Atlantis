@@ -117,6 +117,11 @@ The Play Sound action owns its top-level nib view, clears the Browse
 target on teardown, and cancels its open panel when the editor window
 closes. This lets the action's completion release the action and its view.
 
+The Active Spawn condition owns its configuration nib's top-level
+objects. Its pop-up edits the Boolean saved as `activity.wantsActive`.
+The Specific Spawn condition uses a separate text field for the
+spawn path.
+
 `EventEditor` asks for confirmation before **Remove Event**,
 **Remove Condition**, and **Remove Action** when `confirmsEventRemoval`,
 `confirmsConditionRemoval`, and `confirmsActionRemoval` are set. The Address

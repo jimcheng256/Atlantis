@@ -2813,3 +2813,12 @@ clears the interval field's delegate on teardown. The editor test
 verifies the initial value and reopens the view after a fractional edit.
 The registry initialization bug remains deferred. See the
 [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 134, Active Spawn configuration
+
+The configuration restores the original Active Spawn choices and keeps
+the existing archive key and default. The condition uses the supported
+nib loader, owns the top-level objects, and clears the pop-up's target
+and action on teardown. The hosted test covers both choices, archive
+round trips, matching, and release. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

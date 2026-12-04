@@ -367,6 +367,49 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertTrue(condition.isTrue(for: state))
     }
 
+    func testActiveSpawnConfigurationSavesAndRestoresBothChoices() throws {
+        let type = try XCTUnwrap(NSClassFromString("Condition_ViewActive") as? BaseCondition.Type)
+        let condition = type.init()
+        let view = try XCTUnwrap(condition.conditionConfigurationView())
+        let chooser = try XCTUnwrap(condition.value(forKey: "rdActivityChooser") as? NSPopUpButton)
+        XCTAssertTrue(chooser.isDescendant(of: view))
+        XCTAssertEqual(chooser.itemTitles, ["is the active spawn", "is not the active spawn"])
+        XCTAssertEqual(chooser.indexOfSelectedItem, 1)
+
+        let inactive = try XCTUnwrap(AtlantisState(string: nil, inWorld: nil, for: nil))
+        let active = try XCTUnwrap(AtlantisState(string: nil, inWorld: nil, for: nil))
+        inactive.setValue(false, forKey: "rdEventSpawnIsActive")
+        active.setValue(true, forKey: "rdEventSpawnIsActive")
+        XCTAssertTrue(active.spawnIsActive())
+        XCTAssertFalse(inactive.spawnIsActive())
+
+        for (index, matchesActive) in [(0, true), (1, false)] {
+            chooser.selectItem(at: index)
+            XCTAssertTrue(chooser.sendAction(chooser.action, to: chooser.target))
+            XCTAssertEqual(condition.isTrue(for: active), matchesActive)
+            XCTAssertEqual(condition.isTrue(for: inactive), !matchesActive)
+
+            let data = try NSKeyedArchiver.archivedData(withRootObject: condition, requiringSecureCoding: false)
+            let decoder = try NSKeyedUnarchiver(forReadingFrom: data)
+            decoder.requiresSecureCoding = false
+            let restored = try XCTUnwrap(decoder.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? BaseCondition)
+            decoder.finishDecoding()
+            XCTAssertNotNil(restored.conditionConfigurationView())
+            let restoredChooser = try XCTUnwrap(restored.value(forKey: "rdActivityChooser") as? NSPopUpButton)
+            XCTAssertEqual(restoredChooser.indexOfSelectedItem, index)
+            XCTAssertEqual(restored.isTrue(for: active), matchesActive)
+            XCTAssertEqual(restored.isTrue(for: inactive), !matchesActive)
+        }
+
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let temporary = type.init()
+            releasedView = try XCTUnwrap(temporary.conditionConfigurationView())
+            XCTAssertNotNil(releasedView)
+        }
+        XCTAssertNil(releasedView)
+    }
+
     func testComputerIdleConfigurationKeepsEditedInterval() throws {
         let type = try XCTUnwrap(NSClassFromString("Condition_ComputerIdle") as? BaseCondition.Type)
         let condition = type.init()

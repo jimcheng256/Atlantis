@@ -2,6 +2,18 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 134](WarningResolutionArchive.md#batch-134-active-spawn-configuration).
+  The baseline was Atlantis `e40bb96` and Lemuria `67a9eba`.
+  The focused hosted test reproduced the missing chooser on the baseline
+  and verified both choices, archive round trips, matching, and view release
+  after the repair. All 135 hosted smoke tests passed on Intel.
+- The fresh universal Debug build removed the nib-loader warning on both
+  architectures and two XIB warnings, leaving 287 Atlantis, 692 Lemuria,
+  and nine other warning lines. Captures are under
+  `/tmp/atlantis-batch134-old.FbZmw8` and `/tmp/atlantis-batch134-final.cdeMoV`.
+
+## Batch 133 checkpoint
+
 - Increment 5 is through [batch 133](WarningResolutionArchive.md#batch-133-computer-idle-configuration).
   The baseline was Atlantis `551ffe0` with Lemuria `67a9eba`. The
   [condition creation bug](DiscoveredBugs.md#event-creation-skips-initialization-and-loses-the-world-idle-default)

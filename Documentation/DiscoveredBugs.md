@@ -1005,6 +1005,19 @@ builds a world-prefixed path for a relative target but looks up the
 original target again, so names without the world prefix never
 resolve. Found by inspection.
 
+## Restore the Active Spawn condition selector
+
+The Active Spawn condition loaded a view with the Specific Spawn text
+field. The two XIBs introduced in `3f34bb1` were byte-for-byte identical,
+and the hosted baseline reported a failed
+`_rdActualText` outlet connection on `Condition_ViewActive`.
+
+The Active Spawn nib from before `3f34bb1` connected
+`_rdActivityChooser` to a pop-up button with “is the active spawn” and
+“is not the active spawn” choices. The condition still expects that
+control and stores the selection as `activity.wantsActive`. Batch 134
+restores the selector in the Active Spawn XIB.
+
 ## Track copy or move per target spawn
 
 GitHub issue: [#50](https://github.com/jimcheng256/Atlantis/issues/50)
