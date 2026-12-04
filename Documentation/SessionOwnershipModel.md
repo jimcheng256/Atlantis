@@ -1,0 +1,234 @@
+# World session ownership model
+
+This note is a discussion checkpoint, not an approved design. It records
+how Atlantis currently owns an open world, why closing windows and views
+leaves inconsistent state, one candidate model, and alternatives still to
+be compared. It complements the lifecycle research on
+`fix/mush-editor-lifetime` (`c532921`, `Documentation/LifecycleHardening.md`
+on that branch), which reproduces several of the defects referenced here.
+
+Findings below come from reading Atlantis at `3c265b1` and Lemuria at
+`67a9eba`. Unless a section says otherwise, they are source traces and
+have not been reproduced by hosted tests.
+
+## Terms
+
+- **World definition**: the saved `RDAtlantisWorldPreferences` record.
+  It is persisted through the main controller and is already canonical.
+- **World session**: an open `RDAtlantisWorldInstance`. It owns the
+  connection, spawns, logs, uploaders, events and scripting state.
+- **Presentation**: Lemuria's manager, windows, displays and collections,
+  plus each spawn's SwiftUI host view.
+
+## Current ownership
+
+There is a session registry but no session owner.
+
+- `RDAtlantisMainController` keeps sessions in `_rdConnectedWorlds`,
+  keyed by lowercase base path (`addWorld:` / `removeWorld:`). Removal
+  only deletes the lookup entry.
+- Strong references to a session also come from:
+  - each spawn: `RDAtlantisSpawn` → `SpawnController.instance`, and the
+    `NSHostingView` → `SpawnView` → controller;
+  - each log: `RDLogType._rdWorld`;
+  - each uploader: `UploadEngine._rdWorld`, with the engine itself kept
+    alive by its scheduled repeating timer;
+  - indirectly, Lemuria displays, whose creation references are never
+    released and which hold collections, tab items and host views.
+- Unretained references to a session or its spawns are held by
+  `AtlantisState` (`_rdEventWorld`, `_rdEventSpawn`), the session's
+  `_rdMainView`, the log save dialog through its state, and Lemuria's
+  `_rdCurView` and sheet `contextInfo` values.
+- The session holds its spawns in `_rdSpawns` and its logs and uploaders
+  in arrays, so each spawn, log and uploader forms a retain cycle with the
+  session that only explicit teardown breaks.
+
+Spawn membership is recorded in three places that are updated by
+different code paths and can disagree:
+
+1. the session's `_rdSpawns`, keyed by internal path;
+2. Lemuria's `_rdAllViews` and UID-keyed `_rdWindowMappings`;
+3. each window's collection (`_rdCachedObjects` and descriptor subviews).
+
+## How a session begins today
+
+Every path that creates a session calls
+`initWithWorld:forCharacter:withBasePath:`:
+
+| Path | Site | Releases its `alloc` reference |
+| --- | --- | --- |
+| Startup auto-open and auto-connect | `WorldCollection.m:295`, `:324` | No |
+| World menu | `WorldCollection.m:381`, `:400` | No |
+| Address Book | `AddressBook.m:849`, `:877` | No |
+| Opening a world from a link | `RDAtlantisMainController.m:279` | No |
+| Quick connect | `RDAtlantisMainController.m:1517` | Yes |
+| Script `connectWorld` | `ScriptBridge.m:268` | No |
+
+The initializer builds the main spawn before registering the session,
+and Lemuria's `addView:` always places that spawn in a window. World
+settings editors under `Preferences/` work only on the saved definition
+and never create or look up a session; an open session picks up changes
+through `RDAtlantisWorldDidUpdateNotification`.
+
+All paths except quick connect keep their `alloc` reference, and
+`addWorld:` retains the session again in `_rdConnectedWorlds`. After
+`closeAndRemove`, those sessions cannot deallocate regardless of view
+teardown. This is a separate leak from the Lemuria display graph, and it
+also hides the `_rdOutputTimer` over-release in `dealloc`.
+
+### Sessions without a main view
+
+No intended workflow keeps a session loaded without its main spawn
+view. A session exists exactly while its main spawn is open, and closing
+the main spawn by any route calls `closeAndRemove`. Cases that can look
+like a missing main window are not exceptions:
+
+- **Open and disconnected.** Auto-open without connecting, a dropped
+  connection and script disconnection all leave the main spawn open, and
+  the session can reconnect.
+- **Main spawn elsewhere.** Lemuria can place the main spawn in another
+  window, an unselected tab, a collapsed outline, or a minimized or hidden
+  window. The code has no "main window" concept, only the main spawn view.
+- **Creation and teardown.** The session briefly lacks a main view during
+  `init` and `closeAndRemove`. Event actions run inside both: `opened` at
+  the end of initialization and `closed` during teardown.
+
+Every way a session outlives its main view is a defect: uploads that keep
+running, logs opened by a `closed` event action, log save sheets that
+complete after closure, leaked Lemuria displays and the unreleased
+creation references above.
+
+## How a session ends today
+
+The session's lifetime is driven by presentation. Closing the main
+spawn's view, by any route, calls `RDAtlantisSpawn.close`, which calls
+`closeAndRemove` on the session. There is no session-level close request
+that presentation reflects.
+
+`closeAndRemove` sets `_rdShuttingDown`, closes all logs, disconnects,
+fires the `closed` event, removes the notepad, removes spawns from
+`_rdSpawns` while enumerating it, asks the manager to remove each spawn
+(which calls `close` a second time), saves the world definition and
+unregisters the session. Afterwards the object is unregistered but still
+reachable through any remaining strong holder. Few callers check
+`_rdShuttingDown`.
+
+Disconnected is a valid state: the session stays registered and can
+reconnect. Logs stay open across disconnection. Lemuria treats a view as
+live only while connected, so a disconnected world's window closes
+without confirmation.
+
+### Closing a window that holds only a child spawn
+
+When the main spawn is in another window, `RDNestedViewWindow -close`
+calls the child's `close` (controller teardown and `spawnWasClosed:`)
+and then removes it from the window's collection. Neither step reaches
+the manager. The manager keeps the child in `_rdAllViews` and keeps the
+closed window in `_rdWindowMappings`, so both stay alive. `viewByPath:`
+and `currentFocusedView` can return the torn-down child, and a later
+spawn at the same path registers a second descriptor under the same UID.
+Closing the session later does not remove the stale child, because it is
+neither in `_rdSpawns` nor a subview of the main spawn.
+
+### Closing the window that holds the main spawn
+
+`closeAllViews` closes children and then the main spawn, entering
+`closeAndRemove` as described above. Two ordering hazards follow:
+
+- Logs close before the `closed` event fires. An event action that opens
+  a log adds it to a shutting-down session, where nothing closes it.
+- Manager removal mutates the window's `_rdCachedObjects` while
+  `closeAllViews` enumerates it. In contained window mode, where one
+  window holds several worlds, a later top-level view could be skipped.
+
+Logs opened before the close are closed and released correctly. The
+session object itself is likely to survive through the leaked display
+graph, as observed in the `c532921` research on a nearby revision. That
+survival also prevents `dealloc` from reaching the over-released
+`_rdOutputTimer`, so fixing display ownership first would expose that
+crash.
+
+## Why the Lemuria window model matters
+
+Lemuria can move a spawn to another window, switch between source,
+outline, classic-tab and tab-bar displays, collapse placeholders and
+scatter views one per window. Each of these changes which window,
+display and collection hold a spawn without involving the session. A
+session's spawns can be spread across several windows, and one window can
+hold spawns from several sessions. Any model in which a window, display
+or descriptor `close` decides session or spawn lifetime has to be
+correct for every combination of these operations, and each new display
+or move path becomes another place to get teardown right.
+
+## Candidate model: the session registry owns sessions
+
+- The main controller's registry is the only long-lived strong owner of
+  a session, with explicit states: opening, connected, disconnected,
+  closing and closed.
+- Closing is a session operation. Closing the main spawn or its window
+  requests it; the session then tears down its spawns, logs, uploaders
+  and events in one fixed order and finally asks presentation to remove
+  its views. The `closed` event would fire before logs close.
+- The session's spawn list is authoritative. Lemuria registration and
+  window placement derive from it, and every removal goes through one
+  path, so each descriptor closes once.
+- Spawn controllers, logs, uploaders, sheets, timers and `AtlantisState`
+  refer back weakly, or by session identifier, and check state before
+  acting. Logs and uploaders are owned by the session.
+- Presentation objects own only presentation. Closing a window that
+  holds a child spawn becomes a request to the session to close that
+  spawn, rather than a direct teardown.
+
+Implications to examine:
+
+- `RDAtlantisSpawn.close` is Lemuria's removal callback and also the
+  trigger for session teardown. Separating them changes the descriptor
+  contract or needs an Atlantis-side adapter.
+- Weak back-references in Objective-C manual retain/release code need
+  `__weak` support in those files or zeroing through explicit
+  invalidation. Mixed Swift and Objective-C ownership needs a rule for
+  which side owns.
+- Scripting, events and delayed `performSelector:` work hold sessions
+  and states across run-loop turns and need to tolerate a closed session.
+- Lemuria still has its own leaks and unowned callback contexts. The
+  session model narrows what those defects can damage, but does not
+  remove the need to balance displays, tab items and placeholders.
+
+## Alternatives to compare
+
+1. **Guards on the current model.** Add an explicit closed state, check
+   it at every entry point, retain where pointers are borrowed, and fix
+   ordering and enumeration bugs in place. This is the smallest change,
+   but every new path still needs the same care, which is the problem
+   this note is about.
+2. **Session registry as owner** (the candidate above).
+3. **Identifier-based references.** Long-lived objects store a session
+   or spawn identifier and resolve it through the registry each time.
+   A stale reference fails the lookup instead of reaching a freed or
+   closed object. The questions are identifier reuse, since spawn UIDs are
+   currently derived from paths, and lookup cost on output paths.
+4. **Presentation as a projection of session state.** Lemuria windows
+   and displays are rebuilt or updated from a model that lists sessions,
+   spawns and their window placement, as in a view-model design. Window
+   and display changes cannot then alter session state. This needs the
+   most Lemuria change and overlaps the
+   [Lemuria migration plan](LemuriaMigrationPlan.md).
+5. **Spawns owned by windows, sessions referenced weakly.** Make the
+   current behavior explicit: windows own spawns, and a session lives
+   while any of its spawns is open. This matches today's presentation
+   but makes session lifetime depend on window operations, which the
+   re-windowing features make hard to reason about.
+
+## Open questions
+
+- Should closing the main spawn always close the session, or should a
+  session survive with no main view (for example with logs, uploads or
+  triggers running in the background)? Current behavior ties the two
+  together, so surviving without a main view would be a new feature.
+  Keeping the current rule lets any model treat closing the main spawn
+  as a session close request, and treat any remaining holder of a closed
+  session as a defect.
+- Should a disconnected session with no open views remain registered?
+- Which layer owns spawn identity when a path is reused after close?
+- Which of the `c532921` probes, and which new probes for the two close
+  cases above, should become the acceptance tests for any model?

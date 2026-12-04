@@ -244,6 +244,8 @@ as well as the Lemuria change. The workplan still defers those repairs.
   the final capture's `pasteboard.log`.
 - Lemuria lifecycle hardening is deferred to a separate work item as
   recorded in the [workplan](WarningResolutionWorkplan.md#remaining-increment-order).
+  The [world session ownership note](SessionOwnershipModel.md) records
+  the ownership model under discussion for that work.
   The MUSH Text Editor migration still awaits review. Check usage and
   consult a fresh warning capture before selecting another batch.
 
