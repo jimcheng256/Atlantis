@@ -2748,3 +2748,15 @@ its UID. Parent close cancels the sheet and releases the controller.
 The hosted check opens two sheets, confirms an independent draft,
 cancels the other draft, and checks release after parent close. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for verification.
+
+### Batch 128, save and close world Notepads
+
+World shutdown removes the Notepad through Lemuria before removing
+spawns and saving the world archive. This saves the current draft from
+both docked and detached Notepads. The supported nib loader retains
+the top-level objects for the controller's lifetime.
+
+The hosted regression checks registry and window removal, the reopened
+archive's exact text, and a surviving unrelated world. Controller release
+remains part of the deferred Lemuria lifecycle work. See the
+[handoff](WarningResolutionHandoff.md#world-notepad-teardown-review).

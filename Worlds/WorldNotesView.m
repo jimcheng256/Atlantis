@@ -10,39 +10,47 @@
 
 static NSImage *s_notebookImage = nil;
 
-@implementation WorldNotesView
+@implementation WorldNotesView {
+    NSArray *_nibObjects;
+}
 
 - (id) initForWorld:(RDAtlantisWorldInstance *)world
 {
-    if (self = [super init]) {
-        _rdWorld = world;
+    self = [super init];
+    if (!self)
+        return nil;
 
-        _rdPath = [[NSString alloc] initWithFormat:@"%@:Notepad", [_rdWorld basePath]];
-        _rdUID = [[NSString stringWithFormat:@"Atlantis.notepad:%@", _rdPath] retain];        
-        
-        if ([NSBundle loadNibNamed:@"WorldNotepad" owner:self])
-        {
-            NSFont *font = [NSFont userFixedPitchFontOfSize:11.0f];
-            
-            NSDictionary *attrs = [NSDictionary dictionaryWithObjectsAndKeys:font,NSFontAttributeName,nil];
-        
-            NSString *notesValue = [[_rdWorld preferences] preferenceForKey:@"atlantis.notes.default" withCharacter:[_rdWorld character] fallback:NO];
-            if (notesValue) {
-                NSAttributedString *notesTemp = [[[NSAttributedString alloc] initWithString:notesValue attributes:attrs] autorelease];
-                [[_rdNotesText textStorage] setAttributedString:notesTemp];
-            }
-            else {
-                NSAttributedString *notesTemp = [[[NSAttributedString alloc] initWithString:@"" attributes:attrs] autorelease];
-                [[_rdNotesText textStorage] setAttributedString:notesTemp];
-            }
-            
-            [_rdNotesText setFont:font];
-            [_rdNotesText setDelegate:self];
-            [[RDNestedViewManager manager] addView:self];
-        }
+    _rdWorld = world;
+    _rdPath = [[NSString alloc] initWithFormat:@"%@:Notepad", [world basePath]];
+    _rdUID = [[NSString alloc] initWithFormat:@"Atlantis.notepad:%@", _rdPath];
+
+    NSArray *objects = nil;
+    if (![[NSBundle mainBundle] loadNibNamed:@"WorldNotepad" owner:self topLevelObjects:&objects]) {
+        [self release];
+        return nil;
     }
-    
+
+    _nibObjects = [objects retain];
+    NSFont *font = [NSFont userFixedPitchFontOfSize:11.0f];
+    NSDictionary *attributes = @{ NSFontAttributeName: font };
+    NSString *notes = [[world preferences] preferenceForKey:@"atlantis.notes.default"
+                                              withCharacter:[world character] fallback:NO];
+    NSAttributedString *text = [[[NSAttributedString alloc] initWithString:notes ?: @""
+                                                                attributes:attributes] autorelease];
+    [[_rdNotesText textStorage] setAttributedString:text];
+    [_rdNotesText setFont:font];
+    [_rdNotesText setDelegate:self];
+    [[RDNestedViewManager manager] addView:self];
     return self;
+}
+
+- (void) dealloc
+{
+    [_rdNotesText setDelegate:nil];
+    [_nibObjects release];
+    [_rdPath release];
+    [_rdUID release];
+    [super dealloc];
 }
 
 #pragma mark Nested View Protocol
@@ -117,12 +125,21 @@ extern int compareViews(id view1, id view2, void *context);
     return NO;
 }
 
+- (void) saveNotes
+{
+    NSString *notes = [[_rdNotesText string] copy];
+    [[_rdWorld preferences] setPreference:notes forKey:@"atlantis.notes.default"
+                            withCharacter:[_rdWorld character]];
+    [notes release];
+}
+
 - (void) close
 {
-    NSString *notesString = [[_rdNotesText textStorage] string];
-    
-    [[_rdWorld preferences] setPreference:notesString forKey:@"atlantis.notes.default" withCharacter:[_rdWorld character]];   
-    [_rdWorld notesClose]; 
+    [self saveNotes];
+    [_rdNotesText setDelegate:nil];
+    RDAtlantisWorldInstance *world = _rdWorld;
+    _rdWorld = nil;
+    [world notesClose];
 }
 
 - (NSString *) closeInfoString
@@ -130,24 +147,18 @@ extern int compareViews(id view1, id view2, void *context);
     return @"";
 }
 
-- (void)textDidEndEditing:(NSNotification *)aNotification
+- (void)textDidEndEditing:(NSNotification *)notification
 {
-    NSString *notesString = [[_rdNotesText textStorage] string];
-    
-    [[_rdWorld preferences] setPreference:notesString forKey:@"atlantis.notes.default" withCharacter:[_rdWorld character]];    
+    [self saveNotes];
 }
 
 - (void) viewWasFocused
 {
-
 }
 
 - (void) viewWasUnfocused
 {
-    NSString *notesString = [[_rdNotesText textStorage] string];
-    
-    [[_rdWorld preferences] setPreference:notesString forKey:@"atlantis.notes.default" withCharacter:[_rdWorld character]];    
+    [self saveNotes];
 }
-
 
 @end

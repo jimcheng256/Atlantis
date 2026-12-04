@@ -911,6 +911,10 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     [self fireEventsForState:state];
     [state release];
 
+    if (_rdWorldNotes) {
+        // A detached notepad is not a child of any of this world's spawns.
+        [[RDNestedViewManager manager] removeView:_rdWorldNotes];
+    }
         
     if (_rdSpawns) {
         NSEnumerator *spawnEnum = [_rdSpawns objectEnumerator];
@@ -1000,10 +1004,14 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
 - (void) notesDisplay
 {
+    if (_rdShuttingDown)
+        return;
+
     if (!_rdWorldNotes) {
         _rdWorldNotes = [[WorldNotesView alloc] initForWorld:self];
     }
-    [[RDNestedViewManager manager] selectView:_rdWorldNotes];
+    if (_rdWorldNotes)
+        [[RDNestedViewManager manager] selectView:_rdWorldNotes];
 }
 
 - (void) notesClose
@@ -1011,7 +1019,8 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     if (_rdWorldNotes) {
         [_rdWorldNotes release];
         _rdWorldNotes = nil;
-        [[RDAtlantisMainController controller] saveWorld:_rdPreferences];
+        if (!_rdShuttingDown)
+            [[RDAtlantisMainController controller] saveWorld:_rdPreferences];
     }
 }
 

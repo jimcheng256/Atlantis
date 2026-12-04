@@ -72,6 +72,72 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(parent.attachedSheet)
     }
 
+    func testWorldCloseSavesAndRemovesItsNotepadInEitherPlacement() throws {
+        let manager = RDSpawnViewManager()
+        let notesKey = "atlantis.notes.default"
+        let archiveDirectory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let collection = try XCTUnwrap(RDPreferenceMainController()?.worlds())
+        let originalDirectory = try XCTUnwrap(collection.value(forKey: "worldDirectory") as? String)
+        collection.setValue(archiveDirectory.path, forKey: "worldDirectory")
+        defer {
+            collection.setValue(originalDirectory, forKey: "worldDirectory")
+            try? FileManager.default.removeItem(at: archiveDirectory)
+        }
+
+        for detached in [false, true] {
+            let name = "Notepad Tests \(UUID())"
+            let path = "\(name):Notepad"
+            let placementKey = "lemuria.viewWindow.\(path)"
+            if detached {
+                UserDefaults.standard.set("Detached \(name)", forKey: placementKey)
+            }
+            defer { UserDefaults.standard.removeObject(forKey: placementKey) }
+
+            let preferences = RDAtlantisWorldPreferences()
+            preferences.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+            let worldID = try XCTUnwrap(preferences.uuid())
+            preferences.setPreference("Previous notes", forKey: notesKey, withCharacter: nil)
+            let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil,
+                                                              withBasePath: name))
+            defer { world.closeAndRemove() }
+            defer {
+                // Keep the fixture world alive while cleaning up a legacy detached view.
+                if let remaining = manager.view(byPath: path) {
+                    manager.removeView(remaining)
+                }
+            }
+
+            let otherPreferences = RDAtlantisWorldPreferences()
+            otherPreferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+            let otherName = "Other World \(UUID())"
+            let otherWorld = try XCTUnwrap(RDAtlantisWorldInstance(world: otherPreferences, forCharacter: nil,
+                                                                   withBasePath: otherName))
+            defer { otherWorld.closeAndRemove() }
+            let draft = "Latest notes π\nSecond line"
+            let spawn = try XCTUnwrap(world.mainSpawn())
+            manager.selectView(spawn)
+            let worldWindow = try XCTUnwrap(spawn.view().window)
+            world.notesDisplay()
+            let notes = try XCTUnwrap(manager.view(byPath: path))
+            let editor = try XCTUnwrap((notes as? NSObject)?.value(forKey: "rdNotesText") as? NSTextView)
+            XCTAssertEqual(editor.string, "Previous notes")
+            let notesWindow = try XCTUnwrap(notes.view().window)
+            XCTAssertEqual(notesWindow !== worldWindow, detached)
+            editor.string = draft
+
+            world.closeAndRemove()
+            XCTAssertNil(manager.view(byPath: path))
+            XCTAssertNil(notes.view().window)
+            XCTAssertEqual(preferences.preference(forKey: notesKey, withCharacter: nil,
+                                                  fallback: false) as? String, draft)
+            let savedWorlds = try XCTUnwrap(WorldCollection(worldDirectory: archiveDirectory.path))
+            savedWorlds.loadAllWorlds()
+            XCTAssertEqual(savedWorlds.world(forUUID: worldID)?.preference(
+                forKey: notesKey, withCharacter: nil, fallback: false) as? String, draft)
+            XCTAssertNotNil(manager.view(byPath: otherName))
+        }
+    }
+
     func testOpenLogRequiresTheActiveWorldsKeyWindow() throws {
         let preferences = RDAtlantisWorldPreferences()
         preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
