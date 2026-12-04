@@ -301,6 +301,9 @@ matching the `if (!spawned)` fallback in `handleOutput:`.
 
 ### Entries and indexing
 
+[ProposedJournalModel.md](ProposedJournalModel.md) sketches the entry
+type, its invariants and the choices it forces.
+
 - Each entry has a per-session sequence number, its own arrival time,
   a kind (inbound, local echo, status, console, script output) and styled
   text with the attributes logs and tooltips use (`RDTimeStamp`,

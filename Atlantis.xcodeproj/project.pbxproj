@@ -549,6 +549,7 @@
 		A71A5D0000000000000000F9 /* Documentation/LemuriaMigrationPlan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/LemuriaMigrationPlan.md; sourceTree = "<group>"; };
 		A71A5D0000000000000000FB /* Documentation/OutputGridTestBed.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/OutputGridTestBed.md; sourceTree = "<group>"; };
 		A71A5D0000000000000000FA /* Documentation/OutputPaneTailWindow.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/OutputPaneTailWindow.md; sourceTree = "<group>"; };
+		A71A5D0000000000000000F7 /* Documentation/ProposedJournalModel.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/ProposedJournalModel.md; sourceTree = "<group>"; };
 		A71A5D000000000000000007 /* Documentation/TruecolorWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/TruecolorWorkplan.md; sourceTree = "<group>"; };
 		A71A5D0000000000000000F8 /* Documentation/WarningResolutionArchive.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/WarningResolutionArchive.md; sourceTree = "<group>"; };
 		A71A5D000000000000000008 /* Documentation/WarningResolutionHandoff.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/WarningResolutionHandoff.md; sourceTree = "<group>"; };
@@ -1968,6 +1969,7 @@
 				A71A5D0000000000000000F9 /* Documentation/LemuriaMigrationPlan.md */,
 				A71A5D0000000000000000FB /* Documentation/OutputGridTestBed.md */,
 				A71A5D0000000000000000FA /* Documentation/OutputPaneTailWindow.md */,
+				A71A5D0000000000000000F7 /* Documentation/ProposedJournalModel.md */,
 				A71A5D0000000000000000FD /* Documentation/SessionOwnershipModel.md */,
 				A71A5D0000000000000000FC /* Documentation/SpawnOutputPane.md */,
 				A71A5D000000000000000007 /* Documentation/TruecolorWorkplan.md */,

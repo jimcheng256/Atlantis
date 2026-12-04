@@ -298,6 +298,9 @@ and grid renderer below stay per spawn. The alternative changes who owns
 the record, how `setMaxLines:` trims it, how logs and the scrollback merge
 read it, and when line events fire. See
 [Candidate extension: a session journal with spawn views](SessionOwnershipModel.md#candidate-extension-a-session-journal-with-spawn-views).
+[ProposedJournalModel.md](ProposedJournalModel.md) sketches an entry type
+for that alternative that keeps the text and style storage described
+below.
 
 How lines arrive today matters for the newest line. From source tracing of
 `handleData:afterFilter:`, complete lines are delivered at each newline.
