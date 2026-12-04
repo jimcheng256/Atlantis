@@ -2,6 +2,19 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 131](WarningResolutionArchive.md#batch-131-focus-on-specific-spawn-configuration).
+  The baseline was Atlantis `7da73c4` with Lemuria `67a9eba`.
+  The fresh universal Debug test build removed the focus action's
+  nib-loader warning on arm64 and x86_64, leaving 295 Atlantis,
+  692 Lemuria, and nine other warning lines.
+- The hosted check reopened the action's editor with its target intact
+  and focused a relative spawn before and after the edit. All 132
+  hosted smoke tests passed on Intel. Captures are under
+  `/tmp/atlantis-batch131-base.CI7NsT` and
+  `/tmp/atlantis-batch131-final.DweIqy`.
+
+## Batch 130 checkpoint
+
 - Increment 5 is through [batch 130](WarningResolutionArchive.md#batch-130-line-class-configuration).
   The baseline was Atlantis `ae4b12d` and Lemuria `67a9eba`.
   The fresh universal Debug test build removed the action and condition

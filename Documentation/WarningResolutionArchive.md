@@ -2785,3 +2785,11 @@ The Foundation probe exercises unset, empty, and nonempty writes. The
 hosted test covers a new action, a legacy archive without a class, a
 saved class, and the matching condition. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for verification.
+
+### Batch 131, Focus on Specific Spawn configuration
+
+The action uses the supported configuration nib loader and retains the
+top-level objects while it owns the editor view. Teardown clears the
+text field's delegate before releasing the view. The hosted test
+reopens the configuration and exercises relative target lookup against
+a real spawn. See the [handoff](WarningResolutionHandoff.md#resume-here).

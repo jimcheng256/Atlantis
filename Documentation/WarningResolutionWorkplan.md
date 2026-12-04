@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-03 is **increment 5 through batch 130**, line class configuration.
+Status as of 2026-12-03 is **increment 5 through batch 131**, Focus on Specific Spawn configuration.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline

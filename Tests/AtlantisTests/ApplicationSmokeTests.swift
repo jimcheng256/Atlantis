@@ -237,6 +237,35 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(parent.attachedSheet)
     }
 
+    func testFocusSpawnActionReopensWithSavedTarget() throws {
+        let type = try XCTUnwrap(NSClassFromString("Action_SpawnFocus") as? BaseAction.Type)
+        let action = type.init()
+        let configuration = try XCTUnwrap(action.actionConfigurationView())
+        let field = try XCTUnwrap(action.value(forKey: "rdActualText") as? NSTextField)
+        XCTAssertEqual(field.stringValue, "")
+
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let name = "Focus Spawn \(UUID())"
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil,
+                                                          withBasePath: name))
+        defer { world.closeAndRemove() }
+        let main = try XCTUnwrap(world.mainSpawn())
+        let target = try XCTUnwrap(world.spawn(forPath: "Target", withPreferences: nil))
+        let manager = RDSpawnViewManager()
+        manager.selectView(main)
+
+        field.stringValue = "Target"
+        action.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                       with: Notification(name: NSText.didEndEditingNotification, object: field))
+        XCTAssertTrue(action.actionConfigurationView() === configuration)
+        XCTAssertEqual(field.stringValue, "Target")
+
+        let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: main))
+        _ = action.execute(for: state)
+        XCTAssertTrue(manager.currentFocusedView() as AnyObject? === target)
+    }
+
     func testLineClassActionStartsBlankAndRestoresSavedValues() throws {
         let actionType = try XCTUnwrap(NSClassFromString("Action_LineClass") as? BaseAction.Type)
         let conditionType = try XCTUnwrap(NSClassFromString("Condition_LineClass") as? BaseCondition.Type)
