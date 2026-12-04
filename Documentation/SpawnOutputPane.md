@@ -285,6 +285,17 @@ The journal is the record of what the spawn displayed.
   tooltips and links.
 - A completed line never changes. Only the newest line can grow until its
   newline arrives.
+
+How lines arrive today matters for the newest line. From source tracing of
+`handleData:afterFilter:`, complete lines are delivered at each newline.
+On worlds whose codebase is MUD, the text after the last newline is also
+delivered at once, without a newline, so partial lines appear as they
+arrive. TinyMU and IRE worlds hold that text until a newline. The telnet
+filter turns `IAC GA` and `IAC EOR` into a prompt mark and a newline, so
+those prompts arrive as complete lines. `RDAnsiFilter` holds back
+unterminated escape sequences, so a delivered fragment contains only
+complete ones. `SessionOwnershipModel.md` on `warning-resolution`
+records the details under "Current line intake" and "The live entry".
 - It supplies `scrollbackData`, log backfill (including the merge across
   spawns by timestamp), and speech for incoming text.
 - It is trimmed by line count, matching `setMaxLines:`. It could later move
@@ -767,6 +778,16 @@ line is drawn.
   section, should copying include the summary or the full content?
 - **Wrapping defaults.** Break at spaces by default, or only where the row
   is full? The second matches today's terminal behavior.
+- **Finalizing the newest line.** Which events finalize it: a newline, a
+  GA or EOR prompt mark, the next data after a prompt, the player sending
+  input, disconnection, or a timeout? Logs, speech history and line events
+  should see only finalized lines, as Codex writes only finished cells to
+  the terminal's scrollback.
+- **Partial lines and routing.** On MUD worlds each fragment of a split
+  line is routed and matched separately today. Should the journal route a
+  partial line by its first fragment, show it provisionally and route it
+  when finalized, or keep it out of routed spawns until then? Should
+  TinyMU and IRE worlds show partial lines too?
 - **Journal owner.** Should the journal belong to each spawn, as described
   here, or to the world session, with spawns as filtered views? A session
   journal stores a line routed to several spawns once, gives logs and
