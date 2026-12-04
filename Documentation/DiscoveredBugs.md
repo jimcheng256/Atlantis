@@ -1,5 +1,19 @@
 # Discovered Atlantis bugs
 
+## Move outbound punctuation rewriting into a dedicated filter
+
+**Future improvement.** `RDAtlantisWorldInstance.processInputString:onSpawn:`
+currently rewrites ellipses before command and alias handling, then rewrites
+dashes and smart quotes if the world's output encoding cannot represent
+the text headed to the server.
+
+Extract those rules into a dedicated outbound filter class. Preserve both
+call points, the order relative to existing output filters, and the warning
+and silent-conversion preference for text that remains unrepresentable.
+Preserve the bytes sent to the server and the text shown in local echo.
+
+GitHub issue: [#61](https://github.com/jimcheng256/Atlantis/issues/61)
+
 ## MUSH Text Editor loses startup objects and reads ivars after deallocation
 
 At `e2d3261`, `MUSHTextEditor.init` clears its font, ruler, and layout manager
