@@ -5,6 +5,40 @@ import XCTest
 
 @MainActor
 final class ANSIColorTests: XCTestCase {
+    func testFormattedLogOptionsCanCancelAndReopen() {
+        let log = RDFormattedText()
+        let originalOptions = ["indent": 4, "wrapchars": 72]
+
+        for accept in [false, true] {
+            let dismiss = Timer(timeInterval: 0.05, repeats: false) { _ in
+                MainActor.assumeIsolated {
+                    XCTAssertEqual(NSApp.modalWindow?.title, "Formatted Text Options")
+                    let title = accept ? "Ok" : "Cancel"
+                    let buttons = NSApp.modalWindow?.contentView?.subviews.compactMap { $0 as? NSButton }
+                    if let button = buttons?.first(where: { $0.title == title }) {
+                        button.performClick(nil)
+                    } else {
+                        XCTFail("The formatted log options button was unavailable")
+                        NSApp.abortModal()
+                    }
+                    if let event = NSEvent.otherEvent(with: .applicationDefined, location: .zero,
+                        modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                        subtype: 0, data1: 0, data2: 0) {
+                        NSApp.postEvent(event, atStart: false)
+                    }
+                }
+            }
+            RunLoop.main.add(dismiss, forMode: .modalPanel)
+            let result = log.configureOptions(originalOptions) as? [String: NSNumber]
+            XCTAssertFalse(dismiss.isValid)
+            dismiss.invalidate()
+            XCTAssertEqual(result?["indent"]?.intValue, 4)
+            XCTAssertEqual(result?["wrapchars"]?.intValue, 72)
+            XCTAssertEqual(result?["wrap"]?.boolValue, accept ? true : nil)
+            XCTAssertNil(NSApp.modalWindow)
+        }
+    }
+
     func testClosingHTMLLogOptionsCancelsWithoutLeavingAModalLoop() throws {
         let log = RDHTMLLog()
         let originalOptions = ["css": false]
