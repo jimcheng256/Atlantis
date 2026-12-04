@@ -17,20 +17,25 @@
 - (NSString *) realPathForSpawn:(NSString *) path;
 @end
 
-@implementation Action_SpawnPrefix
+@implementation Action_SpawnPrefix {
+    NSArray *_configurationNibObjects;
+}
 
 - (id) init
 {
     self = [super init];
     if (self) {
-        _rdSpawnPath = nil;
-        _rdSpawnPrefix = nil;
+        _rdSpawnPath = @"";
+        _rdSpawnPrefix = @"";
     }
     return self;
 }
 
 - (void) dealloc
 {
+    [_rdSpawnPathField setDelegate:nil];
+    [_rdSpawnPrefixField setDelegate:nil];
+    [_configurationNibObjects release];
     [_rdSpawnPath release];
     [_rdSpawnPrefix release];
     [super dealloc];
@@ -40,8 +45,8 @@
 {
     self = [super initWithCoder:coder];
     if (self) {
-        _rdSpawnPath = [[coder decodeObjectForKey:@"action.spawnPath"] retain];
-        _rdSpawnPrefix = [[coder decodeObjectForKey:@"action.spawnPrefix"] retain];
+        _rdSpawnPath = [([coder decodeObjectForKey:@"action.spawnPath"] ?: @"") retain];
+        _rdSpawnPrefix = [([coder decodeObjectForKey:@"action.spawnPrefix"] ?: @"") retain];
     }
     return self;
 }
@@ -79,7 +84,10 @@
 - (BOOL) executeForState:(AtlantisState *) state
 {
     NSString *expandPath = [_rdSpawnPath expandWithDataIn:[state data]];
-    NSString *expandPrefix = [_rdSpawnPrefix expandWithDataIn:[state data]];
+    if (![expandPath length])
+        return NO;
+
+    NSString *expandPrefix = [_rdSpawnPrefix expandWithDataIn:[state data]] ?: @"";
         
     NSString *realPath = [[state world] realPathForSpawn:expandPath];
     id <RDNestedViewDescriptor> view = [[RDNestedViewManager manager] viewByPath:realPath];
@@ -102,7 +110,10 @@
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_SpawnPrefix" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_SpawnPrefix" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
     
     [_rdSpawnPathField setDelegate:self];

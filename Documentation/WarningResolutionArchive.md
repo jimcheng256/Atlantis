@@ -2793,3 +2793,15 @@ top-level objects while it owns the editor view. Teardown clears the
 text field's delegate before releasing the view. The hosted test
 reopens the configuration and exercises relative target lookup against
 a real spawn. See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 132, Set Spawn Prefix defaults
+
+New actions and archives without a spawn name or prefix use empty
+strings. An empty spawn name leaves the world alone. An empty prefix
+for a named spawn clears the prefix, including when the action runs
+before the spawn opens. The action retains the top-level objects from
+the supported configuration nib loader.
+
+The Foundation probe exercises missing, blank, and configured values.
+The hosted test covers both fields, a pending prefix, and updating a
+live spawn. See the [handoff](WarningResolutionHandoff.md#resume-here).

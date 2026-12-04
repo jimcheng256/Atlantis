@@ -237,6 +237,51 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(parent.attachedSheet)
     }
 
+    func testSetSpawnPrefixDefaultsToEmptyAndAppliesBeforeSpawnOpens() throws {
+        let type = try XCTUnwrap(NSClassFromString("Action_SpawnPrefix") as? BaseAction.Type)
+        let action = type.init()
+        XCTAssertNotNil(action.actionConfigurationView())
+        let path = try XCTUnwrap(action.value(forKey: "rdSpawnPathField") as? NSTextField)
+        let prefix = try XCTUnwrap(action.value(forKey: "rdSpawnPrefixField") as? NSTextField)
+        XCTAssertEqual(path.stringValue, "")
+        XCTAssertEqual(prefix.stringValue, "")
+
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil,
+                                                          withBasePath: "Spawn Prefix \(UUID())"))
+        defer { world.closeAndRemove() }
+        let main = try XCTUnwrap(world.mainSpawn())
+        let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: main))
+        main.setPrefix("main ")
+        _ = action.execute(for: state)
+        XCTAssertEqual(main.prefix(), "main ")
+
+        func edit(_ field: NSTextField, _ value: String) {
+            field.stringValue = value
+            action.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                           with: Notification(name: NSText.didEndEditingNotification, object: field))
+        }
+
+        edit(path, "Pending")
+        _ = action.execute(for: state)
+        let pending = try XCTUnwrap(world.spawn(forPath: "Pending", withPreferences: nil))
+        XCTAssertEqual(pending.prefix(), "")
+
+        edit(path, "Configured")
+        edit(prefix, "say ")
+        _ = action.execute(for: state)
+        let configured = try XCTUnwrap(world.spawn(forPath: "Configured", withPreferences: nil))
+        XCTAssertEqual(configured.prefix(), "say ")
+        XCTAssertNotNil(action.actionConfigurationView())
+        XCTAssertEqual(path.stringValue, "Configured")
+        XCTAssertEqual(prefix.stringValue, "say ")
+
+        edit(prefix, "")
+        _ = action.execute(for: state)
+        XCTAssertEqual(configured.prefix(), "")
+    }
+
     func testFocusSpawnActionReopensWithSavedTarget() throws {
         let type = try XCTUnwrap(NSClassFromString("Action_SpawnFocus") as? BaseAction.Type)
         let action = type.init()
