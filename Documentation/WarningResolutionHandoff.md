@@ -2,6 +2,20 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 132](WarningResolutionArchive.md#batch-132-set-spawn-prefix-defaults).
+  The baseline was Atlantis `f4642fd` and Lemuria `67a9eba`.
+  The fresh universal Debug test build removed the prefix action's
+  nib-loader warning on arm64 and x86_64, leaving 293 Atlantis,
+  692 Lemuria, and nine other warning lines. Captures are under
+  `/tmp/atlantis-batch132.IjHg8I`.
+- The Foundation probe confirmed that missing values no longer raise
+  an exception. Blank and nonempty prefixes still queue for named
+  spawns that have not opened. All 133 hosted smoke tests passed on Intel,
+  including the blank defaults, pending prefixes, and clearing a live
+  spawn's prefix.
+
+## Batch 131 checkpoint
+
 - Increment 5 is through [batch 131](WarningResolutionArchive.md#batch-131-focus-on-specific-spawn-configuration).
   The baseline was Atlantis `7da73c4` with Lemuria `67a9eba`.
   The fresh universal Debug test build removed the focus action's
@@ -12,6 +26,22 @@
   hosted smoke tests passed on Intel. Captures are under
   `/tmp/atlantis-batch131-base.CI7NsT` and
   `/tmp/atlantis-batch131-final.DweIqy`.
+
+### Set Spawn Prefix configuration review
+
+The action initializes both fields to nil and displays both as blank.
+An untouched field stays nil when the action runs. A Foundation probe
+of the production world prefix setter at `f4642fd` confirmed that a
+nil path or nil prefix raises an exception on the pending-prefix path
+for a spawn that has neither a live descriptor nor a saved record.
+The same probe confirmed that an explicitly blank path does nothing
+and a blank prefix for a named spawn is stored as an empty string.
+The source and output are in `/tmp/atlantis-spawn-prefix-probe.3reZrf`.
+
+The chosen defaults are empty strings. A blank path leaves the world
+alone, and a blank prefix for a named spawn sets an empty prefix.
+The before-and-after Foundation probes for the action and world setter
+are under `/tmp/atlantis-batch132.IjHg8I`.
 
 ## Batch 130 checkpoint
 
