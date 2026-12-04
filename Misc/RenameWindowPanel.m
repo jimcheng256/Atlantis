@@ -8,63 +8,94 @@
 
 #import "RenameWindowPanel.h"
 
-static RenameWindowPanel        *s_rdRenameWindowPanel = nil;
+#import <objc/runtime.h>
 
-@implementation RenameWindowPanel
+static char RenameWindowPanelKey;
 
-+ (RenameWindowPanel *) sharedPanel
-{
-    if (!s_rdRenameWindowPanel) {
-        s_rdRenameWindowPanel = [[RenameWindowPanel alloc] init];
-    }
-    return s_rdRenameWindowPanel;
+@implementation RenameWindowPanel {
+    NSArray *_nibObjects;
 }
 
-- (id) init
++ (void) presentForWindow:(RDNestedViewWindow *)window
+{
+    if (window.attachedSheet || objc_getAssociatedObject(window, &RenameWindowPanelKey))
+        return;
+
+    RenameWindowPanel *controller = [[self alloc] init];
+    if (controller) {
+        objc_setAssociatedObject(window, &RenameWindowPanelKey, controller, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [controller renameForWindow:window];
+        [controller release];
+    }
+}
+
+- (instancetype) init
 {
     self = [super init];
     if (self) {
-        [NSBundle loadNibNamed:@"RenameWindowPicker" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"RenameWindowPicker" owner:self topLevelObjects:&objects]) {
+            [self release];
+            return nil;
+        }
+        _nibObjects = [objects retain];
+        _rdRenamePanel.movable = NO;
+        _rdRenamePanel.delegate = self;
     }
     return self;
 }
 
 - (void) dealloc
 {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    _rdRenamePanel.delegate = nil;
+    [_nibObjects release];
     [super dealloc];
 }
 
-- (void)_sheetDidEnd:(NSWindow *)sheet returnCode:(int)returnCode contextInfo:(void *)contextInfo
+- (void) renameForWindow:(RDNestedViewWindow *)window
 {
-    if (returnCode == NSModalResponseOK) {
-        NSString *result = [_rdRenameText stringValue];
-        RDNestedViewWindow *window = (RDNestedViewWindow *)contextInfo;
-        if (result && window) {
-            [[RDNestedViewManager manager] renameWindow:window withTitle:result];
+    NSString *windowUID = [window windowUID];
+    NSString *titleKey = [NSString stringWithFormat:@"lemuria.windowName.%@", windowUID];
+    NSString *title = [[NSUserDefaults standardUserDefaults] stringForKey:titleKey];
+    [_rdRenameText setStringValue:title ?: [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleName"]];
+
+    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+    [center addObserver:self selector:@selector(parentWillClose:) name:NSWindowWillCloseNotification object:window];
+    [window beginSheet:_rdRenamePanel completionHandler:^(NSModalResponse response) {
+        [center removeObserver:self name:NSWindowWillCloseNotification object:window];
+        if (response == NSModalResponseOK) {
+            RDNestedViewManager *manager = [RDNestedViewManager manager];
+            if ([manager windowForUID:windowUID] == window)
+                [manager renameWindow:window withTitle:[_rdRenameText stringValue]];
         }
-    }
-    [_rdRenamePanel orderOut:self];
+
+        [_rdRenamePanel orderOut:self];
+        objc_setAssociatedObject(window, &RenameWindowPanelKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }];
 }
 
-- (void) renameForWindow:(RDNestedViewWindow *) window
+- (void) parentWillClose:(NSNotification *)notification
 {
-    NSString *windowTitle = [[NSUserDefaults standardUserDefaults] stringForKey:[NSString stringWithFormat:@"lemuria.windowName.%@", [window windowUID]]];
-    
-    if (!windowTitle)
-        windowTitle = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleName"];
-
-    [_rdRenameText setStringValue:windowTitle];
-    [NSApp beginSheet:_rdRenamePanel modalForWindow:window modalDelegate:self didEndSelector:@selector(_sheetDidEnd:returnCode:contextInfo:) contextInfo:window];
+    [self cancel:notification];
 }
 
-- (void) rename:(id) sender
+- (BOOL) windowShouldClose:(NSWindow *)window
 {
-    [NSApp endSheet:_rdRenamePanel returnCode:NSModalResponseOK];
+    [self cancel:window];
+    return NO;
 }
 
-- (void) cancel:(id) sender
+- (IBAction) rename:(id) sender
 {
-    [NSApp endSheet:_rdRenamePanel returnCode:NSModalResponseCancel];
-}   
+    NSWindow *parent = _rdRenamePanel.sheetParent;
+    [parent endSheet:_rdRenamePanel returnCode:NSModalResponseOK];
+}
+
+- (IBAction) cancel:(id) sender
+{
+    NSWindow *parent = _rdRenamePanel.sheetParent;
+    [parent endSheet:_rdRenamePanel returnCode:NSModalResponseCancel];
+}
 
 @end

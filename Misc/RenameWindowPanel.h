@@ -9,18 +9,14 @@
 #import <Cocoa/Cocoa.h>
 #import <Lemuria/Lemuria.h>
 
-@interface RenameWindowPanel : NSWindowController {
+@interface RenameWindowPanel : NSWindowController <NSWindowDelegate> {
 
     IBOutlet NSPanel            *_rdRenamePanel;
     IBOutlet NSTextField        *_rdRenameText;
     
-    RDNestedViewWindow          *_rdWindow;
-        
 }
 
-+ (RenameWindowPanel *) sharedPanel;
-
-- (void) renameForWindow:(RDNestedViewWindow *) window;
++ (void) presentForWindow:(RDNestedViewWindow *)window;
 
 - (IBAction) rename:(id) sender;
 - (IBAction) cancel:(id) sender;
