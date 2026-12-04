@@ -222,6 +222,79 @@ final class RDAtlantisSpawnTests: XCTestCase {
     }
 
     @MainActor
+    func testRenameSheetsKeepIndependentDraftsAndEndWithTheirWindow() throws {
+        let panelClass: AnyClass = try XCTUnwrap(NSClassFromString("RenameWindowPanel"))
+        let selector = NSSelectorFromString("presentForWindow:")
+        let method = try XCTUnwrap(class_getClassMethod(panelClass, selector))
+        typealias Present = @convention(c) (AnyClass, Selector, NSWindow) -> Void
+        let present = unsafeBitCast(method_getImplementation(method), to: Present.self)
+        let manager = RDSpawnViewManager()
+        let windowByName = NSSelectorFromString("windowByName:")
+        let names = (0..<2).map { _ in "Rename Tests \(UUID())" }
+        let keys = names.map { "lemuria.windowName.\($0)" }
+        defer { keys.forEach { UserDefaults.standard.removeObject(forKey: $0) } }
+        let windows = try names.map { name in
+            try XCTUnwrap(manager.perform(windowByName, with: name)?.takeUnretainedValue() as? RDNestedViewWindow)
+        }
+        defer {
+            for (window, name) in zip(windows, names) where manager.window(forUID: name) === window {
+                manager.remove(window)
+            }
+        }
+        let first = windows[0]
+        let second = windows[1]
+
+        func edit(_ sheet: NSWindow, _ name: String) throws {
+            let field = try XCTUnwrap(sheet.contentView?.subviews.compactMap { $0 as? NSTextField }
+                .first(where: { $0.isEditable }))
+            sheet.makeFirstResponder(nil)
+            field.stringValue = name
+        }
+
+        func click(_ title: String, in sheet: NSWindow) throws {
+            let button = try XCTUnwrap(sheet.contentView?.subviews.compactMap { $0 as? NSButton }
+                .first(where: { $0.title == title }))
+            button.performClick(nil)
+        }
+
+        present(panelClass, selector, first)
+        let firstSheet = try XCTUnwrap(first.attachedSheet)
+        try edit(firstSheet, "First draft")
+        present(panelClass, selector, first)
+        present(panelClass, selector, second)
+        let secondSheet = try XCTUnwrap(second.attachedSheet)
+        XCTAssertTrue(first.attachedSheet === firstSheet)
+        XCTAssertTrue(firstSheet.sheetParent === first)
+        XCTAssertTrue(secondSheet.sheetParent === second)
+        XCTAssertFalse(firstSheet === secondSheet)
+        XCTAssertFalse(firstSheet.isMovable)
+        XCTAssertFalse(secondSheet.isMovable)
+
+        try edit(secondSheet, "Discard this")
+        try click("Cancel", in: secondSheet)
+        try click("Rename", in: firstSheet)
+        XCTAssertNil(first.attachedSheet)
+        XCTAssertNil(second.attachedSheet)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: keys[0]), "First draft")
+        XCTAssertNil(UserDefaults.standard.string(forKey: keys[1]))
+
+        weak var closingController: NSObject?
+        autoreleasepool {
+            present(panelClass, selector, second)
+            closingController = second.attachedSheet?.delegate as? NSObject
+            XCTAssertNotNil(closingController)
+            manager.remove(second)
+        }
+        for _ in 0..<40 where closingController != nil {
+            autoreleasepool { RunLoop.main.run(until: Date().addingTimeInterval(0.025)) }
+        }
+        XCTAssertNil(second.attachedSheet)
+        XCTAssertNil(closingController)
+        XCTAssertNil(manager.window(forUID: names[1]))
+        XCTAssertNil(UserDefaults.standard.string(forKey: keys[1]))
+    }
+
+    @MainActor
     func testToolbarSearchCreatesSeparateItemsForRequestingWindows() throws {
         try withSeparateSearchWindows { first, second in
             let manager = RDSpawnViewManager()

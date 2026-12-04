@@ -2736,3 +2736,15 @@ The hosted test opens the formatted options dialog, clicks Cancel, and
 reopens it to accept the displayed values. The standalone response probe
 checks that only the exact accept code replaces the options. See the
 [handoff](WarningResolutionHandoff.md#resume-here) for verification.
+
+### Batch 127, per-window Rename Window sheets
+
+The legacy AppKit probe showed that a second window could take over the
+shared rename sheet. Each window now retains its own pending controller.
+AppKit attaches the immovable sheet to that window, and the completion
+applies a name only when Lemuria still registers the same window for
+its UID. Parent close cancels the sheet and releases the controller.
+
+The hosted check opens two sheets, confirms an independent draft,
+cancels the other draft, and checks release after parent close. See the
+[handoff](WarningResolutionHandoff.md#resume-here) for verification.

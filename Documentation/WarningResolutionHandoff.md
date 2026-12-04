@@ -2,6 +2,25 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 127](WarningResolutionArchive.md#batch-127-per-window-rename-window-sheets).
+  The baseline was Atlantis `26c49df` with Lemuria `67a9eba`.
+  Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.
+  The fresh Debug test build removed both Rename Window deprecations
+  on each architecture, leaving 305 Atlantis, 692 Lemuria, and nine
+  other warning lines.
+- The legacy standalone AppKit probe showed that the second request
+  moved a shared sheet from the first parent to the second. The
+  per-window probe retained both parent assignments and delivered
+  independent Rename and Cancel responses. Both probes are under
+  `/tmp/atlantis-rename-probe.5vzY3V`.
+- Both updated hosted runs passed all 129 tests on Intel, including
+  independent drafts, Rename, Cancel, and release after closing the
+  parent. The final build also removes a Swift type inference warning
+  from the new test. The captures are under
+  `/tmp/atlantis-batch127.NUmPio` and `/tmp/atlantis-batch127-final.rFtL3m`.
+
+## Batch 126 checkpoint
+
 - Increment 5 is through [batch 126](WarningResolutionArchive.md#batch-126-formatted-log-options-nib-ownership).
   The baseline was Atlantis `260cca6` with Lemuria `67a9eba`.
   Xcode 26.6 (17F113) and macOS SDK 26.5 compiled arm64 and x86_64.

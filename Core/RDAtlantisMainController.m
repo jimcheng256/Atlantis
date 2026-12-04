@@ -1719,10 +1719,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 {
     NSWindow *window = [NSApp keyWindow];
     if (window && [window isKindOfClass:[RDNestedViewWindow class]]) {
-        RenameWindowPanel *panel = [RenameWindowPanel sharedPanel];
-        if (panel) {
-            [panel renameForWindow:(RDNestedViewWindow *)window];
-        }
+        [RenameWindowPanel presentForWindow:(RDNestedViewWindow *)window];
     }
 }
 

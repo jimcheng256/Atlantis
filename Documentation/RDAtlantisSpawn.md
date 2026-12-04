@@ -35,6 +35,11 @@ are detached and their per-window cache entries are removed when the
 window closes. The customization palette
 holds its own items.
 
+Each world window owns its pending Rename Window sheet. The sheet stays
+attached to that window, and opening Rename Window elsewhere leaves the
+first draft in place. Closing the parent cancels the sheet. Rename applies
+only while Lemuria still registers the original window for its UID.
+
 ## Former Interface Builder wiring
 
 `SpawnView.xib` was removed from the app target. The following table maps its previous owner outlets and cross-editor connections to their current implementations.
