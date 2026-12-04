@@ -14,6 +14,35 @@ Preserve the bytes sent to the server and the text shown in local echo.
 
 GitHub issue: [#61](https://github.com/jimcheng256/Atlantis/issues/61)
 
+## MUD worlds match triggers against partial-line fragments
+
+**Source finding, not yet reproduced.** In worlds configured as MUD,
+`RDAtlantisWorldInstance.handleData:afterFilter:` delivers the text after
+the last newline of each read to `handleOutput:` at once, without a
+newline. A line split across reads is evaluated as separate fragments.
+Scripted events, spawn patterns, highlights, global and world events,
+and log writes each see one fragment at a time, and nothing evaluates the
+completed line.
+
+Triggers, highlights and spawn patterns that need the whole line can
+miss, and matches that span a fragment boundary never fire. Gags,
+line-class actions and highlights apply only to the matching fragment.
+Fragments of one line can be routed to different spawns, and each
+fragment is still delivered once per receiving spawn. TinyMU and IRE
+worlds hold partial text until a newline and are not affected.
+
+Reproduce with a disposable MUD-type world and the hosted
+`LoopbackFixture`: send `hel`, then `lo world\n`, with a trigger and
+highlight for `hello world`, and compare with a TinyMU world. Decide
+when a line is complete for matching before changing behavior, and
+preserve prompt display. See
+[Grab and FugueEdit newline handling](#review-newline-and-read-boundaries-in-grab-and-fugueedit)
+for the same receive path, and
+[the session ownership note](SessionOwnershipModel.md#current-line-intake)
+for the design context.
+
+GitHub issue: [#62](https://github.com/jimcheng256/Atlantis/issues/62)
+
 ## MUSH Text Editor loses startup objects and reads ivars after deallocation
 
 At `e2d3261`, `MUSHTextEditor.init` clears its font, ruler, and layout manager
