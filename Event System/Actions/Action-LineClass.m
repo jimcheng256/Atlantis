@@ -10,13 +10,15 @@
 #import "AtlantisState.h"
 #import "NSStringExtensions.h"
 
-@implementation Action_LineClass
+@implementation Action_LineClass {
+    NSArray *_configurationNibObjects;
+}
 
 - (id) init
 {
     self = [super init];
     if (self) {
-        _rdString = nil;
+        _rdString = @"";
     }
     return self;
 }
@@ -25,13 +27,15 @@
 {
     self = [self init];
     if (self) {
-        _rdString = [[string copyWithZone:nil] retain];
+        _rdString = [(string ?: @"") copy];
     }
     return self;
 }
 
 - (void) dealloc
 {
+    [_rdActualText setDelegate:nil];
+    [_configurationNibObjects release];
     [_rdString release];
     [super dealloc];
 }
@@ -40,7 +44,7 @@
 {
     self = [super initWithCoder:coder];
     if (self) {
-        _rdString = [[coder decodeObjectForKey:@"action.lineClass"] retain];
+        _rdString = [([coder decodeObjectForKey:@"action.lineClass"] ?: @"") retain];
     }
     return self;
 }
@@ -88,7 +92,7 @@
     NSString *newString = [_rdString expandWithDataIn:[state data]];
     
     NSMutableAttributedString *realString = [state stringData];
-    [realString addAttribute:@"RDLineClass" value:newString range:NSMakeRange(0,[realString length])];
+    [realString addAttribute:@"RDLineClass" value:(newString ?: @"") range:NSMakeRange(0,[realString length])];
     
     return NO;
 }
@@ -98,15 +102,15 @@
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_LineClass" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_LineClass" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
     
     [_rdActualText setDelegate:self];
     
-    if (_rdString)
-        [_rdActualText setStringValue:_rdString];
-    else
-        [_rdActualText setStringValue:@""];
+    [_rdActualText setStringValue:_rdString ?: @""];
     
     return _rdInternalConfigurationView;
 }

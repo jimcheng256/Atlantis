@@ -2,6 +2,19 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 130](WarningResolutionArchive.md#batch-130-line-class-configuration).
+  The baseline was Atlantis `ae4b12d` and Lemuria `67a9eba`.
+  The fresh universal Debug test build removed the action and condition
+  nib-loader warnings on arm64 and x86_64, leaving 297 Atlantis,
+  692 Lemuria, and nine other warning lines. A split formatting XIB
+  diagnostic was joined for the comparison. Captures are under
+  `/tmp/atlantis-batch130.bSLLy4`.
+- The hosted regression passed for a new blank action, a legacy archive
+  without a class, a saved class, and condition matching. All 131
+  hosted smoke tests passed on Intel.
+
+## Batch 129 checkpoint
+
 - Increment 5 is through [batch 129](WarningResolutionArchive.md#batch-129-open-specific-logfile-defaults).
   The baseline was Atlantis `028549a` with Lemuria `67a9eba`.
   The fresh universal Debug build removed the action's nib-loader
@@ -12,6 +25,23 @@
   picker and opens a formatted log with the profile's configured
   57-column wrap width. The Options button is absent. All 130 hosted
   smoke tests passed on Intel.
+
+### Line class configuration review
+
+The next candidate is the action and condition line-class configuration
+nib loaders. A Foundation probe at `ae4b12d` ran the action's production
+method against a nonempty line with an existing class. An unset class
+raised `NSInvalidArgumentException` because the attributed-string
+operation received a nil value. An explicitly empty string overwrote
+the existing class with an empty attribute. A nonempty string replaced
+the class normally. The probe isolated the attribute write from
+variable expansion. Its source and output are in
+`/tmp/atlantis-line-class-probe.Jiauy6`.
+
+The chosen default is an empty string for new actions and archives
+without a class. Existing saved values populate the field when edited.
+An unset class now has the same effect as an explicitly empty class.
+The updated Foundation probe is in `/tmp/atlantis-batch130.bSLLy4`.
 
 ## Batch 128 checkpoint
 

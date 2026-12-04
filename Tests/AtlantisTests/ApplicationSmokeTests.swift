@@ -237,6 +237,62 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(parent.attachedSheet)
     }
 
+    func testLineClassActionStartsBlankAndRestoresSavedValues() throws {
+        let actionType = try XCTUnwrap(NSClassFromString("Action_LineClass") as? BaseAction.Type)
+        let conditionType = try XCTUnwrap(NSClassFromString("Condition_LineClass") as? BaseCondition.Type)
+        let action = actionType.init()
+        let line = NSMutableAttributedString(string: "Incoming line", attributes: [
+            NSAttributedString.Key("RDLineClass"): "previous",
+        ])
+        let state = try XCTUnwrap(AtlantisState(string: line, inWorld: nil, for: nil))
+        let classKey = NSAttributedString.Key("RDLineClass")
+
+        func roundTrip(_ action: BaseAction, legacy: Bool = false) throws -> BaseAction {
+            let archiver = NSKeyedArchiver(requiringSecureCoding: false)
+            if legacy {
+                archiver.setClassName("Action_LineClass", for: BaseAction.self)
+            }
+            archiver.encode(action, forKey: NSKeyedArchiveRootObjectKey)
+            archiver.finishEncoding()
+            let unarchiver = try NSKeyedUnarchiver(forReadingFrom: archiver.encodedData)
+            unarchiver.requiresSecureCoding = false
+            defer { unarchiver.finishDecoding() }
+            return try XCTUnwrap(unarchiver.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? BaseAction)
+        }
+
+        func field(for action: BaseAction) throws -> NSTextField {
+            XCTAssertNotNil(action.actionConfigurationView())
+            return try XCTUnwrap(action.value(forKey: "rdActualText") as? NSTextField)
+        }
+
+        let editor = try field(for: action)
+        XCTAssertEqual(editor.stringValue, "")
+        _ = action.execute(for: state)
+        XCTAssertEqual(line.attribute(classKey, at: 0, effectiveRange: nil) as? String, "")
+
+        let legacy = try roundTrip(BaseAction(), legacy: true)
+        XCTAssertTrue(legacy.isKind(of: actionType))
+        XCTAssertEqual(try field(for: legacy).stringValue, "")
+        _ = legacy.execute(for: state)
+        XCTAssertEqual(line.attribute(classKey, at: 0, effectiveRange: nil) as? String, "")
+
+        let didEndEditing = NSSelectorFromString("controlTextDidEndEditing:")
+        editor.stringValue = "page"
+        action.perform(didEndEditing, with: Notification(name: NSText.didEndEditingNotification, object: editor))
+        let restored = try roundTrip(action)
+        XCTAssertEqual(try field(for: restored).stringValue, "page")
+        _ = restored.execute(for: state)
+        XCTAssertEqual(line.attribute(classKey, at: 0, effectiveRange: nil) as? String, "page")
+
+        let condition = conditionType.init()
+        XCTAssertNotNil(condition.conditionConfigurationView())
+        let conditionField = try XCTUnwrap(condition.value(forKey: "rdLineClassField") as? NSTextField)
+        conditionField.stringValue = "page"
+        condition.perform(didEndEditing, with: Notification(name: NSText.didEndEditingNotification,
+                                                           object: conditionField))
+        XCTAssertTrue(condition.isTrue(for: state))
+    }
+
     func testOpenLogKeepsSelectedFormatWithoutPerActionOptions() throws {
         let actionType = try XCTUnwrap(NSClassFromString("Action_OpenLog") as? BaseAction.Type)
         let action = actionType.init()
