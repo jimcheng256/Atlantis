@@ -10,7 +10,9 @@
 #import "AtlantisState.h"
 #import "RDAtlantisSpawn.h"
 
-@implementation Condition_ViewName
+@implementation Condition_ViewName {
+    NSArray *_configurationNibObjects;
+}
 
 #pragma mark Initialization
 
@@ -41,6 +43,8 @@
 
 - (void) dealloc
 {
+    [_rdActualText setDelegate:nil];
+    [_configurationNibObjects release];
     [_rdViewName release];
     [super dealloc];
 }
@@ -87,7 +91,10 @@
 - (NSView *) conditionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"CondConf_ViewName" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"CondConf_ViewName" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
 
     [_rdActualText setDelegate:self];

@@ -367,6 +367,44 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertTrue(condition.isTrue(for: state))
     }
 
+    func testSpecificSpawnConfigurationKeepsExactPath() throws {
+        let type = try XCTUnwrap(NSClassFromString("Condition_ViewName") as? BaseCondition.Type)
+        let condition = type.init()
+        let view = try XCTUnwrap(condition.conditionConfigurationView())
+        let field = try XCTUnwrap(condition.value(forKey: "rdActualText") as? NSTextField)
+        XCTAssertTrue(field.isDescendant(of: view))
+        XCTAssertTrue(field.delegate === condition)
+        XCTAssertEqual(field.stringValue, "")
+
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil,
+                                                          withBasePath: "Specific Spawn \(UUID())"))
+        defer { world.closeAndRemove() }
+        let target = try XCTUnwrap(world.spawn(forPath: "Target", withPreferences: nil))
+        let matching = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: target))
+        let other = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: world.mainSpawn()))
+        XCTAssertFalse(condition.isTrue(for: matching))
+
+        let path = try XCTUnwrap(target.viewPath())
+        field.stringValue = path
+        condition.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                          with: Notification(name: NSText.didEndEditingNotification, object: field))
+        field.stringValue = ""
+        XCTAssertTrue(condition.conditionConfigurationView() === view)
+        XCTAssertEqual(field.stringValue, path)
+        XCTAssertTrue(condition.isTrue(for: matching))
+        XCTAssertFalse(condition.isTrue(for: other))
+
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let temporary = type.init()
+            releasedView = try XCTUnwrap(temporary.conditionConfigurationView())
+            XCTAssertNotNil(releasedView)
+        }
+        XCTAssertNil(releasedView)
+    }
+
     func testActiveSpawnConfigurationSavesAndRestoresBothChoices() throws {
         let type = try XCTUnwrap(NSClassFromString("Condition_ViewActive") as? BaseCondition.Type)
         let condition = type.init()

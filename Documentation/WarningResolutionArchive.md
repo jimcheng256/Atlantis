@@ -2822,3 +2822,10 @@ nib loader, owns the top-level objects, and clears the pop-up's target
 and action on teardown. The hosted test covers both choices, archive
 round trips, matching, and release. See the
 [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 135, Specific Spawn configuration
+
+The condition uses the supported nib loader and retains the top-level
+objects. It clears the path field's delegate on teardown. The hosted test
+checks the blank default, reopens the edited path, and verifies exact
+matching and release. See the [handoff](WarningResolutionHandoff.md#resume-here).

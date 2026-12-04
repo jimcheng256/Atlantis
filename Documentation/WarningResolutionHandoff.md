@@ -2,6 +2,19 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 135](WarningResolutionArchive.md#batch-135-specific-spawn-configuration).
+  The baseline was Atlantis `64190c0` and Lemuria `67a9eba`.
+  The focused hosted test reopened the configured path and verified exact
+  matching against real spawns before and after the loader change. The
+  updated test also checked view release after the autorelease pool drained.
+  All 136 hosted smoke tests passed on Intel.
+- The fresh universal Debug build removed the nib-loader warning on both
+  architectures, leaving 285 Atlantis, 692 Lemuria, and nine other warning
+  lines. Captures are under `/tmp/atlantis-batch135-old.Fd5WVB` and
+  `/tmp/atlantis-batch135-final.4Iofrf`.
+
+## Batch 134 checkpoint
+
 - Increment 5 is through [batch 134](WarningResolutionArchive.md#batch-134-active-spawn-configuration).
   The baseline was Atlantis `e40bb96` and Lemuria `67a9eba`.
   The focused hosted test reproduced the missing chooser on the baseline
