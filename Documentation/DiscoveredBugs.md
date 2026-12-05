@@ -1120,6 +1120,23 @@ replacement that changes the line's length shifts later registers, so
 a second substitution in the same event replaces the wrong text. Found
 by inspection.
 
+## Handle an untouched regex replacement field
+
+[`Action_Substitute`](../Event%20System/Actions/Action-Substitute.m)
+displays an empty replacement field when the stored value is nil. The
+editor writes a string only when editing ends. If the stored value is
+still nil when a regex register matches, execution passes nil to
+`replaceCharactersInRange:withString:`.
+
+A Foundation probe using the production execution method and a matching
+register fixture reproduced `NSInvalidArgumentException`. An explicit
+empty string deleted the matched text and a populated string replaced
+it. The source and output are in `/tmp/atlantis-146-substitute-probe.e2HUFR`.
+The [standalone regression test](../Tests/WarningResolution/test_substitute_replacement.py)
+records all three cases.
+Decide what an unset replacement means while preserving intentional
+deletion through an explicitly empty replacement.
+
 ## Scrollback progress requires a key window
 
 The log save panel supports a standalone presentation when Atlantis has

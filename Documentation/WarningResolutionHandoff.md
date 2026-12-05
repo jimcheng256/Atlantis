@@ -2,6 +2,11 @@
 
 ## Resume here
 
+- Batch 146 paused before migrating the Substitute Text loader.
+  A Foundation probe at `9406c22` reproduced an
+  [exception when the replacement field is untouched](DiscoveredBugs.md#handle-an-untouched-regex-replacement-field)
+  and a register matches. Explicitly empty replacements delete the
+  matched text. The probe is in `/tmp/atlantis-146-substitute-probe.e2HUFR`.
 - [Batch 145](WarningResolutionArchive.md#batch-145-speak-text-configuration)
   migrates the Speak Text editor. The baseline was Atlantis `2e89da5`
   and Lemuria `67a9eba`. Hosted checks covered the blank default,
