@@ -142,6 +142,172 @@ The probe patch and smoke capture are in
 The hosted test `testOpeningSpawnEditorResetsHiddenStatusBars` records
 both cases until the editor preserves the saved values.
 
+## World configuration tabs write stale snapshots
+
+The sections that follow share one cause with
+[World Info refresh can discard unsaved edits](#world-info-refresh-can-discard-unsaved-edits),
+[World Variables can restore removed preferences](#world-variables-can-restore-removed-preferences),
+[Opening Spawn preferences can reset status bar visibility](#opening-spawn-preferences-can-reset-status-bar-visibility)
+and [Restore saved codepages with high-bit IDs](#restore-saved-codepages-with-high-bit-ids).
+Each [world configuration tab](../Preferences/World/WorldConfigurationTab.m)
+copies preferences into its controls or a private model and writes
+every field back in `finalCommit`, whether or not the user edited it.
+[`commitAll`](../Preferences/World/WorldConfigurationEditor.m) commits
+every tab, including tabs that were never shown, and leaving a tab
+commits it without a sync update.
+[World preferences](../Worlds/RDAtlantisWorldPreferences.m) post
+updates that name only the characters touched, not the keys. A tab
+therefore cannot distinguish the user's edits, other writers' changes,
+and values its controls cannot represent. Tabs that refresh on every
+update lose drafts. Tabs that ignore an update write stale values back.
+
+Other writers include connection statistics, the status bar toggle,
+spawn prefixes, telnet encoding negotiation, Set Variable, and the
+script bridge's `setPreference` and `removePreference`. The Address
+Book and the global World Defaults pane each hold long-lived editors
+and commit them without user edits, which spreads the overwrite to
+worlds and defaults nobody opened.
+
+A source review and hosted probes at `2d4a5d7` checked the other
+editors that load from nibs. The Highlights tab writes each edit
+immediately and treats a missing list as empty, so an external removal
+stayed removed. The Swift General, Network and Windowing panes write
+each change to `UserDefaults`. Event action and condition editors write
+into their own model objects and do not copy the store. Hotkeys and
+Toolbar edit their collections in place. Only the world configuration
+tabs were found to keep stale copies.
+
+Commit `41f080f` adds hosted tests that record each behavior below
+until it is fixed. The probe sources and captures are under
+`/private/tmp/claude-501/s/048985275520/scratchpad`.
+
+## Address Book focus loss overwrites every world
+
+The [Address Book](../Worlds/AddressBook.m) is created when worlds
+load at launch. It builds a configuration editor for every world and
+character and keeps them until the world collection is replaced. When
+its window resigns key, `windowLostFocus:` commits the editor of every
+world and saves dirty worlds. Each editor writes its launch-time
+snapshot back, including the Spawns and Formatting values described in
+[Opening Spawn preferences can reset status bar visibility](#opening-spawn-preferences-can-reset-status-bar-visibility)
+and [Restore saved codepages with high-bit IDs](#restore-saved-codepages-with-high-bit-ids).
+
+A hosted probe at `2d4a5d7` loaded three worlds. Two had hidden main
+status bars and UTF-16BE encodings. The third hid its status bar after
+the editors were built, as a runtime toggle would. One resign-key event
+made all three status bars visible and reset both encodings to
+autodetect, including in a world that was never selected.
+`AddressBookTests.testFocusLossCommitOverwritesEveryWorld` records this.
+
+With `atlantis.startup.openBook` set and no world connected at launch,
+Atlantis opens the Address Book itself. The first click into another
+window then runs this commit. `setPreference:forKey:withCharacter:`
+also marks the world dirty on every call, even when the value does not
+change, so the commit can rewrite every world archive. The archive
+rewrite is inferred from the source and was not probed.
+
+## World Defaults commits reset global status bar and codepage
+
+The global World Defaults pane uses the same Formatting and Spawns tabs
+for the global world. The Preferences window commits the previous pane
+on each pane switch and every pane when it closes. A hosted probe set
+the global main status bar to hidden, set the global encoding to UTF-16BE
+and removed the global spawn dictionary. One global `commitAll` made
+the status bar visible and set the encoding to autodetect. These global
+values are the fallbacks for every world without its own setting.
+`WorldDefaultsTests.testGlobalDefaultsCommitResetsStatusBarAndHighBitCodepage`
+records this. With a global spawn dictionary present, the Spawns tab
+loads the main spawn settings and preserves the status bar.
+
+## World Main and Formatting refresh can discard unsaved edits
+
+The [World Main](../Preferences/World/WorldMainEditor.m) and
+[World Formatting](../Preferences/World/WorldFormattingEditor.m) tabs
+reload every control on each world update, as
+[World Info](#world-info-refresh-can-discard-unsaved-edits) does. A
+hosted probe changed the Main host and port and then updated the
+connection count. Both fields reverted, and closing the editor saved the
+old values. A Formatting probe changed the codepage and indent and then
+wrote the status bar preference. Both controls reverted.
+`testMainTabDiscardsDraftOnConnectionStatsUpdate` and
+`testFormattingTabDiscardsDraftOnUnrelatedUpdate` record this.
+
+## Spawns refresh discards edits and replaces records
+
+When a spawn dictionary exists, the
+[World Spawn editor](../Preferences/World/WorldSpawnEditor.m) rebuilds
+its whole record tree on any update for its character. A hosted probe
+changed a child's weight in the editor model and then updated the
+connection count. The tree held a new record with the saved weight,
+and closing the editor saved the old weight. Any reference to the
+previous record, such as the selected row, no longer belongs to the
+model. `testSpawnEditorDiscardsDraftAndReplacesRecordsOnUnrelatedUpdate`
+records this.
+
+## Spawns can undo runtime status bar toggles
+
+`hideStatusBar:forSpawnPath:` in the
+[world instance](../Worlds/RDAtlantisWorldInstance.m) saves the main
+spawn's setting or replaces the spawn dictionary with an updated child
+record. An open Spawns tab then writes its own values back at commit.
+Hosted probes hid the main status bar of a world without child spawns
+and the status bar of a child spawn. Closing the editor made each
+visible again. `ApplicationSmokeTests.testSpawnEditorUndoesMainStatusBarToggle`
+and `testSpawnEditorUndoesChildStatusBarToggle` record both cases.
+
+## World Variables refresh can discard unsaved edits
+
+[World Variables](../Preferences/World/WorldUserconfEditor.m) replaces
+its rows whenever `atlantis.userconf` is updated. Set Variable and the
+script bridge replace the whole dictionary when they save a variable.
+A hosted probe edited a value in the tab and then saved a new variable
+through the same preference call. The edited value reverted, and
+closing the editor saved the old value with the new variable. This is
+the opposite case of
+[World Variables can restore removed preferences](#world-variables-can-restore-removed-preferences).
+`testWorldVariablesDiscardsDraftWhenVariablesAreSavedElsewhere` records
+this.
+
+## Info tab switch can save the old description
+
+Selecting another configuration tab commits the
+[World Info editor](../Preferences/World/WorldInfoEditor.m) without a
+sync update. `finalCommit` reads the description from the text view's
+`textStorage`, which returns the live backing string. When the website
+also changed, its save posts an update. Info then reloads the saved
+description into that string before saving the description, so the
+draft is lost. A hosted probe confirmed that the description draft
+survives when only the description changed. The draft is lost when the
+website changed too.
+`testInfoTabSwitchDiscardsDescriptionWhenWebsiteAlsoChanged` records
+both cases.
+
+## Events and Aliases can restore removed collections
+
+The [World Events](../Preferences/World/WorldEventEditor.m) and
+[World Aliases](../Preferences/World/WorldAliasEditor.m) tabs ignore an
+update that removes their collection. At commit they save the
+collection they still hold. A hosted probe removed each collection
+through the preference removal method used by the script bridge.
+Closing the editor restored the same collection object.
+`testEventAndAliasTabsRestoreExternallyRemovedCollections` records
+this.
+
+## Rebuilding the Address Book can crash on a world without a UUID
+
+`setWorldCollection:` in the [Address Book](../Worlds/AddressBook.m)
+releases its records and then asks each world for its UUID. If a world
+has none, [`uuidForCharacter:`](../Worlds/RDAtlantisWorldPreferences.m)
+creates and saves one, which posts a world update. The Address Book's
+`worldChanged:` then calls `rowForItem:` while the outline still holds
+the released records. A hosted probe at `2d4a5d7` crashed with
+`EXC_BAD_ACCESS` in `-[AddressBook reloadKeepingSelection]` when its
+fixture worlds had no UUID. Archived worlds create a UUID when they
+load, so ordinary launches are less likely to reach this. No regression
+test is recorded because the behavior crashes the test host.
+Review it with the preference update changes above, since reading the
+UUID can write a preference.
+
 ## Action Picker can update an event removed while its sheet is open
 
 The legacy [Action Picker](../Event%20System/ActionPicker.m) stores an
