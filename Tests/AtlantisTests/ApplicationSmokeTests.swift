@@ -630,6 +630,42 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(releasedView)
     }
 
+    func testScriptActionEditorRestoresSourceAndLanguage() throws {
+        let type = try XCTUnwrap(NSClassFromString("Action_PerlEval") as? BaseAction.Type)
+        let action = type.init()
+        let view = try XCTUnwrap(action.actionConfigurationView())
+        let source = try XCTUnwrap(action.value(forKey: "rdActualText") as? NSTextView)
+        let picker = try XCTUnwrap(action.value(forKey: "rdScriptLanguages") as? NSPopUpButton)
+        XCTAssertTrue(source.isDescendant(of: view))
+        XCTAssertTrue(source.delegate === action)
+        XCTAssertTrue(picker.target === action)
+
+        let code = #"say("literal")"#
+        source.string = code
+        action.perform(NSSelectorFromString("textDidEndEditing:"),
+                       with: Notification(name: NSText.didEndEditingNotification, object: source))
+        picker.selectItem(withTitle: "Perl")
+        action.perform(try XCTUnwrap(picker.action), with: picker)
+        source.string = ""
+        picker.selectItem(at: -1)
+        XCTAssertTrue(action.actionConfigurationView() === view)
+        XCTAssertEqual(source.string, code)
+        XCTAssertEqual(picker.titleOfSelectedItem, "Perl")
+
+        action.setValue("Unavailable script language", forKey: "rdLanguage")
+        XCTAssertTrue(action.actionConfigurationView() === view)
+        XCTAssertEqual(picker.indexOfSelectedItem, -1)
+        XCTAssertEqual(action.value(forKey: "rdLanguage") as? String, "Unavailable script language")
+
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let temporary = type.init()
+            releasedView = try XCTUnwrap(temporary.actionConfigurationView())
+            XCTAssertNotNil(releasedView)
+        }
+        XCTAssertNil(releasedView)
+    }
+
     func testStatusTextEditorKeepsTextAndTarget() throws {
         let type = try XCTUnwrap(NSClassFromString("Action_StatusSend") as? BaseAction.Type)
         let action = type.init()

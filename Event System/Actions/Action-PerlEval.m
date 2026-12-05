@@ -13,7 +13,9 @@
 #import "NSStringExtensions.h"
 #import "AtlantisState.h"
 
-@implementation Action_PerlEval
+@implementation Action_PerlEval {
+    NSArray *_configurationNibObjects;
+}
 
 
 - (id) init
@@ -50,6 +52,10 @@
 
 - (void) dealloc
 {
+    [_rdActualText setDelegate:nil];
+    [_rdScriptLanguages setTarget:nil];
+    [_rdScriptLanguages setAction:NULL];
+    [_configurationNibObjects release];
     [_rdLanguage release];
     [_rdString release];
     [super dealloc];
@@ -123,7 +129,10 @@
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_PerlEval" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_PerlEval" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
         [_rdActualText setDelegate:self];
         [_rdScriptLanguages setTarget:self];
         [_rdScriptLanguages setAction:@selector(languageChanged:)];

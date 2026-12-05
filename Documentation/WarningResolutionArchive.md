@@ -2940,3 +2940,10 @@ commit before releasing their model and editor objects. Hosted coverage
 checks saved edits and view release. The test for restored world
 variables records the deferred behavior in commit `6c1bb17`. See the
 [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 150, script action configuration
+
+The action owns its editor nib objects and clears its text and pop-up
+callbacks on teardown. Hosted coverage checks restoring the source and
+language, preserving an unavailable language, and releasing the view.
+See the [handoff](WarningResolutionHandoff.md#resume-here).

@@ -2,6 +2,19 @@
 
 ## Resume here
 
+- [Batch 150](WarningResolutionArchive.md#batch-150-script-action-configuration)
+  migrates the script action editor. The baseline was Atlantis
+  `323b411` and Lemuria `67a9eba`. The hosted check covers source
+  restoration, selected and unavailable languages, and editor release.
+  Two standalone expansion checks passed. Captures are under
+  `/tmp/atlantis-batch150-baseline.nH00oZ` and
+  `/tmp/atlantis-batch150-final.1pnqnD`.
+- The universal Debug build removed one warning per architecture,
+  leaving 243 Atlantis, 692 Lemuria, and nine other warning lines.
+  All 157 hosted tests passed on Intel.
+
+## Batch 149 checkpoint
+
 - [Batch 149](WarningResolutionArchive.md#batch-149-world-variables-and-highlights-configuration)
   migrates the World Variables and Highlights nibs.
   Commit `6c1bb17` records the hosted test showing that World Variables
