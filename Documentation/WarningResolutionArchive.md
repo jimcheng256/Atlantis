@@ -2866,3 +2866,15 @@ The action retains its configuration nib objects and clears the field
 delegates and scope pop-up connection on teardown. Hosted coverage
 checks the reopened editor and view release. Variable validation is
 deferred. See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 141, String Match and Variable Match configuration
+
+A separate commit, `59e0643`, put the Variable Match menu options in the
+order used by the saved match values. Exact and substring matching keep
+their existing behavior when loading saved conditions.
+
+Both conditions retain their nib-owned objects and clear their editor
+connections on teardown. Discarded Event Editor condition rows release
+their references to the reusable view. Hosted tests cover reopening with
+edited fields, archive round trips, and row refresh, cancellation, and
+confirmed removal. See the [handoff](WarningResolutionHandoff.md#resume-here).

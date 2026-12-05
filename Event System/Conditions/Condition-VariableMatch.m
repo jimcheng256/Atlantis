@@ -12,7 +12,9 @@
 #import "NSStringExtensions.h"
 #import "RDAtlantisMainController.h"
 
-@implementation Condition_VariableMatch
+@implementation Condition_VariableMatch {
+    NSArray *_configurationNibObjects;
+}
 
 #pragma mark Initialization
 
@@ -47,6 +49,11 @@
 
 - (void) dealloc
 {
+    [_rdActualText setDelegate:nil];
+    [_rdActualVariable setDelegate:nil];
+    [_rdPatternType setTarget:nil];
+    [_rdPatternType setAction:NULL];
+    [_configurationNibObjects release];
     [_rdVariableName release];
     [_rdPattern release];
     [super dealloc];
@@ -160,7 +167,10 @@
 - (NSView *) conditionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"CondConf_VariableMatch" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"CondConf_VariableMatch" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
 
     [_rdActualText setDelegate:self];

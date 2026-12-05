@@ -11,7 +11,9 @@
 #import "AtlantisState.h"
 #import "NSStringExtensions.h"
 
-@implementation Condition_StringMatch
+@implementation Condition_StringMatch {
+    NSArray *_configurationNibObjects;
+}
 
 #pragma mark Initialization
 
@@ -51,6 +53,10 @@
 
 - (void) dealloc
 {
+    [_rdActualText setDelegate:nil];
+    [_rdPatternType setTarget:nil];
+    [_rdPatternType setAction:NULL];
+    [_configurationNibObjects release];
     [_rdPattern release];
     [super dealloc];
 }
@@ -171,7 +177,10 @@
 - (NSView *) conditionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"CondConf_StringMatch" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"CondConf_StringMatch" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
 
     [_rdActualText setDelegate:self];

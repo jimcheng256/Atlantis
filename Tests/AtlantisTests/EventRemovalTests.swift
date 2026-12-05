@@ -196,6 +196,63 @@ final class EventRemovalTests: XCTestCase {
     }
 
     @MainActor
+    func testPatternConditionViewsReleaseAfterRemoval() throws {
+        let collection = ToolbarCollection()
+        let pane = ToolbarEventPreferences(collection: collection, save: {})
+        defer { withExtendedLifetime(pane) {} }
+        let editorView = try XCTUnwrap(pane.preferencePaneView())
+        let editor = try XCTUnwrap(testPreferenceTable(in: editorView)?.dataSource as? EventEditor)
+        let window = testHostWindow(for: editorView)
+        defer { window.close() }
+        editor.addEvent(nil)
+        let event = try XCTUnwrap(collection.events()?.first as? EventDataProtocol)
+        let tabs = try XCTUnwrap(testTabView(in: editorView))
+        tabs.selectTabViewItem(withIdentifier: "eventConds")
+        let chain = try XCTUnwrap(testChainedListView(in: try XCTUnwrap(tabs.selectedTabViewItem?.view)))
+
+        for className in ["Condition_StringMatch", "Condition_VariableMatch"] {
+            weak var removedCondition: BaseCondition?
+            weak var removedView: NSView?
+            try autoreleasepool {
+                let type = try XCTUnwrap(NSClassFromString(className) as? BaseCondition.Type)
+                let condition = type.init()
+                event.eventAddCondition(condition)
+                editor.refreshSelection()
+                let originalItem = try XCTUnwrap(chain.item(atPosition: 0))
+                let view = try XCTUnwrap(originalItem.mainContentView())
+                editor.refreshSelection()
+                let item = try XCTUnwrap(chain.item(atPosition: 0))
+                XCTAssertNil(originalItem.mainContentView())
+                XCTAssertTrue(item.mainContentView() === view)
+                XCTAssertTrue(condition.conditionConfigurationView() === view)
+                removedCondition = condition
+                removedView = view
+
+                let point = item.convert(NSPoint(x: item.bounds.midX, y: item.bounds.midY), to: nil)
+                let click = try XCTUnwrap(NSEvent.mouseEvent(
+                    with: .leftMouseDown, location: point, modifierFlags: [], timestamp: 0,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+                ))
+                chain.mouseDown(with: click)
+                XCTAssertTrue(chain.currentActiveItem() === item)
+                editor.removeCondition(nil)
+                let cancel = try XCTUnwrap(window.attachedSheet)
+                window.endSheet(cancel, returnCode: .alertFirstButtonReturn)
+                XCTAssertEqual(event.eventConditions()?.count, 1)
+                XCTAssertTrue(item.mainContentView() === view)
+
+                editor.removeCondition(nil)
+                let confirm = try XCTUnwrap(window.attachedSheet)
+                window.endSheet(confirm, returnCode: .alertSecondButtonReturn)
+                XCTAssertEqual(event.eventConditions()?.count, 0)
+                XCTAssertNil(view.window)
+            }
+            XCTAssertNil(removedCondition, className)
+            XCTAssertNil(removedView, className)
+        }
+    }
+
+    @MainActor
     func testDetachedSoundConfigurationViewReleasesWithAction() throws {
         weak var releasedAction: NSObject?
         weak var releasedView: NSView?

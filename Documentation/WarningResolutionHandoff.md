@@ -2,14 +2,29 @@
 
 ## Resume here
 
-- Batch 141 first [corrected the Variable Match menu order](DiscoveredBugs.md#align-variable-match-menu-labels-with-their-match-types)
+- Increment 5 is through [batch 141](WarningResolutionArchive.md#batch-141-string-match-and-variable-match-configuration).
+  Batch 141 first [corrected the Variable Match menu order](DiscoveredBugs.md#align-variable-match-menu-labels-with-their-match-types)
   in a separate commit. The hosted test reproduced four incorrect labels
   on baseline `d16667e` and confirmed that the corrected menu and reopened
   archives agree with the stored exact or substring behavior.
   Captures are under `/tmp/atlantis-batch141-menu-old.hh97ns` and
   `/tmp/atlantis-batch141-menu-fixed.Fzkbk1`. The fresh universal build
-  retained all 273 Atlantis warnings. The two pattern editor nib loaders
-  are the remaining work for the batch.
+  retained all 273 Atlantis warnings. All 142 hosted tests passed.
+- The loader baseline was Atlantis `59e0643` and Lemuria `67a9eba`.
+  Both standalone popup index checks passed before and after the loader
+  change. On the migrated loaders alone, the hosted removal test found
+  that discarded condition rows still retained their views. Clearing both
+  content references on detachment made row refresh, cancellation, removal,
+  and release pass. The failing comparison is in
+  `/tmp/atlantis-batch141-verified.ecLAUt`.
+- The final fresh universal Debug build removed two nib-loader warnings
+  per architecture, leaving 269 Atlantis, 692 Lemuria, and nine other
+  warning lines. All 143 hosted smoke tests passed on Intel.
+  The build, diagnostic comparison, and smoke capture
+  are under `/tmp/atlantis-batch141-final.3F42eT`.
+
+## Batch 140 checkpoint
+
 - Increment 5 is through [batch 140](WarningResolutionArchive.md#batch-140-set-variable-configuration).
   The baseline was Atlantis `be4e0bd` and Lemuria `67a9eba`.
   [Set Variable field validation](DiscoveredBugs.md#handle-missing-set-variable-fields)
