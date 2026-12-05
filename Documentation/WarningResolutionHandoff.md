@@ -2,6 +2,23 @@
 
 ## Resume here
 
+- [Batch 164](WarningResolutionArchive.md#batch-164-hotkey-capture-sheet-lifecycle)
+  restores the key capture nib in `0307b0d` and migrates the hotkey
+  sheet to a window completion handler. Closing the parent cancels
+  the capture and releases the hotkey and callback target. The
+  standalone ownership check failed before the lifecycle change and
+  passed afterward. The baseline was Atlantis `0307b0d` and Lemuria
+  `67a9eba`. The fresh universal Debug test build removed the
+  sheet API warning once per architecture and retained the hotkey nib.
+  It reported 221 Atlantis, 692 Lemuria and nine other warning lines.
+  All 187 hosted smoke tests passed, including Add, Cancel, editing an
+  existing binding and releasing the delegate after parent close.
+  The resource restoration capture is under
+  `/tmp/atlantis-hotkey-restore.GAXt1W` and the lifecycle capture is
+  under `/tmp/atlantis-batch164-final.KvD35C`.
+
+## Batch 163 checkpoint
+
 - [Batch 163](WarningResolutionArchive.md#batch-163-legacy-picker-sheets)
   removes the legacy Action and Condition Picker sheets and their
   delegate entry points. The Event Editor keeps its direct menus.

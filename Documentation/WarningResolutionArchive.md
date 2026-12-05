@@ -3086,4 +3086,23 @@ A hosted probe on `376d70a` invoked the legacy World Events method
 directly and confirmed that Add Action could modify an event after
 its collection was replaced. The patch and log are under
 `/tmp/atlantis-batch162.HsmIV9`. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-163-checkpoint).
+
+### Batch 164, hotkey capture sheet lifecycle
+
+Commit `3f34bb1` removed `PTKeyComboPanel.xib` from the app's Resources
+phase. A hosted probe through Add Hotkey reproduced the resulting
+missing-nib exception. With the compiled nib restored in a disposable
+app, the sheet attached, but closing the parent left the callback
+target alive. The probes are under `/tmp/atlantis-batch164.kv1rHp`.
+
+Commit `0307b0d` restores the existing XIB to Resources and exercises
+Cancel and OK through the hosted Hotkeys pane. The lifecycle change
+uses the parent window's sheet completion block to own the callback
+target and hotkey for the pending capture. It cancels on parent close
+and prevents a second presentation from overwriting a pending capture.
+
+The standalone test checks that both callback objects release on parent
+close. Run it with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Tests/WarningResolution/test_hotkey_sheet_lifecycle.py -v`.
+See the [handoff](WarningResolutionHandoff.md#resume-here).

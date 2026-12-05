@@ -24,8 +24,6 @@
 	IBOutlet NSTextField*		mComboField;
 	IBOutlet PTKeyBroadcaster*	mKeyBcaster;
 	
-	id<PTKeyComboPanelDelegate> currentModalDelegate;
-
 	NSString*				mTitleFormat;
 	NSString*				mKeyName;
 	PTKeyCombo*				mKeyCombo;

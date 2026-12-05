@@ -82,6 +82,55 @@ final class HotkeyPreferencesTests: XCTestCase {
         XCTAssertEqual(event.keyCombo().keyCode(), 13)
         XCTAssertEqual(event.keyCombo().modifiers(), 256)
         XCTAssertEqual(table.selectedRow, 0)
+
+        do {
+            let getter = try XCTUnwrap(class_getInstanceMethod(NSApplication.self, #selector(getter: NSApplication.keyWindow)))
+            let fixtureKeyWindow: @convention(block) (NSApplication) -> NSWindow? = { _ in window }
+            let replacement = imp_implementationWithBlock(fixtureKeyWindow)
+            let original = method_setImplementation(getter, replacement)
+            defer {
+                method_setImplementation(getter, original)
+                imp_removeBlock(replacement)
+            }
+            event.eventEditNameHook()
+        }
+        let editSheet = try XCTUnwrap(window.attachedSheet)
+        XCTAssertTrue(editSheet === panel.window)
+        panel.setKeyCombo(PTKeyCombo(keyCode: 14, modifiers: 256))
+        panel.ok(nil)
+        XCTAssertEqual(collection.eventsCount(), 1)
+        XCTAssertEqual(event.keyCombo().keyCode(), 14)
+    }
+
+    @MainActor
+    func testClosingHotkeySheetParentReleasesItsDelegate() throws {
+        let collection = HotkeyCollection()
+        let archive = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let panel = try XCTUnwrap(PTKeyComboPanel.sharedPanel() as? PTKeyComboPanel)
+        weak var releasedDelegate: HotkeyEditorDelegate?
+
+        try autoreleasepool {
+            let pane = HotkeyPreferences(collection: collection, archiveURL: archive)
+            let view = try XCTUnwrap(pane.preferencePaneView())
+            let editor = try XCTUnwrap(testPreferenceTable(in: view)?.dataSource as? EventEditor)
+            releasedDelegate = try XCTUnwrap(editor.delegate() as? HotkeyEditorDelegate)
+            let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .closable],
+                                  backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = view
+            window.makeKeyAndOrderFront(nil)
+
+            editor.addEvent(nil)
+            XCTAssertTrue(try XCTUnwrap(window.attachedSheet) === panel.window)
+            panel.setKeyCombo(PTKeyCombo(keyCode: 12, modifiers: 256))
+            window.close()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+            XCTAssertNil(window.attachedSheet)
+            withExtendedLifetime(pane) {}
+        }
+
+        XCTAssertEqual(collection.eventsCount(), 0)
+        XCTAssertNil(releasedDelegate)
     }
 
     @MainActor
