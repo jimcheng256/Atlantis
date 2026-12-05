@@ -2,6 +2,22 @@
 
 ## Resume here
 
+- [Batch 144](WarningResolutionArchive.md#batch-144-action-and-condition-pickers)
+  migrates the shared Action and Condition Picker nibs. The baseline was
+  Atlantis `743b2a0` and Lemuria `67a9eba`. Four standalone picker
+  index tests passed before and after the migration, and the Event
+  Editor delegate ownership test passed. The legacy Action Picker probe
+  confirmed a [stale sheet callback](DiscoveredBugs.md#action-picker-can-update-an-event-removed-while-its-sheet-is-open).
+  Current Event Editor controls use direct menus. The legacy sheet
+  behavior remains deferred. The probe patch and capture are under
+  `/tmp/atlantis-batch144-picker-probe.0L2gXT`.
+- The fresh universal Debug build removed both loader warnings on arm64
+  and x86_64, leaving 259 Atlantis, 692 Lemuria, and nine other warning
+  lines. All 148 hosted smoke tests passed on Intel.
+  The final capture is under `/tmp/atlantis-batch144-final.0q6Ysy`.
+
+## Batch 143 checkpoint
+
 - [Batch 143](WarningResolutionArchive.md#batch-143-highlight-text-configuration)
   migrates the Highlight Text editor. The baseline was Atlantis
   `6160c5c` and Lemuria `67a9eba`. The same hosted check verified both

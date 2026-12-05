@@ -196,6 +196,23 @@ final class EventRemovalTests: XCTestCase {
     }
 
     @MainActor
+    func testPickerPanelsStayAliveWithTheirOwners() throws {
+        for kind in ["Action", "Condition"] {
+            let type = try XCTUnwrap(NSClassFromString("\(kind)Picker") as? NSObject.Type)
+            weak var releasedPanel: NSPanel?
+            try autoreleasepool {
+                let picker = autoreleasepool { type.init() }
+                let panel = try XCTUnwrap(picker.value(forKey: "rd\(kind)Picker") as? NSPanel)
+                let list = try XCTUnwrap(picker.value(forKey: "rd\(kind)List") as? NSPopUpButton)
+                releasedPanel = panel
+                XCTAssertTrue(list.window === panel)
+                XCTAssertFalse(panel.isVisible)
+            }
+            XCTAssertNil(releasedPanel, kind)
+        }
+    }
+
+    @MainActor
     func testNewComplexConditionDisplaysChildWithoutStoringIt() throws {
         let collection = ToolbarCollection()
         let pane = ToolbarEventPreferences(collection: collection, save: {})

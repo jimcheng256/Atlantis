@@ -2894,3 +2894,11 @@ connections on teardown. Replacing or disabling a color releases the
 previous value. The hosted test checks both rendered attributes,
 reopening the editor, disabling foreground color, and view release.
 See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 144, Action and Condition Pickers
+
+Both picker controllers own their top-level nib objects. The hosted
+test checks that both panels survive the loader's autorelease pool
+and release with their owners. The current menus still call the event
+editor directly. The stale callback in the legacy Action Picker sheet
+remains deferred. See the [handoff](WarningResolutionHandoff.md#resume-here).

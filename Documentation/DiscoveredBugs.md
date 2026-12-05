@@ -74,6 +74,27 @@ The tabs now give the editor the replacement collection. The hosted
 `WorldDefaultsTests.testEventAndAliasTabsEditTheReplacementCollection`
 checks the row, action details, and saved edit in both tabs.
 
+## Action Picker can update an event removed while its sheet is open
+
+The legacy [Action Picker](../Event%20System/ActionPicker.m) stores an
+unretained event pointer for its completion callback. A hosted probe
+opened the sheet through the Toolbar Events delegate, removed the event
+from its collection, and confirmed an action. The callback added the
+action to the removed event. The probe held a strong reference to that
+event to test the stale update without dereferencing freed memory.
+The probe and log are in `/tmp/atlantis-batch144-picker-probe.0L2gXT`.
+
+The probe invoked the legacy sheet method directly and removed the event
+programmatically. The current
+[Event Editor](../Event%20Configuration%20Kit/EventEditor.m) wires its
+Add Action and Add Condition controls to menus that apply selections
+directly to the current event. No current UI entry point was found for
+the legacy sheets. The World Events and World Aliases delegates retain
+legacy methods that pass raw event pointers to the Action Picker. If a
+sheet is brought back into the UI, review its callback context ownership
+and verify that the target still belongs to the active collection when
+the sheet completes.
+
 ## Event Editor delegate retain cycle
 
 The World Events and Aliases tabs each allocate an `EventEditor` and

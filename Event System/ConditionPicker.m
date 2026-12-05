@@ -18,7 +18,9 @@
 
 static ConditionPicker *s_cPicker = nil;
 
-@implementation ConditionPicker
+@implementation ConditionPicker {
+    NSArray *_pickerNibObjects;
+}
 
 + (ConditionPicker *) sharedPanel
 {
@@ -33,13 +35,17 @@ static ConditionPicker *s_cPicker = nil;
 {
     self = [super init];
     if (self) {
-        [NSBundle loadNibNamed:@"ConditionPicker" owner:self];
+        NSArray *objects = nil;
+        if ([[NSBundle mainBundle] loadNibNamed:@"ConditionPicker" owner:self topLevelObjects:&objects]) {
+            _pickerNibObjects = [objects retain];
+        }
     }
     return self;
 }
 
 - (void) dealloc
 {
+    [_pickerNibObjects release];
     [super dealloc];
 }
 

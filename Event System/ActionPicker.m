@@ -18,7 +18,9 @@
 
 static ActionPicker *s_Picker = nil;
 
-@implementation ActionPicker
+@implementation ActionPicker {
+    NSArray *_pickerNibObjects;
+}
 
 + (ActionPicker *) sharedPanel
 {
@@ -33,13 +35,17 @@ static ActionPicker *s_Picker = nil;
 {
     self = [super init];
     if (self) {
-        [NSBundle loadNibNamed:@"ActionPicker" owner:self];
+        NSArray *objects = nil;
+        if ([[NSBundle mainBundle] loadNibNamed:@"ActionPicker" owner:self topLevelObjects:&objects]) {
+            _pickerNibObjects = [objects retain];
+        }
     }
     return self;
 }
 
 - (void) dealloc
 {
+    [_pickerNibObjects release];
     [super dealloc];
 }
 
