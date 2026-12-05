@@ -40,6 +40,7 @@
             _rdAliases = [events retain];
         else
             _rdAliases = [[EventCollection alloc] init];
+        _rdAliasesStored = (events != nil);
         
         [_rdEventEditor setDataRepresentation:_rdAliases];
         [_rdEventEditor setNameColumnTitle:@"Alias"];
@@ -78,6 +79,15 @@
             _rdAliases = collection;
             [_rdEventEditor setDataRepresentation:_rdAliases];
         }
+        else if (!collection && _rdAliasesStored) {
+            // Another writer removed the collection this tab loaded. Adopt the
+            // removal rather than saving the old collection back at commit.
+            // A world that never had one keeps the collection being built.
+            [_rdAliases release];
+            _rdAliases = [[EventCollection alloc] init];
+            [_rdEventEditor setDataRepresentation:_rdAliases];
+        }
+        _rdAliasesStored = (collection != nil);
     }
 }
 

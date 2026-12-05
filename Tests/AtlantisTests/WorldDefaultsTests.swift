@@ -81,7 +81,7 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
-    func testEventAndAliasTabsRestoreExternallyRemovedCollections() throws {
+    func testEventAndAliasTabsAdoptExternalRemovals() throws {
         for key in ["atlantis.events", "atlantis.aliases"] {
             let preferences = RDAtlantisWorldPreferences()
             preferences.setPreference("Removal fixture", forKey: "atlantis.world.name", withCharacter: nil)
@@ -91,11 +91,27 @@ final class WorldDefaultsTests: XCTestCase {
             let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
 
             preferences.removePreference(forKey: key, withCharacter: nil)
-            XCTAssertNil(preferences.preference(forKey: key, withCharacter: nil, fallback: false))
             editor.finishEditing()
 
-            let restored = preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? EventCollection
-            XCTAssertTrue(restored === collection, key)
+            XCTAssertNil(preferences.preference(forKey: key, withCharacter: nil, fallback: false), key)
+        }
+    }
+
+    @MainActor
+    func testEventAndAliasTabsKeepFirstCollectionsThroughAnUnrelatedUpdate() throws {
+        for (key, tabName, ivar) in [("atlantis.events", "Events", "rdEvents"), ("atlantis.aliases", "Aliases", "rdAliases")] {
+            let preferences = RDAtlantisWorldPreferences()
+            preferences.setPreference("First collection fixture", forKey: "atlantis.world.name", withCharacter: nil)
+            let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+            let tab = try configurationPage(editor, named: tabName)
+            let draft = try XCTUnwrap(tab.value(forKey: ivar) as? EventCollection)
+            draft.addEvent(WorldEvent())
+
+            preferences.setPreference(1, forKey: "atlantis.stats.totalConnections", withCharacter: nil)
+            editor.finishEditing()
+
+            let saved = preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? EventCollection
+            XCTAssertTrue(saved === draft, key)
         }
     }
 
@@ -277,24 +293,41 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
-    func testWorldVariablesRestoresAnExternallyRemovedDictionary() throws {
+    func testWorldVariablesAdoptsAnExternalRemoval() throws {
         let preferences = RDAtlantisWorldPreferences()
         let key = "atlantis.userconf"
-        let saved = ["saved": "before removal"]
-        preferences.setPreference(saved, forKey: key, withCharacter: nil)
+        preferences.setPreference(["saved": "before removal"], forKey: key, withCharacter: nil)
         let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
-        let tabs = try XCTUnwrap(editor.configView() as? NSTabView)
-        tabs.selectTabViewItem(withIdentifier: "User Variables")
-        let pages = try XCTUnwrap(editor.value(forKey: "rdConfigPages") as? [WorldConfigurationTab])
-        let variables = try XCTUnwrap(pages.first { $0.configTabName() == "User Variables" })
+        let variables = try configurationPage(editor, named: "User Variables")
         let table = try XCTUnwrap(variables.value(forKey: "rdUserConfTable") as? NSTableView)
         XCTAssertEqual(table.numberOfRows, 1)
 
         preferences.removePreference(forKey: key, withCharacter: nil)
-        XCTAssertNil(preferences.preference(forKey: key, withCharacter: nil, fallback: false))
+
+        XCTAssertEqual(table.numberOfRows, 0)
+        editor.finishEditing()
+        let saved = preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? [String: String]
+        XCTAssertEqual(saved ?? [:], [:])
+    }
+
+    @MainActor
+    func testWorldVariablesKeepsFirstVariablesThroughAnUnrelatedUpdate() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+        let (_, window) = try showEditor(editor, selecting: "User Variables")
+        defer { window.close() }
+        let variables = try configurationPage(editor, named: "User Variables")
+        let table = try XCTUnwrap(variables.value(forKey: "rdUserConfTable") as? NSTableView)
+        variables.perform(NSSelectorFromString("addButton:"), with: nil)
+        window.makeFirstResponder(window)
+        XCTAssertEqual(table.numberOfRows, 1)
+
+        preferences.setPreference(1, forKey: "atlantis.stats.totalConnections", withCharacter: nil)
+
         XCTAssertEqual(table.numberOfRows, 1)
         editor.finishEditing()
-        XCTAssertEqual(preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? [String: String], saved)
+        XCTAssertEqual(preferences.preference(forKey: "atlantis.userconf", withCharacter: nil, fallback: false)
+                       as? [String: String], ["<name>": "<value>"])
     }
 
     @MainActor

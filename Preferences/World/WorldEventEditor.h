@@ -14,6 +14,7 @@
 @interface WorldEventEditor : WorldConfigurationTab <EventEditorDelegate> {
 
     EventCollection             *_rdEvents;
+    BOOL                         _rdEventsStored;
     EventEditor                 *_rdEventEditor;
 
 }

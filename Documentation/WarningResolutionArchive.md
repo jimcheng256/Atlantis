@@ -3017,4 +3017,13 @@ update, as `commitAll` does. The Info tab reads its website,
 description and icon before saving any of them, because a save outside
 a sync update reloads the tab and its description string is live.
 Tests cover a tab switch and a direct commit with all three changed.
-See the [handoff](WarningResolutionHandoff.md#resume-here).
+See the [handoff](WarningResolutionHandoff.md#batch-159-checkpoint).
+
+### Batch 160, adopt external removals
+
+World Variables, Events and Aliases remember whether they loaded their
+value from the store. When another writer removes that value, the tab
+switches to an empty dictionary or collection instead of saving the
+old one back at commit. A world that never had the value keeps the
+first draft through unrelated updates. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

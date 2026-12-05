@@ -17,7 +17,7 @@ and are recorded by the hosted tests listed under
 | Increment | Status | Verification |
 | --- | --- | --- |
 | 0. Characterization baseline | Done in `41f080f` and `18cea87` | Hosted tests record each confirmed behavior. |
-| 1. Small local fixes | In progress, batches 155 to 159 done | Hosted suite for each batch |
+| 1. Small local fixes | Done in batches 155 to 160, except the RhostMUSH load, which is on hold | Hosted suite for each batch |
 | 2. Preference change records | Not started | |
 | 3. Typed settings and inheritance | Not started | |
 | 4. Editor drafts | Not started | |
@@ -41,9 +41,9 @@ Confirmed preference cases include:
 - Connection statistics, status bar toggles and other unrelated writes
   discard drafts in the World Main, Info, Formatting, Spawns and World
   Variables tabs.
-- World Variables, Events and Aliases restore values removed by
-  scripts. Before batch 157, Spawns also undid runtime status bar
-  toggles.
+- Before batches 157 and 160, Spawns undid runtime status bar toggles,
+  and World Variables, Events and Aliases restored values removed by
+  scripts.
 - Untouched commits write defaults over values the editor never loaded
   and copy inherited values into characters.
 
@@ -161,7 +161,7 @@ separate warning-resolution batches.
 | Connection encoding | Done in batch 155. Connection setup reads the encoding as unsigned. Bytes were already exact, but telnet CHARSET negotiation did not prefer the saved encoding. | `testSavedHighBitEncodingIsUsedAndPreferredInCharsetNegotiation` |
 | Spawns loader | Done in batch 157. The Spawns tab loads the main spawn's weight, activity, line limit and status bar without requiring a spawn dictionary, and copies each child's status bar. | `testOpeningSpawnEditorKeepsHiddenStatusBars`, both `testSpawnEditorKeeps…StatusBarToggle` tests, and the status bar and main view assertions in the global, Address Book and round-trip tests |
 | RhostMUSH setting | Load `atlantis.world.rhost` into its checkbox. Candidate pending review. | The `rhost` assertions in the untouched round trip |
-| Removed collections | In World Variables, Events and Aliases, adopt a removal of a value the tab loaded from the store, unless World Variables holds unsaved edits. Keep a first draft for a world that never had the value. | `testWorldVariablesRestoresAnExternallyRemovedDictionary` and `testEventAndAliasTabsRestoreExternallyRemovedCollections` |
+| Removed collections | Done in batch 160. World Variables, Events and Aliases adopt a removal of a value they loaded from the store, which wins over edits in the tab. A world that never had the value keeps the first draft. | `testWorldVariablesAdoptsAnExternalRemoval`, `testEventAndAliasTabsAdoptExternalRemovals` and the two first-draft tests |
 | Tab switch commits | Done in batch 159. The configuration editor commits the outgoing tab inside a sync update, and Info reads its website, description and icon before saving any of them. | `testInfoTabSwitchSavesEveryChangedField` and `testInfoCommitOutsideASyncUpdateSavesEveryChangedField` |
 | Address Book rebuild | Done in batch 158. `setWorldCollection:` reloads the outline as soon as it releases its records. | `testRebuildingWithAWorldWithoutAUUIDKeepsTheOutlineValid`, which crashed the host against the old code |
 
@@ -263,8 +263,8 @@ increment that touches editors or windows.
 | `AddressBookTests.testFocusLossCommitKeepsStatusBarsAndEncodings` | Fixed in batches 156 and 157 | 1 |
 | `ApplicationSmokeTests.testSpawnEditorKeepsMainStatusBarToggle` | Fixed in batch 157 | 1 |
 | `ApplicationSmokeTests.testSpawnEditorKeepsChildStatusBarToggle` | Fixed in batch 157 | 1 |
-| `WorldDefaultsTests.testWorldVariablesRestoresAnExternallyRemovedDictionary` | Removed variables restored | 1 |
-| `WorldDefaultsTests.testEventAndAliasTabsRestoreExternallyRemovedCollections` | Removed collections restored | 1 |
+| `WorldDefaultsTests.testWorldVariablesAdoptsAnExternalRemoval` | Fixed in batch 160 | 1 |
+| `WorldDefaultsTests.testEventAndAliasTabsAdoptExternalRemovals` | Fixed in batch 160 | 1 |
 | `WorldDefaultsTests.testInfoTabSwitchSavesEveryChangedField` | Fixed in batch 159 | 1 |
 | `ApplicationSmokeTests.testLiveReconnectDiscardsWorldInfoDraft` | Info draft lost on reconnect | 2 |
 | `ApplicationSmokeTests.testStatusBarToggleDiscardsWorldInfoDraft` | Info draft lost on status bar toggle | 2 |
@@ -282,7 +282,5 @@ The probe captures are under
 ## Open decisions
 
 - Whether to include the RhostMUSH load in increment 1.
-- Whether a removal by another writer wins over in-tab edits to events
-  and aliases.
 - Which commit model each world tab uses in increment 5.
 - Whether status bar visibility is configuration or window state.

@@ -2,6 +2,32 @@
 
 ## Resume here
 
+- [Batch 160](WarningResolutionArchive.md#batch-160-adopt-external-removals)
+  makes World Variables, Events and Aliases adopt an external removal of
+  a value they loaded, instead of
+  [restoring removed variables](DiscoveredBugs.md#world-variables-can-restore-removed-preferences)
+  or [collections](DiscoveredBugs.md#events-and-aliases-can-restore-removed-collections).
+  A world that never had the value keeps its first draft. The baseline
+  was Atlantis `6fc441c` and Lemuria `67a9eba`. The two removal tests
+  failed before the change, and the two first-draft tests passed before
+  and after. All 179 hosted tests passed on Intel afterward. The fresh
+  universal Debug build had 209 Atlantis, 692 Lemuria and 8 other
+  warning lines, with the same Atlantis sites. Captures are under
+  `~/Developer/atlantis-captures/2026-12-05-batch160-adopt-removals`.
+- Batches 155 to 160 complete the small fixes for the
+  [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots).
+  The RhostMUSH load is on hold. Draft loss on unrelated updates,
+  implied spawn folders and character keepalive need the structural
+  work in the [preference state plan](PreferenceStatePlan.md).
+- Batch 153 paused before migrating the MCP Local Editor loader.
+  A hosted probe at `2d4a5d7` confirmed the
+  [editor survives world closure and its controller survives editor closure](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
+  The probe is under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
+  Review editor ownership and pending drafts as described in the
+  [deferred MCP cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
+
+## Batch 159 checkpoint
+
 - [Batch 159](WarningResolutionArchive.md#batch-159-tab-switch-commits)
   commits the outgoing configuration tab inside a sync update, and the
   Info tab reads every field before saving any, so a
@@ -12,16 +38,6 @@
   The fresh universal Debug build had 209 Atlantis, 692 Lemuria and 8
   other warning lines, with the same Atlantis sites. Captures are under
   `~/Developer/atlantis-captures/2026-12-05-batch159-tab-switch-commit`.
-- The [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots)
-  have one small fix still in progress: adopting removals in World
-  Variables, Events and Aliases. The RhostMUSH load is on hold.
-  Structural changes stay deferred.
-- Batch 153 paused before migrating the MCP Local Editor loader.
-  A hosted probe at `2d4a5d7` confirmed the
-  [editor survives world closure and its controller survives editor closure](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
-  The probe is under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
-  Review editor ownership and pending drafts as described in the
-  [deferred MCP cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
 
 ## Batch 158 checkpoint
 

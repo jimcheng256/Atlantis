@@ -23,6 +23,7 @@
     if (self) {
         _rdUserConf = [[NSDictionary dictionary] mutableCopy];
         _rdUserConfKeys = [[NSArray array] mutableCopy];
+        _rdUserConfStored = NO;
         [self loadConfigurationNibNamed:@"WorldConf_UserConf"];
         [_rdUserConfTable setDelegate:self];
         [_rdUserConfTable setDataSource:self];
@@ -71,7 +72,19 @@
             [_rdUserConfKeys removeAllObjects];
             [_rdUserConfKeys addObjectsFromArray:[_rdUserConf keysSortedByValueUsingSelector:@selector(compare:)]];
             [_rdUserConfTable reloadData];
-        }        
+            _rdUserConfStored = YES;
+        }
+        else if (_rdUserConfStored) {
+            // Another writer removed the variables this tab loaded. Adopt the
+            // removal rather than saving the old dictionary back at commit.
+            // A world that never had variables keeps the variables being added.
+            [[_rdConfigView window] makeFirstResponder:[_rdConfigView window]];
+            [_rdUserConf release];
+            _rdUserConf = [[NSMutableDictionary alloc] init];
+            [_rdUserConfKeys removeAllObjects];
+            [_rdUserConfTable reloadData];
+            _rdUserConfStored = NO;
+        }
     }
 }
 

@@ -13,6 +13,7 @@
 
     NSMutableDictionary             *_rdUserConf;
     NSMutableArray                  *_rdUserConfKeys;
+    BOOL                             _rdUserConfStored;
     
     IBOutlet NSView                 *_rdConfigView;
     IBOutlet NSTableView            *_rdUserConfTable;

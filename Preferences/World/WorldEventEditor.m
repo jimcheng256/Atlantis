@@ -37,6 +37,7 @@
             _rdEvents = [events retain];
         else
             _rdEvents = [[EventCollection alloc] init];
+        _rdEventsStored = (events != nil);
         
         _rdEventEditor = [[EventEditor alloc] init];
         _rdEventEditor.confirmsEventRemoval = YES;
@@ -78,6 +79,15 @@
             _rdEvents = collection;
             [_rdEventEditor setDataRepresentation:_rdEvents];
         }
+        else if (!collection && _rdEventsStored) {
+            // Another writer removed the collection this tab loaded. Adopt the
+            // removal rather than saving the old collection back at commit.
+            // A world that never had one keeps the collection being built.
+            [_rdEvents release];
+            _rdEvents = [[EventCollection alloc] init];
+            [_rdEventEditor setDataRepresentation:_rdEvents];
+        }
+        _rdEventsStored = (collection != nil);
     }
 }
 

@@ -110,6 +110,7 @@ until the draft-preservation fix is ready.
 
 ## World Variables can restore removed preferences
 
+Resolved in [batch 160](WarningResolutionArchive.md#batch-160-adopt-external-removals).
 The [World Variables editor](../Preferences/World/WorldUserconfEditor.m)
 refreshes its cached rows only when `atlantis.userconf` is present. If
 the preference is removed while the editor is open, the tab keeps
@@ -122,8 +123,14 @@ A hosted probe at `325852b` removed the preference through that method,
 verified the stale row remained visible, and closed the editor. The old
 dictionary returned. The probe patch and smoke capture are in
 `/tmp/atlantis-batch149-variable-probe.EbAgmj`.
-The hosted test `testWorldVariablesRestoresAnExternallyRemovedDictionary`
-records this behavior until the fix is ready.
+The tab now clears its rows when the dictionary it loaded is removed. A
+world that never had variables keeps the ones being added through
+unrelated updates. Edits in the tab are lost on removal, as they already
+are when another writer changes the dictionary; see
+[World Variables refresh can discard unsaved edits](#world-variables-refresh-can-discard-unsaved-edits).
+`testWorldVariablesAdoptsAnExternalRemoval` and
+`testWorldVariablesKeepsFirstVariablesThroughAnUnrelatedUpdate` check
+both cases.
 
 ## Opening Spawn preferences can reset status bar visibility
 
@@ -306,14 +313,19 @@ paths, including a changed icon.
 
 ## Events and Aliases can restore removed collections
 
+Resolved in [batch 160](WarningResolutionArchive.md#batch-160-adopt-external-removals).
 The [World Events](../Preferences/World/WorldEventEditor.m) and
 [World Aliases](../Preferences/World/WorldAliasEditor.m) tabs ignore an
 update that removes their collection. At commit they save the
 collection they still hold. A hosted probe removed each collection
 through the preference removal method used by the script bridge.
 Closing the editor restored the same collection object.
-`testEventAndAliasTabsRestoreExternallyRemovedCollections` records
-this.
+Each tab now switches to an empty collection when the collection it
+loaded is removed, so a removal wins over edits in the tab. A world that
+never had a collection keeps the one being built through unrelated
+updates. `testEventAndAliasTabsAdoptExternalRemovals` and
+`testEventAndAliasTabsKeepFirstCollectionsThroughAnUnrelatedUpdate`
+check both cases.
 
 ## Untouched commits rewrite other saved preferences
 
