@@ -38,6 +38,7 @@ FIXTURE = r'''
     NSNumber *_rdVariableType;
     NSString *_rdVariableName;
     NSString *_rdVariableValue;
+    NSArray *_configurationNibObjects;
 }
 - (void)variableTypeChanged:(id)sender;
 - (NSView *)actionConfigurationView;

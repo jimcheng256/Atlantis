@@ -126,6 +126,9 @@ The Computer Idle, Timer, and World Idle conditions each own their
 interval editor's nib objects and clear the field delegate on teardown.
 Reopening each editor restores its configured interval.
 
+The Set Variable action owns its editor's nib objects and clears the
+name and value field delegates and the scope pop-up's target on teardown.
+
 `EventEditor` asks for confirmation before **Remove Event**,
 **Remove Condition**, and **Remove Action** when `confirmsEventRemoval`,
 `confirmsConditionRemoval`, and `confirmsActionRemoval` are set. The Address

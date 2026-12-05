@@ -547,6 +547,42 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(releasedView)
     }
 
+    func testSetVariableEditorRestoresNameValueAndScope() throws {
+        let type = try XCTUnwrap(NSClassFromString("Action_SetTempVar") as? BaseAction.Type)
+        let action = type.init()
+        let view = try XCTUnwrap(action.actionConfigurationView())
+        let name = try XCTUnwrap(action.value(forKey: "rdVariableNameField") as? NSTextField)
+        let value = try XCTUnwrap(action.value(forKey: "rdVariableValueField") as? NSTextField)
+        let scope = try XCTUnwrap(action.value(forKey: "rdVariableTypeField") as? NSPopUpButton)
+        XCTAssertEqual(name.stringValue, "")
+        XCTAssertEqual(value.stringValue, "")
+        XCTAssertEqual(scope.indexOfSelectedItem, 0)
+        for (field, text) in [(name, "fixture"), (value, "sample")] {
+            field.stringValue = text
+            action.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                           with: Notification(name: NSText.didEndEditingNotification, object: field))
+            field.stringValue = ""
+        }
+        scope.selectItem(at: 2)
+        let changeScope = NSSelectorFromString("variableTypeChanged:")
+        XCTAssertEqual(scope.action, changeScope)
+        XCTAssertTrue(scope.target as AnyObject? === action)
+        action.perform(changeScope, with: scope)
+        scope.selectItem(at: 0)
+        XCTAssertTrue(action.actionConfigurationView() === view)
+        XCTAssertEqual(name.stringValue, "fixture")
+        XCTAssertEqual(value.stringValue, "sample")
+        XCTAssertEqual(scope.indexOfSelectedItem, 2)
+
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let temporary = type.init()
+            releasedView = try XCTUnwrap(temporary.actionConfigurationView())
+            XCTAssertNotNil(releasedView)
+        }
+        XCTAssertNil(releasedView)
+    }
+
     func testIntervalConditionEditorsKeepEditedIntervals() throws {
         for (className, initialInterval) in [("Condition_ComputerIdle", 600.0),
                                              ("Condition_Timer", 60.0),

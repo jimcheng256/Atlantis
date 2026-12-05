@@ -2859,3 +2859,10 @@ Both conditions retain their configuration nib objects and clear the
 interval field's delegate on teardown. The hosted test covers editing,
 archive restoration, and view release. Condition creation remains
 deferred. See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 140, Set Variable configuration
+
+The action retains its configuration nib objects and clears the field
+delegates and scope pop-up connection on teardown. Hosted coverage
+checks the reopened editor and view release. Variable validation is
+deferred. See the [handoff](WarningResolutionHandoff.md#resume-here).

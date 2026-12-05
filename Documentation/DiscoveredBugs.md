@@ -1023,6 +1023,24 @@ The Active Spawn nib from before `3f34bb1` connected
 control and stores the selection as `activity.wantsActive`. Batch 134
 restores the selector in the Active Spawn XIB.
 
+## Handle missing Set Variable fields
+
+The Set Variable editor displays an untouched name and value as blank,
+but the action can retain nil for either field. A batch 140 probe
+exercised the production action and global setter against a disposable
+dictionary. In the default global scope, a missing name or value raised
+`NSInvalidArgumentException`. An explicitly empty value with a
+configured name was stored successfully. The probe is under
+`/tmp/atlantis-batch140-probe.0qffCq`.
+
+An explicitly empty name with a present value is accepted. Global scope
+stores the value under an empty key. World temporary scope writes
+`worldtemp.`, while saved user scope writes `userconf.` and stores an
+empty key in preferences. Repeated writes to the same key overwrite it.
+
+Field validation is deferred. Review how to handle missing and empty
+names while preserving intentional empty values in all three scopes.
+
 ## Handle missing Copy or Move to Spawn destinations
 
 Copy or Move to Spawn shows an unset destination as blank. On a nonempty

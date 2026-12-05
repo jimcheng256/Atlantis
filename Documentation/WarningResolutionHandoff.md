@@ -2,6 +2,21 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 140](WarningResolutionArchive.md#batch-140-set-variable-configuration).
+  The baseline was Atlantis `be4e0bd` and Lemuria `67a9eba`.
+  [Set Variable field validation](DiscoveredBugs.md#handle-missing-set-variable-fields)
+  remains deferred. The hosted test verified reopening with the edited
+  name, value, and scope before and after the nib-loader change and
+  verified view release with the new loader. Both standalone scope checks
+  passed before and after the change. All 140 hosted smoke tests passed
+  on Intel.
+- The fresh universal Debug build removed one nib-loader warning per
+  architecture, leaving 273 Atlantis, 692 Lemuria, and nine other warning
+  lines. Captures are under `/tmp/atlantis-batch140-old.wYwtCl` and
+  `/tmp/atlantis-batch140-final.3hxQg8`.
+
+## Batch 139 checkpoint
+
 - Increment 5 is through [batch 139](WarningResolutionArchive.md#batch-139-timer-and-world-idle-configuration).
   The baseline was Atlantis `d40f59e` and Lemuria `67a9eba`.
   The hosted interval test verified the original defaults from direct
