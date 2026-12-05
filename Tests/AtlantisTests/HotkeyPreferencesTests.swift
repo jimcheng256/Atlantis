@@ -52,6 +52,39 @@ final class HotkeyPreferencesTests: XCTestCase {
     }
 
     @MainActor
+    func testAddHotkeySheetCanCancelAndConfirm() throws {
+        let collection = HotkeyCollection()
+        let archive = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let pane = HotkeyPreferences(collection: collection, archiveURL: archive)
+        defer { withExtendedLifetime(pane) {} }
+        let view = try XCTUnwrap(pane.preferencePaneView())
+        let table = try XCTUnwrap(testPreferenceTable(in: view))
+        let editor = try XCTUnwrap(table.dataSource as? EventEditor)
+        let panel = try XCTUnwrap(PTKeyComboPanel.sharedPanel() as? PTKeyComboPanel)
+        let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = view
+        window.orderFront(nil)
+        defer { window.close() }
+
+        editor.addEvent(nil)
+        XCTAssertTrue(try XCTUnwrap(window.attachedSheet) === panel.window)
+        panel.setKeyCombo(PTKeyCombo(keyCode: 12, modifiers: 256))
+        panel.cancel(nil)
+        XCTAssertEqual(collection.eventsCount(), 0)
+
+        editor.addEvent(nil)
+        XCTAssertTrue(try XCTUnwrap(window.attachedSheet) === panel.window)
+        panel.setKeyCombo(PTKeyCombo(keyCode: 13, modifiers: 256))
+        panel.ok(nil)
+        let event = try XCTUnwrap(collection.events()?.first as? HotkeyEvent)
+        XCTAssertEqual(collection.eventsCount(), 1)
+        XCTAssertEqual(event.keyCombo().keyCode(), 13)
+        XCTAssertEqual(event.keyCombo().modifiers(), 256)
+        XCTAssertEqual(table.selectedRow, 0)
+    }
+
+    @MainActor
     func testCommitRoundTripsLegacyArchive() throws {
         let collection = HotkeyCollection()
         let editor = EventEditor()
