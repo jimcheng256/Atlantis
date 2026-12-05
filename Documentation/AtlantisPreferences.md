@@ -52,9 +52,10 @@ passes that collection to its embedded editor after adopting it for
 saving. The editor reloads the table and refreshes its action and
 condition details from the resulting selection.
 
-Spawn reloads, inline Highlight edits, and World Event and Alias picker
-completions call the same selection refresh methods as their AppKit
-selection delegates.
+Spawn reloads, inline Highlight edits, and World Event and Alias menu
+selections call the same selection refresh methods as their AppKit
+selection delegates. The Event Editor's Add Action and Add Condition
+menus apply the choice to the currently selected event.
 
 ## Tests
 

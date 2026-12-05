@@ -10,7 +10,6 @@
 #import "EventEditor.h"
 #import "EventCollection.h"
 #import "AliasEvent.h"
-#import "ActionPicker.h"
 #import "BaseAction.h"
 #import "ActionClasses.h"
 #import "RDAtlantisMainController.h"
@@ -115,20 +114,6 @@
     return [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeAlias] ?: @[];
 }
 
-
-- (void) addEventAction:(id <EventDataProtocol>)event
-{
-    ActionPicker *picker = [ActionPicker sharedPanel];
-
-    NSArray *actions = [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeAlias];
-    
-    [picker runSheetModalForWindow:[[_rdEventEditor editorView] window] actions:actions target:self contect:event];
-}
-
-- (void) addEventCondition:(id <EventDataProtocol>)event
-{
-
-}
 
 - (void) addEvent
 {

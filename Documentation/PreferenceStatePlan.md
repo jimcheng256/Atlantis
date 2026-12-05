@@ -48,7 +48,6 @@ Confirmed preference cases include:
   and copy inherited values into characters.
 
 The same pattern appears outside preferences in
-[the Action Picker](DiscoveredBugs.md#action-picker-can-update-an-event-removed-while-its-sheet-is-open),
 [spawn removal](DiscoveredBugs.md#keep-spawn-removal-bound-to-the-confirmed-record),
 [Toolbar Search](DiscoveredBugs.md#toolbar-search-can-act-on-a-different-window),
 [the MCP Local Editor](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes),
@@ -234,7 +233,7 @@ overlaps the Event Editor chained list replacement in the
   pickers and editors with stable identifiers, resolved when the user
   confirms.
 - Tie editor and sheet lifetimes to the world or document they edit.
-- Cover the Action Picker, removal confirmations, the MCP Local Editor
+- Cover removal confirmations, the MCP Local Editor
   and toolbar items. Coordinate with the deferred
   [MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup)
   and the pending Address Book confirmation sheet decision.

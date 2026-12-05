@@ -2,6 +2,19 @@
 
 ## Resume here
 
+- [Batch 163](WarningResolutionArchive.md#batch-163-legacy-picker-sheets)
+  removes the legacy Action and Condition Picker sheets and their
+  delegate entry points. The Event Editor keeps its direct menus.
+  The baseline was Atlantis `376d70a` and Lemuria `67a9eba`.
+  The fresh universal Debug test build removed eight Atlantis warning
+  lines, leaving 223 Atlantis, 692 Lemuria and nine other lines.
+  The app bundle contains the Event Editor nib and omits both picker
+  sheet nibs. The standalone and hosted menu tests passed before
+  and after removal. All 185 staged smoke tests passed on Intel.
+  Captures are under `/tmp/atlantis-batch163.5Ygfeo`.
+
+## Batch 162 checkpoint
+
 - [Batch 162](WarningResolutionArchive.md#batch-162-mush-editor-ruler)
   draws the MUSH editor ruler with the system text background color.
   The standalone drawing check passed before and after on Intel.
@@ -303,8 +316,9 @@
   index tests passed before and after the migration, and the Event
   Editor delegate ownership test passed. The legacy Action Picker probe
   confirmed a [stale sheet callback](DiscoveredBugs.md#action-picker-can-update-an-event-removed-while-its-sheet-is-open).
-  Current Event Editor controls use direct menus. The legacy sheet
-  behavior remains deferred. The probe patch and capture are under
+  Current Event Editor controls use direct menus.
+  [Batch 163](WarningResolutionArchive.md#batch-163-legacy-picker-sheets)
+  removed the legacy sheets. The probe patch and capture are under
   `/tmp/atlantis-batch144-picker-probe.0L2gXT`.
 - The fresh universal Debug build removed both loader warnings on arm64
   and x86_64, leaving 259 Atlantis, 692 Lemuria, and nine other warning
@@ -1829,7 +1843,7 @@ application sources. Both picker callbacks now use AppKit's signed
 selection index directly and check it against the backing array before
 looking up a class or calling the delegate.
 
-The [standalone picker tests](../Tests/WarningResolution/test_picker_indexes.py)
+The standalone picker tests at `8e468c5`
 compile both production callbacks with synthetic menus and class arrays.
 On the baseline, ordinary selections passed for both pickers. Ten
 subcases failed because the old callbacks truncated the wide index or

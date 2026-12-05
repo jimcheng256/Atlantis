@@ -49,8 +49,6 @@
 		8B42780C2911E57A005EFEA6 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 8B42780A2911E579005EFEA6 /* MainMenu.xib */; };
 		8B42780E2911E5DE005EFEA6 /* UploadPanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = 8B42780D2911E5DE005EFEA6 /* UploadPanel.xib */; };
 		8B4278162911FA11005EFEA6 /* WorldConf_Highlights.xib in Resources */ = {isa = PBXBuildFile; fileRef = 8B4278152911FA11005EFEA6 /* WorldConf_Highlights.xib */; };
-		8B4278192911FAEE005EFEA6 /* ConditionPicker.xib in Resources */ = {isa = PBXBuildFile; fileRef = 8B4278172911FAEE005EFEA6 /* ConditionPicker.xib */; };
-		8B42781A2911FAEE005EFEA6 /* ActionPicker.xib in Resources */ = {isa = PBXBuildFile; fileRef = 8B4278182911FAEE005EFEA6 /* ActionPicker.xib */; };
 		8B42781C2911FB2B005EFEA6 /* EventEditor.xib in Resources */ = {isa = PBXBuildFile; fileRef = 8B42781B2911FB2B005EFEA6 /* EventEditor.xib */; };
 		8B42782729120D9E005EFEA6 /* CondConf_Negate.xib in Resources */ = {isa = PBXBuildFile; fileRef = 8B42781D29120D9D005EFEA6 /* CondConf_Negate.xib */; };
 		8B42782829120D9E005EFEA6 /* CondConf_StringMatch.xib in Resources */ = {isa = PBXBuildFile; fileRef = 8B42781E29120D9D005EFEA6 /* CondConf_StringMatch.xib */; };
@@ -462,8 +460,6 @@
 		8B42780B2911E579005EFEA6 /* English */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = English; path = English.lproj/MainMenu.xib; sourceTree = "<group>"; };
 		8B42780D2911E5DE005EFEA6 /* UploadPanel.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = UploadPanel.xib; path = "Upload System/UploadPanel.xib"; sourceTree = "<group>"; };
 		8B4278152911FA11005EFEA6 /* WorldConf_Highlights.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = WorldConf_Highlights.xib; path = Preferences/World/WorldConf_Highlights.xib; sourceTree = "<group>"; };
-		8B4278172911FAEE005EFEA6 /* ConditionPicker.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = ConditionPicker.xib; path = "Event System/ConditionPicker.xib"; sourceTree = "<group>"; };
-		8B4278182911FAEE005EFEA6 /* ActionPicker.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = ActionPicker.xib; path = "Event System/ActionPicker.xib"; sourceTree = "<group>"; };
 		8B42781B2911FB2B005EFEA6 /* EventEditor.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = EventEditor.xib; path = "Event Configuration Kit/EventEditor.xib"; sourceTree = "<group>"; };
 		8B42781D29120D9D005EFEA6 /* CondConf_Negate.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = CondConf_Negate.xib; path = "Event System/Conditions/CondConf_Negate.xib"; sourceTree = "<group>"; };
 		8B42781E29120D9D005EFEA6 /* CondConf_StringMatch.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = CondConf_StringMatch.xib; path = "Event System/Conditions/CondConf_StringMatch.xib"; sourceTree = "<group>"; };
@@ -1283,8 +1279,6 @@
 			isa = PBXGroup;
 			children = (
 				8B42781B2911FB2B005EFEA6 /* EventEditor.xib */,
-				8B4278182911FAEE005EFEA6 /* ActionPicker.xib */,
-				8B4278172911FAEE005EFEA6 /* ConditionPicker.xib */,
 				FF25A5020BFFA6040005E24A /* RDAtlantisEventItem.h */,
 				FF25A5030BFFA6040005E24A /* RDAtlantisEventItem.m */,
 				FF1C9D3E09B68B8700E55E57 /* EventCollection.h */,
@@ -2155,7 +2149,6 @@
 				FF36AECF0C016E1000531F6C /* spawn-splitter.tiff in Resources */,
 				8B42784029121CEB005EFEA6 /* ActionConf_PlaySound.xib in Resources */,
 				FFA1BEB90C05552A00335957 /* connect.png in Resources */,
-				8B42781A2911FAEE005EFEA6 /* ActionPicker.xib in Resources */,
 				FFA1BEBB0C05552A00335957 /* stop.png in Resources */,
 				FF99ADEF0C2B6AAE005F1FF9 /* terminal.png in Resources */,
 				8B42784229121CEB005EFEA6 /* ActionConf_TextSpawn.xib in Resources */,
@@ -2163,7 +2156,6 @@
 				FFC101B10C2CEA83003F2E00 /* StatusBarBackground.png in Resources */,
 				FFC101B20C2CEA83003F2E00 /* StatusSep.png in Resources */,
 				8B42784A29121CEB005EFEA6 /* ActionConf_Notification.xib in Resources */,
-				8B4278192911FAEE005EFEA6 /* ConditionPicker.xib in Resources */,
 				FFC101F80C2CF39D003F2E00 /* statusLocked.tiff in Resources */,
 				FFC1024C0C2CFB99003F2E00 /* statusLockedSelected.tiff in Resources */,
 				8B42782C29120D9E005EFEA6 /* CondConf_Collection.xib in Resources */,

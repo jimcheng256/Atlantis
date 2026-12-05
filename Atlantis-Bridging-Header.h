@@ -27,7 +27,6 @@ static inline WorldConfigurationEditor * _Nonnull RDCreateGlobalWorldConfigurati
 }
 
 #import "Event Configuration Kit/EventEditor.h"
-#import "Event System/ActionPicker.h"
 #import "Event System/ActionClasses.h"
 #import "Hotkey System/HotkeyCollection.h"
 #import "Hotkey System/HotkeyEvent.h"

@@ -9,8 +9,6 @@
 #import "WorldEventEditor.h"
 
 #import "WorldEvent.h"
-#import "ActionPicker.h"
-#import "ConditionPicker.h"
 #import "BaseAction.h"
 #import "BaseCondition.h"
 #import "EventDataProtocol.h"
@@ -125,29 +123,6 @@
 - (NSArray *) actions
 {
     return [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeEvent] ?: @[];
-}
-
-- (void) addEventAction:(id <EventDataProtocol>)event
-{
-    ActionPicker *picker = [ActionPicker sharedPanel];
-
-    NSArray *actions = [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeEvent];
-    
-    [picker runSheetModalForWindow:[[_rdEventEditor editorView] window] actions:actions target:self contect:event];
-}
-
-- (void) popupConditions
-{
-    ConditionPicker *picker = [ConditionPicker sharedPanel];
-
-    NSArray *conditions = [[[RDAtlantisMainController controller] eventConditions] conditions];
-    
-    [picker runSheetModalForWindow:[[_rdEventEditor editorView] window] conditions:conditions target:self context:NULL];    
-}
-
-- (void) addEventCondition:(id <EventDataProtocol>)event
-{
-    [self performSelector:@selector(popupConditions) withObject:nil afterDelay:0.5];
 }
 
 - (void) addEvent

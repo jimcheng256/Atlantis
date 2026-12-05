@@ -9,25 +9,9 @@
 #import <Cocoa/Cocoa.h>
 
 
-@interface ConditionPicker : NSWindowController {
-
-    IBOutlet NSPopUpButton      *_rdConditionList;
-    IBOutlet NSPanel            *_rdConditionPicker;
-    
-    id                           _rdDelegate;
-    NSArray                     *_rdConditionClasses;
-    
-    void                        *_rdContext;
-
-}
+@interface ConditionPicker : NSWindowController
 
 + (ConditionPicker *) sharedPanel;
-- (void) runSheetModalForWindow:(NSWindow *) window conditions:(NSArray *) conditions target:(id) obj context:(void *) context;
-
-- (NSMenu *) menuForConditions:(NSArray *) conditions withTarget:(id) obj;
-
-- (IBAction) addCondition:(id) sender;
-- (IBAction) cancel:(id) sender;
-
+- (NSMenu *) menuForConditions:(NSArray *) choices withTarget:(id) obj;
 
 @end

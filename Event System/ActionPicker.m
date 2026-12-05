@@ -7,20 +7,11 @@
 //
 
 #import "ActionPicker.h"
-#import "BaseAction.h"
-#import <objc/runtime.h>
 #import <objc/message.h>
-
-@interface ActionPickerDelegate
-- (void) newActionPicked:(BaseAction *)action context:(void *)context;
-- (void) addAction:(id) sender;
-@end
 
 static ActionPicker *s_Picker = nil;
 
-@implementation ActionPicker {
-    NSArray *_pickerNibObjects;
-}
+@implementation ActionPicker
 
 + (ActionPicker *) sharedPanel
 {
@@ -29,81 +20,6 @@ static ActionPicker *s_Picker = nil;
     }
     
     return s_Picker;
-}
-
-- (id) init
-{
-    self = [super init];
-    if (self) {
-        NSArray *objects = nil;
-        if ([[NSBundle mainBundle] loadNibNamed:@"ActionPicker" owner:self topLevelObjects:&objects]) {
-            _pickerNibObjects = [objects retain];
-        }
-    }
-    return self;
-}
-
-- (void) dealloc
-{
-    [_pickerNibObjects release];
-    [super dealloc];
-}
-
-- (void)_sheetDidEnd:(NSWindow *)sheet returnCode:(int)returnCode contextInfo:(void *)contextInfo
-{
-    if (returnCode == NSModalResponseOK) {
-        NSInteger position = [_rdActionList indexOfSelectedItem];
-
-        if (position >= 0 && (NSUInteger)position < [_rdActionClasses count]) {
-            Class aClass = [_rdActionClasses objectAtIndex:position];
-            
-            BaseAction *newAction = (BaseAction *)class_createInstance(aClass,0);
-            
-            [_rdDelegate newActionPicked:newAction context:_rdContext];
-        }
-    }
-    
-    _rdDelegate = nil;
-    _rdContext = NULL;
-    [_rdActionClasses release];
-    [_rdActionPicker orderOut:self];
-}
-
-- (void) runSheetModalForWindow:(NSWindow *) mainWindow actions:(NSArray *) actions target:(id) obj contect:(void *) context
-{
-    if (_rdDelegate) {
-        NSBeep();
-        return;
-    }
-    
-    _rdDelegate = obj;
-    _rdActionClasses = [actions retain];
-    _rdContext = context;
-    
-    [_rdActionList removeAllItems];
-    
-    NSEnumerator *actionEnum = [actions objectEnumerator];
-    
-    Class classWalk;
-    
-    NSString* (*SendReturningString)(id, SEL) = (NSString* (*)(id, SEL))objc_msgSend;
-    
-    while (classWalk = [actionEnum nextObject]) {
-        NSString *result = SendReturningString(classWalk,@selector(actionName));
-        [_rdActionList addItemWithTitle:result];
-    }
-    
-    [NSApp beginSheet:_rdActionPicker modalForWindow:mainWindow modalDelegate:self didEndSelector:@selector(_sheetDidEnd:returnCode:contextInfo:) contextInfo:NULL];
-}
-
-- (void) addAction:(id) sender
-{
-    [NSApp endSheet:_rdActionPicker returnCode:NSModalResponseOK];
-}
-
-- (void) cancel:(id) sender
-{
-    [NSApp endSheet:_rdActionPicker returnCode:NSModalResponseCancel];
 }
 
 - (NSMenu *) menuForActions:(NSArray *) actions withTarget:(id) obj

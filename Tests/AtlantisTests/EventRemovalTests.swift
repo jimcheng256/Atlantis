@@ -196,20 +196,34 @@ final class EventRemovalTests: XCTestCase {
     }
 
     @MainActor
-    func testPickerPanelsStayAliveWithTheirOwners() throws {
-        for kind in ["Action", "Condition"] {
-            let type = try XCTUnwrap(NSClassFromString("\(kind)Picker") as? NSObject.Type)
-            weak var releasedPanel: NSPanel?
-            try autoreleasepool {
-                let picker = autoreleasepool { type.init() }
-                let panel = try XCTUnwrap(picker.value(forKey: "rd\(kind)Picker") as? NSPanel)
-                let list = try XCTUnwrap(picker.value(forKey: "rd\(kind)List") as? NSPopUpButton)
-                releasedPanel = panel
-                XCTAssertTrue(list.window === panel)
-                XCTAssertFalse(panel.isVisible)
-            }
-            XCTAssertNil(releasedPanel, kind)
+    func testEventPickerMenusAddToTheSelectedEvent() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        let collection = EventCollection()
+        let event = WorldEvent()
+        collection.addEvent(event)
+        preferences.setPreference(collection, forKey: "atlantis.events", withCharacter: nil)
+        let tab = try XCTUnwrap(WorldEventEditor(world: preferences, forCharacter: nil))
+        defer { withExtendedLifetime(tab) {} }
+        let view = try XCTUnwrap(tab.configTabView())
+        let table = try XCTUnwrap(testPreferenceTable(in: view))
+        let editor = try XCTUnwrap(table.dataSource as? EventEditor)
+        let window = testHostWindow(for: view)
+        defer { window.close() }
+        table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+        XCTAssertEqual(table.selectedRow, 0)
+
+        for (key, title) in [("rdAddActionButton", "Connection: Reconnect"),
+                             ("rdAddConditionButton", "Spawn: Is/Is Not Active Spawn")] {
+            let button = try XCTUnwrap(editor.value(forKey: key) as? NSSegmentedControl)
+            let item = try XCTUnwrap(button.menu(forSegment: 0)?.item(withTitle: title))
+            let action = try XCTUnwrap(item.action)
+            XCTAssertTrue(item.target === editor)
+            XCTAssertTrue(NSApp.sendAction(action, to: item.target, from: item))
+            XCTAssertNil(window.attachedSheet)
         }
+
+        XCTAssertEqual(event.eventActions()?.count, 1)
+        XCTAssertEqual(event.eventConditions()?.count, 1)
     }
 
     @MainActor

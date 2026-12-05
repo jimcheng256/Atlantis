@@ -140,7 +140,8 @@ The first batch covers the Action and Condition picker sheet callbacks.
 Read the signed AppKit selection index directly and check it against the
 backing array count before dispatching. Verify ordinary selections, wide
 indexes, missing selections, and out-of-range indexes independently of
-the hosted application.
+the hosted application. The sheet callback test is available at
+`8e468c5`. Batch 163 removed the callbacks and their tests.
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
@@ -2904,8 +2905,8 @@ See the [handoff](WarningResolutionHandoff.md#resume-here).
 Both picker controllers own their top-level nib objects. The hosted
 test checks that both panels survive the loader's autorelease pool
 and release with their owners. The current menus still call the event
-editor directly. The stale callback in the legacy Action Picker sheet
-remains deferred. See the [handoff](WarningResolutionHandoff.md#resume-here).
+editor directly. [Batch 163](#batch-163-legacy-picker-sheets) removed
+the legacy sheets. See the [handoff](WarningResolutionHandoff.md#batch-144-checkpoint).
 
 ### Batch 145, Speak Text configuration
 
@@ -3064,4 +3065,25 @@ exact dark-mode shade. The production drawing check verifies the
 background and a visible tick in light and dark appearances.
 Run it with
 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Tests/WarningResolution/test_monospace_ruler_drawing.py -v`.
-See the [handoff](WarningResolutionHandoff.md#resume-here).
+See the [handoff](WarningResolutionHandoff.md#batch-162-checkpoint).
+
+### Batch 163, legacy picker sheets
+
+The Action and Condition Picker classes retain their menu builders.
+This batch removed the old modal entry points in the World Events,
+World Aliases and application preferences delegates, the picker
+callbacks, and both sheet nibs. The Event Editor and nested conditions
+continue to build menus with the same classes, titles, targets and
+selectors.
+
+The standalone menu test checks choice order, titles, target, selectors,
+represented classes and empty menus. Run it with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Tests/WarningResolution/test_event_picker_menus.py -v`.
+The hosted Events editor test dispatches both menus to the selected
+event and checks that no sheet opens.
+
+A hosted probe on `376d70a` invoked the legacy World Events method
+directly and confirmed that Add Action could modify an event after
+its collection was replaced. The patch and log are under
+`/tmp/atlantis-batch162.HsmIV9`. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

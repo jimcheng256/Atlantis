@@ -428,8 +428,8 @@ can still write a preference, which the
 
 ## Action Picker can update an event removed while its sheet is open
 
-The legacy [Action Picker](../Event%20System/ActionPicker.m) stores an
-unretained event pointer for its completion callback. A hosted probe
+The legacy Action Picker stored an unretained event pointer for its
+completion callback. A hosted probe
 opened the sheet through the Toolbar Events delegate, removed the event
 from its collection, and confirmed an action. The callback added the
 action to the removed event. The probe held a strong reference to that
@@ -440,12 +440,10 @@ The probe invoked the legacy sheet method directly and removed the event
 programmatically. The current
 [Event Editor](../Event%20Configuration%20Kit/EventEditor.m) wires its
 Add Action and Add Condition controls to menus that apply selections
-directly to the current event. No current UI entry point was found for
-the legacy sheets. The World Events and World Aliases delegates retain
-legacy methods that pass raw event pointers to the Action Picker. If a
-sheet is brought back into the UI, review its callback context ownership
-and verify that the target still belongs to the active collection when
-the sheet completes.
+directly to the current event. The
+[batch 163 probe](WarningResolutionArchive.md#batch-163-legacy-picker-sheets)
+also reproduced the stale update from the former World Events entry
+point. Batch 163 removed both legacy sheets and their entry points.
 
 ## Event Editor delegate retain cycle
 
@@ -672,8 +670,8 @@ Calling `init` in the Event Editor probe restored 600 seconds there.
 The registry still returned zero. Probe sources and logs were captured
 in `/tmp/atlantis-event-creation-review.l4owJd`.
 
-The Action and Condition pickers, class registries, and nested condition
-editor also use runtime allocation. Audit their initialization and
+The class registries and nested condition editor also use runtime
+allocation. Audit their initialization and
 ownership contracts together, including delegate handoff, then verify
 the defaults of real subclasses through the affected entry points.
 Check existing archives separately. A saved zero may represent a
@@ -1755,9 +1753,9 @@ pending Browse sheet. Hosted tests exercise view reuse after switching
 events, confirmed removal, and closing the editor with Browse open.
 
 The [shared action creation audit](#event-creation-skips-initialization-and-loses-the-world-idle-default)
-covers a separate ownership path. The editor menu and Action Picker
-allocate with `class_createInstance` and pass the owned object to the
-delegate without balancing that reference. These lifecycle tests
+covers a separate ownership path. The editor's action menu allocates
+with `class_createInstance` and passes the owned object to the delegate
+without balancing that reference. These lifecycle tests
 exercise configured actions whose ownership is already balanced.
 
 ## Open an upload file before starting its timer
