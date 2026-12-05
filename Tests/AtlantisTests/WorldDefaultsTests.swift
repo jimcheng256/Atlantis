@@ -4,6 +4,49 @@ import XCTest
 
 final class WorldDefaultsTests: XCTestCase {
     @MainActor
+    func testMainAndInfoViewsReleaseAfterSavingOnEditorTeardown() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference("Saved world", forKey: "atlantis.world.name", withCharacter: nil)
+        preferences.setPreference("Saved description", forKey: "atlantis.world.description", withCharacter: nil)
+        weak var mainView: NSView?
+        weak var infoView: NSView?
+        try autoreleasepool {
+            let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+            let tabs = try XCTUnwrap(editor.configView() as? NSTabView)
+            let window = NSWindow(contentRect: tabs.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = tabs
+            defer {
+                window.contentView = nil
+                window.close()
+            }
+            let pages = try XCTUnwrap(editor.value(forKey: "rdConfigPages") as? [WorldConfigurationTab])
+            let main = try XCTUnwrap(pages.first { $0.configTabName() == "Main" })
+            let info = try XCTUnwrap(pages.first { $0.configTabName() == "Info" })
+            mainView = try XCTUnwrap(main.configTabView())
+            infoView = try XCTUnwrap(info.configTabView())
+            let name = try XCTUnwrap(main.value(forKey: "rdWorldName") as? NSTextField)
+            let description = try XCTUnwrap(info.value(forKey: "rdDescription") as? NSTextView)
+            XCTAssertEqual(name.stringValue, "Saved world")
+            XCTAssertEqual(description.string, "Saved description")
+            XCTAssertTrue(name.delegate === main)
+            XCTAssertTrue(description.delegate === info)
+
+            tabs.selectTabViewItem(withIdentifier: "Main")
+            name.stringValue = "Edited world"
+            tabs.selectTabViewItem(withIdentifier: "Info")
+            description.string = "Edited description"
+            editor.finishEditing()
+        }
+
+        XCTAssertEqual(preferences.preference(forKey: "atlantis.world.name", withCharacter: nil) as? String, "Edited world")
+        XCTAssertEqual(preferences.preference(forKey: "atlantis.world.description", withCharacter: nil) as? String,
+                       "Edited description")
+        XCTAssertNil(mainView)
+        XCTAssertNil(infoView)
+    }
+
+    @MainActor
     func testEventAndAliasTabsReleaseTheirEditors() throws {
         let preferences = RDAtlantisWorldPreferences()
         weak var eventsTab: NSObject?

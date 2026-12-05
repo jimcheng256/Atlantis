@@ -20,6 +20,7 @@
 + (BOOL) globalTab;
 
 - (id) initWithWorld:(RDAtlantisWorldPreferences *)preferences forCharacter:(NSString *) characterName;
+- (void) loadConfigurationNibNamed:(NSString *)name;
 
 - (NSString *) configTabName;
 - (NSView *) configTabView;

@@ -2924,3 +2924,11 @@ The action owns its editor nib objects and clears both field delegates
 on teardown. The hosted test covers the default destination, edited
 text and target restoration, and view release. See the
 [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 148, World Main and Info configuration
+
+World Main and Info load their configuration nibs through the base tab.
+The base tab owns the top-level objects through the final preference
+commit. Hosted tests cover persistence and view release. The reconnect
+and status bar characterization tests record the deferred Info draft
+loss. See the [handoff](WarningResolutionHandoff.md#resume-here).

@@ -16,13 +16,22 @@
 {
     self = [super initWithWorld:prefs forCharacter:character];
     if (self) {
-        [NSBundle loadNibNamed:@"WorldConf_Info" owner:self];
+        [self loadConfigurationNibNamed:@"WorldConf_Info"];
         [_rdWebsite setDelegate:self];
         [_rdDescription setDelegate:self];
         
         [self worldWasUpdated:nil];
     }
     return self;
+}
+
+- (void) dealloc
+{
+    [_rdWebsite setDelegate:nil];
+    [_rdDescription setDelegate:nil];
+    [_rdIconOverride setTarget:nil];
+    [_rdIconOverride setAction:NULL];
+    [super dealloc];
 }
 
 - (NSString *) configTabName

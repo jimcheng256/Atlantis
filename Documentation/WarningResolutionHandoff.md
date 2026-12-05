@@ -2,11 +2,22 @@
 
 ## Resume here
 
-- Batch 148 paused before migrating the World Main and World Info
-  nib loaders. A hosted probe at `88b5d66` confirmed
-  [a world update discards unsaved Info edits](DiscoveredBugs.md#world-info-refresh-can-discard-unsaved-edits).
-  All 152 smoke tests passed, including the characterization probe.
-  The probe patch and capture are in `/tmp/atlantis-batch148-info-probe.7JJQnZ`.
+- [Batch 148](WarningResolutionArchive.md#batch-148-world-main-and-info-configuration)
+  migrates the World Main and World Info nib loaders. Commit `b835d39`
+  records two hosted tests showing
+  [world updates discarding unsaved Info edits](DiscoveredBugs.md#world-info-refresh-can-discard-unsaved-edits).
+  The behavior fix is deferred. All 153 hosted baseline tests passed at
+  `/tmp/atlantis-batch148-characterization.ZKCovy`.
+- The loader baseline was Atlantis `b835d39` and Lemuria `67a9eba`.
+  The hosted teardown test checks preference persistence and view
+  release. Four standalone Main editor checks passed before and after
+  the migration. The universal Debug build removed one warning per
+  loader per architecture, leaving 249 Atlantis, 692 Lemuria, and nine
+  other warning lines. All 154 hosted tests passed on Intel. The final capture is in
+  `/tmp/atlantis-batch148-final.v0mDo7`.
+
+## Batch 147 checkpoint
+
 - [Batch 147](WarningResolutionArchive.md#batch-147-display-status-text-configuration)
   migrates the Display Status Text editor. The baseline was Atlantis
   `668f09b` and Lemuria `67a9eba`. The hosted test verified the default

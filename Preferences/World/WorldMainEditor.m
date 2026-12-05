@@ -15,7 +15,7 @@
 {
     self = [super initWithWorld:prefs forCharacter:character];
     if (self) {
-        [NSBundle loadNibNamed:@"WorldConf_Main" owner:self];
+        [self loadConfigurationNibNamed:@"WorldConf_Main"];
         [_rdHostName setDelegate:self];
         [_rdHostPort setDelegate:self];
         [_rdCharacterInternal setDelegate:self];
@@ -34,6 +34,17 @@
         [self worldWasUpdated:nil];
     }
     return self;
+}
+
+- (void) dealloc
+{
+    [_rdHostName setDelegate:nil];
+    [_rdHostPort setDelegate:nil];
+    [_rdCharacterInternal setDelegate:nil];
+    [_rdCharacterName setDelegate:nil];
+    [_rdCharacterPass setDelegate:nil];
+    [_rdWorldName setDelegate:nil];
+    [super dealloc];
 }
 
 - (NSString *) configTabName
