@@ -225,6 +225,57 @@ final class EventRemovalTests: XCTestCase {
     }
 
     @MainActor
+    func testNestedConditionEditorsReleaseTheirViews() throws {
+        for className in ["Condition_CollectedConditions", "Condition_Negate"] {
+            weak var parentView: NSView?
+            weak var childView: NSView?
+            weak var childCondition: BaseCondition?
+            try autoreleasepool {
+                let type = try XCTUnwrap(NSClassFromString(className) as? BaseCondition.Type)
+                let parent = type.init()
+                let view = try XCTUnwrap(parent.conditionConfigurationView())
+                parentView = view
+                let window = testHostWindow(for: view)
+                defer {
+                    window.contentView = nil
+                    window.close()
+                }
+
+                if className == "Condition_CollectedConditions" {
+                    let childType = try XCTUnwrap(NSClassFromString("Condition_StringMatch") as? BaseCondition.Type)
+                    let child = childType.init()
+                    parent.perform(NSSelectorFromString("newConditionPicked:context:"), with: child, with: nil)
+                    let chain = try XCTUnwrap(parent.value(forKey: "rdConditionsChain") as? RDChainedListView)
+                    childView = try XCTUnwrap(chain.item(atPosition: 0)?.mainContentView())
+                    childCondition = child
+                    XCTAssertTrue(child.conditionConfigurationView() === childView)
+                } else {
+                    let picker = try XCTUnwrap(parent.value(forKey: "rdConditionPicker") as? NSPopUpButton)
+                    let chain = try XCTUnwrap(parent.value(forKey: "rdDisplayView") as? RDChainedListView)
+                    picker.selectItem(withTitle: "Text: Matches Pattern")
+                    XCTAssertEqual(picker.titleOfSelectedItem, "Text: Matches Pattern")
+                    parent.perform(try XCTUnwrap(picker.action), with: picker)
+                    let oldRow = try XCTUnwrap(chain.item(atPosition: 0))
+                    XCTAssertNotNil(oldRow.mainContentView())
+
+                    picker.selectItem(withTitle: "Variable: Matches Pattern")
+                    XCTAssertEqual(picker.titleOfSelectedItem, "Variable: Matches Pattern")
+                    parent.perform(try XCTUnwrap(picker.action), with: picker)
+                    XCTAssertNil(oldRow.mainContentView())
+                    childView = try XCTUnwrap(chain.item(atPosition: 0)?.mainContentView())
+                    childCondition = try XCTUnwrap(parent.value(forKey: "rdChildCondition") as? BaseCondition)
+                }
+                XCTAssertNotNil(childView)
+                XCTAssertNotNil(childCondition)
+                XCTAssertTrue(parent.conditionConfigurationView() === view)
+            }
+            XCTAssertNil(parentView, className)
+            XCTAssertNil(childView, className)
+            XCTAssertNil(childCondition, className)
+        }
+    }
+
+    @MainActor
     func testPatternConditionViewsReleaseAfterRemoval() throws {
         let collection = ToolbarCollection()
         let pane = ToolbarEventPreferences(collection: collection, save: {})

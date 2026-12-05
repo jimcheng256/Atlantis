@@ -10,11 +10,14 @@
 #import "ConditionPicker.h"
 #import "ConditionClasses.h"
 #import "RDAtlantisMainController.h"
+#import "RDAtlantisEventItem.h"
 #include <limits.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
 
-@implementation Condition_CollectedConditions
+@implementation Condition_CollectedConditions {
+    NSArray *_configurationNibObjects;
+}
 
 #pragma mark Initialization
 
@@ -42,13 +45,10 @@
 {
     self = [super initWithCoder:coder];
     if (self) {
-        _rdConditions = [coder decodeObjectForKey:@"collection.conditions"];
-        
-        if (_rdConditions) {
-            _rdConditions = [_rdConditions mutableCopy];
-        }
-        else {
-            _rdConditions = [[NSArray array] mutableCopy];
+        NSArray *conditions = [coder decodeObjectForKey:@"collection.conditions"];
+        if (conditions) {
+            [_rdConditions release];
+            _rdConditions = [conditions mutableCopy];
         }
         _rdConditionsAnded = [coder decodeBoolForKey:@"collection.anded"];
     }
@@ -65,6 +65,13 @@
 
 - (void) dealloc
 {
+    [_rdConditionsAndedPicker setTarget:nil];
+    [_rdConditionsAndedPicker setAction:NULL];
+    [_rdRemoveConditionButton setTarget:nil];
+    [_rdRemoveConditionButton setAction:NULL];
+    [_rdAddConditionButton setMenu:nil forSegment:0];
+    [_rdConditionsChain removeAllItems];
+    [_configurationNibObjects release];
     [_rdConditions release];
     [super dealloc];
 }
@@ -146,7 +153,7 @@
 {
     [_rdConditions addObject:condition];
     
-    RDChainedListItem *item = [[RDChainedListItem alloc] initWithFrame:NSMakeRect(0,0,300,200)];
+    RDChainedListItem *item = [[RDAtlantisConditionItem alloc] initWithFrame:NSMakeRect(0,0,300,200)];
     [item setTitle:[condition conditionName]];
     [item setMainContentView:[condition conditionConfigurationView]];
     [item setAlternateContentView:[condition conditionConfigurationView]];
@@ -166,7 +173,7 @@
     
     [_rdConditions addObject:condition];
     
-    RDChainedListItem *item = [[RDChainedListItem alloc] initWithFrame:NSMakeRect(0,0,300,200)];
+    RDChainedListItem *item = [[RDAtlantisConditionItem alloc] initWithFrame:NSMakeRect(0,0,300,200)];
     [item setTitle:[condition conditionName]];
     [item setMainContentView:[condition conditionConfigurationView]];
     [item setAlternateContentView:[condition conditionConfigurationView]];
@@ -191,7 +198,10 @@
 - (NSView *) conditionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"CondConf_Collection" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"CondConf_Collection" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
 
         [_rdConditionsAndedPicker setTarget:self];
         [_rdConditionsAndedPicker setAction:@selector(conditionAndedChanged:)];
@@ -211,7 +221,7 @@
         BaseCondition *conditionWalk;
         
         while (conditionWalk = [conditionEnum nextObject]) {
-            RDChainedListItem *item = [[RDChainedListItem alloc] initWithFrame:NSMakeRect(0,0,300,200)];
+            RDChainedListItem *item = [[RDAtlantisConditionItem alloc] initWithFrame:NSMakeRect(0,0,300,200)];
             
             [item setTitle:[conditionWalk conditionName]];
             [item setMainContentView:[conditionWalk conditionConfigurationView]];

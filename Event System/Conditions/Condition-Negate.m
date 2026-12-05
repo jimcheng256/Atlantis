@@ -8,6 +8,7 @@
 
 #import "Condition-Negate.h"
 #import "RDAtlantisMainController.h"
+#import "RDAtlantisEventItem.h"
 #import "ConditionClasses.h"
 #import <objc/runtime.h>
 #import <objc/message.h>
@@ -18,7 +19,9 @@
 @end
 
 
-@implementation Condition_Negate
+@implementation Condition_Negate {
+    NSArray *_configurationNibObjects;
+}
 
 #pragma Event System Protocol
 
@@ -48,10 +51,8 @@
 {
     self = [super initWithCoder:coder];
     if (self) {
-        _rdChildCondition = [coder decodeObjectForKey:@"negatedCondition"];
-        if (_rdChildCondition) {
-            [_rdChildCondition retain];
-        }
+        [_rdChildCondition release];
+        _rdChildCondition = [[coder decodeObjectForKey:@"negatedCondition"] retain];
     }
     return self;
 }
@@ -62,9 +63,22 @@
     [coder encodeObject:_rdChildCondition forKey:@"negatedCondition"];
 }
 
+- (void) dealloc
+{
+    if (_rdDisplayView) {
+        [NSObject cancelPreviousPerformRequestsWithTarget:_rdDisplayView selector:@selector(setHidden:) object:nil];
+        [_rdDisplayView removeAllItems];
+    }
+    [_rdConditionPicker setTarget:nil];
+    [_rdConditionPicker setAction:NULL];
+    [_configurationNibObjects release];
+    [_rdChildCondition release];
+    [super dealloc];
+}
+
 - (void) resetContentView
 {
-    RDChainedListItem *item = [[RDChainedListItem alloc] initWithFrame:NSMakeRect(0,0,300,200)];
+    RDChainedListItem *item = [[RDAtlantisConditionItem alloc] initWithFrame:NSMakeRect(0,0,300,200)];
     RDChainedListItem *old = [_rdDisplayView itemAtPosition:0];
     [_rdDisplayView setHidden:YES];
 
@@ -97,13 +111,12 @@
         
     Class newClass = [conditionClasses objectAtIndex:(NSUInteger)index];
     if (newClass && ![_rdChildCondition isKindOfClass:newClass]) {    
-        newCondition = (id)class_createInstance(newClass,0);
-        [newCondition init];
+        newCondition = [(BaseCondition *)class_createInstance(newClass, 0) init];
     }
     
     if (newCondition) {
         BaseCondition *oldCondition = _rdChildCondition;
-        _rdChildCondition = [newCondition retain];
+        _rdChildCondition = newCondition;
 
         if (_rdInternalConfigurationView) {
             [self resetContentView];
@@ -133,7 +146,10 @@
 - (NSView *) conditionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"CondConf_Negate" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"CondConf_Negate" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
         [_rdConditionPicker removeAllItems];
         NSArray *conditionClasses = [[[RDAtlantisMainController controller] eventConditions] conditions];
         NSEnumerator *classEnum = [conditionClasses objectEnumerator];

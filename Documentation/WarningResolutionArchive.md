@@ -2878,3 +2878,11 @@ connections on teardown. Discarded Event Editor condition rows release
 their references to the reusable view. Hosted tests cover reopening with
 edited fields, archive round trips, and row refresh, cancellation, and
 confirmed removal. See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 142, Complex and Negated Condition configuration
+
+Commit `7bdeef6` records the hosted test that reproduces a missing child
+in a newly created Complex Condition. The loader migration preserves
+the current initialization behavior. Both editors own their top-level
+nib objects, detach their nested rows, and release the views they own.
+See the [handoff](WarningResolutionHandoff.md#resume-here).
