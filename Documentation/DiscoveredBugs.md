@@ -1009,6 +1009,21 @@ Verify with a local MCCP fixture that disconnects mid-stream, and
 check allocations across repeated sessions. Consider a fixed output
 buffer that inflate drains in a loop.
 
+## MCP Local Editor remains open when its world closes
+
+The [MCP edit handler](../MCP%20System/MCPEditHandler.m) leaves the
+editor controller's creation reference in place. The
+[editor](../MCP%20System/MCPLocalEditor.m) stores the world without
+retaining it and uses that reference when sending an edit. The window
+has no world-close callback.
+
+A hosted probe at `2d4a5d7` opened the editor with a synthetic message,
+closed its world, and found the editor still visible. Closing the editor
+left its controller alive. The probe did not send an edit after closing
+the world or establish when the world object deallocates. The probe
+patch and capture are under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
+Review window ownership and pending edits on world closure together.
+
 ## Generate unguessable MCP session keys
 
 GitHub issue: [#28](https://github.com/jimcheng256/Atlantis/issues/28)

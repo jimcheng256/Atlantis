@@ -2,6 +2,12 @@
 
 ## Resume here
 
+- Batch 153 paused before migrating the MCP Local Editor loader.
+  A hosted probe at `2d4a5d7` confirmed the
+  [editor survives world closure and its controller survives editor closure](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
+  The probe is under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
+  Review editor ownership and pending drafts as described in the
+  [deferred MCP cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
 - [Batch 152](WarningResolutionArchive.md#batch-152-world-formatting-configuration)
   migrates the World Formatting loader. Commit `54fe2c7` records the
   [high-bit codepage overwrite](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids)
