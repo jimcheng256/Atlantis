@@ -320,6 +320,13 @@ and Open Specific Logfile has no log type. The
 lists them. All eleven `class_createInstance` call sites are unchanged
 at `795469f`.
 
+Batch 142 confirmed that a Complex Condition created through the Event
+Editor's Add Condition menu displays a child row even though its backing
+collection is absent. Running and saving the condition use that backing
+collection, so the displayed child is ignored. A directly initialized
+Complex Condition retains the same child in its collection. The hosted
+probe and log are in `/tmp/atlantis-batch142-complex-probe.bsqVJd`.
+
 Batch 133 confirmed that Computer Idle also loses its 600-second default.
 The production condition registry created a zero-second condition that
 matched a successful HID read of zero nanoseconds. A directly initialized

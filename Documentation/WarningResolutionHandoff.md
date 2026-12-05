@@ -2,6 +2,12 @@
 
 ## Resume here
 
+- Batch 142 paused before migrating the Complex and Negated Condition
+  nib loaders. A hosted probe at `7e7dda3` reproduced the
+  [child lost at creation](DiscoveredBugs.md#event-creation-skips-initialization-and-loses-the-world-idle-default)
+  through the real Event Editor. The probe patch and isolated smoke
+  capture are under `/tmp/atlantis-batch142-complex-probe.bsqVJd`.
+  Review the shared creation behavior before changing it.
 - Increment 5 is through [batch 141](WarningResolutionArchive.md#batch-141-string-match-and-variable-match-configuration).
   Batch 141 first [corrected the Variable Match menu order](DiscoveredBugs.md#align-variable-match-menu-labels-with-their-match-types)
   in a separate commit. The hosted test reproduced four incorrect labels

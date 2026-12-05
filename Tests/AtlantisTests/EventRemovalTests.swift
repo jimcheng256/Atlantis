@@ -196,6 +196,35 @@ final class EventRemovalTests: XCTestCase {
     }
 
     @MainActor
+    func testNewComplexConditionDisplaysChildWithoutStoringIt() throws {
+        let collection = ToolbarCollection()
+        let pane = ToolbarEventPreferences(collection: collection, save: {})
+        defer { withExtendedLifetime(pane) {} }
+        let view = try XCTUnwrap(pane.preferencePaneView())
+        let editor = try XCTUnwrap(testPreferenceTable(in: view)?.dataSource as? EventEditor)
+        let window = testHostWindow(for: view)
+        defer { window.close() }
+        editor.addEvent(nil)
+        let event = try XCTUnwrap(collection.events()?.first as? EventDataProtocol)
+        let complexType = try XCTUnwrap(NSClassFromString("Condition_CollectedConditions") as? BaseCondition.Type)
+        let complexPick = NSMenuItem()
+        complexPick.representedObject = complexType
+        editor.addCondition(complexPick)
+        let fromMenu = try XCTUnwrap(event.eventConditions()?.first as? BaseCondition)
+
+        let childPick = NSMenuItem()
+        childPick.representedObject = try XCTUnwrap(NSClassFromString("Condition_ViewActive") as? BaseCondition.Type)
+        for (condition, storesChild) in [(fromMenu, false), (complexType.init(), true)] {
+            XCTAssertNotNil(condition.conditionConfigurationView())
+            condition.perform(NSSelectorFromString("addCondition:"), with: childPick)
+            let chain = try XCTUnwrap(condition.value(forKey: "rdConditionsChain") as? RDChainedListView)
+            XCTAssertNotNil(chain.item(atPosition: 0), "Both editors display the added child")
+            let children = condition.value(forKey: "rdConditions") as? [BaseCondition]
+            XCTAssertEqual(children?.count ?? 0, storesChild ? 1 : 0)
+        }
+    }
+
+    @MainActor
     func testPatternConditionViewsReleaseAfterRemoval() throws {
         let collection = ToolbarCollection()
         let pane = ToolbarEventPreferences(collection: collection, save: {})
