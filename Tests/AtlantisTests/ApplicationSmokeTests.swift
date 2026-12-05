@@ -5,6 +5,117 @@ import XCTest
 
 @MainActor
 final class ApplicationSmokeTests: XCTestCase {
+    func testCreatesAndEditsHotkeyInDisposableProfile() throws {
+        let environment = ProcessInfo.processInfo.environment
+        try XCTSkipUnless(RDAtlantisHasProfile() && environment["ATLANTIS_SMOKE_PROFILE"] != nil,
+                          "Run with Tests/Smoke/run.py and a disposable profile")
+        let profile = try XCTUnwrap(environment["ATLANTIS_SMOKE_PROFILE"])
+        XCTAssertEqual(Bundle.main.bundleIdentifier, environment["ATLANTIS_SMOKE_BUNDLE_ID"])
+        let archive = URL(fileURLWithPath: RDAtlantisStoragePath("hotkeys.akb"))
+        let parent = archive.deletingLastPathComponent().resolvingSymlinksInPath().path
+        let expected = URL(fileURLWithPath: profile).resolvingSymlinksInPath().path
+        guard parent == expected, archive.lastPathComponent == "hotkeys.akb" else {
+            XCTFail("Hotkey archive is outside the disposable profile")
+            return
+        }
+        let originalArchive = FileManager.default.fileExists(atPath: archive.path) ? try Data(contentsOf: archive) : nil
+        let main = try XCTUnwrap(RDPreferenceMainController())
+        let collection = try XCTUnwrap(main.value(forKey: "rdHotkeys") as? HotkeyCollection)
+        let originalEvents = try XCTUnwrap(collection.events() as? [HotkeyEvent])
+        main.openPreferences(nil)
+        let preferences = try XCTUnwrap(main.value(forKey: "rdPreferenceWindow") as? AtlantisPreferenceController)
+        let window = try XCTUnwrap(preferences.window)
+        defer {
+            if let sheet = window.attachedSheet {
+                window.endSheet(sheet, returnCode: .cancel)
+            }
+            window.close()
+            for case let event as HotkeyEvent in collection.events() ?? []
+                where !originalEvents.contains(where: { $0 === event }) {
+                collection.removeEvent(event)
+            }
+            if let originalArchive {
+                XCTAssertNoThrow(try originalArchive.write(to: archive, options: .atomic))
+            } else if FileManager.default.fileExists(atPath: archive.path) {
+                XCTAssertNoThrow(try FileManager.default.removeItem(at: archive))
+            }
+        }
+
+        let items = try XCTUnwrap(window.toolbar?.items)
+        let hotkeys = try XCTUnwrap(items.first { $0.label == "Hotkeys" })
+        func selectPane(_ item: NSToolbarItem) throws {
+            XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(item.action), to: item.target, from: item))
+        }
+        func button(action: Selector, in view: NSView) -> NSButton? {
+            if let button = view as? NSButton, button.action == action { return button }
+            return view.subviews.lazy.compactMap { button(action: action, in: $0) }.first
+        }
+        func capture(_ keyCode: UInt16, characters: String) throws {
+            let sheet = try XCTUnwrap(window.attachedSheet)
+            let input = try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [.option, .shift], timestamp: 0,
+                windowNumber: sheet.windowNumber, context: nil, characters: characters,
+                charactersIgnoringModifiers: characters, isARepeat: false, keyCode: keyCode
+            ))
+            sheet.sendEvent(input)
+            let ok = try XCTUnwrap(button(action: NSSelectorFromString("ok:"), in: try XCTUnwrap(sheet.contentView)))
+            ok.performClick(nil)
+            XCTAssertNil(window.attachedSheet)
+        }
+        func savedHotkeys() throws -> [HotkeyEvent] {
+            let decoder = try NSKeyedUnarchiver(forReadingFrom: Data(contentsOf: archive))
+            decoder.requiresSecureCoding = false
+            defer { decoder.finishDecoding() }
+            let saved = try XCTUnwrap(decoder.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? HotkeyCollection)
+            return try XCTUnwrap(saved.events() as? [HotkeyEvent])
+        }
+
+        try selectPane(hotkeys)
+        let view = try XCTUnwrap(window.contentView)
+        let add = try XCTUnwrap(button(action: NSSelectorFromString("addEvent:"), in: view))
+        add.performClick(nil)
+        try capture(12, characters: "q")
+        XCTAssertEqual(collection.eventsCount(), originalEvents.count + 1)
+        let created = try XCTUnwrap(collection.events()?.last as? HotkeyEvent)
+        XCTAssertEqual(created.keyCombo().keyCode(), 12)
+        XCTAssertEqual(created.keyCombo().modifiers(), 0xA00)
+
+        try selectPane(try XCTUnwrap(items.first { $0.label == "General" }))
+        XCTAssertEqual(try savedHotkeys().last?.keyCombo().keyCode(), 12)
+        try selectPane(hotkeys)
+        let table = try XCTUnwrap(testPreferenceTable(in: try XCTUnwrap(window.contentView)))
+        let column = table.column(withIdentifier: NSUserInterfaceItemIdentifier("eventName"))
+        XCTAssertGreaterThanOrEqual(column, 0)
+        let cell = table.frameOfCell(atColumn: column, row: originalEvents.count)
+        let clickPoint = table.convert(NSPoint(x: cell.midX, y: cell.midY), to: nil)
+        // Supply the window and click point AppKit would resolve for a double-click.
+        do {
+            let keyGetter = try XCTUnwrap(class_getInstanceMethod(NSApplication.self, #selector(getter: NSApplication.keyWindow)))
+            let pointGetter = try XCTUnwrap(class_getInstanceMethod(NSWindow.self, #selector(getter: NSWindow.mouseLocationOutsideOfEventStream)))
+            let keyWindow: @convention(block) (NSApplication) -> NSWindow? = { _ in window }
+            let point: @convention(block) (NSWindow) -> NSPoint = { _ in clickPoint }
+            let keyReplacement = imp_implementationWithBlock(keyWindow)
+            let pointReplacement = imp_implementationWithBlock(point)
+            let originalKeyGetter = method_setImplementation(keyGetter, keyReplacement)
+            let originalPointGetter = method_setImplementation(pointGetter, pointReplacement)
+            defer {
+                method_setImplementation(pointGetter, originalPointGetter)
+                method_setImplementation(keyGetter, originalKeyGetter)
+                imp_removeBlock(pointReplacement)
+                imp_removeBlock(keyReplacement)
+            }
+            XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(table.doubleAction), to: table.target, from: table))
+        }
+        try capture(13, characters: "w")
+        XCTAssertEqual(collection.eventsCount(), originalEvents.count + 1)
+        XCTAssertEqual(created.keyCombo().keyCode(), 13)
+        window.close()
+        let saved = try savedHotkeys()
+        XCTAssertEqual(saved.count, originalEvents.count + 1)
+        XCTAssertEqual(saved.last?.keyCombo().keyCode(), 13)
+        XCTAssertEqual(saved.last?.keyCombo().modifiers(), 0xA00)
+    }
+
     func testLiveReconnectDiscardsWorldInfoDraft() async throws {
         let fixture = try LoopbackFixture()
         defer { fixture.stop() }

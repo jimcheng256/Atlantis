@@ -77,6 +77,11 @@ The archive tests write to temporary files. Hotkeys verifies decoding with
 the app's legacy loader. Toolbar Events verifies the pane's save callback
 with the same collection format used by the unchanged application save path.
 
+The application smoke test opens Preferences, creates a hotkey from the
+Hotkeys pane, edits it through the key column's double-click action, and
+reads back each saved shortcut from the disposable profile. Run it with
+the [staged smoke runner](WarningResolutionWorkplan.md#automated-application-smoke-tests).
+
 See the [six-pane workplan](PreferencePaneWorkplan.md) for pass order and regression targets.
 
 ## Address Book formatting defaults
