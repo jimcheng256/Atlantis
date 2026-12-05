@@ -2,6 +2,11 @@
 
 ## Resume here
 
+- Batch 151 paused before migrating the World Spawn loader. A hosted
+  probe at `be6f894` confirmed that opening and closing the editor can
+  [overwrite saved status bar visibility](DiscoveredBugs.md#opening-spawn-preferences-can-reset-status-bar-visibility).
+  All 158 hosted tests in the probe passed. The probe patch and smoke
+  capture are under `/tmp/atlantis-batch151-spawn-status-probe.QzFa9B`.
 - [Batch 150](WarningResolutionArchive.md#batch-150-script-action-configuration)
   migrates the script action editor. The baseline was Atlantis
   `323b411` and Lemuria `67a9eba`. The hosted check covers source

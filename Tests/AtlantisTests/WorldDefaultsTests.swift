@@ -4,6 +4,37 @@ import XCTest
 
 final class WorldDefaultsTests: XCTestCase {
     @MainActor
+    func testOpeningSpawnEditorResetsHiddenStatusBars() throws {
+        for hasChildSpawn in [false, true] {
+            let preferences = RDAtlantisWorldPreferences()
+            preferences.setPreference("Status bar fixture", forKey: "atlantis.world.name", withCharacter: nil)
+            preferences.setPreference(false, forKey: "atlantis.mainview.statusBar", withCharacter: nil)
+            if hasChildSpawn {
+                let record = try XCTUnwrap(RDSpawnConfigRecord(
+                    path: "Child", forPatterns: nil, withExceptions: nil,
+                    weight: 1, defaultsActive: true, activePatterns: nil, maxLines: 0,
+                    prefix: nil, statusBar: false))
+                preferences.setPreference(["Child": record], forKey: "atlantis.spawns", withCharacter: nil)
+                XCTAssertFalse(record.statusBar())
+            }
+
+            let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+            let tabs = try XCTUnwrap(editor.configView() as? NSTabView)
+            tabs.selectTabViewItem(withIdentifier: "Spawns")
+            editor.finishEditing()
+
+            let rootVisible = try XCTUnwrap(preferences.preference(forKey: "atlantis.mainview.statusBar",
+                                                                  withCharacter: nil, fallback: false) as? Bool)
+            XCTAssertEqual(rootVisible, !hasChildSpawn)
+            if hasChildSpawn {
+                let saved = try XCTUnwrap(preferences.preference(forKey: "atlantis.spawns", withCharacter: nil,
+                                                                 fallback: false) as? [String: RDSpawnConfigRecord])
+                XCTAssertTrue(try XCTUnwrap(saved["Child"]).statusBar())
+            }
+        }
+    }
+
+    @MainActor
     func testVariableAndHighlightViewsReleaseAfterSavingOnEditorTeardown() throws {
         let preferences = RDAtlantisWorldPreferences()
         preferences.setPreference(["key": "original"], forKey: "atlantis.userconf", withCharacter: nil)

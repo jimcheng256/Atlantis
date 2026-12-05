@@ -125,6 +125,23 @@ dictionary returned. The probe patch and smoke capture are in
 The hosted test `testWorldVariablesRestoresAnExternallyRemovedDictionary`
 records this behavior until the fix is ready.
 
+## Opening Spawn preferences can reset status bar visibility
+
+The [World Spawn editor](../Preferences/World/WorldSpawnEditor.m)
+loads the main spawn's saved settings only when the child-spawn
+dictionary exists. It loads child records without copying their saved
+status bar setting. The editor's records default to visible, and its
+final commit writes those values back without requiring an edit.
+
+A hosted probe at `be6f894` opened and closed Spawn preferences without
+editing. A world with no child-spawn dictionary lost its hidden main
+status bar setting. In a world with a child record, the hidden main
+status bar was preserved and the child's setting was reset to visible.
+The probe patch and smoke capture are in
+`/tmp/atlantis-batch151-spawn-status-probe.QzFa9B`.
+The hosted test `testOpeningSpawnEditorResetsHiddenStatusBars` records
+both cases until the editor preserves the saved values.
+
 ## Action Picker can update an event removed while its sheet is open
 
 The legacy [Action Picker](../Event%20System/ActionPicker.m) stores an
