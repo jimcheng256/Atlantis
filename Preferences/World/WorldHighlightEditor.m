@@ -22,7 +22,7 @@
 {
     self = [super initWithWorld:prefs forCharacter:character];
     if (self) {
-        [NSBundle loadNibNamed:@"WorldConf_Highlights" owner:self];
+        [self loadConfigurationNibNamed:@"WorldConf_Highlights"];
 
         [[_rdHighlightTypeColumn dataCell] removeAllItems];
         [[_rdHighlightTypeColumn dataCell] addItemWithTitle:@"begins with"];
@@ -57,10 +57,16 @@
 
 - (void) dealloc
 {
-    // The superclass calls finalCommit during teardown.
-    NSMutableArray *highlights = _rdHighlights;
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [self commitOnTeardown];
+    [self finishEditing];
+    [_rdHighlightsTable setDelegate:nil];
+    [_rdHighlightsTable setDataSource:nil];
+    [_rdHighlightPattern setDelegate:nil];
+    [_rdForegroundColorWell deactivate];
+    [_rdBackgroundColorWell deactivate];
+    [_rdHighlights release];
     [super dealloc];
-    [highlights release];
 }
 
 - (NSString *) configTabName

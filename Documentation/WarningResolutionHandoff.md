@@ -2,11 +2,23 @@
 
 ## Resume here
 
-- Batch 149 paused before migrating the World Variables and Highlights
-  nibs. A hosted probe at `325852b` demonstrated that World Variables
+- [Batch 149](WarningResolutionArchive.md#batch-149-world-variables-and-highlights-configuration)
+  migrates the World Variables and Highlights nibs.
+  Commit `6c1bb17` records the hosted test showing that World Variables
   [writes back a removed preference](DiscoveredBugs.md#world-variables-can-restore-removed-preferences).
-  All 155 hosted tests in the probe run passed. The probe patch and smoke
+  The behavior fix remains deferred. All 155 hosted baseline tests
+  passed. The probe patch and smoke
   capture are under `/tmp/atlantis-batch149-variable-probe.EbAgmj`.
+- The loader baseline was Atlantis `6c1bb17` and Lemuria `67a9eba`.
+  Nine standalone index checks passed before and after the migration.
+  All 156 hosted smoke tests passed on Intel, including persistence,
+  view release, and the unchanged bug characterization.
+  The universal Debug build removed four warning lines, leaving 245
+  Atlantis, 692 Lemuria, and nine other warning lines. The final
+  capture is under `/tmp/atlantis-batch149-final.cEj5ok`.
+
+## Batch 148 checkpoint
+
 - [Batch 148](WarningResolutionArchive.md#batch-148-world-main-and-info-configuration)
   migrates the World Main and World Info nib loaders. Commit `b835d39`
   records two hosted tests showing

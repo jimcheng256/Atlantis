@@ -2932,3 +2932,11 @@ The base tab owns the top-level objects through the final preference
 commit. Hosted tests cover persistence and view release. The reconnect
 and status bar characterization tests record the deferred Info draft
 loss. See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 149, World Variables and Highlights configuration
+
+Both tabs use the shared loader and complete their final preference
+commit before releasing their model and editor objects. Hosted coverage
+checks saved edits and view release. The test for restored world
+variables records the deferred behavior in commit `6c1bb17`. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

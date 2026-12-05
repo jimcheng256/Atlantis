@@ -23,7 +23,7 @@
     if (self) {
         _rdUserConf = [[NSDictionary dictionary] mutableCopy];
         _rdUserConfKeys = [[NSArray array] mutableCopy];
-        [NSBundle loadNibNamed:@"WorldConf_UserConf" owner:self];
+        [self loadConfigurationNibNamed:@"WorldConf_UserConf"];
         [_rdUserConfTable setDelegate:self];
         [_rdUserConfTable setDataSource:self];
         [self worldWasUpdated:nil];
@@ -33,11 +33,14 @@
 
 - (void) dealloc
 {
-    // The superclass calls finalCommit during teardown.
-    NSMutableDictionary *userConf = _rdUserConf;
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [self commitOnTeardown];
+    [self finishEditing];
+    [_rdUserConfTable setDelegate:nil];
+    [_rdUserConfTable setDataSource:nil];
+    [_rdUserConf release];
     [_rdUserConfKeys release];
     [super dealloc];
-    [userConf release];
 }
 
 - (NSString *) configTabName

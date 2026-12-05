@@ -4,6 +4,50 @@ import XCTest
 
 final class WorldDefaultsTests: XCTestCase {
     @MainActor
+    func testVariableAndHighlightViewsReleaseAfterSavingOnEditorTeardown() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(["key": "original"], forKey: "atlantis.userconf", withCharacter: nil)
+        weak var variablesView: NSView?
+        weak var highlightsView: NSView?
+        try autoreleasepool {
+            let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+            let tabs = try XCTUnwrap(editor.configView() as? NSTabView)
+            let window = NSWindow(contentRect: tabs.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = tabs
+            defer {
+                window.contentView = nil
+                window.close()
+            }
+            let pages = try XCTUnwrap(editor.value(forKey: "rdConfigPages") as? [WorldConfigurationTab])
+            let variables = try XCTUnwrap(pages.first { $0.configTabName() == "User Variables" })
+            let highlights = try XCTUnwrap(pages.first { $0.configTabName() == "Highlights" } as? WorldHighlightEditor)
+            variablesView = try XCTUnwrap(variables.configTabView())
+            highlightsView = try XCTUnwrap(highlights.configTabView())
+
+            tabs.selectTabViewItem(withIdentifier: "User Variables")
+            let variablesTable = try XCTUnwrap(variables.value(forKey: "rdUserConfTable") as? NSTableView)
+            let valueColumn = try XCTUnwrap(variablesTable.tableColumns.first { $0.identifier.rawValue == "userconfValue" })
+            variablesTable.dataSource?.tableView?(variablesTable, setObjectValue: "edited", for: valueColumn, row: 0)
+
+            tabs.selectTabViewItem(withIdentifier: "Highlights")
+            highlights.addHighlight(nil)
+            let highlightsTable = try XCTUnwrap(highlights.value(forKey: "rdHighlightsTable") as? NSTableView)
+            let patternColumn = try XCTUnwrap(highlightsTable.tableColumns.first { $0.identifier.rawValue == "highlightPattern" })
+            highlightsTable.dataSource?.tableView?(highlightsTable, setObjectValue: "edited pattern", for: patternColumn, row: 0)
+            editor.finishEditing()
+        }
+
+        XCTAssertEqual(preferences.preference(forKey: "atlantis.userconf", withCharacter: nil) as? [String: String],
+                       ["key": "edited"])
+        let savedHighlights = try XCTUnwrap(preferences.preference(forKey: "atlantis.highlights", withCharacter: nil) as? [NSObject])
+        let savedPattern = try XCTUnwrap(savedHighlights.first?.value(forKey: "pattern") as? NSObject)
+        XCTAssertEqual(savedPattern.value(forKey: "pattern") as? String, "edited pattern")
+        XCTAssertNil(variablesView)
+        XCTAssertNil(highlightsView)
+    }
+
+    @MainActor
     func testWorldVariablesRestoresAnExternallyRemovedDictionary() throws {
         let preferences = RDAtlantisWorldPreferences()
         let key = "atlantis.userconf"
