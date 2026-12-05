@@ -17,6 +17,11 @@
   rechecked with full paths, batches 155 to 160 had identical sites.
   Captures are under
   `~/Developer/atlantis-captures/2026-12-05-batch153-mcp-local-editor`.
+- The MCP editor ownership investigation is logged in
+  [Discovered Bugs](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes),
+  with three related entries: Send dropped while disconnected, closed
+  worlds never deallocated, and the unretained output timer. They are
+  deferred so that work stays on the increment goal.
 - Batches 155 to 160 complete the small fixes for the
   [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots).
   The RhostMUSH load is on hold. Draft loss on unrelated updates,

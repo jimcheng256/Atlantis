@@ -1189,6 +1189,85 @@ world closes. The editor then no longer needs to outlive its window, and
 Send cannot reach a closed world. Cover Send, Close, world closure with
 the editor open, and controller release.
 
+An investigation at `5aa14d8` on 2026-12-05 refined this proposal, from
+the source and a hosted probe. Send after world closure does not crash
+today only because
+[closed worlds are never deallocated](#closed-world-instances-are-never-deallocated);
+it reaches a disconnected world, which
+[drops the response silently](#mcp-local-editor-send-is-dropped-while-disconnected).
+The fix must not rely on that leak. Proposed shape, about 60 lines:
+
+- `RDAtlantisWorldInstance` keeps a lazily created list of open local
+  editors, like its log file list. Test worlds made with plain `init`
+  have no list until one is needed. The edit handler asks the world to
+  open the editor and keeps no reference itself.
+- The editor observes `NSWindowWillCloseNotification` for its own window
+  and asks the world to remove it. The world retains and autoreleases
+  the editor before removing it, so the controller is not freed during
+  its own window's close. Cancel and the close button share this path.
+- `closeAndRemove` closes every open editor, next to `closeAllLogfiles`
+  and before disconnecting. Each editor clears its world pointer first,
+  and Send checks it.
+- The editor's world pointer stays unretained, since the world closes
+  its editors before going away and a retained pointer would form a
+  cycle.
+
+Flip the two batch 153 characterization tests to expect the controller
+released after Close and the editor closed with its world. Add tests for
+the close button, several editors on one world, Send after world closure
+sending nothing, and an unchanged Send response.
+
+Decide before starting: whether closing a world discards unsent editor
+text, as its other windows do, or asks first; and how Send behaves while
+disconnected, which the entry below covers.
+
+## MCP Local Editor Send is dropped while disconnected
+
+When the editor's world is disconnected, Send builds the response and
+calls `sendString:`. The [world instance](../Worlds/RDAtlantisWorldInstance.m)
+clears its output buffer on disconnect, so `sendDataRaw:` appends to
+`nil` and the response is lost. Send leaves the editor open and shows
+nothing, so the user cannot tell the edit was not sent. Found by source
+reading at `5aa14d8` on 2026-12-05; not yet reproduced in a test.
+
+Options: disable Send while disconnected, using the existing connect and
+disconnect notifications; or keep it enabled, report that the world is
+not connected, and keep the editor open. Review this with the
+[editor ownership change](#mcp-local-editor-remains-open-when-its-world-closes).
+
+## Closed world instances are never deallocated
+
+A hosted probe at `5aa14d8` on 2026-12-05 opened a temporary world,
+called `closeAndRemove`, drained the autorelease pool and ran the run
+loop for about one second, holding only weak references. The world was
+still alive, disconnected and marked as shutting down. The probe did not
+find what keeps it alive. Its source and log are in
+`~/Developer/atlantis-captures/2026-12-05-mcp-world-lifetime-probe`.
+
+Every closed world therefore keeps its spawns' state, buffers,
+preferences and observers' targets for the rest of the session.
+Fixing the leak will reach `dealloc` for the first time in practice, so
+fix it together with the
+[unretained output timer](#world-output-timer-is-never-retained-or-scheduled),
+and check teardown order across the world's subsystems.
+
+## World output timer is never retained or scheduled
+
+The [world instance](../Worlds/RDAtlantisWorldInstance.m) creates
+`_rdOutputTimer` with `timerWithTimeInterval:target:selector:userInfo:repeats:`,
+which returns an autoreleased timer that is not added to a run loop.
+The world neither retains nor schedules it, so the periodic
+`sendCurrentBuffer` flush never runs. `dealloc` later sends
+`invalidate` and `release` to the freed timer, which would likely crash
+once [closed worlds deallocate](#closed-world-instances-are-never-deallocated).
+Found by source reading at `5aa14d8` on 2026-12-05.
+
+Decide whether the flush is needed: `sendDataRaw:` already sends the
+buffer immediately, and keeps any unwritten remainder. If it is needed,
+schedule and retain the timer, invalidate it in `closeAndRemove` because
+it retains the world, and test that a partial write is flushed later.
+Otherwise remove the timer.
+
 ## Generate unguessable MCP session keys
 
 GitHub issue: [#28](https://github.com/jimcheng256/Atlantis/issues/28)
