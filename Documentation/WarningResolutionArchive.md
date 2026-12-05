@@ -3121,4 +3121,29 @@ Undo and marked text with an isolated pasteboard. Run it with
 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Tests/WarningResolution/test_mush_styled_paste.py -v`.
 The hosted test copies and pastes through the actual MUSH editor in the
 disposable app profile. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-165-checkpoint).
+
+### Batch 166, Address Book confirmation sheets
+
+The Address Book's shared Yes and No helper now presents an `NSAlert`
+with a window completion handler. It replaces the legacy delegate sheet
+that passed an unretained `AddressBookRecord` through `contextInfo`. The
+handler retains its record until the sheet ends and performs the
+confirmed action only for `NSAlertFirstButtonReturn`. Duplicate
+connection, world removal and character removal each use a named action
+on the record: `connectAnotherCopyOfRecord:`, `removeWorldRecord:` and
+`removeCharacterRecord:`. Return still selects Yes and Escape selects No.
+
+Under the [recorded decision](WarningResolutionHandoff.md#decision-cancel-pending-confirmations-on-collection-replacement),
+`setWorldCollection:` ends any pending confirmation with the No result
+before it releases the old records. The Address Book tracks one pending
+confirmation. A second request while one is attached is ignored, so it
+cannot replace the confirmation the user is answering.
+
+The hosted tests cover Yes and No for both removals and a second
+connection to the loopback fixture. They also replace the collection
+while each confirmation is attached. Before the change, all three
+replacement checks failed with the sheet still attached. Afterward, the
+sheet closes, nothing is removed or connected, and the old record is
+released. A later confirmation on the replacement collection still
+works. See the [handoff](WarningResolutionHandoff.md#resume-here).

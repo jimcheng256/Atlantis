@@ -223,12 +223,14 @@ AddressBook *s_addyBook = nil;
 - (void) loadExpands;
 - (void) saveExpands;
 - (void) connectionStatesChanged:(NSNotification *) notification;
+- (void) cancelPendingConfirmation;
 @end
 
 
 
 @implementation AddressBook {
     NSArray *_rdNibObjects;
+    NSAlert *_rdPendingConfirmation;
 }
 
 - (id) init
@@ -289,6 +291,7 @@ AddressBook *s_addyBook = nil;
     [_rdWorldRecords release];
     [_rdWorlds release];
     [_rdNibObjects release];
+    [_rdPendingConfirmation release];
     [super dealloc];
 }
 
@@ -454,6 +457,9 @@ AddressBook *s_addyBook = nil;
 
 - (void) setWorldCollection:(WorldCollection *)collection
 {
+    // A pending confirmation belongs to the outgoing records. End it with No
+    // before releasing them.
+    [self cancelPendingConfirmation];
     [_rdWorlds release];
     _rdWorlds = [collection retain];
     [_rdWorldRecords removeAllObjects];
@@ -821,45 +827,68 @@ AddressBook *s_addyBook = nil;
     return result;
 }
 
-- (void) askQuestion:(NSString *) question info:(NSString *) info action:(SEL)selector context:(void *) context
+- (void) askQuestion:(NSString *) question info:(NSString *) info record:(AddressBookRecord *) record action:(SEL) selector
 {
-    NSAlert *alert =
-        [NSAlert alertWithMessageText:question defaultButton:@"Yes" alternateButton:@"No" otherButton:nil informativeTextWithFormat:@"%@", info];
+    // The window has one confirmation at a time. A second request cannot
+    // replace the one the user is answering.
+    if (_rdPendingConfirmation)
+        return;
 
-    NSArray *buttons = [alert buttons];
-    NSButton *noButton = [buttons objectAtIndex:1];
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setMessageText:question];
+    [alert setInformativeText:info];
+    [alert addButtonWithTitle:@"Yes"];
+    NSButton *noButton = [alert addButtonWithTitle:@"No"];
     [noButton setKeyEquivalent:@"\e"];
-    
-    [alert beginSheetModalForWindow:[self window] modalDelegate:self didEndSelector:selector contextInfo:context];
+
+    _rdPendingConfirmation = alert;
+    // __block keeps the handler from retaining the alert that holds it. The
+    // copied handler retains self and the record until the sheet ends.
+    __block NSAlert *presented = alert;
+    [alert beginSheetModalForWindow:[self window] completionHandler:^(NSModalResponse returnCode) {
+        if (_rdPendingConfirmation == presented) {
+            [_rdPendingConfirmation release];
+            _rdPendingConfirmation = nil;
+        }
+        if (returnCode == NSAlertFirstButtonReturn)
+            [self performSelector:selector withObject:record];
+    }];
 }
 
-- (void)handleConnectResult:(NSAlert *)alert returnCode:(int)returnCode  contextInfo:(void  *)contextInfo
+- (void) cancelPendingConfirmation
 {
-    AddressBookRecord *current = (AddressBookRecord *) contextInfo;
-    
-    if (returnCode == NSAlertDefaultReturn) {
-    
-        NSString *basePath = [[current world] basePathForCharacter:[current character]];
-        NSString *result;
-        
-        BOOL done = NO;
-        int counter = 2;
-        
-        while (!done) {
-            result = [NSString stringWithFormat:@"%@ (%d)", basePath, counter];
-            if ([[RDAtlantisMainController controller] connectedWorld:result]) {
-                counter++;
-            }
-            else {
-                done = YES;
-            }
+    NSAlert *alert = _rdPendingConfirmation;
+    if (!alert)
+        return;
+
+    _rdPendingConfirmation = nil;
+    NSWindow *sheet = [alert window];
+    [[sheet sheetParent] endSheet:sheet returnCode:NSAlertSecondButtonReturn];
+    [alert release];
+}
+
+- (void) connectAnotherCopyOfRecord:(AddressBookRecord *) current
+{
+    NSString *basePath = [[current world] basePathForCharacter:[current character]];
+    NSString *result;
+
+    BOOL done = NO;
+    int counter = 2;
+
+    while (!done) {
+        result = [NSString stringWithFormat:@"%@ (%d)", basePath, counter];
+        if ([[RDAtlantisMainController controller] connectedWorld:result]) {
+            counter++;
         }
-        
-        RDAtlantisWorldInstance *instance;
-        
-        instance = [[RDAtlantisWorldInstance alloc] initWithWorld:[current world] forCharacter:[current character] withBasePath:result];
-        [instance connectAndFocus];
-    } 
+        else {
+            done = YES;
+        }
+    }
+
+    RDAtlantisWorldInstance *instance;
+
+    instance = [[RDAtlantisWorldInstance alloc] initWithWorld:[current world] forCharacter:[current character] withBasePath:result];
+    [instance connectAndFocus];
 }
 
 - (void) connectWorldFromRecord:(AddressBookRecord *) current
@@ -878,7 +907,7 @@ AddressBook *s_addyBook = nil;
         instance = [[RDAtlantisMainController controller] connectedWorld:basePath];
         if (instance) {
             if ([instance isConnected]) {
-                [self askQuestion:@"Connect Another Copy?" info:@"This world is already connected at least once.  Do you really want to create a second connection?" action:@selector(handleConnectResult:returnCode:contextInfo:) context:current];
+                [self askQuestion:@"Connect Another Copy?" info:@"This world is already connected at least once.  Do you really want to create a second connection?" record:current action:@selector(connectAnotherCopyOfRecord:)];
             }
             else {
                 [instance connectAndFocus];
@@ -969,11 +998,9 @@ AddressBook *s_addyBook = nil;
     [newWorld release];
 }
 
-- (void)handleRemoveWorldResult:(NSAlert *)alert returnCode:(int)returnCode  contextInfo:(void  *)contextInfo
+- (void) removeWorldRecord:(AddressBookRecord *) current
 {
-    AddressBookRecord *current = (AddressBookRecord *) contextInfo;
-    
-    if (current && (returnCode == NSAlertDefaultReturn)) {   
+    if (current) {
         [current retain];
         for (AddressBookRecord *character in [current subitems]) {
             [self removeEditorForRecord:character];
@@ -992,7 +1019,7 @@ AddressBook *s_addyBook = nil;
     AddressBookRecord *current = [self currentSelection];
 
     if (current && ![current isCharacter]) {
-        [self askQuestion:@"Remove World?" info:@"Do you really want to remove this world and all its characters?" action:@selector(handleRemoveWorldResult:returnCode:contextInfo:) context:current];        
+        [self askQuestion:@"Remove World?" info:@"Do you really want to remove this world and all its characters?" record:current action:@selector(removeWorldRecord:)];
     }
 }
 
@@ -1030,11 +1057,9 @@ AddressBook *s_addyBook = nil;
     }
 }
 
-- (void)handleRemoveCharacterResult:(NSAlert *)alert returnCode:(int)returnCode  contextInfo:(void  *)contextInfo
+- (void) removeCharacterRecord:(AddressBookRecord *) current
 {
-    AddressBookRecord *current = (AddressBookRecord *) contextInfo;
-    
-    if (current && returnCode == NSAlertDefaultReturn) {
+    if (current) {
         [current retain];
         NSString *character = [current character];
         AddressBookRecord *parent = [self recordForWorld:[current world]];
@@ -1052,7 +1077,7 @@ AddressBook *s_addyBook = nil;
     AddressBookRecord *current = [self currentSelection];
 
     if (current && [current isCharacter]) {
-        [self askQuestion:@"Remove Character?" info:@"Do you really want to remove this character?" action:@selector(handleRemoveCharacterResult:returnCode:contextInfo:) context:current];        
+        [self askQuestion:@"Remove Character?" info:@"Do you really want to remove this character?" record:current action:@selector(removeCharacterRecord:)];
     }
 }
 

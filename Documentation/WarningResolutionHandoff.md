@@ -2,6 +2,25 @@
 
 ## Resume here
 
+- [Batch 166](WarningResolutionArchive.md#batch-166-address-book-confirmation-sheets)
+  migrates the Address Book's Yes and No confirmations to completion
+  handlers that retain their records. It applies the
+  [recorded decision](#decision-cancel-pending-confirmations-on-collection-replacement)
+  to cancel a pending confirmation when the world collection is
+  replaced. The baseline was Atlantis `82800d1` and Lemuria `67a9eba`.
+  With the new tests on the unchanged app, the staged suite ran 193
+  tests on Intel. Only the three collection replacement checks failed,
+  each with the sheet still attached. After the change, all 193 passed,
+  including Yes and No for both removals and a second loopback
+  connection. Compared with batch 165, the fresh universal Debug test
+  build removed exactly the ten warning lines from the five
+  `Worlds/AddressBook.m` sites, one per architecture. It left 209
+  Atlantis, 692 Lemuria and nine other warning lines. The
+  `AddressBook.xib` deployment warning remains for increment 6.
+  Captures are under `/tmp/atlantis-batch166.iQtbXB`.
+
+## Batch 165 checkpoint
+
 - [Batch 165](WarningResolutionArchive.md#batch-165-mush-styled-paste)
   replaces the deprecated insertion call in the MUSH editor's styled
   paste path. The standalone checks passed before and after for styling,
@@ -983,6 +1002,9 @@ Consequences:
 - `refreshWorldCollection` only adds records, so it needs no
   cancellation. Character removal is reachable only through the
   Address Book's own sheet.
+
+[Batch 166](WarningResolutionArchive.md#batch-166-address-book-confirmation-sheets)
+implemented this decision.
 
 Verification for the migration: ordinary Yes and No for duplicate
 connection, world removal and character removal. Also verify that

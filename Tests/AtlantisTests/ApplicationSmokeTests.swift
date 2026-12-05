@@ -1347,6 +1347,95 @@ final class ApplicationSmokeTests: XCTestCase {
         try await waitFor("second session to disconnect") { !world.isConnected() && fixture.closed.contains(1) }
     }
 
+    func testAddressBookConfirmsASecondConnection() async throws {
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        try await waitFor("fixture to listen") { (fixture.listener.port?.rawValue ?? 0) > 0 }
+        let port = try XCTUnwrap(fixture.listener.port)
+        let name = "Address Book copy \(UUID())"
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+        preferences.setPreference("127.0.0.1", forKey: "atlantis.world.host", withCharacter: nil)
+        preferences.setPreference(Int(port.rawValue), forKey: "atlantis.world.port", withCharacter: nil)
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let worldID = try XCTUnwrap(preferences.uuid())
+        defer { RDAtlantisDefaults().removeObject(forKey: "addressbook.expands:\(worldID)") }
+        var directories: [URL] = []
+        defer { for directory in directories { try? FileManager.default.removeItem(at: directory) } }
+        func makeCollection() throws -> WorldCollection {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            directories.append(directory)
+            return try XCTUnwrap(WorldCollection(worldDirectory: directory.path))
+        }
+        let collection = try makeCollection()
+        collection.addWorld(preferences)
+
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil, withBasePath: name))
+        defer { world.closeAndRemove() }
+        world.connect()
+        try await waitFor("first session to connect") { fixture.connections.count == 1 && world.isConnected() }
+
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let copyName = "\(name) (2)"
+        defer { controller.connectedWorld(copyName)?.closeAndRemove() }
+        let book = AddressBook()
+        let window = try XCTUnwrap(book.window)
+        defer { window.orderOut(nil) }
+        book.setWorldCollection(collection)
+        window.orderFront(nil)
+
+        func presentConfirmation() throws -> NSView {
+            book.focusWorld(preferences, forCharacter: nil)
+            book.connectWorld(nil)
+            let content = try XCTUnwrap(window.attachedSheet?.contentView)
+            func texts(in view: NSView) -> [String] {
+                ((view as? NSTextField).map { [$0.stringValue] } ?? []) + view.subviews.flatMap { texts(in: $0) }
+            }
+            XCTAssertTrue(texts(in: content).contains("Connect Another Copy?"))
+            return content
+        }
+        func click(_ title: String, in content: NSView) throws {
+            func findButton(in view: NSView) -> NSButton? {
+                if let button = view as? NSButton, button.title == title { return button }
+                return view.subviews.lazy.compactMap { findButton(in: $0) }.first
+            }
+            try XCTUnwrap(findButton(in: content)).performClick(nil)
+        }
+        func sheetClosed() async -> Bool {
+            do { try await waitFor("confirmation to close") { window.attachedSheet == nil } } catch { return false }
+            return true
+        }
+
+        try click("No", in: try presentConfirmation())
+        let declined = await sheetClosed()
+        XCTAssertTrue(declined)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(fixture.connections.count, 1)
+        XCTAssertNil(controller.connectedWorld(copyName))
+
+        _ = try presentConfirmation()
+        book.setWorldCollection(try makeCollection())
+        let cancelled = await sheetClosed()
+        XCTAssertTrue(cancelled, "Replacing the collection left the confirmation attached")
+        if let sheet = window.attachedSheet {
+            // Recover from a failed cancellation. The No result never reads the record.
+            window.endSheet(sheet, returnCode: .alertSecondButtonReturn)
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(fixture.connections.count, 1)
+        XCTAssertNil(controller.connectedWorld(copyName))
+
+        book.setWorldCollection(collection)
+        try click("Yes", in: try presentConfirmation())
+        let accepted = await sheetClosed()
+        XCTAssertTrue(accepted)
+        try await waitFor("second session to connect") { fixture.connections.count == 2 }
+        let copy = try XCTUnwrap(controller.connectedWorld(copyName))
+        try await waitFor("copy to report connected") { copy.isConnected() }
+        XCTAssertTrue(world.isConnected())
+    }
+
     func testWorldConnectsDisplaysOutputAndReconnects() async throws {
         let environment = ProcessInfo.processInfo.environment
         if let profile = environment["ATLANTIS_SMOKE_PROFILE"] {

@@ -526,6 +526,89 @@ final class AddressBookTests: XCTestCase {
     }
 
     @MainActor
+    func testDecliningCharacterRemovalKeepsTheCharacter() throws {
+        try withAddressBook { book, content, outline, world in
+            let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
+            book.focusWorld(world, forCharacter: "Test Character")
+            let character = try XCTUnwrap(configuration.selectedTabViewItem)
+
+            try respondToRemoval(in: book, with: "No") { book.removeCharacter(nil) }
+
+            XCTAssertTrue(world.hasCharacter("Test Character"))
+            XCTAssertEqual(outline.numberOfRows, 2)
+            XCTAssertEqual(configuration.tabViewItems.count, 2)
+            XCTAssertTrue(configuration.selectedTabViewItem === character)
+        }
+    }
+
+    @MainActor
+    func testReplacingTheCollectionCancelsAPendingWorldRemoval() throws {
+        try verifyReplacementCancelsRemoval(ofCharacter: false)
+    }
+
+    @MainActor
+    func testReplacingTheCollectionCancelsAPendingCharacterRemoval() throws {
+        try verifyReplacementCancelsRemoval(ofCharacter: true)
+    }
+
+    @MainActor
+    private func verifyReplacementCancelsRemoval(ofCharacter removeCharacter: Bool) throws {
+        final class WeakRecord { weak var value: NSObject? }
+        let record = WeakRecord()
+        try withAddressBook { book, _, outline, world in
+            let window = try XCTUnwrap(book.window)
+            let original = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let replacement = try XCTUnwrap(WorldCollection(worldDirectory: directory.path))
+            // Same character name, so a confirmation acting on the wrong record would be visible.
+            let replacementWorld = RDAtlantisWorldPreferences()
+            replacementWorld.setPreference("Replacement fixture", forKey: "atlantis.world.name", withCharacter: nil)
+            replacementWorld.addCharacter("Test Character")
+            let replacementID = try XCTUnwrap(replacementWorld.uuid())
+            defer { RDAtlantisDefaults().removeObject(forKey: "addressbook.expands:\(replacementID)") }
+            replacement.addWorld(replacementWorld)
+
+            window.orderFront(nil)
+            try autoreleasepool {
+                book.focusWorld(world, forCharacter: removeCharacter ? "Test Character" : nil)
+                record.value = try XCTUnwrap(outline.item(atRow: outline.selectedRow) as? NSObject)
+                if removeCharacter {
+                    book.removeCharacter(nil)
+                } else {
+                    book.removeWorld(nil)
+                }
+                XCTAssertNotNil(window.attachedSheet)
+                book.setWorldCollection(replacement)
+            }
+            let deadline = Date(timeIntervalSinceNow: 3)
+            while (window.attachedSheet != nil || record.value != nil) && Date() < deadline {
+                RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02))
+            }
+
+            XCTAssertNil(window.attachedSheet, "Replacing the collection left the confirmation attached")
+            if let sheet = window.attachedSheet {
+                // Recover from a failed cancellation. The No result never reads the record.
+                window.endSheet(sheet, returnCode: .alertSecondButtonReturn)
+                RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+            }
+            XCTAssertNil(record.value, "The obsolete confirmation kept its record")
+            XCTAssertEqual(original.count(), 1)
+            XCTAssertTrue(world.hasCharacter("Test Character"))
+            XCTAssertEqual(replacement.count(), 1)
+            XCTAssertTrue(replacementWorld.hasCharacter("Test Character"))
+            XCTAssertEqual(outline.numberOfRows, 1)
+
+            // The replacement collection's records still confirm normally.
+            book.focusWorld(replacementWorld, forCharacter: "Test Character")
+            try respondToRemoval(in: book, with: "Yes") { book.removeCharacter(nil) }
+            XCTAssertFalse(replacementWorld.hasCharacter("Test Character"))
+            XCTAssertTrue(world.hasCharacter("Test Character"))
+        }
+    }
+
+    @MainActor
     func testRebuildingWithAWorldWithoutAUUIDKeepsTheOutlineValid() throws {
         try withAddressBook { book, _, outline, world in
             let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
@@ -591,11 +674,15 @@ final class AddressBookTests: XCTestCase {
         show()
         let sheet = try XCTUnwrap(window.attachedSheet)
         let content = try XCTUnwrap(sheet.contentView)
-        func findButton(in view: NSView) -> NSButton? {
+        func findButton(_ title: String, in view: NSView) -> NSButton? {
             if let button = view as? NSButton, button.title == title { return button }
-            return view.subviews.lazy.compactMap { findButton(in: $0) }.first
+            return view.subviews.lazy.compactMap { findButton(title, in: $0) }.first
         }
-        try XCTUnwrap(findButton(in: content)).performClick(nil)
+        // Return confirms, either as Yes's key equivalent or as the panel's default button.
+        let yes = try XCTUnwrap(findButton("Yes", in: content))
+        XCTAssertTrue(yes.keyEquivalent == "\r" || (sheet.defaultButtonCell != nil && sheet.defaultButtonCell === yes.cell))
+        XCTAssertEqual(findButton("No", in: content)?.keyEquivalent, "\u{1B}")
+        try XCTUnwrap(findButton(title, in: content)).performClick(nil)
         let deadline = Date(timeIntervalSinceNow: 3)
         while window.attachedSheet != nil && Date() < deadline {
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02))
