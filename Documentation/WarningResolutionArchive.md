@@ -2886,3 +2886,11 @@ in a newly created Complex Condition. The loader migration preserves
 the current initialization behavior. Both editors own their top-level
 nib objects, detach their nested rows, and release the views they own.
 See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 143, Highlight Text configuration
+
+The action owns the editor nib objects and clears its color control
+connections on teardown. Replacing or disabling a color releases the
+previous value. The hosted test checks both rendered attributes,
+reopening the editor, disabling foreground color, and view release.
+See the [handoff](WarningResolutionHandoff.md#resume-here).

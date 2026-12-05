@@ -2,6 +2,20 @@
 
 ## Resume here
 
+- [Batch 143](WarningResolutionArchive.md#batch-143-highlight-text-configuration)
+  migrates the Highlight Text editor. The baseline was Atlantis
+  `6160c5c` and Lemuria `67a9eba`. The same hosted check verified both
+  colors, reopening, and disabling foreground color before and after
+  migration. The migrated view released after detaching from its host
+  window. The standalone pattern cursor check passed.
+- The universal Debug build removed one loader warning per architecture,
+  leaving 263 Atlantis, 692 Lemuria, and nine other warning lines.
+  All 147 hosted smoke tests passed on Intel.
+  Captures are under `/tmp/atlantis-batch143-baseline.qSEDDM` and
+  `/tmp/atlantis-batch143-final.SuYkeD`.
+
+## Batch 142 checkpoint
+
 - [Batch 142](WarningResolutionArchive.md#batch-142-complex-and-negated-condition-configuration)
   migrates the Complex and Negated Condition editors. Commit `7bdeef6`
   records the hosted test for the

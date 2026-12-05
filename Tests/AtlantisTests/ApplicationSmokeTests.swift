@@ -547,6 +547,62 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(releasedView)
     }
 
+    func testHighlightActionKeepsConfiguredColors() throws {
+        let type = try XCTUnwrap(NSClassFromString("Action_TextHighlight") as? BaseAction.Type)
+        let action = type.init()
+        let view = try XCTUnwrap(action.actionConfigurationView())
+        let foreground = try XCTUnwrap(action.value(forKey: "rdFgColorPicker") as? NSColorWell)
+        let background = try XCTUnwrap(action.value(forKey: "rdBgColorPicker") as? NSColorWell)
+        let foregroundToggle = try XCTUnwrap(action.value(forKey: "rdFgColorActive") as? NSButton)
+        let backgroundToggle = try XCTUnwrap(action.value(forKey: "rdBgColorActive") as? NSButton)
+        for (well, toggle, color) in [(foreground, foregroundToggle, NSColor.red),
+                                       (background, backgroundToggle, NSColor.blue)] {
+            XCTAssertTrue(well.isDescendant(of: view))
+            XCTAssertFalse(well.isEnabled)
+            XCTAssertTrue(toggle.target === action)
+            XCTAssertTrue(well.target === action)
+            toggle.state = .on
+            action.perform(try XCTUnwrap(toggle.action), with: toggle)
+            XCTAssertTrue(well.isEnabled)
+            well.color = color
+            action.perform(try XCTUnwrap(well.action), with: well)
+        }
+
+        let line = NSMutableAttributedString(string: "matched text")
+        let state = try XCTUnwrap(AtlantisState(string: line, inWorld: nil, for: nil))
+        _ = action.execute(for: state)
+        XCTAssertEqual(line.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor, .red)
+        XCTAssertEqual(line.attribute(.backgroundColor, at: 0, effectiveRange: nil) as? NSColor, .blue)
+
+        foregroundToggle.state = .off
+        action.perform(try XCTUnwrap(foregroundToggle.action), with: foregroundToggle)
+        background.color = .green
+        XCTAssertTrue(action.actionConfigurationView() === view)
+        XCTAssertFalse(foreground.isEnabled)
+        XCTAssertEqual(background.color, .blue)
+        line.removeAttribute(.foregroundColor, range: NSRange(location: 0, length: line.length))
+        _ = action.execute(for: state)
+        XCTAssertNil(line.attribute(.foregroundColor, at: 0, effectiveRange: nil))
+    }
+
+    func testHighlightActionReleasesItsDetachedEditor() throws {
+        let type = try XCTUnwrap(NSClassFromString("Action_TextHighlight") as? BaseAction.Type)
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let action = type.init()
+            let view = try XCTUnwrap(action.actionConfigurationView())
+            let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = view
+            releasedView = view
+            XCTAssertTrue(view.window === window)
+            window.contentView = nil
+            window.close()
+            XCTAssertNil(view.window)
+        }
+        XCTAssertNil(releasedView)
+    }
+
     func testPatternConditionEditorsRestoreEdits() throws {
         let endEditing = NSSelectorFromString("controlTextDidEndEditing:")
         for className in ["Condition_StringMatch", "Condition_VariableMatch"] {
