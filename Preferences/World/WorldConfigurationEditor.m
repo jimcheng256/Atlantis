@@ -146,7 +146,11 @@
     if (position >= 0 && (NSUInteger)position < [_rdConfigPages count]) {
         WorldConfigurationTab *tab = [_rdConfigPages objectAtIndex:position];
         if (tab) {
+            // Defer updates until the tab has saved every field, as commitAll
+            // does, so its own saves cannot reload fields it has yet to save.
+            [_rdPrefs beginSyncUpdate];
             [tab finalCommit];
+            [_rdPrefs endSyncUpdate];
         }
     }
     

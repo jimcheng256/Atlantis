@@ -46,10 +46,13 @@
 
 - (void) finalCommit
 {
+    // Read every field before saving any. A save can post a world update
+    // that reloads these controls, and the text storage string is live.
+    NSString *websiteString = [[[_rdWebsite stringValue] copy] autorelease];
+    NSString *descriptionString = [[[[_rdDescription textStorage] string] copy] autorelease];
+    NSImage *worldIcon = [[[_rdIconWell image] retain] autorelease];
+
     if (![self character]) {
-        NSString *websiteString = [_rdWebsite stringValue];
-        NSString *descriptionString = [[_rdDescription textStorage] string];
-        
         if (websiteString && [websiteString length]) {
             [[self preferences] setPreference:websiteString forKey:@"atlantis.world.website" withCharacter:[self character]];
         }
@@ -67,7 +70,6 @@
     }
 
     if (![self character] || ([_rdIconOverride state] == NSControlStateValueOn)) {
-        NSImage *worldIcon = [_rdIconWell image];
         if (worldIcon) {
             [[self preferences] setPreference:worldIcon forKey:@"atlantis.info.icon" withCharacter:[self character]];
         }

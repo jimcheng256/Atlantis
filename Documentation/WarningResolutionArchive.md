@@ -3008,4 +3008,13 @@ commits. See the [handoff](WarningResolutionHandoff.md#batch-157-checkpoint).
 records, so a world update posted while it builds editors, such as a
 lazily assigned UUID, no longer reaches released records. A hosted test
 rebuilds with a selected row and a world without a UUID. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-158-checkpoint).
+
+### Batch 159, tab-switch commits
+
+The world configuration editor commits the outgoing tab inside a sync
+update, as `commitAll` does. The Info tab reads its website,
+description and icon before saving any of them, because a save outside
+a sync update reloads the tab and its description string is live.
+Tests cover a tab switch and a direct commit with all three changed.
+See the [handoff](WarningResolutionHandoff.md#resume-here).

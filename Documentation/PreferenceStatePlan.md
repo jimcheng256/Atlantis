@@ -17,7 +17,7 @@ and are recorded by the hosted tests listed under
 | Increment | Status | Verification |
 | --- | --- | --- |
 | 0. Characterization baseline | Done in `41f080f` and `18cea87` | Hosted tests record each confirmed behavior. |
-| 1. Small local fixes | In progress, batches 155 to 158 done | Hosted suite for each batch |
+| 1. Small local fixes | In progress, batches 155 to 159 done | Hosted suite for each batch |
 | 2. Preference change records | Not started | |
 | 3. Typed settings and inheritance | Not started | |
 | 4. Editor drafts | Not started | |
@@ -162,7 +162,7 @@ separate warning-resolution batches.
 | Spawns loader | Done in batch 157. The Spawns tab loads the main spawn's weight, activity, line limit and status bar without requiring a spawn dictionary, and copies each child's status bar. | `testOpeningSpawnEditorKeepsHiddenStatusBars`, both `testSpawnEditorKeeps…StatusBarToggle` tests, and the status bar and main view assertions in the global, Address Book and round-trip tests |
 | RhostMUSH setting | Load `atlantis.world.rhost` into its checkbox. Candidate pending review. | The `rhost` assertions in the untouched round trip |
 | Removed collections | In World Variables, Events and Aliases, adopt a removal of a value the tab loaded from the store, unless World Variables holds unsaved edits. Keep a first draft for a world that never had the value. | `testWorldVariablesRestoresAnExternallyRemovedDictionary` and `testEventAndAliasTabsRestoreExternallyRemovedCollections` |
-| Tab switch commits | Commit the outgoing tab inside a sync update, as `commitAll` does. Copy the Info website, description and icon before saving any of them. | `testInfoTabSwitchDiscardsDescriptionWhenWebsiteAlsoChanged`, plus an icon case |
+| Tab switch commits | Done in batch 159. The configuration editor commits the outgoing tab inside a sync update, and Info reads its website, description and icon before saving any of them. | `testInfoTabSwitchSavesEveryChangedField` and `testInfoCommitOutsideASyncUpdateSavesEveryChangedField` |
 | Address Book rebuild | Done in batch 158. `setWorldCollection:` reloads the outline as soon as it releases its records. | `testRebuildingWithAWorldWithoutAUUIDKeepsTheOutlineValid`, which crashed the host against the old code |
 
 Draft loss from unrelated updates, implied spawn folders and character
@@ -265,7 +265,7 @@ increment that touches editors or windows.
 | `ApplicationSmokeTests.testSpawnEditorKeepsChildStatusBarToggle` | Fixed in batch 157 | 1 |
 | `WorldDefaultsTests.testWorldVariablesRestoresAnExternallyRemovedDictionary` | Removed variables restored | 1 |
 | `WorldDefaultsTests.testEventAndAliasTabsRestoreExternallyRemovedCollections` | Removed collections restored | 1 |
-| `WorldDefaultsTests.testInfoTabSwitchDiscardsDescriptionWhenWebsiteAlsoChanged` | Info description lost on tab switch | 1 |
+| `WorldDefaultsTests.testInfoTabSwitchSavesEveryChangedField` | Fixed in batch 159 | 1 |
 | `ApplicationSmokeTests.testLiveReconnectDiscardsWorldInfoDraft` | Info draft lost on reconnect | 2 |
 | `ApplicationSmokeTests.testStatusBarToggleDiscardsWorldInfoDraft` | Info draft lost on status bar toggle | 2 |
 | `WorldDefaultsTests.testMainTabDiscardsDraftOnConnectionStatsUpdate` | Main draft lost on statistics update | 2 |

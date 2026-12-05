@@ -2,6 +2,29 @@
 
 ## Resume here
 
+- [Batch 159](WarningResolutionArchive.md#batch-159-tab-switch-commits)
+  commits the outgoing configuration tab inside a sync update, and the
+  Info tab reads every field before saving any, so a
+  [tab switch](DiscoveredBugs.md#info-tab-switch-can-save-the-old-description)
+  no longer saves the old description or icon. The baseline was
+  Atlantis `b45b7b4` and Lemuria `67a9eba`. The two new tests failed
+  before the change. All 177 hosted tests passed on Intel afterward.
+  The fresh universal Debug build had 209 Atlantis, 692 Lemuria and 8
+  other warning lines, with the same Atlantis sites. Captures are under
+  `~/Developer/atlantis-captures/2026-12-05-batch159-tab-switch-commit`.
+- The [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots)
+  have one small fix still in progress: adopting removals in World
+  Variables, Events and Aliases. The RhostMUSH load is on hold.
+  Structural changes stay deferred.
+- Batch 153 paused before migrating the MCP Local Editor loader.
+  A hosted probe at `2d4a5d7` confirmed the
+  [editor survives world closure and its controller survives editor closure](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
+  The probe is under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
+  Review editor ownership and pending drafts as described in the
+  [deferred MCP cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
+
+## Batch 158 checkpoint
+
 - [Batch 158](WarningResolutionArchive.md#batch-158-address-book-rebuild)
   reloads the Address Book outline as soon as `setWorldCollection:`
   releases its records, fixing the
@@ -12,17 +35,6 @@
   build had 209 Atlantis, 692 Lemuria and 8 other warning lines, with
   the same Atlantis sites. Captures are under
   `~/Developer/atlantis-captures/2026-12-05-batch158-addressbook-rebuild`.
-- The [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots)
-  have small fixes still in progress: tab-switch commits under a sync
-  update, and adopting removals in
-  World Variables, Events and Aliases. The RhostMUSH load is on hold.
-  Structural changes stay deferred.
-- Batch 153 paused before migrating the MCP Local Editor loader.
-  A hosted probe at `2d4a5d7` confirmed the
-  [editor survives world closure and its controller survives editor closure](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
-  The probe is under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
-  Review editor ownership and pending drafts as described in the
-  [deferred MCP cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
 
 ## Batch 157 checkpoint
 

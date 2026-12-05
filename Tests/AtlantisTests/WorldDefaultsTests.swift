@@ -100,31 +100,56 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
-    func testInfoTabSwitchDiscardsDescriptionWhenWebsiteAlsoChanged() throws {
-        for changeWebsite in [true, false] {
-            let preferences = RDAtlantisWorldPreferences()
-            preferences.setPreference("Info fixture", forKey: "atlantis.world.name", withCharacter: nil)
-            preferences.setPreference("https://saved.example", forKey: "atlantis.world.website", withCharacter: nil)
-            preferences.setPreference("Saved description", forKey: "atlantis.world.description", withCharacter: nil)
-            let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
-            let (tabs, window) = try showEditor(editor, selecting: "Info")
-            defer { window.close() }
-            let info = try configurationPage(editor, named: "Info")
-            let website = try XCTUnwrap(info.value(forKey: "rdWebsite") as? NSTextField)
-            let description = try XCTUnwrap(info.value(forKey: "rdDescription") as? NSTextView)
-            if changeWebsite {
-                website.stringValue = "https://draft.example"
-            }
-            description.string = "Draft description"
+    private func infoFixture() throws -> (RDAtlantisWorldPreferences, WorldConfigurationEditor, NSTabView, NSWindow,
+                                          WorldConfigurationTab, NSImage) {
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference("Info fixture", forKey: "atlantis.world.name", withCharacter: nil)
+        preferences.setPreference("https://saved.example", forKey: "atlantis.world.website", withCharacter: nil)
+        preferences.setPreference("Saved description", forKey: "atlantis.world.description", withCharacter: nil)
+        preferences.setPreference(NSImage(size: NSSize(width: 16, height: 16)), forKey: "atlantis.info.icon", withCharacter: nil)
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+        let (tabs, window) = try showEditor(editor, selecting: "Info")
+        let info = try configurationPage(editor, named: "Info")
+        let website = try XCTUnwrap(info.value(forKey: "rdWebsite") as? NSTextField)
+        let description = try XCTUnwrap(info.value(forKey: "rdDescription") as? NSTextView)
+        let icon = try XCTUnwrap(info.value(forKey: "rdIconWell") as? NSImageView)
+        let draftIcon = NSImage(size: NSSize(width: 32, height: 32))
+        website.stringValue = "https://draft.example"
+        description.string = "Draft description"
+        icon.image = draftIcon
+        return (preferences, editor, tabs, window, info, draftIcon)
+    }
 
-            tabs.selectTabViewItem(try XCTUnwrap(tabs.tabViewItems.first { $0.label == "Main" }))
+    @MainActor
+    private func assertInfoDraftSaved(_ preferences: RDAtlantisWorldPreferences, icon: NSImage,
+                                      file: StaticString = #filePath, line: UInt = #line) {
+        func saved(_ key: String) -> Any? { preferences.preference(forKey: key, withCharacter: nil, fallback: false) }
+        XCTAssertEqual(saved("atlantis.world.website") as? String, "https://draft.example", file: file, line: line)
+        XCTAssertEqual(saved("atlantis.world.description") as? String, "Draft description", file: file, line: line)
+        XCTAssertTrue(saved("atlantis.info.icon") as? NSImage === icon, file: file, line: line)
+    }
 
-            let savedDescription = preferences.preference(forKey: "atlantis.world.description", withCharacter: nil,
-                                                          fallback: false) as? String
-            XCTAssertEqual(savedDescription, changeWebsite ? "Saved description" : "Draft description")
-            XCTAssertEqual(description.string, savedDescription)
-            editor.finishEditing()
-        }
+    @MainActor
+    func testInfoTabSwitchSavesEveryChangedField() throws {
+        let (preferences, editor, tabs, window, _, icon) = try infoFixture()
+        defer { window.close() }
+
+        tabs.selectTabViewItem(try XCTUnwrap(tabs.tabViewItems.first { $0.label == "Main" }))
+
+        assertInfoDraftSaved(preferences, icon: icon)
+        editor.finishEditing()
+    }
+
+    @MainActor
+    func testInfoCommitOutsideASyncUpdateSavesEveryChangedField() throws {
+        let (preferences, editor, _, window, info, icon) = try infoFixture()
+        defer { window.close() }
+
+        // The website save posts an update that reloads the tab before the rest is saved.
+        info.finalCommit()
+
+        assertInfoDraftSaved(preferences, icon: icon)
+        editor.finishEditing()
     }
 
     @MainActor

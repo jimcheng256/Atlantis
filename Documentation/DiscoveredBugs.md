@@ -288,6 +288,7 @@ this.
 
 ## Info tab switch can save the old description
 
+Resolved in [batch 159](WarningResolutionArchive.md#batch-159-tab-switch-commits).
 Selecting another configuration tab commits the
 [World Info editor](../Preferences/World/WorldInfoEditor.m) without a
 sync update. `finalCommit` reads the description from the text view's
@@ -297,8 +298,11 @@ description into that string before saving the description, so the
 draft is lost. A hosted probe confirmed that the description draft
 survives when only the description changed. The draft is lost when the
 website changed too.
-`testInfoTabSwitchDiscardsDescriptionWhenWebsiteAlsoChanged` records
-both cases.
+The configuration editor now commits the outgoing tab inside a sync
+update, and the Info tab reads its website, description and icon before
+saving any of them. `testInfoTabSwitchSavesEveryChangedField` and
+`testInfoCommitOutsideASyncUpdateSavesEveryChangedField` check both
+paths, including a changed icon.
 
 ## Events and Aliases can restore removed collections
 

@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-05 is **increment 5 through batch 158**, Address Book rebuild.
+Status as of 2026-12-05 is **increment 5 through batch 159**, tab-switch commits.
 Batch 153, the MCP Local Editor loader, is paused.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
