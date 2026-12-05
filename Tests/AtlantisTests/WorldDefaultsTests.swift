@@ -260,6 +260,30 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
+    func testSpawnEditorSavesEditedRecordAndReleasesViewOnClose() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        weak var releasedView: NSView?
+        weak var releasedRecord: AnyObject?
+        try autoreleasepool {
+            try withSpawnEditor(preferences: preferences) { window, outline, content in
+                try addSpawn(in: outline, content: content)
+                XCTAssertTrue(window.makeFirstResponder(window))
+                let record = try XCTUnwrap(outline.item(atRow: 1) as AnyObject?)
+                let column = try XCTUnwrap(outline.tableColumns.first)
+                outline.dataSource?.outlineView?(outline, setObjectValue: "Saved child", for: column, byItem: record)
+                releasedView = content
+                releasedRecord = record
+                window.contentView = nil
+            }
+        }
+        let saved = try XCTUnwrap(preferences.preference(forKey: "atlantis.spawns", withCharacter: nil,
+                                                         fallback: false) as? [String: RDSpawnConfigRecord])
+        XCTAssertEqual(saved["Saved child"]?.path(), "Saved child")
+        XCTAssertNil(releasedView)
+        XCTAssertNil(releasedRecord)
+    }
+
+    @MainActor
     func testSpawnOutlineClickReportsTheHitItemAndColumn() throws {
         let pane = WorldDefaults()
         let tabs = try XCTUnwrap(pane.preferencePaneView() as? NSTabView)
@@ -427,9 +451,9 @@ final class WorldDefaultsTests: XCTestCase {
 
     @MainActor
     private func withSpawnEditor(
+        preferences: RDAtlantisWorldPreferences = RDAtlantisWorldPreferences(),
         _ exercise: (NSWindow, NSOutlineView, NSView) throws -> Void
     ) throws {
-        let preferences = RDAtlantisWorldPreferences()
         let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
         let tabs = try XCTUnwrap(editor.configView() as? NSTabView)
         let spawnTab = try XCTUnwrap(tabs.tabViewItems.first { $0.label == "Spawns" })

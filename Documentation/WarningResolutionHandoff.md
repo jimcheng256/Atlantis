@@ -2,11 +2,24 @@
 
 ## Resume here
 
-- Batch 151 paused before migrating the World Spawn loader. A hosted
-  probe at `be6f894` confirmed that opening and closing the editor can
+- [Batch 151](WarningResolutionArchive.md#batch-151-world-spawn-configuration)
+  migrates the World Spawn loader. Commit `da1f071` records the hosted
+  test showing that opening and closing the editor can
   [overwrite saved status bar visibility](DiscoveredBugs.md#opening-spawn-preferences-can-reset-status-bar-visibility).
   All 158 hosted tests in the probe passed. The probe patch and smoke
   capture are under `/tmp/atlantis-batch151-spawn-status-probe.QzFa9B`.
+- The loader baseline was Atlantis `da1f071` and Lemuria `67a9eba`.
+  Sixteen standalone outline, pattern, and removal tests passed before
+  and after migration. The first migrated run found an extra retain on
+  added records. The failing capture is under
+  `/tmp/atlantis-batch151-final.MCFEtR` and the final capture is under
+  `/tmp/atlantis-batch151-verified.RUZZO1`.
+- All 159 hosted tests passed on Intel. The universal Debug build
+  removed one warning per architecture, leaving 241 Atlantis, 692
+  Lemuria, and nine other warning lines.
+
+## Batch 150 checkpoint
+
 - [Batch 150](WarningResolutionArchive.md#batch-150-script-action-configuration)
   migrates the script action editor. The baseline was Atlantis
   `323b411` and Lemuria `67a9eba`. The hosted check covers source

@@ -346,7 +346,7 @@
 {
     self = [super initWithWorld:prefs forCharacter:character];
     if (self) {
-        [NSBundle loadNibNamed:@"WorldConf_Spawns" owner:self];
+        [self loadConfigurationNibNamed:@"WorldConf_Spawns"];
         
         _rdRootSpawn = [[WorldSpawnRecord alloc] init];
         
@@ -381,10 +381,20 @@
 
 - (void) dealloc
 {
-    // The superclass calls finalCommit during teardown.
-    WorldSpawnRecord *root = _rdRootSpawn;
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [self commitOnTeardown];
+    [self finishEditing];
+    [_rdPatternList setDelegate:nil];
+    [_rdPatternList setDataSource:nil];
+    [_rdExceptionList setDelegate:nil];
+    [_rdExceptionList setDataSource:nil];
+    [_rdSpawnList setDelegate:nil];
+    [_rdSpawnList setDataSource:nil];
+    [_rdPriority setDelegate:nil];
+    [_rdLineField setDelegate:nil];
+    [_rdPrefixField setDelegate:nil];
+    [_rdRootSpawn release];
     [super dealloc];
-    [root release];
 }
 
 - (NSString *) configTabName
@@ -624,7 +634,7 @@
     
         realSpawn = [[RDSpawnConfigRecord alloc] initWithPath:[NSString stringWithString:path] forPatterns:[spawn patterns] withExceptions:[spawn exceptions] weight:[spawn weight] defaultsActive:[spawn activity] activePatterns:nil maxLines:[spawn lines] prefix:[spawn prefix] statusBar:[spawn statusBar]];
         [dict setObject:realSpawn forKey:[NSString stringWithString:path]];
-//        [realSpawn release];
+        [realSpawn release];
     }
     
     if ([[spawn subSpawns] count]) {
@@ -938,7 +948,7 @@
         [_rdSpawnList editColumn:0 row:row withEvent:nil select:YES];
     }
     
-//    [newSpawn release];
+    [newSpawn release];
 }
 
 - (void) traverseAndRemove:(WorldSpawnRecord *) record within:(WorldSpawnRecord *)parent

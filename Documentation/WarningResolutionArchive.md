@@ -2947,3 +2947,12 @@ The action owns its editor nib objects and clears its text and pop-up
 callbacks on teardown. Hosted coverage checks restoring the source and
 language, preserving an unavailable language, and releasing the view.
 See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 151, World Spawn configuration
+
+The Spawn tab uses the shared loader and commits before detaching table
+and outline callbacks and releasing its model. Hosted coverage verifies
+that an edited record saves and that the view and editor record release.
+The status bar reset remains deferred and is covered by the
+characterization in `da1f071`. See the
+[handoff](WarningResolutionHandoff.md#resume-here).
