@@ -5,6 +5,60 @@ import XCTest
 
 @MainActor
 final class ApplicationSmokeTests: XCTestCase {
+    func testMUSHEditorPastesStyledTextAndUndoesReplacement() throws {
+        try XCTSkipUnless(RDAtlantisHasProfile() && ProcessInfo.processInfo.environment["ATLANTIS_SMOKE_PROFILE"] != nil,
+                          "Run with Tests/Smoke/run.py and a disposable profile")
+        let main = try XCTUnwrap(RDPreferenceMainController())
+        let editor = try XCTUnwrap(main.value(forKey: "rdTextEditor") as? NSWindowController)
+        let view = try XCTUnwrap(editor.value(forKey: "rdEditorView") as? NSTextView)
+        let window = try XCTUnwrap(editor.window)
+        let storage = try XCTUnwrap(view.textStorage)
+        let original = NSAttributedString(attributedString: storage)
+        let selection = view.selectedRange()
+        let typing = view.typingAttributes
+        let wasVisible = window.isVisible
+        defer {
+            storage.setAttributedString(original)
+            view.setSelectedRange(selection)
+            view.typingAttributes = typing
+            if !wasVisible { window.close() }
+        }
+        window.makeKeyAndOrderFront(nil)
+
+        let board = NSPasteboard.withUniqueName()
+        let getter = try XCTUnwrap(class_getClassMethod(NSPasteboard.self, #selector(getter: NSPasteboard.general)))
+        let fixture: @convention(block) (AnyObject) -> NSPasteboard = { _ in board }
+        let replacement = imp_implementationWithBlock(fixture)
+        let previous = method_setImplementation(getter, replacement)
+        defer {
+            method_setImplementation(getter, previous)
+            imp_removeBlock(replacement)
+            board.releaseGlobally()
+        }
+
+        let styled = NSAttributedString(string: "café 🦊", attributes: [.underlineStyle: 1])
+        storage.setAttributedString(styled)
+        view.setSelectedRange(NSRange(location: 0, length: styled.length))
+        view.copy(nil)
+        XCTAssertEqual(board.string(forType: .string), styled.string)
+        XCTAssertNotNil(board.data(forType: NSPasteboard.PasteboardType("RDTextType")))
+
+        view.string = "left OLD right"
+        view.setSelectedRange(NSRange(location: 5, length: 3))
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.removeAllActions()
+        undo.beginUndoGrouping()
+        view.paste(nil)
+        undo.endUndoGrouping()
+        XCTAssertEqual(view.string, "left café 🦊 right")
+        XCTAssertEqual(view.selectedRange(), NSRange(location: 12, length: 0))
+        XCTAssertEqual(storage.attribute(.underlineStyle, at: 5, effectiveRange: nil) as? Int, 1)
+        XCTAssertTrue(undo.canUndo)
+        undo.undo()
+        XCTAssertEqual(view.string, "left OLD right")
+        undo.removeAllActions()
+    }
+
     func testCreatesAndEditsHotkeyInDisposableProfile() throws {
         let environment = ProcessInfo.processInfo.environment
         try XCTSkipUnless(RDAtlantisHasProfile() && environment["ATLANTIS_SMOKE_PROFILE"] != nil,

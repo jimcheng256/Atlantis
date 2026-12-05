@@ -2,6 +2,20 @@
 
 ## Resume here
 
+- [Batch 165](WarningResolutionArchive.md#batch-165-mush-styled-paste)
+  replaces the deprecated insertion call in the MUSH editor's styled
+  paste path. The standalone checks passed before and after for styling,
+  selection, edit validation, Undo and marked text. The clipboard
+  compatibility check still matches the archived bytes. The baseline
+  was Atlantis `545d06c` and Lemuria `67a9eba`. The fresh universal
+  Debug test build removed the paste warning once per architecture,
+  leaving 219 Atlantis, 692 Lemuria and nine other warning lines.
+  All 189 hosted smoke tests passed on Intel, including styled paste
+  and Undo in the MUSH editor. Captures are under
+  `/tmp/atlantis-batch165.58qBIL`.
+
+## Batch 164 checkpoint
+
 - [Batch 164](WarningResolutionArchive.md#batch-164-hotkey-capture-sheet-lifecycle)
   restores the key capture nib in `0307b0d` and migrates the hotkey
   sheet to a window completion handler. Closing the parent cancels

@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-05 is **increment 5 through batch 164**, the hotkey capture sheet.
+Status as of 2026-12-05 is **increment 5 through batch 165**, MUSH styled paste.
 Batch 153, the MCP Local Editor loader, was completed after batch 160.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)

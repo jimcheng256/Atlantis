@@ -129,7 +129,11 @@
     if ([types containsObject:@"RDTextType"]) {
         NSData *data = [pasteboard dataForType:@"RDTextType"];
         NSAttributedString *string = [NSUnarchiver unarchiveObjectWithData:data];
-        [self insertText:string];
+        NSRange range = [self hasMarkedText] ? [self markedRange] : [self selectedRange];
+        if ([self performValidatedReplacementInRange:range withAttributedString:string]) {
+            [self setSelectedRange:NSMakeRange(range.location + [string length], 0)];
+            [self scrollRangeToVisible:[self selectedRange]];
+        }
     }
     else
         [super paste:sender];

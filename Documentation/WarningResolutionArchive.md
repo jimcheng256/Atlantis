@@ -3105,4 +3105,20 @@ and prevents a second presentation from overwriting a pending capture.
 The standalone test checks that both callback objects release on parent
 close. Run it with
 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Tests/WarningResolution/test_hotkey_sheet_lifecycle.py -v`.
-See the [handoff](WarningResolutionHandoff.md#resume-here).
+See the [handoff](WarningResolutionHandoff.md#batch-164-checkpoint).
+
+### Batch 165, MUSH styled paste
+
+`RDMUSHTextView` uses AppKit's validated attributed replacement when
+pasting `RDTextType`. It replaces marked text or the first selection,
+then moves the insertion point after the pasted text. AppKit validates
+the edit, registers Undo, and posts text-change notifications. The
+pasteboard archive and plain-text copy formats retain their existing
+representations.
+
+The standalone test covers styled Unicode, a vetoed edit, selection,
+Undo and marked text with an isolated pasteboard. Run it with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Tests/WarningResolution/test_mush_styled_paste.py -v`.
+The hosted test copies and pastes through the actual MUSH editor in the
+disposable app profile. See the
+[handoff](WarningResolutionHandoff.md#resume-here).
