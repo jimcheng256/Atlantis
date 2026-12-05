@@ -74,6 +74,40 @@ The tabs now give the editor the replacement collection. The hosted
 `WorldDefaultsTests.testEventAndAliasTabsEditTheReplacementCollection`
 checks the row, action details, and saved edit in both tabs.
 
+## World Info refresh can discard unsaved edits
+
+The [World Info editor](../Preferences/World/WorldInfoEditor.m) reloads
+its website and description from preferences on every world update.
+It saves the fields in `finalCommit`. An unrelated update can arrive
+between editing and commit, replacing both drafts with their saved
+values. Successful connections update the world connection statistics
+through this notification path.
+
+A hosted probe at `88b5d66` set both drafts in the real World Info tab
+and changed the connection count through the preferences API. Both
+fields reverted immediately. The probe patch and smoke capture are in
+`/tmp/atlantis-batch148-info-probe.7JJQnZ`.
+
+A second hosted probe kept the Info tab open and ran the same action
+used by **World → Reconnect** against a local TCP server. Both drafts
+reverted when the connection completed. The Address Book's Connect
+button commits the editor before connecting. No normal UI path was
+found for another editor to change the same saved website or description
+while this tab holds a draft. The live probe patch and capture are in
+`/tmp/atlantis-batch148-live-reconnect.qFtQDK`.
+
+A third hosted probe ran **Toggle Status Bar Visibility** for the
+world's main spawn with the Info tab visible. The status preference
+write immediately reverted both drafts without a connection change.
+Telnet encoding negotiation, world preference scripts, and actions that
+save world variables or configured spawn prefixes also use the same
+notification path. The status probe source and capture are in
+`/tmp/atlantis-batch148-status-notification.qYJ9Lj`.
+
+The hosted tests `testLiveReconnectDiscardsWorldInfoDraft` and
+`testStatusBarToggleDiscardsWorldInfoDraft` characterize both paths
+until the draft-preservation fix is ready.
+
 ## Action Picker can update an event removed while its sheet is open
 
 The legacy [Action Picker](../Event%20System/ActionPicker.m) stores an

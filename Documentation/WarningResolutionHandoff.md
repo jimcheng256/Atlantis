@@ -2,6 +2,11 @@
 
 ## Resume here
 
+- Batch 148 paused before migrating the World Main and World Info
+  nib loaders. A hosted probe at `88b5d66` confirmed
+  [a world update discards unsaved Info edits](DiscoveredBugs.md#world-info-refresh-can-discard-unsaved-edits).
+  All 152 smoke tests passed, including the characterization probe.
+  The probe patch and capture are in `/tmp/atlantis-batch148-info-probe.7JJQnZ`.
 - [Batch 147](WarningResolutionArchive.md#batch-147-display-status-text-configuration)
   migrates the Display Status Text editor. The baseline was Atlantis
   `668f09b` and Lemuria `67a9eba`. The hosted test verified the default

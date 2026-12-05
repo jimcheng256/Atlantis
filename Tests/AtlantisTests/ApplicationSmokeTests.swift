@@ -5,6 +5,89 @@ import XCTest
 
 @MainActor
 final class ApplicationSmokeTests: XCTestCase {
+    func testLiveReconnectDiscardsWorldInfoDraft() async throws {
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        try await waitFor("loopback listener") { (fixture.listener.port?.rawValue ?? 0) > 0 }
+        let port = try XCTUnwrap(fixture.listener.port)
+        let name = "Info reconnect \(UUID())"
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+        preferences.setPreference("127.0.0.1", forKey: "atlantis.world.host", withCharacter: nil)
+        preferences.setPreference(Int(port.rawValue), forKey: "atlantis.world.port", withCharacter: nil)
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        preferences.setPreference("https://saved.example", forKey: "atlantis.world.website", withCharacter: nil)
+        preferences.setPreference("Saved description", forKey: "atlantis.world.description", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil, withBasePath: name))
+        defer { world.closeAndRemove() }
+
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+        let tabs = try XCTUnwrap(editor.configView() as? NSTabView)
+        let infoTab = try XCTUnwrap(tabs.tabViewItems.first { $0.label == "Info" })
+        tabs.selectTabViewItem(infoTab)
+        let window = NSWindow(contentRect: tabs.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = tabs
+        window.orderFront(nil)
+        defer { window.close() }
+        let pages = try XCTUnwrap(editor.value(forKey: "rdConfigPages") as? [WorldConfigurationTab])
+        let info = try XCTUnwrap(pages.first { $0.configTabName() == "Info" })
+        let website = try XCTUnwrap(info.value(forKey: "rdWebsite") as? NSTextField)
+        let description = try XCTUnwrap(info.value(forKey: "rdDescription") as? NSTextView)
+
+        world.connect()
+        try await waitFor("initial connection") {
+            (preferences.preference(forKey: "atlantis.stats.totalConnections", withCharacter: nil, fallback: false) as? NSNumber)?.intValue == 1
+        }
+        world.disconnect()
+        website.stringValue = "https://draft.example"
+        description.string = "Draft description"
+
+        let reconnectType = try XCTUnwrap(NSClassFromString("Action_WorldReconnect") as? BaseAction.Type)
+        let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: world.mainSpawn()))
+        _ = reconnectType.init().execute(for: state)
+        try await waitFor("second connection") {
+            (preferences.preference(forKey: "atlantis.stats.totalConnections", withCharacter: nil, fallback: false) as? NSNumber)?.intValue == 2
+        }
+        XCTAssertEqual(fixture.connections.count, 2)
+        XCTAssertEqual(website.stringValue, "https://saved.example")
+        XCTAssertEqual(description.string, "Saved description")
+        withExtendedLifetime(editor) {}
+    }
+
+    func testStatusBarToggleDiscardsWorldInfoDraft() throws {
+        let name = "Info status bar \(UUID())"
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        preferences.setPreference("https://saved.example", forKey: "atlantis.world.website", withCharacter: nil)
+        preferences.setPreference("Saved description", forKey: "atlantis.world.description", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil, withBasePath: name))
+        defer { world.closeAndRemove() }
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+        let tabs = try XCTUnwrap(editor.configView() as? NSTabView)
+        tabs.selectTabViewItem(try XCTUnwrap(tabs.tabViewItems.first { $0.label == "Info" }))
+        let window = NSWindow(contentRect: tabs.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = tabs
+        window.orderFront(nil)
+        defer { window.close() }
+        let pages = try XCTUnwrap(editor.value(forKey: "rdConfigPages") as? [WorldConfigurationTab])
+        let info = try XCTUnwrap(pages.first { $0.configTabName() == "Info" })
+        let website = try XCTUnwrap(info.value(forKey: "rdWebsite") as? NSTextField)
+        let description = try XCTUnwrap(info.value(forKey: "rdDescription") as? NSTextView)
+        website.stringValue = "https://draft.example"
+        description.string = "Draft description"
+
+        let toggle = try XCTUnwrap(NSClassFromString("Action_StatusBarDisplay") as? BaseAction.Type)
+        let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: world.mainSpawn()))
+        _ = toggle.init().execute(for: state)
+        XCTAssertNotNil(preferences.preference(forKey: "atlantis.mainview.statusBar", withCharacter: nil, fallback: false))
+        XCTAssertEqual(website.stringValue, "https://saved.example")
+        XCTAssertEqual(description.string, "Saved description")
+        withExtendedLifetime(editor) {}
+    }
+
     func testAboutWindowReopensWithBuildInformationAndCredits() throws {
         let aboutType = try XCTUnwrap(NSClassFromString("AtlantisAboutBox") as? NSObject.Type)
         let about = autoreleasepool { aboutType.init() }
