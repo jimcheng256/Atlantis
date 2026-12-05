@@ -481,6 +481,32 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
+    func testFormattingEditorSavesSelectedCodepageAndReleasesView() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        let key = "atlantis.encoding"
+        preferences.setPreference(0, forKey: key, withCharacter: nil)
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let editor = try XCTUnwrap(WorldFormattingEditor(world: preferences, forCharacter: nil))
+            let view = try XCTUnwrap(editor.configTabView())
+            let picker = try XCTUnwrap(editor.value(forKey: "rdCodepage") as? NSPopUpButton)
+            let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = view
+            let encoding = Int(String.Encoding.utf8.rawValue)
+            XCTAssertTrue(picker.selectItem(withTag: encoding))
+            XCTAssertTrue(view.window === window)
+            releasedView = view
+            window.contentView = nil
+            window.close()
+        }
+
+        let saved = try XCTUnwrap(preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? NSNumber)
+        XCTAssertEqual(saved.uintValue, String.Encoding.utf8.rawValue)
+        XCTAssertNil(releasedView)
+    }
+
+    @MainActor
     func testFormattingCommitOverwritesSavedHighBitCodepage() throws {
         let key = "atlantis.encoding"
         let encoding = String.Encoding.utf16BigEndian.rawValue

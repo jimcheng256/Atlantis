@@ -2956,3 +2956,11 @@ that an edited record saves and that the view and editor record release.
 The status bar reset remains deferred and is covered by the
 characterization in `da1f071`. See the
 [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 152, World Formatting configuration
+
+The Formatting tab owns the nib objects through the last preference
+commit and detaches its color controls on teardown. Hosted coverage
+checks saving an explicitly selected codepage and releasing the view.
+Commit `54fe2c7` records the deferred high-bit codepage overwrite.
+See the [handoff](WarningResolutionHandoff.md#resume-here).

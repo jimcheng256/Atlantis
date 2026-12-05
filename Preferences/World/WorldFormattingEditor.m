@@ -123,7 +123,7 @@
 {
     self = [super initWithWorld:prefs forCharacter:character];
     if (self) {
-        [NSBundle loadNibNamed:@"WorldConf_Formatting" owner:self];
+        [self loadConfigurationNibNamed:@"WorldConf_Formatting"];
 
         _rdGlobal = NO;
     
@@ -188,10 +188,20 @@
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [self dismissColorMappingHint];
     [_rdColorMappingHint release];
-    // The superclass calls finalCommit during teardown.
-    NSFont *font = _rdFont;
+    [self commitOnTeardown];
+    [self finishEditing];
+    if (_rdConfigView) {
+        NSArray *wells = [[self ansiColorWells] arrayByAddingObjectsFromArray:
+            @[_rdUrlColor, _rdConsoleColor, _rdBackgroundColor, _rdForegroundColor, _rdSelectionColor]];
+        for (NSColorWell *well in wells) {
+            [well setTarget:nil];
+            [well setAction:NULL];
+            [well deactivate];
+        }
+    }
+    [_rdAnsiBolding setTarget:nil];
+    [_rdFont release];
     [super dealloc];
-    [font release];
 }
 
 - (NSString *) configTabName

@@ -2,6 +2,21 @@
 
 ## Resume here
 
+- [Batch 152](WarningResolutionArchive.md#batch-152-world-formatting-configuration)
+  migrates the World Formatting loader. Commit `54fe2c7` records the
+  [high-bit codepage overwrite](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids)
+  and leaves the behavior deferred. All 160 hosted baseline tests
+  passed. The loader baseline was Atlantis `54fe2c7` and Lemuria
+  `67a9eba`. The standalone codepage save test passed. Captures are
+  under `/tmp/atlantis-batch152-codepage.uQlTnM` and
+  `/tmp/atlantis-batch152-final.mA9BhV`.
+- The universal Debug build removed one warning per architecture,
+  leaving 239 Atlantis, 692 Lemuria, and nine other warning lines.
+  All 161 hosted tests passed on Intel, including selected-codepage
+  persistence and editor release.
+
+## Batch 151 checkpoint
+
 - [Batch 151](WarningResolutionArchive.md#batch-151-world-spawn-configuration)
   migrates the World Spawn loader. Commit `da1f071` records the hosted
   test showing that opening and closing the editor can
