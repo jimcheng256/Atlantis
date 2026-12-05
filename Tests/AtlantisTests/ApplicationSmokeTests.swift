@@ -88,6 +88,50 @@ final class ApplicationSmokeTests: XCTestCase {
         withExtendedLifetime(editor) {}
     }
 
+    func testSpawnEditorUndoesMainStatusBarToggle() throws {
+        let name = "Main status toggle \(UUID())"
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil, withBasePath: name))
+        defer { world.closeAndRemove() }
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+
+        world.hideStatusBar(true, forSpawnPath: "")
+        XCTAssertEqual(preferences.preference(forKey: "atlantis.mainview.statusBar", withCharacter: nil,
+                                              fallback: false) as? Bool, false)
+        editor.finishEditing()
+
+        XCTAssertEqual(preferences.preference(forKey: "atlantis.mainview.statusBar", withCharacter: nil,
+                                              fallback: false) as? Bool, true)
+    }
+
+    func testSpawnEditorUndoesChildStatusBarToggle() throws {
+        let name = "Child status toggle \(UUID())"
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let record = try XCTUnwrap(RDSpawnConfigRecord(
+            path: "Child", forPatterns: nil, withExceptions: nil,
+            weight: 1, defaultsActive: true, activePatterns: nil, maxLines: 0,
+            prefix: nil, statusBar: true))
+        preferences.setPreference(["Child": record], forKey: "atlantis.spawns", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil, withBasePath: name))
+        defer { world.closeAndRemove() }
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+        func childVisible() throws -> Bool {
+            let spawns = try XCTUnwrap(preferences.preference(forKey: "atlantis.spawns", withCharacter: nil,
+                                                              fallback: false) as? [String: RDSpawnConfigRecord])
+            return try XCTUnwrap(spawns["Child"]).statusBar()
+        }
+
+        world.hideStatusBar(true, forSpawnPath: "Child")
+        XCTAssertFalse(try childVisible())
+        editor.finishEditing()
+
+        XCTAssertTrue(try childVisible())
+    }
+
     func testAboutWindowReopensWithBuildInformationAndCredits() throws {
         let aboutType = try XCTUnwrap(NSClassFromString("AtlantisAboutBox") as? NSObject.Type)
         let about = autoreleasepool { aboutType.init() }

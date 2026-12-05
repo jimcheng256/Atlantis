@@ -472,6 +472,41 @@ final class AddressBookTests: XCTestCase {
     }
 
     @MainActor
+    func testFocusLossCommitOverwritesEveryWorld() throws {
+        try withAddressBook { book, _, _, world in
+            let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
+            let encoding = NSNumber(value: UInt32(String.Encoding.utf16BigEndian.rawValue))
+            let unopened = RDAtlantisWorldPreferences()
+            unopened.setPreference("Never selected", forKey: "atlantis.world.name", withCharacter: nil)
+            _ = unopened.uuid()
+            collection.addWorld(unopened)
+            let toggled = RDAtlantisWorldPreferences()
+            toggled.setPreference("Toggled later", forKey: "atlantis.world.name", withCharacter: nil)
+            _ = toggled.uuid()
+            collection.addWorld(toggled)
+            for preferences in [world, unopened] {
+                preferences.setPreference(false, forKey: "atlantis.mainview.statusBar", withCharacter: nil)
+                preferences.setPreference(encoding, forKey: "atlantis.encoding", withCharacter: nil)
+            }
+            book.setWorldCollection(collection)
+            toggled.setPreference(false, forKey: "atlantis.mainview.statusBar", withCharacter: nil)
+
+            let window = try XCTUnwrap(book.window)
+            window.orderFront(nil)
+            NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
+
+            for preferences in [world, unopened, toggled] {
+                XCTAssertEqual(preferences.preference(forKey: "atlantis.mainview.statusBar", withCharacter: nil,
+                                                      fallback: false) as? Bool, true)
+            }
+            for preferences in [world, unopened] {
+                XCTAssertEqual((preferences.preference(forKey: "atlantis.encoding", withCharacter: nil,
+                                                       fallback: false) as? NSNumber)?.uintValue, 0)
+            }
+        }
+    }
+
+    @MainActor
     private func respondToRemoval(in book: AddressBook, with title: String, _ show: () -> Void) throws {
         let window = try XCTUnwrap(book.window)
         window.orderFront(nil)

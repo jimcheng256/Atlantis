@@ -4,6 +4,179 @@ import XCTest
 
 final class WorldDefaultsTests: XCTestCase {
     @MainActor
+    func testGlobalDefaultsCommitResetsStatusBarAndHighBitCodepage() throws {
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let global = try XCTUnwrap(controller.globalWorld())
+        let keys = ["atlantis.mainview.statusBar", "atlantis.encoding", "atlantis.spawns"]
+        let original = keys.map { global.preference(forKey: $0, withCharacter: nil, fallback: false) }
+        let wasDirty = global.dirty()
+        defer {
+            for (key, value) in zip(keys, original) {
+                if let value {
+                    global.setPreference(value, forKey: key, withCharacter: nil)
+                } else {
+                    global.removePreference(forKey: key, withCharacter: nil)
+                }
+            }
+            global.setDirty(wasDirty)
+        }
+        let encoding = String.Encoding.utf16BigEndian.rawValue
+        global.setPreference(false, forKey: keys[0], withCharacter: nil)
+        global.setPreference(NSNumber(value: UInt32(encoding)), forKey: keys[1], withCharacter: nil)
+        global.removePreference(forKey: keys[2], withCharacter: nil)
+
+        let editor = RDCreateGlobalWorldConfigurationEditor()
+        editor.commitAll()
+
+        XCTAssertEqual(global.preference(forKey: keys[0], withCharacter: nil, fallback: false) as? Bool, true)
+        XCTAssertEqual((global.preference(forKey: keys[1], withCharacter: nil, fallback: false) as? NSNumber)?.uintValue, 0)
+        editor.finishEditing()
+    }
+
+    @MainActor
+    func testMainTabDiscardsDraftOnConnectionStatsUpdate() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference("Main fixture", forKey: "atlantis.world.name", withCharacter: nil)
+        preferences.setPreference("saved.example", forKey: "atlantis.world.host", withCharacter: nil)
+        preferences.setPreference(4000, forKey: "atlantis.world.port", withCharacter: nil)
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+        let (_, window) = try showEditor(editor, selecting: "Main")
+        defer { window.close() }
+        let main = try configurationPage(editor, named: "Main")
+        let host = try XCTUnwrap(main.value(forKey: "rdHostName") as? NSTextField)
+        let port = try XCTUnwrap(main.value(forKey: "rdHostPort") as? NSTextField)
+        host.stringValue = "draft.example"
+        port.stringValue = "5000"
+
+        preferences.setPreference(1, forKey: "atlantis.stats.totalConnections", withCharacter: nil)
+
+        XCTAssertEqual(host.stringValue, "saved.example")
+        XCTAssertEqual(port.stringValue, "4000")
+        editor.finishEditing()
+        XCTAssertEqual(preferences.preference(forKey: "atlantis.world.host", withCharacter: nil, fallback: false) as? String,
+                       "saved.example")
+    }
+
+    @MainActor
+    func testFormattingTabDiscardsDraftOnUnrelatedUpdate() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference("Formatting fixture", forKey: "atlantis.world.name", withCharacter: nil)
+        let utf8 = Int(String.Encoding.utf8.rawValue)
+        preferences.setPreference(NSNumber(value: UInt32(utf8)), forKey: "atlantis.encoding", withCharacter: nil)
+        preferences.setPreference(4, forKey: "atlantis.formatting.indent", withCharacter: nil)
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+        let (_, window) = try showEditor(editor, selecting: "Formatting")
+        defer { window.close() }
+        let formatting = try configurationPage(editor, named: "Formatting")
+        let codepage = try XCTUnwrap(formatting.value(forKey: "rdCodepage") as? NSPopUpButton)
+        let indent = try XCTUnwrap(formatting.value(forKey: "rdIndent") as? NSTextField)
+        XCTAssertTrue(codepage.selectItem(withTag: Int(String.Encoding.isoLatin1.rawValue)))
+        indent.stringValue = "9"
+
+        preferences.setPreference(false, forKey: "atlantis.mainview.statusBar", withCharacter: nil)
+
+        XCTAssertEqual(codepage.selectedItem?.tag, utf8)
+        XCTAssertEqual(indent.stringValue, "4")
+        editor.finishEditing()
+    }
+
+    @MainActor
+    func testEventAndAliasTabsRestoreExternallyRemovedCollections() throws {
+        for key in ["atlantis.events", "atlantis.aliases"] {
+            let preferences = RDAtlantisWorldPreferences()
+            preferences.setPreference("Removal fixture", forKey: "atlantis.world.name", withCharacter: nil)
+            let collection = EventCollection()
+            collection.addEvent(WorldEvent())
+            preferences.setPreference(collection, forKey: key, withCharacter: nil)
+            let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+
+            preferences.removePreference(forKey: key, withCharacter: nil)
+            XCTAssertNil(preferences.preference(forKey: key, withCharacter: nil, fallback: false))
+            editor.finishEditing()
+
+            let restored = preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? EventCollection
+            XCTAssertTrue(restored === collection, key)
+        }
+    }
+
+    @MainActor
+    func testInfoTabSwitchDiscardsDescriptionWhenWebsiteAlsoChanged() throws {
+        for changeWebsite in [true, false] {
+            let preferences = RDAtlantisWorldPreferences()
+            preferences.setPreference("Info fixture", forKey: "atlantis.world.name", withCharacter: nil)
+            preferences.setPreference("https://saved.example", forKey: "atlantis.world.website", withCharacter: nil)
+            preferences.setPreference("Saved description", forKey: "atlantis.world.description", withCharacter: nil)
+            let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+            let (tabs, window) = try showEditor(editor, selecting: "Info")
+            defer { window.close() }
+            let info = try configurationPage(editor, named: "Info")
+            let website = try XCTUnwrap(info.value(forKey: "rdWebsite") as? NSTextField)
+            let description = try XCTUnwrap(info.value(forKey: "rdDescription") as? NSTextView)
+            if changeWebsite {
+                website.stringValue = "https://draft.example"
+            }
+            description.string = "Draft description"
+
+            tabs.selectTabViewItem(try XCTUnwrap(tabs.tabViewItems.first { $0.label == "Main" }))
+
+            let savedDescription = preferences.preference(forKey: "atlantis.world.description", withCharacter: nil,
+                                                          fallback: false) as? String
+            XCTAssertEqual(savedDescription, changeWebsite ? "Saved description" : "Draft description")
+            XCTAssertEqual(description.string, savedDescription)
+            editor.finishEditing()
+        }
+    }
+
+    @MainActor
+    func testWorldVariablesDiscardsDraftWhenVariablesAreSavedElsewhere() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference("Variables fixture", forKey: "atlantis.world.name", withCharacter: nil)
+        preferences.setPreference(["a": "1"], forKey: "atlantis.userconf", withCharacter: nil)
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+        let (_, window) = try showEditor(editor, selecting: "User Variables")
+        defer { window.close() }
+        let variables = try configurationPage(editor, named: "User Variables")
+        let table = try XCTUnwrap(variables.value(forKey: "rdUserConfTable") as? NSTableView)
+        let valueColumn = try XCTUnwrap(table.tableColumns.first { $0.identifier.rawValue == "userconfValue" })
+        let source = try XCTUnwrap(variables as? NSTableViewDataSource)
+        source.tableView?(table, setObjectValue: "edited", for: valueColumn, row: 0)
+        XCTAssertEqual(source.tableView?(table, objectValueFor: valueColumn, row: 0) as? String, "edited")
+
+        preferences.setPreference(["a": "1", "b": "2"], forKey: "atlantis.userconf", withCharacter: nil)
+
+        XCTAssertEqual(table.numberOfRows, 2)
+        editor.finishEditing()
+        XCTAssertEqual(preferences.preference(forKey: "atlantis.userconf", withCharacter: nil, fallback: false)
+                       as? [String: String], ["a": "1", "b": "2"])
+    }
+
+    @MainActor
+    func testSpawnEditorDiscardsDraftAndReplacesRecordsOnUnrelatedUpdate() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference("Spawn draft fixture", forKey: "atlantis.world.name", withCharacter: nil)
+        let record = try XCTUnwrap(RDSpawnConfigRecord(
+            path: "Child", forPatterns: nil, withExceptions: nil,
+            weight: 1, defaultsActive: true, activePatterns: nil, maxLines: 0,
+            prefix: nil, statusBar: true))
+        preferences.setPreference(["Child": record], forKey: "atlantis.spawns", withCharacter: nil)
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+        let spawns = try configurationPage(editor, named: "Spawns")
+        let root = try XCTUnwrap(spawns.value(forKey: "rdRootSpawn") as? NSObject)
+        let child = try XCTUnwrap((root.value(forKey: "subSpawns") as? [NSObject])?.first)
+        child.setValue(7, forKey: "weight")
+
+        preferences.setPreference(1, forKey: "atlantis.stats.totalConnections", withCharacter: nil)
+
+        let current = try XCTUnwrap((root.value(forKey: "subSpawns") as? [NSObject])?.first)
+        XCTAssertFalse(current === child)
+        XCTAssertEqual(current.value(forKey: "weight") as? Int, 1)
+        editor.finishEditing()
+        let saved = try XCTUnwrap(preferences.preference(forKey: "atlantis.spawns", withCharacter: nil, fallback: false)
+                                  as? [String: RDSpawnConfigRecord])
+        XCTAssertEqual(saved["Child"]?.weight(), 1)
+    }
+
+    @MainActor
     func testOpeningSpawnEditorResetsHiddenStatusBars() throws {
         for hasChildSpawn in [false, true] {
             let preferences = RDAtlantisWorldPreferences()
@@ -625,6 +798,24 @@ final class WorldDefaultsTests: XCTestCase {
     @MainActor
     private func descendants(of view: NSView) -> [NSView] {
         view.subviews.flatMap { [$0] + descendants(of: $0) }
+    }
+
+    @MainActor
+    private func configurationPage(_ editor: WorldConfigurationEditor, named name: String) throws -> WorldConfigurationTab {
+        let pages = try XCTUnwrap(editor.value(forKey: "rdConfigPages") as? [WorldConfigurationTab])
+        return try XCTUnwrap(pages.first { $0.configTabName() == name })
+    }
+
+    @MainActor
+    private func showEditor(_ editor: WorldConfigurationEditor, selecting label: String) throws -> (NSTabView, NSWindow) {
+        let tabs = try XCTUnwrap(editor.configView() as? NSTabView)
+        tabs.selectTabViewItem(try XCTUnwrap(tabs.tabViewItems.first { $0.label == label }))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 700),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = tabs
+        window.orderFront(nil)
+        return (tabs, window)
     }
 
     @MainActor
