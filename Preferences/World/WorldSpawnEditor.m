@@ -519,24 +519,25 @@
 - (void) worldWasUpdated:(NSNotification *)notification
 {
     if ([self shouldUpdateForNotification:notification]) {
+        // The main spawn's settings are separate keys, saved whether or not
+        // any child spawns exist, so load them before the spawn dictionary.
+        NSNumber *mainWeight = [[self preferences] preferenceForKey:@"atlantis.mainview.weight" withCharacter:[self character] fallback:NO];
+        NSNumber *mainActivity = [[self preferences] preferenceForKey:@"atlantis.mainview.activity" withCharacter:[self character] fallback:NO];
+        NSNumber *mainLines = [[self preferences] preferenceForKey:@"atlantis.mainview.lines" withCharacter:[self character] fallback:NO];
+        NSNumber *mainStatus = [[self preferences] preferenceForKey:@"atlantis.mainview.statusBar" withCharacter:[self character] fallback:NO];
+
+        if (mainWeight)
+            [_rdRootSpawn setWeight:[mainWeight intValue]];
+        if (mainActivity)
+            [_rdRootSpawn setActivity:[mainActivity boolValue]];
+        if (mainLines)
+            [_rdRootSpawn setLines:[mainLines intValue]];
+        if (mainStatus)
+            [_rdRootSpawn setStatusBar:[mainStatus boolValue]];
+
         NSDictionary *spawns = [[self preferences] preferenceForKey:@"atlantis.spawns" withCharacter:[self character] fallback:NO];
         if (spawns) {
             [_rdRootSpawn removeAllSpawns];
-            
-            NSNumber *mainWeight = [[self preferences] preferenceForKey:@"atlantis.mainview.weight" withCharacter:[self character] fallback:NO];
-            NSNumber *mainActivity = [[self preferences] preferenceForKey:@"atlantis.mainview.activity" withCharacter:[self character] fallback:NO];
-            NSNumber *mainLines = [[self preferences] preferenceForKey:@"atlantis.mainview.lines" withCharacter:[self character] fallback:NO];
-            NSNumber *mainStatus = [[self preferences] preferenceForKey:@"atlantis.mainview.statusBar" withCharacter:[self character] fallback:NO];
-            
-            if (mainWeight)
-                [_rdRootSpawn setWeight:[mainWeight intValue]];
-            if (mainActivity)
-                [_rdRootSpawn setActivity:[mainActivity boolValue]];
-            if (mainLines)
-                [_rdRootSpawn setLines:[mainLines intValue]];
-            if (mainStatus) 
-                [_rdRootSpawn setStatusBar:[mainStatus boolValue]];
-                
             [_rdRootSpawn setName:[[self preferences] basePathForCharacter:[self character]]];
         
             NSEnumerator *spawnEnum = [spawns objectEnumerator];
@@ -563,6 +564,7 @@
                     [record setExceptions:exceptions];
                     [record setLines:lines];
                     [record setPrefix:[spawn prefix]];
+                    [record setStatusBar:[spawn statusBar]];
                 }
                 else {
                     WorldSpawnRecord *parent = nil;
@@ -584,6 +586,7 @@
                     [record setPatterns:patterns];
                     [record setExceptions:exceptions];
                     [record setPrefix:[spawn prefix]];
+                    [record setStatusBar:[spawn statusBar]];
                     
                     if (parent) {
                         [parent addSpawn:record];

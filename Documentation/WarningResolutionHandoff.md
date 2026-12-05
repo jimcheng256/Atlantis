@@ -2,6 +2,35 @@
 
 ## Resume here
 
+- [Batch 157](WarningResolutionArchive.md#batch-157-spawns-loader)
+  makes the World Spawn editor load the main spawn's weight, activity,
+  line limit and status bar without requiring a spawn dictionary, and
+  copy each child's status bar. Untouched and focus-loss commits no
+  longer reset
+  [status bars](DiscoveredBugs.md#opening-spawn-preferences-can-reset-status-bar-visibility)
+  or [main view settings](DiscoveredBugs.md#spawns-loses-main-view-settings-without-a-spawn-dictionary),
+  and open editors keep
+  [runtime toggles](DiscoveredBugs.md#spawns-can-undo-runtime-status-bar-toggles).
+  The baseline was Atlantis `0059fa0` and Lemuria `67a9eba`. The seven
+  updated tests failed before the change. All 175 hosted tests passed
+  on Intel afterward. The fresh universal Debug build had 209 Atlantis,
+  692 Lemuria and 8 other warning lines, with the same Atlantis sites.
+  Captures are under
+  `~/Developer/atlantis-captures/2026-12-05-batch157-spawns-loader`.
+- The [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots)
+  have small fixes still in progress: the Address Book rebuild crash,
+  tab-switch commits under a sync update, and adopting removals in
+  World Variables, Events and Aliases. The RhostMUSH load is on hold.
+  Structural changes stay deferred.
+- Batch 153 paused before migrating the MCP Local Editor loader.
+  A hosted probe at `2d4a5d7` confirmed the
+  [editor survives world closure and its controller survives editor closure](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
+  The probe is under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
+  Review editor ownership and pending drafts as described in the
+  [deferred MCP cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
+
+## Batch 156 checkpoint
+
 - [Batch 156](WarningResolutionArchive.md#batch-156-saved-codepage-restore)
   restores the World Formatting codepage menu with `unsignedIntValue`
   and saves nothing when no menu item is selected. Untouched commits,
@@ -14,18 +43,6 @@
   warning lines by the batch 154 extraction, with the same Atlantis
   sites. Captures are under
   `~/Developer/atlantis-captures/2026-12-05-batch156-codepage-restore`.
-- The [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots)
-  have a proposed set of small fixes awaiting review: the Spawns
-  loader, adopting removals in World Variables, Events and Aliases,
-  tab-switch commits under a sync update, and the Address Book rebuild
-  crash. The RhostMUSH load is a candidate for the
-  same review. Structural changes stay deferred.
-- Batch 153 paused before migrating the MCP Local Editor loader.
-  A hosted probe at `2d4a5d7` confirmed the
-  [editor survives world closure and its controller survives editor closure](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
-  The probe is under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
-  Review editor ownership and pending drafts as described in the
-  [deferred MCP cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
 
 ## Batch 155 checkpoint
 

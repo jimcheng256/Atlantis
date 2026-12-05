@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-05 is **increment 5 through batch 156**, saved codepage restore.
+Status as of 2026-12-05 is **increment 5 through batch 157**, Spawns loader.
 Batch 153, the MCP Local Editor loader, is paused.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)

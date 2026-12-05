@@ -88,7 +88,7 @@ final class ApplicationSmokeTests: XCTestCase {
         withExtendedLifetime(editor) {}
     }
 
-    func testSpawnEditorUndoesMainStatusBarToggle() throws {
+    func testSpawnEditorKeepsMainStatusBarToggle() throws {
         let name = "Main status toggle \(UUID())"
         let preferences = RDAtlantisWorldPreferences()
         preferences.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
@@ -103,10 +103,10 @@ final class ApplicationSmokeTests: XCTestCase {
         editor.finishEditing()
 
         XCTAssertEqual(preferences.preference(forKey: "atlantis.mainview.statusBar", withCharacter: nil,
-                                              fallback: false) as? Bool, true)
+                                              fallback: false) as? Bool, false)
     }
 
-    func testSpawnEditorUndoesChildStatusBarToggle() throws {
+    func testSpawnEditorKeepsChildStatusBarToggle() throws {
         let name = "Child status toggle \(UUID())"
         let preferences = RDAtlantisWorldPreferences()
         preferences.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
@@ -129,7 +129,7 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertFalse(try childVisible())
         editor.finishEditing()
 
-        XCTAssertTrue(try childVisible())
+        XCTAssertFalse(try childVisible())
     }
 
     func testAboutWindowReopensWithBuildInformationAndCredits() throws {

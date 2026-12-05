@@ -17,7 +17,7 @@ and are recorded by the hosted tests listed under
 | Increment | Status | Verification |
 | --- | --- | --- |
 | 0. Characterization baseline | Done in `41f080f` and `18cea87` | Hosted tests record each confirmed behavior. |
-| 1. Small local fixes | In progress, batches 155 and 156 done | Hosted suite for each batch |
+| 1. Small local fixes | In progress, batches 155 to 157 done | Hosted suite for each batch |
 | 2. Preference change records | Not started | |
 | 3. Typed settings and inheritance | Not started | |
 | 4. Editor drafts | Not started | |
@@ -36,13 +36,14 @@ keeps acting on something that was removed or replaced.
 Confirmed preference cases include:
 
 - The Address Book commits every world's editor when it loses focus,
-  rewriting the status bar and RhostMUSH settings of worlds nobody
-  opened, and before batch 156 their codepages.
+  rewriting the RhostMUSH setting of worlds nobody opened, and before
+  batches 156 and 157 their codepages and status bars.
 - Connection statistics, status bar toggles and other unrelated writes
   discard drafts in the World Main, Info, Formatting, Spawns and World
   Variables tabs.
-- Spawns undoes runtime status bar toggles, and World Variables, Events
-  and Aliases restore values removed by scripts.
+- World Variables, Events and Aliases restore values removed by
+  scripts. Before batch 157, Spawns also undid runtime status bar
+  toggles.
 - Untouched commits write defaults over values the editor never loaded
   and copy inherited values into characters.
 
@@ -158,7 +159,7 @@ separate warning-resolution batches.
 | --- | --- | --- |
 | High-bit codepages | Done in batch 156. The Formatting tab restores the saved codepage with `unsignedIntValue` and saves nothing when no menu item is selected. | `testFormattingCommitPreservesSavedHighBitCodepage`, `testFormattingCommitKeepsSavedCodepageMissingFromMenu` and the encoding assertions in the global and Address Book tests |
 | Connection encoding | Done in batch 155. Connection setup reads the encoding as unsigned. Bytes were already exact, but telnet CHARSET negotiation did not prefer the saved encoding. | `testSavedHighBitEncodingIsUsedAndPreferredInCharsetNegotiation` |
-| Spawns loader | Load the main spawn's weight, activity, line limit and status bar without requiring a spawn dictionary. Copy each child's status bar setting, including into placeholder parents. | `testOpeningSpawnEditorResetsHiddenStatusBars`, both `testSpawnEditorUndoes…StatusBarToggle` tests, the status bar assertions in the global and Address Book tests, and the character main view assertions in the untouched round trip |
+| Spawns loader | Done in batch 157. The Spawns tab loads the main spawn's weight, activity, line limit and status bar without requiring a spawn dictionary, and copies each child's status bar. | `testOpeningSpawnEditorKeepsHiddenStatusBars`, both `testSpawnEditorKeeps…StatusBarToggle` tests, and the status bar and main view assertions in the global, Address Book and round-trip tests |
 | RhostMUSH setting | Load `atlantis.world.rhost` into its checkbox. Candidate pending review. | The `rhost` assertions in the untouched round trip |
 | Removed collections | In World Variables, Events and Aliases, adopt a removal of a value the tab loaded from the store, unless World Variables holds unsaved edits. Keep a first draft for a world that never had the value. | `testWorldVariablesRestoresAnExternallyRemovedDictionary` and `testEventAndAliasTabsRestoreExternallyRemovedCollections` |
 | Tab switch commits | Commit the outgoing tab inside a sync update, as `commitAll` does. Copy the Info website, description and icon before saving any of them. | `testInfoTabSwitchDiscardsDescriptionWhenWebsiteAlsoChanged`, plus an icon case |
@@ -256,12 +257,12 @@ increment that touches editors or windows.
 
 | Test | Behavior recorded | Expected increment |
 | --- | --- | --- |
-| `WorldDefaultsTests.testOpeningSpawnEditorResetsHiddenStatusBars` | Spawns resets saved status bars | 1 |
+| `WorldDefaultsTests.testOpeningSpawnEditorKeepsHiddenStatusBars` | Fixed in batch 157 | 1 |
 | `WorldDefaultsTests.testFormattingCommitPreservesSavedHighBitCodepage` | Fixed in batch 156 | 1 |
-| `WorldDefaultsTests.testGlobalDefaultsCommitResetsStatusBarAndKeepsHighBitCodepage` | Global status bar reset; codepage fixed in batch 156 | 1 |
-| `AddressBookTests.testFocusLossCommitOverwritesEveryWorld` | Focus loss rewrites every world | 1 |
-| `ApplicationSmokeTests.testSpawnEditorUndoesMainStatusBarToggle` | Main status bar toggle undone | 1 |
-| `ApplicationSmokeTests.testSpawnEditorUndoesChildStatusBarToggle` | Child status bar toggle undone | 1 |
+| `WorldDefaultsTests.testGlobalDefaultsCommitKeepsStatusBarAndHighBitCodepage` | Fixed in batches 156 and 157 | 1 |
+| `AddressBookTests.testFocusLossCommitKeepsStatusBarsAndEncodings` | Fixed in batches 156 and 157 | 1 |
+| `ApplicationSmokeTests.testSpawnEditorKeepsMainStatusBarToggle` | Fixed in batch 157 | 1 |
+| `ApplicationSmokeTests.testSpawnEditorKeepsChildStatusBarToggle` | Fixed in batch 157 | 1 |
 | `WorldDefaultsTests.testWorldVariablesRestoresAnExternallyRemovedDictionary` | Removed variables restored | 1 |
 | `WorldDefaultsTests.testEventAndAliasTabsRestoreExternallyRemovedCollections` | Removed collections restored | 1 |
 | `WorldDefaultsTests.testInfoTabSwitchDiscardsDescriptionWhenWebsiteAlsoChanged` | Info description lost on tab switch | 1 |
@@ -272,7 +273,7 @@ increment that touches editors or windows.
 | `WorldDefaultsTests.testWorldVariablesDiscardsDraftWhenVariablesAreSavedElsewhere` | Variables draft lost when another writer saves variables | 4 |
 | `WorldDefaultsTests.testSpawnEditorDiscardsDraftAndReplacesRecordsOnUnrelatedUpdate` | Spawns draft lost and records replaced | 4 |
 | `WorldDefaultsTests.testUntouchedWorldAndCharacterCommitsRewriteSavedPreferences` | Untouched world and character commits rewrite values | 1 and 4 |
-| `WorldDefaultsTests.testUntouchedGlobalCommitRewritesMainViewDefaultsAndAddsDisplayedDefaults` | Untouched global commit rewrites values | 1 and 4 |
+| `WorldDefaultsTests.testUntouchedGlobalCommitAddsDisplayedDefaults` | Untouched global commit rewrites values | 1 and 4 |
 
 The probe captures are under
 `~/Developer/atlantis-captures/2026-12-05-prefs-stale-writes` and

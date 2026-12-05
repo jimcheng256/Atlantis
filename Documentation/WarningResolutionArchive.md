@@ -2991,4 +2991,13 @@ The World Formatting editor restores the codepage menu with
 untouched commits keep high-bit codepages and IDs missing from the
 menu. Tests cover UTF-16BE stored as unsigned, `NSUInteger` and signed
 numbers, an unknown ID, and the World Defaults and Address Book commits.
-See the [handoff](WarningResolutionHandoff.md#resume-here).
+See the [handoff](WarningResolutionHandoff.md#batch-156-checkpoint).
+
+### Batch 157, Spawns loader
+
+The World Spawn editor loads the main spawn's weight, activity, line
+limit and status bar whether or not a spawn dictionary exists, and
+copies each child's status bar from its saved record. Tests cover
+opening the editor, runtime status bar toggles, the World Defaults and
+Address Book commits, and untouched world, character and global
+commits. See the [handoff](WarningResolutionHandoff.md#resume-here).

@@ -472,7 +472,7 @@ final class AddressBookTests: XCTestCase {
     }
 
     @MainActor
-    func testFocusLossCommitOverwritesEveryWorld() throws {
+    func testFocusLossCommitKeepsStatusBarsAndEncodings() throws {
         try withAddressBook { book, _, _, world in
             let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
             let encoding = NSNumber(value: UInt32(String.Encoding.utf16BigEndian.rawValue))
@@ -497,7 +497,7 @@ final class AddressBookTests: XCTestCase {
 
             for preferences in [world, unopened, toggled] {
                 XCTAssertEqual(preferences.preference(forKey: "atlantis.mainview.statusBar", withCharacter: nil,
-                                                      fallback: false) as? Bool, true)
+                                                      fallback: false) as? Bool, false)
             }
             for preferences in [world, unopened] {
                 XCTAssertEqual((preferences.preference(forKey: "atlantis.encoding", withCharacter: nil,

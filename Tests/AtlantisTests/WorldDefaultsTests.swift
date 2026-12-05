@@ -4,7 +4,7 @@ import XCTest
 
 final class WorldDefaultsTests: XCTestCase {
     @MainActor
-    func testGlobalDefaultsCommitResetsStatusBarAndKeepsHighBitCodepage() throws {
+    func testGlobalDefaultsCommitKeepsStatusBarAndHighBitCodepage() throws {
         let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
         let global = try XCTUnwrap(controller.globalWorld())
         let keys = ["atlantis.mainview.statusBar", "atlantis.encoding", "atlantis.spawns"]
@@ -28,7 +28,7 @@ final class WorldDefaultsTests: XCTestCase {
         let editor = RDCreateGlobalWorldConfigurationEditor()
         editor.commitAll()
 
-        XCTAssertEqual(global.preference(forKey: keys[0], withCharacter: nil, fallback: false) as? Bool, true)
+        XCTAssertEqual(global.preference(forKey: keys[0], withCharacter: nil, fallback: false) as? Bool, false)
         XCTAssertEqual((global.preference(forKey: keys[1], withCharacter: nil, fallback: false) as? NSNumber)?.uintValue, encoding)
         editor.finishEditing()
     }
@@ -177,7 +177,7 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
-    func testOpeningSpawnEditorResetsHiddenStatusBars() throws {
+    func testOpeningSpawnEditorKeepsHiddenStatusBars() throws {
         for hasChildSpawn in [false, true] {
             let preferences = RDAtlantisWorldPreferences()
             preferences.setPreference("Status bar fixture", forKey: "atlantis.world.name", withCharacter: nil)
@@ -198,11 +198,11 @@ final class WorldDefaultsTests: XCTestCase {
 
             let rootVisible = try XCTUnwrap(preferences.preference(forKey: "atlantis.mainview.statusBar",
                                                                   withCharacter: nil, fallback: false) as? Bool)
-            XCTAssertEqual(rootVisible, !hasChildSpawn)
+            XCTAssertFalse(rootVisible)
             if hasChildSpawn {
                 let saved = try XCTUnwrap(preferences.preference(forKey: "atlantis.spawns", withCharacter: nil,
                                                                  fallback: false) as? [String: RDSpawnConfigRecord])
-                XCTAssertTrue(try XCTUnwrap(saved["Child"]).statusBar())
+                XCTAssertFalse(try XCTUnwrap(saved["Child"]).statusBar())
             }
         }
     }
@@ -964,23 +964,21 @@ final class WorldDefaultsTests: XCTestCase {
         XCTAssertEqual(characterCommit.world, [:])
         XCTAssertEqual(characterCommit.character, [
             "atlantis.mainview.activity": "added",
-            "atlantis.mainview.lines": "changed",
-            "atlantis.mainview.statusBar": "changed",
             "atlantis.mainview.weight": "added",
             "atlantis.network.keepalive": "added",
             "atlantis.spawns": "added",
             "atlantis.world.autoconnect": "added",
             "atlantis.world.autoopen": "added",
         ])
-        XCTAssertEqual(value("atlantis.mainview.statusBar", "Hero") as? Bool, true)
-        XCTAssertEqual(value("atlantis.mainview.lines", "Hero") as? Int, 0)
+        XCTAssertEqual(value("atlantis.mainview.statusBar", "Hero") as? Bool, false)
+        XCTAssertEqual(value("atlantis.mainview.lines", "Hero") as? Int, 300)
         XCTAssertEqual(value("atlantis.network.keepalive", "Hero") as? Int, 2)
         XCTAssertEqual(value("atlantis.world.autoconnect", "Hero") as? Bool, false)
         XCTAssertEqual((value("atlantis.spawns", "Hero") as? [String: RDSpawnConfigRecord])?.count, 0)
     }
 
     @MainActor
-    func testUntouchedGlobalCommitRewritesMainViewDefaultsAndAddsDisplayedDefaults() throws {
+    func testUntouchedGlobalCommitAddsDisplayedDefaults() throws {
         let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
         let global = try XCTUnwrap(controller.globalWorld())
         let original = preferenceSnapshot(global, character: nil)
@@ -1021,13 +1019,11 @@ final class WorldDefaultsTests: XCTestCase {
             "atlantis.formatting.boldIntense": "added",
             "atlantis.formatting.timestamps": "added",
             "atlantis.mainview.activity": "added",
-            "atlantis.mainview.lines": "changed",
             "atlantis.mainview.statusBar": "added",
-            "atlantis.mainview.weight": "changed",
             "atlantis.spawns": "added",
         ])
-        XCTAssertEqual(global.preference(forKey: "atlantis.mainview.weight", withCharacter: nil, fallback: false) as? Int, 1)
-        XCTAssertEqual(global.preference(forKey: "atlantis.mainview.lines", withCharacter: nil, fallback: false) as? Int, 0)
+        XCTAssertEqual(global.preference(forKey: "atlantis.mainview.weight", withCharacter: nil, fallback: false) as? Int, 2)
+        XCTAssertEqual(global.preference(forKey: "atlantis.mainview.lines", withCharacter: nil, fallback: false) as? Int, 1000)
     }
 
     @MainActor

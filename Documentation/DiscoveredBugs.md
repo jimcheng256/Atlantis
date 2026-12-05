@@ -127,6 +127,7 @@ records this behavior until the fix is ready.
 
 ## Opening Spawn preferences can reset status bar visibility
 
+Resolved in [batch 157](WarningResolutionArchive.md#batch-157-spawns-loader).
 The [World Spawn editor](../Preferences/World/WorldSpawnEditor.m)
 loads the main spawn's saved settings only when the child-spawn
 dictionary exists. It loads child records without copying their saved
@@ -139,8 +140,9 @@ status bar setting. In a world with a child record, the hidden main
 status bar was preserved and the child's setting was reset to visible.
 The probe patch and smoke capture are in
 `/tmp/atlantis-batch151-spawn-status-probe.QzFa9B`.
-The hosted test `testOpeningSpawnEditorResetsHiddenStatusBars` records
-both cases until the editor preserves the saved values.
+The editor now loads the main spawn's settings whether or not the
+dictionary exists and copies each child's status bar.
+`testOpeningSpawnEditorKeepsHiddenStatusBars` checks both cases.
 
 ## World configuration tabs write stale snapshots
 
@@ -198,9 +200,9 @@ status bars and UTF-16BE encodings. The third hid its status bar after
 the editors were built, as a runtime toggle would. One resign-key event
 made all three status bars visible and reset both encodings to
 autodetect, including in a world that was never selected.
-`AddressBookTests.testFocusLossCommitOverwritesEveryWorld` records this.
-Since batch 156 the encodings survive and the test checks that they do.
-The status bars are still reset.
+Batches 156 and 157 fixed the encoding and status bar resets.
+`AddressBookTests.testFocusLossCommitKeepsStatusBarsAndEncodings` checks
+that all three worlds keep both.
 
 With `atlantis.startup.openBook` set and no world connected at launch,
 Atlantis opens the Address Book itself. The first click into another
@@ -217,11 +219,9 @@ on each pane switch and every pane when it closes. A hosted probe set
 the global main status bar to hidden, set the global encoding to UTF-16BE
 and removed the global spawn dictionary. One global `commitAll` made
 the status bar visible and set the encoding to autodetect. Batch 156
-fixed the encoding reset.
-`WorldDefaultsTests.testGlobalDefaultsCommitResetsStatusBarAndKeepsHighBitCodepage`
-records the status bar reset and checks that the encoding survives. With
-a global spawn dictionary present, the Spawns tab loads the main spawn
-settings and preserves the status bar.
+fixed the encoding reset and batch 157 the status bar reset.
+`WorldDefaultsTests.testGlobalDefaultsCommitKeepsStatusBarAndHighBitCodepage`
+checks that both survive.
 
 Connection setup reads the encoding through the character, the world
 and then the global world, so before batch 156 worlds without their own
@@ -261,14 +261,17 @@ records this.
 
 ## Spawns can undo runtime status bar toggles
 
+Resolved in [batch 157](WarningResolutionArchive.md#batch-157-spawns-loader).
 `hideStatusBar:forSpawnPath:` in the
 [world instance](../Worlds/RDAtlantisWorldInstance.m) saves the main
 spawn's setting or replaces the spawn dictionary with an updated child
 record. An open Spawns tab then writes its own values back at commit.
 Hosted probes hid the main status bar of a world without child spawns
 and the status bar of a child spawn. Closing the editor made each
-visible again. `ApplicationSmokeTests.testSpawnEditorUndoesMainStatusBarToggle`
-and `testSpawnEditorUndoesChildStatusBarToggle` record both cases.
+visible again. The toggle's update now reaches the open Spawns tab with
+the saved values.
+`ApplicationSmokeTests.testSpawnEditorKeepsMainStatusBarToggle` and
+`testSpawnEditorKeepsChildStatusBarToggle` check both cases.
 
 ## World Variables refresh can discard unsaved edits
 
@@ -317,8 +320,8 @@ compared every stored key. The fixture avoided the high-bit codepage,
 the child status bar and the main spawn without a spawn dictionary,
 which have their own tests, except for the character case below.
 `WorldDefaultsTests.testUntouchedWorldAndCharacterCommitsRewriteSavedPreferences`
-and `testUntouchedGlobalCommitRewritesMainViewDefaultsAndAddsDisplayedDefaults`
-record the differences. Values that compare equal but archive
+and `testUntouchedGlobalCommitAddsDisplayedDefaults` record the
+differences, updated for the fixes since. Values that compare equal but archive
 differently, such as a Swift array saved back as an `NSArray`, are
 ignored. Captures are under
 `~/Developer/atlantis-captures/2026-12-05-batch154-roundtrip`.
@@ -343,6 +346,7 @@ that match what the runtime already uses when the key is absent:
 
 ## Spawns loses main view settings without a spawn dictionary
 
+Resolved in [batch 157](WarningResolutionArchive.md#batch-157-spawns-loader).
 The [World Spawn editor](../Preferences/World/WorldSpawnEditor.m)
 skips the main spawn's saved weight, activity and line limit, as well
 as the status bar, when the world or character has no spawn dictionary.
@@ -353,7 +357,7 @@ in a character's window saves the setting for that character, and
 batch 154 found that an untouched character editor commit made it
 visible again and reset the character's line limit from 300 to 0, the
 default. The global editor reset the global weight from 2 to 1 and the
-line limit from 1000 to 0.
+line limit from 1000 to 0. The round-trip tests now check that these values survive.
 
 ## World Formatting never restores the RhostMUSH setting
 
