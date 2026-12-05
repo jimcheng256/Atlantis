@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-04 is **increment 5 through batch 137**, Display Notification configuration.
+Status as of 2026-12-05 is **increment 5 through batch 138**, Copy or Move to Spawn configuration.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline

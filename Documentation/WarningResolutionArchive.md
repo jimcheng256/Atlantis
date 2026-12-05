@@ -2844,3 +2844,11 @@ The action owns its configuration nib's top-level objects and clears
 both text field delegates on teardown. The hosted test verifies that the
 editor restores the title and body and that the view releases. See the
 [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 138, Copy or Move to Spawn configuration
+
+The action owns its configuration nib objects and clears the control
+connections on teardown. An unset destination skips routing and shows
+a modal explanation at most once per launch. Existing explicit
+destinations keep their copy and move behavior. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

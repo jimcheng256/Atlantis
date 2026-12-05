@@ -94,3 +94,10 @@ The capture test sends world output through `handleOutput:` with a configured sp
 The Dock badge shows the exact number of active views through 99 and displays `99+` for higher counts.
 
 The hosted Dock badge test marks a background spawn as active, confirms repeated activity counts the spawn once, and verifies that clearing its activity removes it from the badge count.
+
+## Copy or Move to Spawn destinations
+
+An event action with no configured destination skips routing and leaves
+any routing attributes from other actions intact. Atlantis presents a
+modal explanation at most once per launch. A saved empty string still
+routes to the world's base spawn path.

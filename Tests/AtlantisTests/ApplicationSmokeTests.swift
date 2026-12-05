@@ -282,6 +282,66 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertEqual(configured.prefix(), "")
     }
 
+    func testMissingCopyOrMoveDestinationSkipsRoutingAndAlertsOncePerSession() throws {
+        let type = try XCTUnwrap(NSClassFromString("Action_TextSpawn") as? BaseAction.Type)
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil,
+                                                          withBasePath: "Missing route \(UUID())"))
+        defer { world.closeAndRemove() }
+        let spawn = try XCTUnwrap(world.mainSpawn())
+        RDSpawnViewManager().selectView(spawn)
+        let parent = try XCTUnwrap(spawn.view().window)
+        let line = NSMutableAttributedString(string: "Incoming line")
+        let state = try XCTUnwrap(AtlantisState(string: line, inWorld: world, for: spawn))
+        let destinations = NSAttributedString.Key("RDExtraSpawns")
+        let move = NSAttributedString.Key("RDExtraSpawnMove")
+
+        let action = type.init()
+        XCTAssertFalse(action.execute(for: state))
+        XCTAssertEqual(line.string, "Incoming line")
+        XCTAssertTrue(line.attributes(at: 0, effectiveRange: nil).isEmpty)
+
+        let deadline = Date().addingTimeInterval(2)
+        while parent.attachedSheet == nil && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.025))
+        }
+        let sheet = try XCTUnwrap(parent.attachedSheet)
+        parent.endSheet(sheet, returnCode: .alertFirstButtonReturn)
+
+        line.addAttribute(destinations, value: ["Other destination"], range: NSRange(location: 0, length: line.length))
+        line.addAttribute(move, value: true, range: NSRange(location: 0, length: line.length))
+        let anotherAction = type.init()
+        XCTAssertFalse(anotherAction.execute(for: state))
+        XCTAssertEqual(line.attribute(destinations, at: 0, effectiveRange: nil) as? [String], ["Other destination"])
+        XCTAssertEqual(line.attribute(move, at: 0, effectiveRange: nil) as? Bool, true)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.35))
+        XCTAssertNil(parent.attachedSheet)
+
+        XCTAssertNotNil(action.actionConfigurationView())
+        let field = try XCTUnwrap(action.value(forKey: "rdSpawnPathField") as? NSTextField)
+        let chooser = try XCTUnwrap(action.value(forKey: "rdCopyTextButton") as? NSPopUpButton)
+        chooser.selectItem(at: 1)
+        XCTAssertTrue(chooser.sendAction(chooser.action, to: chooser.target))
+        for path in ["", "Configured"] {
+            field.stringValue = path
+            action.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                           with: Notification(name: NSText.didEndEditingNotification, object: field))
+            XCTAssertFalse(action.execute(for: state))
+        }
+        XCTAssertEqual(line.attribute(destinations, at: 0, effectiveRange: nil) as? [String],
+                       ["Other destination", "", "Configured"])
+        XCTAssertEqual(line.attribute(move, at: 0, effectiveRange: nil) as? Bool, true)
+
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let temporary = type.init()
+            releasedView = try XCTUnwrap(temporary.actionConfigurationView())
+            XCTAssertNotNil(releasedView)
+        }
+        XCTAssertNil(releasedView)
+    }
+
     func testClearSpawnPreservesRelativeAndFullPathBehavior() throws {
         let type = try XCTUnwrap(NSClassFromString("Action_ClearSpawn") as? BaseAction.Type)
         let action = type.init()

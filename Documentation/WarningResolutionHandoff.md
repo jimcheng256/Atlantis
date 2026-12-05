@@ -2,6 +2,21 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 138](WarningResolutionArchive.md#batch-138-copy-or-move-to-spawn-configuration).
+  The baseline was Atlantis `77d4241` and Lemuria `67a9eba`.
+  [Missing destinations](DiscoveredBugs.md#handle-missing-copy-or-move-to-spawn-destinations)
+  now skip routing and present a modal alert at most once per launch.
+  Explicit destinations, including a saved empty string, retain their
+  behavior. The standalone destination test reproduced the baseline
+  exception and passed after the fix. The hosted test verified the
+  alert, suppression for another action, and editor release. All 139
+  hosted smoke tests passed on Intel in the `smoke-final` run.
+- The fresh universal Debug build removed one nib-loader warning per
+  architecture, leaving 279 Atlantis, 692 Lemuria, and nine other warning
+  lines. Captures are under `/tmp/atlantis-batch138-final.Mnun8z`.
+
+## Batch 137 checkpoint
+
 - Increment 5 is through [batch 137](WarningResolutionArchive.md#batch-137-display-notification-configuration).
   The baseline was Atlantis `e9f11ac` and Lemuria `67a9eba`.
   The hosted editor test verified title and body restoration before and

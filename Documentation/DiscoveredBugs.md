@@ -1023,6 +1023,22 @@ The Active Spawn nib from before `3f34bb1` connected
 control and stores the selection as `activity.wantsActive`. Batch 134
 restores the selector in the Active Spawn XIB.
 
+## Handle missing Copy or Move to Spawn destinations
+
+Copy or Move to Spawn shows an unset destination as blank. On a nonempty
+line, the unset destination expands to nil and the action raises
+`NSInvalidArgumentException` when it appends the destination to the
+routing list. An explicitly saved blank destination enters that list as
+an empty string and, in Move mode, sets the flag that suppresses output
+to the originating spawn. The batch 138 probe ran the production action
+with a fixture for literal expansion and captured both cases in
+`/tmp/atlantis-batch138-probe.i0RTlm`.
+
+Batch 138 skips routing when the destination is missing and explains
+the configuration issue in a modal alert at most once per Atlantis
+launch. Explicitly saved empty destinations keep their existing routing
+behavior.
+
 ## Track copy or move per target spawn
 
 GitHub issue: [#50](https://github.com/jimcheng256/Atlantis/issues/50)
