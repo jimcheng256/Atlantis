@@ -2,6 +2,11 @@
 
 ## Resume here
 
+- Batch 149 paused before migrating the World Variables and Highlights
+  nibs. A hosted probe at `325852b` demonstrated that World Variables
+  [writes back a removed preference](DiscoveredBugs.md#world-variables-can-restore-removed-preferences).
+  All 155 hosted tests in the probe run passed. The probe patch and smoke
+  capture are under `/tmp/atlantis-batch149-variable-probe.EbAgmj`.
 - [Batch 148](WarningResolutionArchive.md#batch-148-world-main-and-info-configuration)
   migrates the World Main and World Info nib loaders. Commit `b835d39`
   records two hosted tests showing

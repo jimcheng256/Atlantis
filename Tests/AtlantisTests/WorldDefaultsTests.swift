@@ -4,6 +4,27 @@ import XCTest
 
 final class WorldDefaultsTests: XCTestCase {
     @MainActor
+    func testWorldVariablesRestoresAnExternallyRemovedDictionary() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        let key = "atlantis.userconf"
+        let saved = ["saved": "before removal"]
+        preferences.setPreference(saved, forKey: key, withCharacter: nil)
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+        let tabs = try XCTUnwrap(editor.configView() as? NSTabView)
+        tabs.selectTabViewItem(withIdentifier: "User Variables")
+        let pages = try XCTUnwrap(editor.value(forKey: "rdConfigPages") as? [WorldConfigurationTab])
+        let variables = try XCTUnwrap(pages.first { $0.configTabName() == "User Variables" })
+        let table = try XCTUnwrap(variables.value(forKey: "rdUserConfTable") as? NSTableView)
+        XCTAssertEqual(table.numberOfRows, 1)
+
+        preferences.removePreference(forKey: key, withCharacter: nil)
+        XCTAssertNil(preferences.preference(forKey: key, withCharacter: nil, fallback: false))
+        XCTAssertEqual(table.numberOfRows, 1)
+        editor.finishEditing()
+        XCTAssertEqual(preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? [String: String], saved)
+    }
+
+    @MainActor
     func testMainAndInfoViewsReleaseAfterSavingOnEditorTeardown() throws {
         let preferences = RDAtlantisWorldPreferences()
         preferences.setPreference("Saved world", forKey: "atlantis.world.name", withCharacter: nil)

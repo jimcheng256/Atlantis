@@ -108,6 +108,23 @@ The hosted tests `testLiveReconnectDiscardsWorldInfoDraft` and
 `testStatusBarToggleDiscardsWorldInfoDraft` characterize both paths
 until the draft-preservation fix is ready.
 
+## World Variables can restore removed preferences
+
+The [World Variables editor](../Preferences/World/WorldUserconfEditor.m)
+refreshes its cached rows only when `atlantis.userconf` is present. If
+the preference is removed while the editor is open, the tab keeps
+showing the old rows and writes them back at its final commit. The
+world scripting API exposes
+[`removePreference`](../Scripting/World.pm), which uses the same
+preference removal method.
+
+A hosted probe at `325852b` removed the preference through that method,
+verified the stale row remained visible, and closed the editor. The old
+dictionary returned. The probe patch and smoke capture are in
+`/tmp/atlantis-batch149-variable-probe.EbAgmj`.
+The hosted test `testWorldVariablesRestoresAnExternallyRemovedDictionary`
+records this behavior until the fix is ready.
+
 ## Action Picker can update an event removed while its sheet is open
 
 The legacy [Action Picker](../Event%20System/ActionPicker.m) stores an
