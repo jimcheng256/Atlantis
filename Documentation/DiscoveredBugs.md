@@ -961,6 +961,22 @@ The variable expansion path was fixed in the text expansion ranges
 batch (rebased commit `e2984b6`). The condition still has the unchecked
 substring.
 
+## Align Variable Match menu labels with their match types
+
+[`CondConf_VariableMatch.xib`](../Event%20System/Conditions/CondConf_VariableMatch.xib)
+listed **contains** at index 1 and **is** at index 2.
+[`Condition_VariableMatch`](../Event%20System/Conditions/Condition-VariableMatch.m)
+uses the index as the match type when editing and uses the stored type
+as the index when reopening. Index 1 performs exact matching and index
+2 performs substring matching. The order appears in the XIB added by
+`3f34bb1`.
+
+Batch 141 aligned the menu with the existing match types. New selections
+work as labeled, and reopening an existing condition shows the match
+type it actually uses. Saved match values and runtime behavior are
+preserved. Review conditions saved under the swapped labels if their
+intended behavior differs from the label the editor now shows.
+
 ## Reset quote state when parsing alias options
 
 GitHub issue: [#45](https://github.com/jimcheng256/Atlantis/issues/45)

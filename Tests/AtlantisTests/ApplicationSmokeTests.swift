@@ -547,6 +547,85 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(releasedView)
     }
 
+    func testPatternConditionEditorsRestoreEdits() throws {
+        let endEditing = NSSelectorFromString("controlTextDidEndEditing:")
+        for className in ["Condition_StringMatch", "Condition_VariableMatch"] {
+            let type = try XCTUnwrap(NSClassFromString(className) as? BaseCondition.Type)
+            let condition = type.init()
+            let view = try XCTUnwrap(condition.conditionConfigurationView())
+            let pattern = try XCTUnwrap(condition.value(forKey: "rdActualText") as? NSTextField)
+            let chooser = try XCTUnwrap(condition.value(forKey: "rdPatternType") as? NSPopUpButton)
+            XCTAssertTrue(pattern.isDescendant(of: view))
+            XCTAssertTrue(chooser.isDescendant(of: view))
+            XCTAssertTrue(pattern.delegate === condition)
+            XCTAssertTrue(chooser.target === condition)
+
+            chooser.selectItem(at: 2)
+            condition.perform(try XCTUnwrap(chooser.action), with: chooser)
+            pattern.stringValue = "match me"
+            condition.perform(endEditing, with: Notification(name: NSText.didEndEditingNotification, object: pattern))
+            pattern.stringValue = ""
+            chooser.selectItem(at: 0)
+
+            var variableField: NSTextField?
+            if className == "Condition_VariableMatch" {
+                let field = try XCTUnwrap(condition.value(forKey: "rdActualVariable") as? NSTextField)
+                XCTAssertTrue(field.isDescendant(of: view))
+                XCTAssertTrue(field.delegate === condition)
+                field.stringValue = "temp.health"
+                condition.perform(endEditing, with: Notification(name: NSText.didEndEditingNotification, object: field))
+                field.stringValue = ""
+                variableField = field
+            }
+
+            XCTAssertTrue(condition.conditionConfigurationView() === view)
+            XCTAssertEqual(pattern.stringValue, "match me")
+            XCTAssertEqual(chooser.indexOfSelectedItem, 2)
+            if let variableField {
+                XCTAssertEqual(variableField.stringValue, "temp.health")
+            }
+        }
+    }
+
+    func testVariableMatchMenuLabelsAgreeWithSavedMatchingBehavior() throws {
+        let type = try XCTUnwrap(NSClassFromString("Condition_VariableMatch") as? BaseCondition.Type)
+        let condition = type.init()
+        XCTAssertNotNil(condition.conditionConfigurationView())
+        let chooser = try XCTUnwrap(condition.value(forKey: "rdPatternType") as? NSPopUpButton)
+        let variable = try XCTUnwrap(condition.value(forKey: "rdActualVariable") as? NSTextField)
+        let pattern = try XCTUnwrap(condition.value(forKey: "rdActualText") as? NSTextField)
+        let key = "test.variable"
+        for (field, text) in [(variable, key), (pattern, "needle")] {
+            field.stringValue = text
+            condition.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                              with: Notification(name: NSText.didEndEditingNotification, object: field))
+        }
+
+        let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: nil, for: nil))
+        for (index, label, matchesSubstring) in [(1, "is", false), (2, "contains", true)] {
+            chooser.selectItem(at: index)
+            condition.perform(try XCTUnwrap(chooser.action), with: chooser)
+            XCTAssertEqual(chooser.titleOfSelectedItem, label)
+
+            let data = try NSKeyedArchiver.archivedData(withRootObject: condition, requiringSecureCoding: false)
+            let decoder = try NSKeyedUnarchiver(forReadingFrom: data)
+            decoder.requiresSecureCoding = false
+            let restored = try XCTUnwrap(decoder.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? BaseCondition)
+            decoder.finishDecoding()
+            XCTAssertNotNil(restored.conditionConfigurationView())
+            let restoredChooser = try XCTUnwrap(restored.value(forKey: "rdPatternType") as? NSPopUpButton)
+            XCTAssertEqual(restoredChooser.indexOfSelectedItem, index)
+            XCTAssertEqual(restoredChooser.titleOfSelectedItem, label)
+
+            for candidate in [condition, restored] {
+                for (value, matches) in [("needle", true), ("a needle here", matchesSubstring), ("hay", false)] {
+                    state.setExtraData(value, forKey: key)
+                    XCTAssertEqual(candidate.isTrue(for: state), matches, "\(label) against \(value)")
+                }
+            }
+        }
+    }
+
     func testSetVariableEditorRestoresNameValueAndScope() throws {
         let type = try XCTUnwrap(NSClassFromString("Action_SetTempVar") as? BaseAction.Type)
         let action = type.init()

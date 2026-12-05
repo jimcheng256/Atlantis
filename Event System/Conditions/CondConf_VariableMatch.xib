@@ -56,8 +56,8 @@
                         <menu key="menu" title="OtherViews" id="7">
                             <items>
                                 <menuItem title="begins with" state="on" id="11"/>
-                                <menuItem title="contains" id="9"/>
                                 <menuItem title="is" id="8"/>
+                                <menuItem title="contains" id="9"/>
                                 <menuItem title="matches regexp" id="10"/>
                             </items>
                         </menu>
