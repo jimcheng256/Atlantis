@@ -1745,7 +1745,9 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     
     NSNumber *encoding = [self preferenceForKey:@"atlantis.encoding"];
     if (encoding) {
-        int enc = [encoding intValue];
+        // Saved encodings are 32-bit; reading them signed sign-extends
+        // Core Foundation encodings, whose identifiers set the high bit.
+        NSStringEncoding enc = [encoding unsignedIntValue];
         if (enc) {
             _rdInputEncoding = enc;
             _rdOutputEncoding = enc;

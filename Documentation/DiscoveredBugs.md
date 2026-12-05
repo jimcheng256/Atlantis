@@ -766,11 +766,22 @@ pattern. The popup mismatch likely dates to the February 2019 64-bit
 conversion in `b417e5e`. This is an inference from the source and build
 settings. The current probes are in `/tmp/atlantis-codepage-review.anFOBJ`.
 
-Connection setup also reads the preference through `intValue` before
+Connection setup also read the preference through `intValue` before
 assigning it to `NSStringEncoding`. The probe confirmed sign extension
-but did not establish a difference in encoded bytes. Review the menu
-restore, absent and unknown selections, legacy saved numbers, and the
-connection path together. Verify editor persistence and exact bytes
+but did not establish a difference in encoded bytes. A hosted loopback
+probe on 2026-12-05 found sent and received bytes exact for UTF-16BE,
+Big 5 and EUC-KR, so Foundation appears to use only the low 32 bits.
+Telnet CHARSET negotiation compares offers with the runtime encoding,
+though. With Big 5 saved and the offer `;EUC-KR;BIG5`, Atlantis accepted
+EUC-KR, switched the connection to it and offered to save it as the
+world's encoding. Batch 155 reads the saved value with
+`unsignedIntValue`, which also repairs a value archived signed.
+`ApplicationSmokeTests.testSavedHighBitEncodingIsUsedAndPreferredInCharsetNegotiation`
+covers both directions, the negotiation and a signed value. The probe
+captures are under `~/Developer/atlantis-captures/2026-12-05-encoding-probe`.
+
+Review the menu restore, absent and unknown selections, and legacy
+saved numbers together. Verify editor persistence and exact bytes
 for representative encodings. The [inbound multibyte
 filter](../Filter%20System/RDMultibyteFilter.m) only applies its byte
 holdover to UTF-8. It scans trailing high-bit bytes without checking
@@ -787,6 +798,21 @@ preference and restore behavior.
 
 Discussion and investigation notes are in the
 [Atlantis codepage conversation](https://chatgpt.com/g/g-p-6b07f61eb230819190a2b3846fb327ff-atlantis/c/6b0a86b4-ca10-83e8-9280-26dac4366fe0).
+
+## Match negotiated charset names to Foundation encodings
+
+[Telnet CHARSET negotiation](../Filter%20System/RDTelnetFilter.m)
+prefers an offered charset that matches the world's current encoding.
+It converts each offered IANA name through Core Foundation and compares
+the resulting identifier. Some names map to a different identifier than
+the Foundation constant the Formatting menu saves. `Shift_JIS` maps to
+`0x80000a01`, while the menu's Shift JIS item is
+`NSShiftJISStringEncoding`, `8`. A hosted probe on 2026-12-05 saved
+Shift JIS from the menu, offered `;EUC-KR;Shift_JIS` and saw Atlantis
+accept EUC-KR. Which other menu items differ was not surveyed. A fix
+needs to decide whether those identifiers name the same encoding, since
+`8` corresponds to Windows code page 932 rather than plain Shift JIS.
+The capture is under `~/Developer/atlantis-captures/2026-12-05-encoding-probe`.
 
 ## Preserve color across MUSH ANSI function export runs
 

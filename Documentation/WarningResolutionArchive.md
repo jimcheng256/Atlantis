@@ -2973,4 +2973,13 @@ write, commits each editor without edits and compares every saved key.
 The tests record the
 [untouched commit rewrites](DiscoveredBugs.md#untouched-commits-rewrite-other-saved-preferences)
 for review with the other stale preference editor writes. Batch 153
-remains paused. See the [handoff](WarningResolutionHandoff.md#resume-here).
+remains paused. See the [handoff](WarningResolutionHandoff.md#batch-154-checkpoint).
+
+### Batch 155, saved encoding read
+
+Connection setup reads `atlantis.encoding` with `unsignedIntValue`
+instead of `intValue`, so Core Foundation encodings with the high bit
+set are no longer sign-extended. A hosted loopback test covers exact
+Big 5 bytes in both directions, telnet CHARSET preferring the saved
+encoding and a value archived signed. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

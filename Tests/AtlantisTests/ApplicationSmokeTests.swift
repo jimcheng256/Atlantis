@@ -1053,6 +1053,65 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertEqual(logger.options()?["wrapchars"] as? Int, 57)
     }
 
+    func testSavedHighBitEncodingIsUsedAndPreferredInCharsetNegotiation() async throws {
+        let big5 = CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.big5.rawValue))
+        XCTAssertGreaterThan(big5, UInt(Int32.max))
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        try await waitFor("loopback listener") { (fixture.listener.port?.rawValue ?? 0) > 0 }
+        let port = try XCTUnwrap(fixture.listener.port)
+        let name = "Big 5 \(UUID())"
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+        preferences.setPreference("127.0.0.1", forKey: "atlantis.world.host", withCharacter: nil)
+        preferences.setPreference(Int(port.rawValue), forKey: "atlantis.world.port", withCharacter: nil)
+        // The Formatting tab saves encodings as unsigned 32-bit numbers.
+        preferences.setPreference(NSNumber(value: UInt32(big5)), forKey: "atlantis.encoding", withCharacter: nil)
+        preferences.setPreference(true, forKey: "atlantis.text.linefeed", withCharacter: nil)
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        // A wrong negotiation would offer to save its encoding in a modal prompt.
+        preferences.setPreference(true, forKey: "atlantis.encoding.negotiationPrompted", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil, withBasePath: name))
+        defer { world.closeAndRemove() }
+        let spawn = try XCTUnwrap(world.mainSpawn())
+        let output = spawn.controller.outputView
+        let encoding = String.Encoding(rawValue: big5)
+
+        world.connect()
+        try await waitFor("session to connect") { fixture.connections.count > 0 && world.isConnected() }
+        XCTAssertEqual(world.stringEncoding(), big5)
+
+        fixture.send(try XCTUnwrap("Big5 \u{4f60}\u{597d}\r\n".data(using: encoding)), to: 0)
+        try await waitFor("Big 5 text to appear") {
+            _ = output.commit()
+            return output.string.contains("Big5 \u{4f60}\u{597d}")
+        }
+        world.processInputString("say \u{4f60}\u{597d}", on: spawn)
+        let command = try XCTUnwrap("say \u{4f60}\u{597d}\r\n".data(using: encoding))
+        try await waitFor("command bytes to arrive") { fixture.received[0].count >= command.count }
+        XCTAssertEqual(fixture.received[0], command)
+
+        // Without UTF-8 or ASCII on offer, the world's own encoding wins.
+        let offerStart = fixture.received[0].count
+        fixture.send(Data([255, 250, 42, 1] + Array(";EUC-KR;BIG5".utf8) + [255, 240]), to: 0)
+        let accepted = Data([255, 250, 42, 2] + Array("BIG5".utf8) + [255, 240])
+        try await waitFor("charset reply") { fixture.received[0].count >= offerStart + accepted.count }
+        XCTAssertEqual(fixture.received[0].subdata(in: offerStart..<fixture.received[0].count), accepted)
+        XCTAssertEqual(world.stringEncoding(), big5)
+
+        world.disconnect()
+        try await waitFor("session to disconnect") { !world.isConnected() && fixture.closed.contains(0) }
+
+        // A value archived as a signed 32-bit number selects the same encoding.
+        preferences.setPreference(NSNumber(value: Int32(bitPattern: UInt32(big5))),
+                                  forKey: "atlantis.encoding", withCharacter: nil)
+        world.connect()
+        try await waitFor("second session to connect") { fixture.connections.count > 1 && world.isConnected() }
+        XCTAssertEqual(world.stringEncoding(), big5)
+        world.disconnect()
+        try await waitFor("second session to disconnect") { !world.isConnected() && fixture.closed.contains(1) }
+    }
+
     func testWorldConnectsDisplaysOutputAndReconnects() async throws {
         let environment = ProcessInfo.processInfo.environment
         if let profile = environment["ATLANTIS_SMOKE_PROFILE"] {

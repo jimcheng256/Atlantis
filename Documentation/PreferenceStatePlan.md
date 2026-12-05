@@ -17,7 +17,7 @@ and are recorded by the hosted tests listed under
 | Increment | Status | Verification |
 | --- | --- | --- |
 | 0. Characterization baseline | Done in `41f080f` and `18cea87` | Hosted tests record each confirmed behavior. |
-| 1. Small local fixes | Proposed, awaiting review | |
+| 1. Small local fixes | In progress, batch 155 done | Hosted suite for each batch |
 | 2. Preference change records | Not started | |
 | 3. Typed settings and inheritance | Not started | |
 | 4. Editor drafts | Not started | |
@@ -157,7 +157,7 @@ separate warning-resolution batches.
 | Fix | Change | Tests to update |
 | --- | --- | --- |
 | High-bit codepages | Restore the saved codepage with `unsignedIntValue`. Save nothing when no menu item is selected. | `testFormattingCommitOverwritesSavedHighBitCodepage` and the encoding assertions in the global and Address Book tests |
-| Connection encoding | Read the encoding as unsigned during connection setup. Verify exact bytes for UTF-16BE, Shift JIS and Big 5 with a UTF-8 control. Needs a separate decision. | New byte-level tests |
+| Connection encoding | Done in batch 155. Connection setup reads the encoding as unsigned. Bytes were already exact, but telnet CHARSET negotiation did not prefer the saved encoding. | `testSavedHighBitEncodingIsUsedAndPreferredInCharsetNegotiation` |
 | Spawns loader | Load the main spawn's weight, activity, line limit and status bar without requiring a spawn dictionary. Copy each child's status bar setting, including into placeholder parents. | `testOpeningSpawnEditorResetsHiddenStatusBars`, both `testSpawnEditorUndoes…StatusBarToggle` tests, the status bar assertions in the global and Address Book tests, and the character main view assertions in the untouched round trip |
 | RhostMUSH setting | Load `atlantis.world.rhost` into its checkbox. Candidate pending review. | The `rhost` assertions in the untouched round trip |
 | Removed collections | In World Variables, Events and Aliases, adopt a removal of a value the tab loaded from the store, unless World Variables holds unsaved edits. Keep a first draft for a world that never had the value. | `testWorldVariablesRestoresAnExternallyRemovedDictionary` and `testEventAndAliasTabsRestoreExternallyRemovedCollections` |
@@ -280,10 +280,7 @@ The probe captures are under
 
 ## Open decisions
 
-- Whether increment 1 runs as warning-resolution batches or on a short
-  branch.
-- Whether to include the connection encoding fix and the RhostMUSH load
-  in increment 1.
+- Whether to include the RhostMUSH load in increment 1.
 - Whether a removal by another writer wins over in-tab edits to events
   and aliases.
 - Which commit model each world tab uses in increment 5.

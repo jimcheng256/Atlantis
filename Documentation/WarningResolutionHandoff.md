@@ -2,6 +2,35 @@
 
 ## Resume here
 
+- [Batch 155](WarningResolutionArchive.md#batch-155-saved-encoding-read)
+  reads the saved encoding as unsigned during connection setup. The
+  signed read sign-extended Core Foundation encodings. Sent and received
+  bytes were unaffected, but telnet CHARSET negotiation no longer
+  preferred the world's encoding. The
+  [codepage entry](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids)
+  records the probe, and a separate entry records
+  [charset names that map to other identifiers](DiscoveredBugs.md#match-negotiated-charset-names-to-foundation-encodings).
+  The baseline was Atlantis `538a1ad` and Lemuria `67a9eba`. The new
+  loopback test failed four assertions before the change. All 174 hosted
+  tests passed on Intel afterward. The fresh universal Debug build had
+  209 Atlantis, 692 Lemuria and 8 other warning lines by the batch 154
+  extraction, with the same Atlantis sites. Captures are under
+  `~/Developer/atlantis-captures/2026-12-05-batch155-encoding-read`.
+- The [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots)
+  have a proposed set of small fixes awaiting review: unsigned codepage
+  restore, the Spawns loader, adopting removals in World Variables,
+  Events and Aliases, tab-switch commits under a sync update, and the
+  Address Book rebuild crash. The RhostMUSH load is a candidate for the
+  same review. Structural changes stay deferred.
+- Batch 153 paused before migrating the MCP Local Editor loader.
+  A hosted probe at `2d4a5d7` confirmed the
+  [editor survives world closure and its controller survives editor closure](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
+  The probe is under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
+  Review editor ownership and pending drafts as described in the
+  [deferred MCP cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
+
+## Batch 154 checkpoint
+
 - [Batch 154](WarningResolutionArchive.md#batch-154-untouched-preference-commit-characterization)
   adds characterization tests only. They commit world, character and
   global configuration editors without edits and compare every saved
@@ -18,18 +47,6 @@
   8 others, using a plain `warning:` line extraction that differs from
   the method behind the batch 152 counts. Captures are under
   `~/Developer/atlantis-captures/2026-12-05-batch154-roundtrip`.
-- The [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots)
-  have a proposed set of small fixes awaiting review: unsigned codepage
-  restore, the Spawns loader, adopting removals in World Variables,
-  Events and Aliases, tab-switch commits under a sync update, and the
-  Address Book rebuild crash. The RhostMUSH load is a candidate for the
-  same review. Structural changes stay deferred.
-- Batch 153 paused before migrating the MCP Local Editor loader.
-  A hosted probe at `2d4a5d7` confirmed the
-  [editor survives world closure and its controller survives editor closure](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
-  The probe is under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
-  Review editor ownership and pending drafts as described in the
-  [deferred MCP cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
 
 ## Batch 152 checkpoint
 
