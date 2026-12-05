@@ -236,7 +236,8 @@ overlaps the Event Editor chained list replacement in the
 - Cover removal confirmations, the MCP Local Editor
   and toolbar items. Coordinate with the deferred
   [MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup)
-  and the pending Address Book confirmation sheet decision.
+  and the [interim Address Book confirmation decision](WarningResolutionHandoff.md#decision-cancel-pending-confirmations-on-collection-replacement),
+  which cancels pending sheets when the collection is replaced.
 
 ### 7. Runtime state separated from configuration
 

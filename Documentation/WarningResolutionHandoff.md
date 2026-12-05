@@ -945,11 +945,50 @@ If the temporary artifacts are still available, see
 `/tmp/atlantis-address-book-review.y78Bml/probe-test.swift` and
 `/tmp/atlantis-address-book-review.y78Bml/baseline/test.log`.
 
-Before migrating these sheets, decide whether collection replacement
-should cancel pending confirmations or completion should verify that the
-captured record still belongs to the active collection. Before migrating
-the shared helper, verify ordinary Yes and No and that an obsolete
-confirmation cannot act on a replacement world or character.
+#### Decision: cancel pending confirmations on collection replacement
+
+Decided 2026-12-05. `setWorldCollection:` cancels any pending
+confirmation before it releases the old records. The migrated completion
+handler also captures its record strongly. This is an interim fix for
+the warning effort. It aims for a stable, modern baseline. A later
+architectural refactor of the Address Book is planned and may replace
+this design.
+
+Implementation requirements:
+
+- Keep a reference to the attached alert so that `setWorldCollection:`
+  can end its sheet.
+- End the sheet with the No return code. Never use the Yes code. The
+  completion handler still runs and must treat this result as a no-op.
+- Cancel before `removeAllObjects`, so the handler runs while the old
+  records are still alive.
+- Capture the record strongly in the completion block instead of passing
+  an unretained `contextInfo` pointer.
+
+Consequences:
+
+- The fix closes the only path known to release records while a sheet is
+  attached. In the shipping app, both callers of `setWorldCollection:`
+  run immediately after creating the Address Book, in
+  `-[RDAtlantisMainController loadWorlds]` and `addressBook:`. Neither
+  call can coincide with a sheet. Only direct calls, such as hosted
+  tests, reach the race.
+- Collection replacement does not cover other paths. If a future change
+  removes a world or character record another way while a sheet is open,
+  such as a scripting command, the strongly held record could act on a
+  world that is no longer in the collection. It would not crash. A
+  membership check on completion was the rejected alternative. Add it
+  then, or let the planned refactor tie confirmations to the active
+  model.
+- `refreshWorldCollection` only adds records, so it needs no
+  cancellation. Character removal is reachable only through the
+  Address Book's own sheet.
+
+Verification for the migration: ordinary Yes and No for duplicate
+connection, world removal and character removal. Also verify that
+replacing the collection while a sheet is attached closes the sheet
+without removing or connecting anything, and that the old record is
+released once the sheet closes.
 
 ## Batch 118 checkpoint
 
