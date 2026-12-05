@@ -244,9 +244,10 @@ overlaps the Event Editor chained list replacement in the
 - Move connection statistics, negotiation prompts and identifiers out of
   world configuration.
 - Decide whether status bar visibility is configuration or window state.
-- Migrate existing archives and keep legacy fixtures. Coordinate with
-  [secure coding for archives](DiscoveredBugs.md#adopt-secure-coding-for-archives),
-  which changes the same archive code.
+- Migrate existing archives and keep legacy fixtures. Secure coding for
+  the current format is [deferred as a non-goal](WarningResolutionWorkplan.md#non-goal-secure-coding-for-archives)
+  ahead of a planned move away from coded archives. Coordinate any
+  migration here with that format change.
 
 ## Verification
 

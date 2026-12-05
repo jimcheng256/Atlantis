@@ -18,6 +18,12 @@
   Atlantis, 692 Lemuria and nine other warning lines. The
   `AddressBook.xib` deployment warning remains for increment 6.
   Captures are under `/tmp/atlantis-batch166.iQtbXB`.
+- Secure coding for archives is now an explicit
+  [non-goal](WarningResolutionWorkplan.md#non-goal-secure-coding-for-archives).
+  The keyed-archive sites in `Core/RDAtlantisMainController.m` and
+  `Worlds/WorldCollection.m`, plus the matching hosted test fixtures,
+  are unblocked for the interim replacement with secure coding off.
+  The MUSH pasteboard still needs a decision on its non-keyed format.
 
 ## Batch 165 checkpoint
 

@@ -14,6 +14,24 @@ in the build for integration coverage. Leave its 694 path-attributed warning
 lines in the rebased capture and its own project settings outside this workplan. Track Xcode
 environment diagnostics separately from the Atlantis warning counts.
 
+### Non-goal: secure coding for archives
+
+Modernizing archive security is explicitly out of scope for this effort.
+That includes `NSSecureCoding` adoption, allowed-class lists and
+secure-coding decoders. The owner decided on 2026-12-05 to move Atlantis
+away from the coded archive format later. Securing the current format
+would be replaced by that work.
+
+Replace deprecated archive calls with their current equivalents with
+secure coding off. Write with `archivedDataWithRootObject:requiringSecureCoding:NO`
+and an explicit file write. Read with an `NSKeyedUnarchiver` whose
+`requiresSecureCoding` is NO, following the batch 106 world reader.
+Keep the existing keyed-archive format byte-compatible, and report
+decoding and write errors where the old call ignored them.
+Do not describe this replacement as resolving
+[secure coding for archives](DiscoveredBugs.md#adopt-secure-coding-for-archives),
+which stays open and deferred.
+
 ## Review and verification rules
 
 - Work on one warning set at a time. Before editing, record the exact
@@ -97,8 +115,8 @@ proposed behavior change to review under the rules above.
 
 | Warning work | Pending overlap and verification |
 | --- | --- |
-| Increment 5, world archives | Batch 106 replaced the deprecated startup reader and added [world root validation](DiscoveredBugs.md#validate-world-archive-roots-before-startup-sorting). Use its legacy compatibility fixtures for the remaining world writer and [secure coding](DiscoveredBugs.md#adopt-secure-coding-for-archives) work. Handle hotkeys, toolbar events, and global settings with their own archive fixtures. |
-| Increment 5, MUSH pasteboard | The MUSH pasteboard portion of [secure coding](DiscoveredBugs.md#adopt-secure-coding-for-archives) shares the deprecated `NSArchiver` and `NSUnarchiver` calls. Batch 95 verified exact `RDTextType` bytes and Unicode plain text for the type migration. If the archive format changes, verify that the new reader accepts legacy fixtures and that styled text survives a round trip. |
+| Increment 5, world archives | Batch 106 replaced the deprecated startup reader and added [world root validation](DiscoveredBugs.md#validate-world-archive-roots-before-startup-sorting). Use its legacy compatibility fixtures for the remaining world writers. Handle hotkeys, toolbar events, and global settings with their own archive fixtures. Apply the [interim replacement](#non-goal-secure-coding-for-archives) with secure coding off. Verify that existing archives load and that rewritten files decode with the legacy reader. |
+| Increment 5, MUSH pasteboard | The deprecated `NSArchiver` and `NSUnarchiver` calls use the older non-keyed format. Secure coding is a [non-goal](#non-goal-secure-coding-for-archives), but replacing these calls changes the clipboard bytes, so the format change still needs a decision. Batch 95 verified exact `RDTextType` bytes and Unicode plain text for the type migration. If the archive format changes, verify that the new reader accepts legacy fixtures and that styled text survives a round trip. |
 | Increment 5, outgoing URL shortening | [Autoshrink behavior](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting), [the URL ownership portion of the leak report](DiscoveredBugs.md#fix-small-leaks-in-url-shortening-and-the-script-action), and [transport and failure handling](DiscoveredBugs.md#account-for-app-transport-security-in-url-shortening) share the deprecated fetch and escaping calls in all three shortening entry points. Review behavior and ownership across the filter, event action, and input view before choosing a replacement. Use controlled responses for successful, invalid, and failed requests and check the resulting command text. |
 | Increment 5, Address Book confirmation sheets | Completed in [batch 166](WarningResolutionArchive.md#batch-166-address-book-confirmation-sheets) under the [interim decision](WarningResolutionHandoff.md#decision-cancel-pending-confirmations-on-collection-replacement) recorded ahead of a planned refactor. Collection replacement cancels a pending sheet with the No result, and the completion handler retains its record. The decision records the removal paths it does not cover. |
 | Increment 5, toolbar icon picker | [Invalid icon files](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid) overlap the deprecated open-panel calls. Defer the picker migration until the validation behavior is addressed. |

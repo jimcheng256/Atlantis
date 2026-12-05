@@ -1402,6 +1402,13 @@ Decide on the allowed class set for each archive, keep existing
 archives readable, and verify loading copied fixtures in disposable
 profiles.
 
+**Deferred as a non-goal (2026-12-05).** The owner plans to move
+Atlantis away from the coded archive format, so securing the current
+format is out of scope for the warning effort. The warning batches
+replace the deprecated calls with secure coding off and keep the format
+unchanged. Decoding stays unrestricted, so this issue remains open.
+See the [workplan non-goal](WarningResolutionWorkplan.md#non-goal-secure-coding-for-archives).
+
 ## Tie delayed login sends to the connection
 
 GitHub issue: [#37](https://github.com/jimcheng256/Atlantis/issues/37)
