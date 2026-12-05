@@ -11,7 +11,9 @@
 #import "AtlantisState.h"
 
 
-@implementation Action_TextSpeak
+@implementation Action_TextSpeak {
+    NSArray *_configurationNibObjects;
+}
 
 
 - (id) init
@@ -36,6 +38,8 @@
 
 - (void) dealloc
 {
+    [_rdActualText setDelegate:nil];
+    [_configurationNibObjects release];
     [_rdSpeaker release];
     [_rdString release];
     [super dealloc];
@@ -107,7 +111,10 @@
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_TextSpeak" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_TextSpeak" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
     
     [_rdActualText setDelegate:self];

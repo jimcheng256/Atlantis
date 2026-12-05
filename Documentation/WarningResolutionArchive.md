@@ -2902,3 +2902,10 @@ test checks that both panels survive the loader's autorelease pool
 and release with their owners. The current menus still call the event
 editor directly. The stale callback in the legacy Action Picker sheet
 remains deferred. See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 145, Speak Text configuration
+
+The action owns its configuration nib objects and clears the text
+field delegate on teardown. The hosted test checks reopening, archive
+round trips, and editor release. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

@@ -547,6 +547,40 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(releasedView)
     }
 
+    func testSpeakTextEditorKeepsItsConfiguredText() throws {
+        let type = try XCTUnwrap(NSClassFromString("Action_TextSpeak") as? BaseAction.Type)
+        let action = type.init()
+        let view = try XCTUnwrap(action.actionConfigurationView())
+        let field = try XCTUnwrap(action.value(forKey: "rdActualText") as? NSTextField)
+        XCTAssertTrue(field.isDescendant(of: view))
+        XCTAssertTrue(field.delegate === action)
+        XCTAssertEqual(field.stringValue, "")
+
+        field.stringValue = "Speak this text"
+        action.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                       with: Notification(name: NSText.didEndEditingNotification, object: field))
+        field.stringValue = ""
+        XCTAssertTrue(action.actionConfigurationView() === view)
+        XCTAssertEqual(field.stringValue, "Speak this text")
+
+        let data = try NSKeyedArchiver.archivedData(withRootObject: action, requiringSecureCoding: false)
+        let decoder = try NSKeyedUnarchiver(forReadingFrom: data)
+        decoder.requiresSecureCoding = false
+        let restored = try XCTUnwrap(decoder.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? BaseAction)
+        decoder.finishDecoding()
+        XCTAssertNotNil(restored.actionConfigurationView())
+        let restoredField = try XCTUnwrap(restored.value(forKey: "rdActualText") as? NSTextField)
+        XCTAssertEqual(restoredField.stringValue, "Speak this text")
+
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let temporary = type.init()
+            releasedView = try XCTUnwrap(temporary.actionConfigurationView())
+            XCTAssertNotNil(releasedView)
+        }
+        XCTAssertNil(releasedView)
+    }
+
     func testHighlightActionKeepsConfiguredColors() throws {
         let type = try XCTUnwrap(NSClassFromString("Action_TextHighlight") as? BaseAction.Type)
         let action = type.init()

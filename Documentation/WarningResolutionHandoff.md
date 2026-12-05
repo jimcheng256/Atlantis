@@ -2,6 +2,19 @@
 
 ## Resume here
 
+- [Batch 145](WarningResolutionArchive.md#batch-145-speak-text-configuration)
+  migrates the Speak Text editor. The baseline was Atlantis `2e89da5`
+  and Lemuria `67a9eba`. Hosted checks covered the blank default,
+  restoring edited text, archive round trips, and view release.
+  Two standalone text expansion tests passed.
+- The fresh universal Debug build removed one loader warning per
+  architecture, leaving 257 Atlantis, 692 Lemuria, and nine other
+  warning lines. All 149 hosted smoke tests passed on Intel.
+  Captures are under `/tmp/atlantis-batch145-baseline.J0Zvrd`
+  and `/tmp/atlantis-batch145-final.vX8mw8`.
+
+## Batch 144 checkpoint
+
 - [Batch 144](WarningResolutionArchive.md#batch-144-action-and-condition-pickers)
   migrates the shared Action and Condition Picker nibs. The baseline was
   Atlantis `743b2a0` and Lemuria `67a9eba`. Four standalone picker
