@@ -3042,4 +3042,16 @@ holds the editor open as before. Hosted tests record the editor's
 contents, Send response, Close and lifetime, including staying open
 after its world closes. The ownership change is proposed in
 [Discovered Bugs](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
+See the [handoff](WarningResolutionHandoff.md#batch-153-checkpoint).
+
+### Batch 161, Address Book loader
+
+The Address Book loads its nib with `loadNibNamed:owner:topLevelObjects:`
+and releases the retained top-level objects in `dealloc`. The deprecated
+loader never released its retain on the window, so a released Address
+Book left its window alive; the window is now freed with its controller
+unless AppKit still holds it because it has been on screen. The main
+controller keeps its Address Book for the life of the app, so the app's
+behavior is unchanged. Hosted tests record the window, outlets,
+delegates and inserted connection column, and the window's release.
 See the [handoff](WarningResolutionHandoff.md#resume-here).

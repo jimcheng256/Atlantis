@@ -2,6 +2,35 @@
 
 ## Resume here
 
+- [Batch 161](WarningResolutionArchive.md#batch-161-address-book-loader)
+  migrates the Address Book to `loadNibNamed:owner:topLevelObjects:` and
+  releases the top-level objects in `dealloc`. The deprecated loader
+  leaked the window, its only top-level object; it is now freed with
+  the controller. The main controller never releases its Address Book,
+  so the app's behavior is unchanged. A hosted probe showed AppKit keeps
+  a window that has been on screen until it closes, so the release test
+  leaves the window offscreen. The window and table delegates are weak
+  in the macOS 26.5 SDK, so a surviving window does not point at a freed
+  Address Book. `s_addyBook` in `AddressBook.m` is assigned but never
+  read. The baseline was Atlantis `31bb454` and Lemuria `67a9eba`. The
+  release test failed before the change; all 183 hosted tests passed
+  after it on Intel. The fresh universal Debug build had 203 Atlantis,
+  692 Lemuria and 8 other warning lines, with exactly the two target
+  lines gone. Captures are under
+  `~/Developer/atlantis-captures/2026-12-05-batch161-addressbook-loader`.
+- The MCP editor ownership investigation is logged in
+  [Discovered Bugs](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes),
+  with three related entries: Send dropped while disconnected, closed
+  worlds never deallocated, and the unretained output timer. They are
+  deferred so that work stays on the increment goal.
+- Batches 155 to 160 complete the small fixes for the
+  [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots).
+  The RhostMUSH load is on hold. Draft loss on unrelated updates,
+  implied spawn folders and character keepalive need the structural
+  work in the [preference state plan](PreferenceStatePlan.md).
+
+## Batch 153 checkpoint
+
 - [Batch 153](WarningResolutionArchive.md#batch-153-mcp-local-editor-loader)
   resumed after batch 160. The MCP Local Editor loads its nib with
   `loadNibNamed:owner:topLevelObjects:`, and the edit handler discards
@@ -17,16 +46,6 @@
   rechecked with full paths, batches 155 to 160 had identical sites.
   Captures are under
   `~/Developer/atlantis-captures/2026-12-05-batch153-mcp-local-editor`.
-- The MCP editor ownership investigation is logged in
-  [Discovered Bugs](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes),
-  with three related entries: Send dropped while disconnected, closed
-  worlds never deallocated, and the unretained output timer. They are
-  deferred so that work stays on the increment goal.
-- Batches 155 to 160 complete the small fixes for the
-  [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots).
-  The RhostMUSH load is on hold. Draft loss on unrelated updates,
-  implied spawn folders and character keepalive need the structural
-  work in the [preference state plan](PreferenceStatePlan.md).
 
 ## Batch 160 checkpoint
 

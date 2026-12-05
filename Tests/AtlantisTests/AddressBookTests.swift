@@ -4,6 +4,60 @@ import XCTest
 
 final class AddressBookTests: XCTestCase {
     @MainActor
+    func testAddressBookLoadsItsWindowAndConnectsItsOutlets() throws {
+        let book = AddressBook()
+        let window = try XCTUnwrap(book.window)
+        defer { window.orderOut(nil) }
+        XCTAssertTrue(window.delegate === book)
+        XCTAssertFalse(window.isReleasedWhenClosed)
+
+        let outline = try XCTUnwrap(book.value(forKey: "rdWorldList") as? NSOutlineView)
+        XCTAssertTrue(outline.window === window)
+        XCTAssertTrue(outline.delegate === book)
+        XCTAssertTrue(outline.dataSource === book)
+        XCTAssertEqual(outline.tableColumns.first?.identifier.rawValue, "worldConnected")
+
+        let tabs = try XCTUnwrap(book.value(forKey: "rdConfigContent") as? NSTabView)
+        XCTAssertTrue(tabs.window === window)
+        for name in ["rdRemoveWorldButton", "rdAddCharacterButton", "rdRemoveCharacterButton", "rdConnectButton", "rdShortcutButton"] {
+            let button = try XCTUnwrap(book.value(forKey: name) as? NSButton, name)
+            XCTAssertTrue(button.window === window, name)
+        }
+    }
+
+    func testReleasingAnAddressBookReleasesItsWindow() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        nonisolated(unsafe) let world = RDAtlantisWorldPreferences()
+        world.setPreference("Release fixture", forKey: "atlantis.world.name", withCharacter: nil)
+        let fixtureID = try XCTUnwrap(world.uuid())
+        defer { RDAtlantisDefaults().removeObject(forKey: "addressbook.expands:\(fixtureID)") }
+
+        final class WeakRefs { weak var book: AddressBook?; weak var window: NSWindow? }
+        nonisolated(unsafe) let refs = WeakRefs()
+        nonisolated(unsafe) var failure: Error?
+        autoreleasepool { MainActor.assumeIsolated { do {
+            let collection = try XCTUnwrap(WorldCollection(worldDirectory: directory.path))
+            collection.addWorld(world)
+            let book = AddressBook()
+            refs.book = book
+            let window = try XCTUnwrap(book.window)
+            refs.window = window
+            book.setWorldCollection(collection)
+            // Not shown: AppKit keeps a window that has been on screen until it closes.
+            let outline = try XCTUnwrap(book.value(forKey: "rdWorldList") as? NSOutlineView)
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            let tabs = try XCTUnwrap(book.value(forKey: "rdConfigContent") as? NSTabView)
+            XCTAssertEqual(tabs.selectedTabViewItem?.identifier as? String, fixtureID)
+        } catch { failure = error } } }
+        if let failure { throw failure }
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2))
+
+        XCTAssertNil(refs.book)
+        XCTAssertNil(refs.window, "The Address Book window outlived its controller")
+    }
+
     func testWorldArchiveLoaderKeepsValidWorldsAndReportsRejectedPaths() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

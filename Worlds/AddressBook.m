@@ -227,13 +227,20 @@ AddressBook *s_addyBook = nil;
 
 
 
-@implementation AddressBook
+@implementation AddressBook {
+    NSArray *_rdNibObjects;
+}
 
 - (id) init
 {
     self = [super init];
     if (self) {
-        [NSBundle loadNibNamed:@"AddressBook" owner:self];
+        // The deprecated loader retained the top-level objects and never
+        // released them. Keep them until the Address Book is deallocated.
+        NSArray *topLevelObjects = nil;
+        if ([[NSBundle mainBundle] loadNibNamed:@"AddressBook" owner:self topLevelObjects:&topLevelObjects]) {
+            _rdNibObjects = [topLevelObjects retain];
+        }
         _rdWorldPreferenceViews = [[NSMutableDictionary alloc] init];
     
         _rdWorldRecords = [[NSMutableArray alloc] init];
@@ -281,6 +288,7 @@ AddressBook *s_addyBook = nil;
     [_rdWorldPreferenceViews release];
     [_rdWorldRecords release];
     [_rdWorlds release];
+    [_rdNibObjects release];
     [super dealloc];
 }
 
