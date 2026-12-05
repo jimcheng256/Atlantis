@@ -5,6 +5,36 @@ import XCTest
 
 final class AtlantisNotificationsTests: XCTestCase {
     @MainActor
+    func testNotificationEditorRestoresTitleAndBody() throws {
+        let action = try XCTUnwrap(Action_Notification(string: "Saved body", title: "Saved title"))
+        let view = try XCTUnwrap(action.actionConfigurationView())
+        let title = try XCTUnwrap(action.value(forKey: "rdTitleText") as? NSTextField)
+        let body = try XCTUnwrap(action.value(forKey: "rdActualText") as? NSTextField)
+        XCTAssertTrue(title.isDescendant(of: view))
+        XCTAssertTrue(body.isDescendant(of: view))
+        XCTAssertEqual(title.stringValue, "Saved title")
+        XCTAssertEqual(body.stringValue, "Saved body")
+
+        for (field, text) in [(title, "Edited title"), (body, "Edited body")] {
+            field.stringValue = text
+            action.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                           with: Notification(name: NSText.didEndEditingNotification, object: field))
+            field.stringValue = ""
+        }
+        XCTAssertTrue(action.actionConfigurationView() === view)
+        XCTAssertEqual(title.stringValue, "Edited title")
+        XCTAssertEqual(body.stringValue, "Edited body")
+
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let temporary = try XCTUnwrap(Action_Notification(string: "Body", title: "Title"))
+            releasedView = try XCTUnwrap(temporary.actionConfigurationView())
+            XCTAssertNotNil(releasedView)
+        }
+        XCTAssertNil(releasedView)
+    }
+
+    @MainActor
     func testNotificationActionIsRegisteredUnderItsAtlantisName() throws {
         let controller = try XCTUnwrap(RDPreferenceMainController())
         let actions = try XCTUnwrap(controller.eventActions())

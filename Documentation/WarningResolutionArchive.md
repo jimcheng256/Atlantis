@@ -2837,3 +2837,10 @@ and clears the target field's delegate on teardown. The hosted test
 verifies the existing relative-name and full-path behavior with disposable
 scrollback. The lookup fix remains deferred. See the
 [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 137, Display Notification configuration
+
+The action owns its configuration nib's top-level objects and clears
+both text field delegates on teardown. The hosted test verifies that the
+editor restores the title and body and that the view releases. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

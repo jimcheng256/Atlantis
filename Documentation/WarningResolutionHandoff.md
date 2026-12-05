@@ -2,6 +2,18 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 137](WarningResolutionArchive.md#batch-137-display-notification-configuration).
+  The baseline was Atlantis `e9f11ac` and Lemuria `67a9eba`.
+  The hosted editor test verified title and body restoration before and
+  after the nib-loader change. The updated test also verified view release.
+  All 138 hosted smoke tests passed on Intel.
+- The fresh universal Debug build removed the nib-loader warning on both
+  architectures, leaving 281 Atlantis, 692 Lemuria, and nine other warning
+  lines. Captures are under `/tmp/atlantis-batch137-old.standC` and
+  `/tmp/atlantis-batch137-final.6fbUxs`.
+
+## Batch 136 checkpoint
+
 - Increment 5 is through [batch 136](WarningResolutionArchive.md#batch-136-delete-all-scrollback-configuration).
   The baseline was Atlantis `ef442e2` and Lemuria `67a9eba`.
   The Delete All Scrollback action's
