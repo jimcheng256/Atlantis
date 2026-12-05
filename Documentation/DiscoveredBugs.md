@@ -179,7 +179,8 @@ tabs were found to keep stale copies.
 
 Commit `41f080f` adds hosted tests that record each behavior below
 until it is fixed. The probe sources and captures are under
-`/private/tmp/claude-501/s/048985275520/scratchpad`.
+`~/Developer/atlantis-captures/2026-12-05-prefs-stale-writes`, whose
+README describes each run.
 
 ## Address Book focus loss overwrites every world
 
