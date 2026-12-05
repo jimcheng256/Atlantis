@@ -214,11 +214,21 @@ for the global world. The Preferences window commits the previous pane
 on each pane switch and every pane when it closes. A hosted probe set
 the global main status bar to hidden, set the global encoding to UTF-16BE
 and removed the global spawn dictionary. One global `commitAll` made
-the status bar visible and set the encoding to autodetect. These global
-values are the fallbacks for every world without its own setting.
+the status bar visible and set the encoding to autodetect.
 `WorldDefaultsTests.testGlobalDefaultsCommitResetsStatusBarAndHighBitCodepage`
 records this. With a global spawn dictionary present, the Spawns tab
 loads the main spawn settings and preserves the status bar.
+
+Connection setup reads the encoding through the character, the world
+and then the global world, so worlds without their own encoding lose the
+global codepage. Batch 154 found that the main view settings do not
+reach worlds this way. `configForSpawn:` in the
+[world instance](../Worlds/RDAtlantisWorldInstance.m) reads the main
+spawn's status bar, weight, line limit and activity from the world or
+character only, without the global fallback. The global reset changes
+what the global Spawns tab shows and saves, not how worlds behave. An
+earlier version of this entry said the global values were fallbacks for
+every world. That holds for the encoding but not for the status bar.
 
 ## World Main and Formatting refresh can discard unsaved edits
 
@@ -293,6 +303,85 @@ through the preference removal method used by the script bridge.
 Closing the editor restored the same collection object.
 `testEventAndAliasTabsRestoreExternallyRemovedCollections` records
 this.
+
+## Untouched commits rewrite other saved preferences
+
+Batch 154 filled a world, a character and the global world with
+non-default values for every key the configuration tabs write. It then
+committed the world, character and global editors without edits and
+compared every stored key. The fixture avoided the high-bit codepage,
+the child status bar and the main spawn without a spawn dictionary,
+which have their own tests, except for the character case below.
+`WorldDefaultsTests.testUntouchedWorldAndCharacterCommitsRewriteSavedPreferences`
+and `testUntouchedGlobalCommitRewritesMainViewDefaultsAndAddsDisplayedDefaults`
+record the differences. Values that compare equal but archive
+differently, such as a Swift array saved back as an `NSArray`, are
+ignored. Captures are under
+`~/Developer/atlantis-captures/2026-12-05-batch154-roundtrip`.
+
+The Address Book and World Defaults commits described above repeat
+each of these rewrites without user edits. The sections below describe
+the findings that change behavior. The other differences write values
+that match what the runtime already uses when the key is absent:
+
+- A character editor writes `false` for autoconnect and auto-open.
+  Characters do not inherit the world's settings for these.
+- A character editor writes an empty spawn dictionary. The world
+  instance merges global, world and character spawns, so the empty
+  dictionary adds nothing.
+- A character editor without a character spawn dictionary writes the
+  main spawn defaults. When the character has no saved main view
+  values, these match the runtime defaults.
+- The global editor writes its displayed background, foreground and
+  selection colors, bold-as-intense and timestamps when the global world
+  has none. The foreground matches the runtime default. The others were
+  not traced.
+
+## Spawns loses main view settings without a spawn dictionary
+
+The [World Spawn editor](../Preferences/World/WorldSpawnEditor.m)
+skips the main spawn's saved weight, activity and line limit, as well
+as the status bar, when the world or character has no spawn dictionary.
+It then saves its defaults. See
+[Opening Spawn preferences can reset status bar visibility](#opening-spawn-preferences-can-reset-status-bar-visibility).
+Characters rarely have their own spawn dictionary. Hiding the status bar
+in a character's window saves the setting for that character, and
+batch 154 found that an untouched character editor commit made it
+visible again and reset the character's line limit from 300 to 0, the
+default. The global editor reset the global weight from 2 to 1 and the
+line limit from 1000 to 0.
+
+## World Formatting never restores the RhostMUSH setting
+
+The [World Formatting editor](../Preferences/World/WorldFormattingEditor.m)
+saves `atlantis.world.rhost` from its checkbox but never loads the saved
+value into it. The checkbox keeps its nib state, which is off. Batch 154
+saved the setting as on, and an untouched commit saved it as off.
+[`/grab`](../Command%20System/GrabCommand.m) and
+[`/grabname`](../Command%20System/GrabNameCommand.m) read this setting to
+format their output for RhostMUSH. Because the Address Book builds
+editors at launch and commits them when it loses focus, the setting
+usually does not survive a restart. The save and the missing load are
+both present in `d889c18`, the 2016 import.
+
+## Spawns saves implied parent folders as spawn records
+
+When a saved spawn path such as `Folder:Leaf` has no record for
+`Folder`, the [World Spawn editor](../Preferences/World/WorldSpawnEditor.m)
+creates a placeholder for the parent and saves it as a spawn record
+with default settings. Batch 154 found a new `Folder` record with weight
+1, default activity, a line limit of 0 and no prefix after an
+untouched commit. The runtime effect of the extra record was not traced.
+
+## Character editors copy inherited keepalive into the character
+
+The [World Main editor](../Preferences/World/WorldMainEditor.m) shows
+the world's keepalive setting for a character but saves it for the
+character. The telnet filter reads keepalive through the character, the
+world and then the global world. After an untouched character commit,
+the character keeps the world's current value. A later change to the
+world's keepalive no longer reaches that character. Batch 154 found
+the world's value 2 saved for the character.
 
 ## Rebuilding the Address Book can crash on a world without a UUID
 

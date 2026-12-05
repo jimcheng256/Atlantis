@@ -2963,4 +2963,14 @@ The Formatting tab owns the nib objects through the last preference
 commit and detaches its color controls on teardown. Hosted coverage
 checks saving an explicitly selected codepage and releasing the view.
 Commit `54fe2c7` records the deferred high-bit codepage overwrite.
-See the [handoff](WarningResolutionHandoff.md#resume-here).
+See the [handoff](WarningResolutionHandoff.md#batch-152-checkpoint).
+
+### Batch 154, untouched preference commit characterization
+
+Batch 154 adds tests only. It fills a world, a character and the global
+world with non-default values for every key the configuration tabs
+write, commits each editor without edits and compares every saved key.
+The tests record the
+[untouched commit rewrites](DiscoveredBugs.md#untouched-commits-rewrite-other-saved-preferences)
+for review with the other stale preference editor writes. Batch 153
+remains paused. See the [handoff](WarningResolutionHandoff.md#resume-here).

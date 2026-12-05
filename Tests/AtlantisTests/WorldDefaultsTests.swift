@@ -800,6 +800,212 @@ final class WorldDefaultsTests: XCTestCase {
         view.subviews.flatMap { [$0] + descendants(of: $0) }
     }
 
+    private func archivedValue(_ value: Any?) -> Data? {
+        guard let value else { return nil }
+        return try? NSKeyedArchiver.archivedData(withRootObject: value, requiringSecureCoding: false)
+    }
+
+    private func preferenceSnapshot(_ preferences: RDAtlantisWorldPreferences, character: String?) -> [String: Any] {
+        if let character {
+            let characters = preferences.value(forKey: "rdCharacterPreferences") as? NSDictionary
+            return (characters?[character] as? [String: Any]) ?? [:]
+        }
+        return (preferences.value(forKey: "rdWorldPreferences") as? [String: Any]) ?? [:]
+    }
+
+    /// Keys whose stored value differs between two snapshots, labeled added,
+    /// removed or changed. A value that compares equal but archives
+    /// differently, such as a Swift array saved back as an NSArray, is ignored.
+    private func roundTripDifferences(_ before: [String: Any], _ after: [String: Any]) -> [String: String] {
+        var differences: [String: String] = [:]
+        for key in Set(before.keys).union(after.keys) {
+            switch (before[key], after[key]) {
+            case (nil, .some):
+                differences[key] = "added"
+            case (.some, nil):
+                differences[key] = "removed"
+            case let (.some(old), .some(new)):
+                if archivedValue(old) == archivedValue(new) || (old as AnyObject).isEqual(new) { continue }
+                differences[key] = "changed"
+            case (nil, nil):
+                continue
+            }
+        }
+        return differences
+    }
+
+    @MainActor
+    private func populateRoundTripFixture(_ preferences: RDAtlantisWorldPreferences) throws {
+        func set(_ value: Any, _ key: String, _ character: String? = nil) {
+            preferences.setPreference(value, forKey: key, withCharacter: character)
+        }
+        set("Round trip", "atlantis.world.name")
+        set("host.example", "atlantis.world.host")
+        set(4201, "atlantis.world.port")
+        set(true, "atlantis.world.ssl")
+        set(2, "atlantis.network.keepalive")
+        set("Login", "atlantis.world.character")
+        set("secret", "atlantis.world.password")
+        set(true, "atlantis.world.autoconnect")
+        set(1, "atlantis.world.codebase")
+        set("https://round.example", "atlantis.world.website")
+        set("Round trip description", "atlantis.world.description")
+
+        let ansi = (0..<16).map { index in
+            NSColor(calibratedRed: CGFloat(index) / 16, green: 0.25, blue: 0.5, alpha: 1)
+        }
+        set(ansi, "atlantis.colors.ansi")
+        set(NSColor(calibratedRed: 0.1, green: 0.2, blue: 0.3, alpha: 1), "atlantis.colors.url")
+        set(NSColor(calibratedRed: 0.2, green: 0.3, blue: 0.4, alpha: 1), "atlantis.colors.system")
+        set(NSColor(calibratedRed: 0.3, green: 0.4, blue: 0.5, alpha: 1), "atlantis.colors.background")
+        set(NSColor(calibratedRed: 0.4, green: 0.5, blue: 0.6, alpha: 1), "atlantis.colors.default")
+        set(NSColor(calibratedRed: 0.5, green: 0.6, blue: 0.7, alpha: 1), "atlantis.colors.selection")
+        set(true, "atlantis.formatting.boldIntense")
+        set(6, "atlantis.formatting.indent")
+        set(true, "atlantis.text.localEcho")
+        set("~ ", "atlantis.text.localEchoPrefix")
+        set(true, "atlantis.formatting.timestamps")
+        set(try XCTUnwrap(NSFont(name: "Menlo", size: 13)), "atlantis.formatting.font")
+        set(NSNumber(value: UInt32(String.Encoding.utf8.rawValue)), "atlantis.encoding")
+        set(1, "atlantis.text.linefeed")
+        set("Grabbed", "atlantis.grab.password")
+        set(true, "atlantis.world.rhost")
+
+        set(2, "atlantis.mainview.weight")
+        set(false, "atlantis.mainview.activity")
+        set(1000, "atlantis.mainview.lines")
+        set(false, "atlantis.mainview.statusBar")
+        let pattern = RDStringPattern(string: "says", type: Int32(RDPatternContains))
+        let exception = RDStringPattern(string: "OOC", type: Int32(RDPatternContains))
+        var spawns: [String: RDSpawnConfigRecord] = [:]
+        for path in ["Chat", "Folder:Leaf"] {
+            spawns[path] = try XCTUnwrap(RDSpawnConfigRecord(
+                path: path, forPatterns: [pattern as Any], withExceptions: [exception as Any],
+                weight: 3, defaultsActive: false, activePatterns: nil, maxLines: 500,
+                prefix: "pre", statusBar: true))
+        }
+        set(spawns, "atlantis.spawns")
+
+        set(["saved": "value"], "atlantis.userconf")
+        let highlightType = try XCTUnwrap(NSClassFromString("HighlightEvent") as? NSObject.Type)
+        let highlight = highlightType.init()
+        highlight.setValue(pattern, forKey: "pattern")
+        highlight.setValue(NSColor.red, forKey: "foreground")
+        set([highlight], "atlantis.highlights")
+        for key in ["atlantis.events", "atlantis.aliases"] {
+            let collection = EventCollection()
+            collection.addEvent(WorldEvent())
+            set(collection, key)
+        }
+
+        preferences.addCharacter("Hero")
+        set("HeroLogin", "atlantis.world.character", "Hero")
+        set("heropass", "atlantis.world.password", "Hero")
+        set(8, "atlantis.formatting.indent", "Hero")
+        set(["hero": "value"], "atlantis.userconf", "Hero")
+        set(false, "atlantis.mainview.statusBar", "Hero")
+        set(300, "atlantis.mainview.lines", "Hero")
+    }
+
+    @MainActor
+    func testUntouchedWorldAndCharacterCommitsRewriteSavedPreferences() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        try populateRoundTripFixture(preferences)
+        func commitUntouched(_ character: String?) throws -> (world: [String: String], character: [String: String]) {
+            let worldBefore = preferenceSnapshot(preferences, character: nil)
+            let characterBefore = preferenceSnapshot(preferences, character: "Hero")
+            let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: character))
+            editor.commitAll()
+            editor.finishEditing()
+            return (roundTripDifferences(worldBefore, preferenceSnapshot(preferences, character: nil)),
+                    roundTripDifferences(characterBefore, preferenceSnapshot(preferences, character: "Hero")))
+        }
+        func value(_ key: String, _ character: String? = nil) -> Any? {
+            preferences.preference(forKey: key, withCharacter: character, fallback: false)
+        }
+
+        let worldCommit = try commitUntouched(nil)
+        XCTAssertEqual(worldCommit.world, ["atlantis.world.rhost": "changed", "atlantis.spawns": "changed"])
+        XCTAssertEqual(worldCommit.character, [:])
+        XCTAssertEqual(value("atlantis.world.rhost") as? Bool, false)
+        let spawns = try XCTUnwrap(value("atlantis.spawns") as? [String: RDSpawnConfigRecord])
+        XCTAssertEqual(spawns.keys.sorted(), ["Chat", "Folder", "Folder:Leaf"])
+        let folder = try XCTUnwrap(spawns["Folder"])
+        XCTAssertEqual(folder.weight(), 1)
+        XCTAssertTrue(folder.defaultActive())
+        XCTAssertEqual(folder.maxLines(), 0)
+        XCTAssertNil(folder.prefix())
+
+        let characterCommit = try commitUntouched("Hero")
+        XCTAssertEqual(characterCommit.world, [:])
+        XCTAssertEqual(characterCommit.character, [
+            "atlantis.mainview.activity": "added",
+            "atlantis.mainview.lines": "changed",
+            "atlantis.mainview.statusBar": "changed",
+            "atlantis.mainview.weight": "added",
+            "atlantis.network.keepalive": "added",
+            "atlantis.spawns": "added",
+            "atlantis.world.autoconnect": "added",
+            "atlantis.world.autoopen": "added",
+        ])
+        XCTAssertEqual(value("atlantis.mainview.statusBar", "Hero") as? Bool, true)
+        XCTAssertEqual(value("atlantis.mainview.lines", "Hero") as? Int, 0)
+        XCTAssertEqual(value("atlantis.network.keepalive", "Hero") as? Int, 2)
+        XCTAssertEqual(value("atlantis.world.autoconnect", "Hero") as? Bool, false)
+        XCTAssertEqual((value("atlantis.spawns", "Hero") as? [String: RDSpawnConfigRecord])?.count, 0)
+    }
+
+    @MainActor
+    func testUntouchedGlobalCommitRewritesMainViewDefaultsAndAddsDisplayedDefaults() throws {
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let global = try XCTUnwrap(controller.globalWorld())
+        let original = preferenceSnapshot(global, character: nil)
+        let wasDirty = global.dirty()
+        defer {
+            let current = preferenceSnapshot(global, character: nil)
+            for key in Set(original.keys).union(current.keys) {
+                if let value = original[key] {
+                    global.setPreference(value, forKey: key, withCharacter: nil)
+                } else {
+                    global.removePreference(forKey: key, withCharacter: nil)
+                }
+            }
+            global.setDirty(wasDirty)
+        }
+        for key in ["atlantis.colors.background", "atlantis.colors.default", "atlantis.colors.selection",
+                    "atlantis.formatting.boldIntense", "atlantis.formatting.timestamps", "atlantis.spawns",
+                    "atlantis.mainview.activity", "atlantis.mainview.statusBar"] {
+            global.removePreference(forKey: key, withCharacter: nil)
+        }
+        global.setPreference(6, forKey: "atlantis.formatting.indent", withCharacter: nil)
+        global.setPreference(true, forKey: "atlantis.text.localEcho", withCharacter: nil)
+        global.setPreference("~ ", forKey: "atlantis.text.localEchoPrefix", withCharacter: nil)
+        global.setPreference(NSNumber(value: UInt32(String.Encoding.utf8.rawValue)), forKey: "atlantis.encoding", withCharacter: nil)
+        global.setPreference(2, forKey: "atlantis.mainview.weight", withCharacter: nil)
+        global.setPreference(1000, forKey: "atlantis.mainview.lines", withCharacter: nil)
+        global.setPreference(["saved": "value"], forKey: "atlantis.userconf", withCharacter: nil)
+        let before = preferenceSnapshot(global, character: nil)
+
+        let editor = RDCreateGlobalWorldConfigurationEditor()
+        editor.commitAll()
+        editor.finishEditing()
+
+        XCTAssertEqual(roundTripDifferences(before, preferenceSnapshot(global, character: nil)), [
+            "atlantis.colors.background": "added",
+            "atlantis.colors.default": "added",
+            "atlantis.colors.selection": "added",
+            "atlantis.formatting.boldIntense": "added",
+            "atlantis.formatting.timestamps": "added",
+            "atlantis.mainview.activity": "added",
+            "atlantis.mainview.lines": "changed",
+            "atlantis.mainview.statusBar": "added",
+            "atlantis.mainview.weight": "changed",
+            "atlantis.spawns": "added",
+        ])
+        XCTAssertEqual(global.preference(forKey: "atlantis.mainview.weight", withCharacter: nil, fallback: false) as? Int, 1)
+        XCTAssertEqual(global.preference(forKey: "atlantis.mainview.lines", withCharacter: nil, fallback: false) as? Int, 0)
+    }
+
     @MainActor
     private func configurationPage(_ editor: WorldConfigurationEditor, named name: String) throws -> WorldConfigurationTab {
         let pages = try XCTUnwrap(editor.value(forKey: "rdConfigPages") as? [WorldConfigurationTab])

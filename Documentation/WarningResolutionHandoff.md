@@ -2,12 +2,37 @@
 
 ## Resume here
 
+- [Batch 154](WarningResolutionArchive.md#batch-154-untouched-preference-commit-characterization)
+  adds characterization tests only. They commit world, character and
+  global configuration editors without edits and compare every saved
+  key. They record the
+  [untouched commit rewrites](DiscoveredBugs.md#untouched-commits-rewrite-other-saved-preferences),
+  including the [RhostMUSH setting](DiscoveredBugs.md#world-formatting-never-restores-the-rhostmush-setting),
+  [implied spawn folders](DiscoveredBugs.md#spawns-saves-implied-parent-folders-as-spawn-records),
+  [character main view settings](DiscoveredBugs.md#spawns-loses-main-view-settings-without-a-spawn-dictionary)
+  and [character keepalive](DiscoveredBugs.md#character-editors-copy-inherited-keepalive-into-the-character).
+  The baseline was Atlantis `cf9f281` and Lemuria `67a9eba`. All 173
+  hosted tests passed on Intel. The universal Debug `build` compiles no
+  test sources, so its warnings are unchanged by construction. Its fresh
+  log has 209 lines naming Atlantis paths, 692 naming Lemuria paths and
+  8 others, using a plain `warning:` line extraction that differs from
+  the method behind the batch 152 counts. Captures are under
+  `~/Developer/atlantis-captures/2026-12-05-batch154-roundtrip`.
+- The [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots)
+  have a proposed set of small fixes awaiting review: unsigned codepage
+  restore, the Spawns loader, adopting removals in World Variables,
+  Events and Aliases, tab-switch commits under a sync update, and the
+  Address Book rebuild crash. The RhostMUSH load is a candidate for the
+  same review. Structural changes stay deferred.
 - Batch 153 paused before migrating the MCP Local Editor loader.
   A hosted probe at `2d4a5d7` confirmed the
   [editor survives world closure and its controller survives editor closure](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
   The probe is under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
   Review editor ownership and pending drafts as described in the
   [deferred MCP cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
+
+## Batch 152 checkpoint
+
 - [Batch 152](WarningResolutionArchive.md#batch-152-world-formatting-configuration)
   migrates the World Formatting loader. Commit `54fe2c7` records the
   [high-bit codepage overwrite](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids)
