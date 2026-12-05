@@ -131,5 +131,6 @@ that instance through Launch Services.
   warning groups.
 - [Preferences architecture](Documentation/AtlantisPreferences.md) and
   [pane migration record](Documentation/PreferencePaneWorkplan.md)
+- [Preference and editor state plan](Documentation/PreferenceStatePlan.md)
 - [Spawn architecture and editor integration](Documentation/RDAtlantisSpawn.md)
 - [AML markup format](Documentation/Developers/AML.md)
