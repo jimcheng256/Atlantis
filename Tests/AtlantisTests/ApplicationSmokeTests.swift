@@ -547,6 +547,35 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(releasedView)
     }
 
+    func testSubstituteEditorRestoresRegisterAndReplacement() throws {
+        let type = try XCTUnwrap(NSClassFromString("Action_Substitute") as? BaseAction.Type)
+        let action = type.init()
+        let view = try XCTUnwrap(action.actionConfigurationView())
+        let register = try XCTUnwrap(action.value(forKey: "rdRegisterField") as? NSTextField)
+        let replacement = try XCTUnwrap(action.value(forKey: "rdSubstitutionField") as? NSTextField)
+        XCTAssertEqual(register.intValue, 0)
+        XCTAssertEqual(replacement.stringValue, "")
+        for (field, value) in [(register, "2"), (replacement, "replace me")] {
+            XCTAssertTrue(field.isDescendant(of: view))
+            XCTAssertTrue(field.delegate === action)
+            field.stringValue = value
+            action.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                           with: Notification(name: NSText.didEndEditingNotification, object: field))
+            field.stringValue = ""
+        }
+        XCTAssertTrue(action.actionConfigurationView() === view)
+        XCTAssertEqual(register.intValue, 2)
+        XCTAssertEqual(replacement.stringValue, "replace me")
+
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let temporary = type.init()
+            releasedView = try XCTUnwrap(temporary.actionConfigurationView())
+            XCTAssertNotNil(releasedView)
+        }
+        XCTAssertNil(releasedView)
+    }
+
     func testSpeakTextEditorKeepsItsConfiguredText() throws {
         let type = try XCTUnwrap(NSClassFromString("Action_TextSpeak") as? BaseAction.Type)
         let action = type.init()

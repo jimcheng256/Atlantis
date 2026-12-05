@@ -2909,3 +2909,11 @@ The action owns its configuration nib objects and clears the text
 field delegate on teardown. The hosted test checks reopening, archive
 round trips, and editor release. See the
 [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 146, Substitute Text configuration
+
+Commit `1f14bcf` records the standalone cases for an unset, empty, and
+populated replacement. The loader migration owns the top-level editor
+objects and clears both field delegates on teardown. The hosted test
+checks restoration and view release. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

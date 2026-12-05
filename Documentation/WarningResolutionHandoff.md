@@ -2,11 +2,23 @@
 
 ## Resume here
 
-- Batch 146 paused before migrating the Substitute Text loader.
-  A Foundation probe at `9406c22` reproduced an
+- [Batch 146](WarningResolutionArchive.md#batch-146-substitute-text-configuration)
+  migrates the Substitute Text loader. A Foundation probe at `9406c22` reproduced an
   [exception when the replacement field is untouched](DiscoveredBugs.md#handle-an-untouched-regex-replacement-field)
   and a register matches. Explicitly empty replacements delete the
-  matched text. The probe is in `/tmp/atlantis-146-substitute-probe.e2HUFR`.
+  matched text. Commit `1f14bcf` records the regression test and bug.
+  The three standalone cases passed before and after migration. The
+  hosted test verified restoring the register and replacement on both
+  versions and view release on the migrated loader.
+- The loader baseline was Atlantis `1f14bcf` and Lemuria `67a9eba`.
+  The fresh universal Debug build removed one warning per architecture,
+  leaving 255 Atlantis, 692 Lemuria, and nine other warning lines.
+  All 150 hosted smoke tests passed on Intel.
+  Captures are under `/tmp/atlantis-batch146-baseline.YxXg6Z` and
+  `/tmp/atlantis-batch146-final.aRtAoo`.
+
+## Batch 145 checkpoint
+
 - [Batch 145](WarningResolutionArchive.md#batch-145-speak-text-configuration)
   migrates the Speak Text editor. The baseline was Atlantis `2e89da5`
   and Lemuria `67a9eba`. Hosted checks covered the blank default,
