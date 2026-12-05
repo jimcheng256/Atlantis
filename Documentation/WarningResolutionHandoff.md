@@ -2,6 +2,21 @@
 
 ## Resume here
 
+- [Batch 162](WarningResolutionArchive.md#batch-162-mush-editor-ruler)
+  draws the MUSH editor ruler with the system text background color.
+  The standalone drawing check passed before and after on Intel.
+  Fresh universal Debug test builds used the rebased Atlantis baseline
+  `ba70ead` and Lemuria `67a9eba`. Atlantis warning lines fell from
+  233 to 231, including hosted test diagnostics. Exactly the two ruler
+  deprecations disappeared, one per architecture. Lemuria remained at
+  692, with nine other warning lines. The final staged smoke suite
+  passed all 185 tests on Intel, including the two partial-line tests
+  from main. A preliminary run failed once while waiting for the
+  loopback fixture's second connection to be recorded. The final run
+  passed that test. Captures are under `/tmp/atlantis-batch162.HsmIV9`.
+
+## Batch 161 checkpoint
+
 - [Batch 161](WarningResolutionArchive.md#batch-161-address-book-loader)
   migrates the Address Book to `loadNibNamed:owner:topLevelObjects:` and
   releases the top-level objects in `dealloc`. The deprecated loader

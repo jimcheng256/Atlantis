@@ -3054,4 +3054,14 @@ unless AppKit still holds it because it has been on screen. The main
 controller keeps its Address Book for the life of the app, so the app's
 behavior is unchanged. Hosted tests record the window, outlets,
 delegates and inserted connection column, and the window's release.
+See the [handoff](WarningResolutionHandoff.md#batch-161-checkpoint).
+
+### Batch 162, MUSH editor ruler
+
+`RDMonospaceRulerView` fills the ruler with `textBackgroundColor`
+alongside the editor's text view. The system color can change the
+exact dark-mode shade. The production drawing check verifies the
+background and a visible tick in light and dark appearances.
+Run it with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Tests/WarningResolution/test_monospace_ruler_drawing.py -v`.
 See the [handoff](WarningResolutionHandoff.md#resume-here).

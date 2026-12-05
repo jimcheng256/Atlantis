@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-05 is **increment 5 through batch 161**, the Address Book loader.
+Status as of 2026-12-05 is **increment 5 through batch 162**, the MUSH editor ruler.
 Batch 153, the MCP Local Editor loader, was completed after batch 160.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)

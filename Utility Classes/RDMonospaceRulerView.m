@@ -97,7 +97,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 	
 	NSRect aRect = [self bounds];
 	
-    [[NSColor controlHighlightColor] set];
+    [[NSColor textBackgroundColor] setFill];
     [NSBezierPath fillRect: aRect];     
 	
     NSPoint left = NSMakePoint(0,aRect.size.height);
