@@ -129,6 +129,10 @@ The plain-text type migration was completed in
   ownership needs correction, give it a separately reviewed change with
   lifecycle coverage. Rerun the hosted checks and application smoke suite,
   and record the results in the handoff.
+- [Batch 153](#batch-153-mcp-local-editor-loader) completed the loader
+  and unused-result cleanup and kept the existing lifetime, which is not
+  sound. The ownership change is proposed in
+  [Discovered Bugs](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
 
 ## Third-increment batches
 
@@ -3026,4 +3030,16 @@ value from the store. When another writer removes that value, the tab
 switches to an empty dictionary or collection instead of saving the
 old one back at commit. A world that never had the value keeps the
 first draft through unrelated updates. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-160-checkpoint).
+
+### Batch 153, MCP Local Editor loader
+
+The MCP Local Editor loads its nib with
+`loadNibNamed:owner:topLevelObjects:` and releases the retained
+top-level objects in `dealloc`. The edit handler discards the
+initializer result explicitly and keeps the creation reference, which
+holds the editor open as before. Hosted tests record the editor's
+contents, Send response, Close and lifetime, including staying open
+after its world closes. The ownership change is proposed in
+[Discovered Bugs](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
+See the [handoff](WarningResolutionHandoff.md#resume-here).

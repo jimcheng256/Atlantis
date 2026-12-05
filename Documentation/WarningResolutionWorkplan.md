@@ -1,7 +1,7 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-05 is **increment 5 through batch 160**, adopt external removals.
-Batch 153, the MCP Local Editor loader, is paused.
+Status as of 2026-12-05 is **increment 5 through batch 160**, with batch 153, the MCP
+Local Editor loader, completed after it.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline
@@ -75,8 +75,9 @@ repeats. Count distinct warning sites separately during each increment.
 
 [Batch 95](WarningResolutionArchive.md#batch-95-plain-text-pasteboard-types)
 completed the plain-text pasteboard migration deferred in increment 2.
-[MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup)
-remains deferred. The rebased baseline also includes 12 main actor isolation
+[Batch 153](WarningResolutionArchive.md#batch-153-mcp-local-editor-loader)
+completed the [MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup)
+without changing the editor's lifetime. The rebased baseline also includes 12 main actor isolation
 warning lines from main's hosted sidebar tests.
 
 Lemuria lifecycle hardening is deferred to a separate future work item.

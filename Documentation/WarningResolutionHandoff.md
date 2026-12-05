@@ -2,6 +2,29 @@
 
 ## Resume here
 
+- [Batch 153](WarningResolutionArchive.md#batch-153-mcp-local-editor-loader)
+  resumed after batch 160. The MCP Local Editor loads its nib with
+  `loadNibNamed:owner:topLevelObjects:`, and the edit handler discards
+  the initializer result explicitly while keeping today's lifetime. Two
+  hosted tests record the editor's contents, exact Send response, Close
+  and lifetime; both passed before and after the change. The
+  [ownership change](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes)
+  is proposed for review. The baseline was Atlantis `a62310b` and
+  Lemuria `67a9eba`. All 181 hosted tests passed on Intel. The fresh
+  universal Debug build had 205 Atlantis, 692 Lemuria and 8 other
+  warning lines; exactly the two target sites, once per architecture,
+  are gone. Earlier site comparisons skipped paths containing spaces;
+  rechecked with full paths, batches 155 to 160 had identical sites.
+  Captures are under
+  `~/Developer/atlantis-captures/2026-12-05-batch153-mcp-local-editor`.
+- Batches 155 to 160 complete the small fixes for the
+  [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots).
+  The RhostMUSH load is on hold. Draft loss on unrelated updates,
+  implied spawn folders and character keepalive need the structural
+  work in the [preference state plan](PreferenceStatePlan.md).
+
+## Batch 160 checkpoint
+
 - [Batch 160](WarningResolutionArchive.md#batch-160-adopt-external-removals)
   makes World Variables, Events and Aliases adopt an external removal of
   a value they loaded, instead of
@@ -14,17 +37,6 @@
   universal Debug build had 209 Atlantis, 692 Lemuria and 8 other
   warning lines, with the same Atlantis sites. Captures are under
   `~/Developer/atlantis-captures/2026-12-05-batch160-adopt-removals`.
-- Batches 155 to 160 complete the small fixes for the
-  [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots).
-  The RhostMUSH load is on hold. Draft loss on unrelated updates,
-  implied spawn folders and character keepalive need the structural
-  work in the [preference state plan](PreferenceStatePlan.md).
-- Batch 153 paused before migrating the MCP Local Editor loader.
-  A hosted probe at `2d4a5d7` confirmed the
-  [editor survives world closure and its controller survives editor closure](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
-  The probe is under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
-  Review editor ownership and pending drafts as described in the
-  [deferred MCP cleanup](WarningResolutionArchive.md#deferred-mcp-editor-cleanup).
 
 ## Batch 159 checkpoint
 

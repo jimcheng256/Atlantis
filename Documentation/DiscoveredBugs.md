@@ -1173,6 +1173,22 @@ the world or establish when the world object deallocates. The probe
 patch and capture are under `/tmp/atlantis-batch153-mcp-confirmed.LaIExw`.
 Review window ownership and pending edits on world closure together.
 
+Batch 153 migrated the editor's nib loader and kept this lifetime.
+`ApplicationSmokeTests.testMCPLocalEditorShowsContentAndSendsSimpleEditResponse`
+records the title, contents, exact Send response and Close, and that
+the controller survives Close.
+`testMCPLocalEditorStaysOpenAfterItsWorldCloses` records the editor
+staying open after its world closes. Neither test sends after the world
+closes, because the editor's unretained world pointer may then be
+invalid.
+
+Proposed change for review: give each world instance a list of its open
+editors. The world retains each editor while its window is open,
+releases it when the window closes, and closes its editors when the
+world closes. The editor then no longer needs to outlive its window, and
+Send cannot reach a closed world. Cover Send, Close, world closure with
+the editor open, and controller release.
+
 ## Generate unguessable MCP session keys
 
 GitHub issue: [#28](https://github.com/jimcheng256/Atlantis/issues/28)

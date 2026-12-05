@@ -132,6 +132,76 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertFalse(try childVisible())
     }
 
+    private func openMCPEditor(_ message: MCPMessage, in world: RDAtlantisWorldInstance) throws -> NSWindow {
+        let name = try XCTUnwrap(message.attributeText("name"))
+        let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: world.mainSpawn()))
+        let handler = try XCTUnwrap(NSClassFromString("MCPEditHandler") as? NSObject.Type).init()
+        handler.perform(NSSelectorFromString("handleMessage:withState:"), with: message, with: state)
+        return try XCTUnwrap(NSApp.windows.first { $0.title == name })
+    }
+
+    func testMCPLocalEditorShowsContentAndSendsSimpleEditResponse() throws {
+        let world = MCPRecordingWorld()
+        let message = try XCTUnwrap(MCPMessage(namespace: "dns-org-mud-moo-simpleedit", command: "content"))
+        message.addText("#1.description", toAttribute: "reference")
+        message.addText("Description \(UUID())", toAttribute: "name")
+        message.addText("string-list", toAttribute: "type")
+        message.addText("line one", toAttribute: "content")
+        message.addText("line two", toAttribute: "content")
+        message.makeAttributeMultiline("content")
+
+        weak var controller: NSWindowController?
+        try autoreleasepool {
+            let window = try openMCPEditor(message, in: world)
+            XCTAssertTrue(window.isVisible)
+            controller = try XCTUnwrap(window.windowController)
+            let text = try XCTUnwrap(controller?.value(forKey: "rdTextEditor") as? NSTextView)
+            XCTAssertEqual(text.string, "line one\nline two\n")
+            XCTAssertEqual(text.font, NSFont.userFixedPitchFont(ofSize: 12))
+
+            text.string = "new one\nnew two"
+            controller?.perform(NSSelectorFromString("send:"), with: nil)
+            XCTAssertEqual(world.sent.count, 1)
+            let response = try XCTUnwrap(world.sent.first)
+            let tag = try XCTUnwrap(response.split(separator: " ").last { $0.hasPrefix("atl") }).trimmingCharacters(in: .newlines)
+            XCTAssertEqual(response, """
+                #$#dns-org-mud-moo-simpleedit-set mcpkey  reference: #1.description type: string-list content*: "" _data-tag: \(tag)
+                #$#* \(tag) content: new one
+                #$#* \(tag) content: new two
+                #$#: \(tag)
+
+                """)
+            XCTAssertTrue(window.isVisible)
+
+            controller?.perform(NSSelectorFromString("cancel:"), with: nil)
+            XCTAssertFalse(window.isVisible)
+        }
+        // The handler never releases the editor's creation reference.
+        XCTAssertNotNil(controller)
+    }
+
+    func testMCPLocalEditorStaysOpenAfterItsWorldCloses() throws {
+        let name = "Local editor \(UUID())"
+        let message = try XCTUnwrap(MCPMessage(namespace: "dns-org-mud-moo-simpleedit", command: "content"))
+        message.addText(name, toAttribute: "name")
+        message.addText("string", toAttribute: "type")
+        message.addText("draft", toAttribute: "content")
+        weak var editorWindow: NSWindow?
+        try autoreleasepool {
+            let preferences = RDAtlantisWorldPreferences()
+            preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+            let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil, withBasePath: name))
+            let window = try openMCPEditor(message, in: world)
+            editorWindow = window
+            let text = try XCTUnwrap(window.windowController?.value(forKey: "rdTextEditor") as? NSTextView)
+            XCTAssertEqual(text.string, "draft")
+            world.closeAndRemove()
+        }
+
+        XCTAssertEqual(editorWindow?.isVisible, true)
+        editorWindow?.close()
+    }
+
     func testAboutWindowReopensWithBuildInformationAndCredits() throws {
         let aboutType = try XCTUnwrap(NSClassFromString("AtlantisAboutBox") as? NSObject.Type)
         let about = autoreleasepool { aboutType.init() }
@@ -1250,4 +1320,12 @@ private final class LoopbackFixture {
             }
         }
     }
+}
+
+private final class MCPRecordingWorld: RDAtlantisWorldInstance {
+    var sent: [String] = []
+
+    override func send(_ string: String!) { sent.append(string) }
+    override func mcpSessionKey() -> String! { "mcpkey" }
+    override func closeAndRemove() {}
 }

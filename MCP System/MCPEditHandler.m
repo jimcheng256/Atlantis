@@ -25,9 +25,10 @@
 
 - (void) handleMessage:(MCPMessage *)message withState:(AtlantisState *)state
 {
-    MCPLocalEditor *localEdit = [[MCPLocalEditor alloc] initForMessage:message withWorld:[state world]];
-    // [[RDAtlantisMainController controller] addLocalEditor:localEdit];
-    // [localEdit release];
+    // The creation reference keeps the editor open after this returns, and is
+    // never released. Ownership and world closure are reviewed separately; see
+    // "MCP Local Editor remains open when its world closes" in DiscoveredBugs.md.
+    (void)[[MCPLocalEditor alloc] initForMessage:message withWorld:[state world]];
 }
 
 

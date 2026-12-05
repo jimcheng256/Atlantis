@@ -10,13 +10,19 @@
 #import "RDAtlantisWorldInstance.h"
 #import "MCPMessage.h"
 
-@implementation MCPLocalEditor
+@implementation MCPLocalEditor {
+    NSArray *_rdNibObjects;
+}
 
 - (id) initForMessage:(MCPMessage *) message withWorld:(RDAtlantisWorldInstance *)world
 {
     self = [super init];
     if (self) {
-        if([NSBundle loadNibNamed:@"MCPLocalEditor" owner:self]) {
+        // The deprecated loader retained the top-level objects for the editor's
+        // lifetime. Keep them until the editor is deallocated.
+        NSArray *topLevelObjects = nil;
+        if ([[NSBundle mainBundle] loadNibNamed:@"MCPLocalEditor" owner:self topLevelObjects:&topLevelObjects]) {
+            _rdNibObjects = [topLevelObjects retain];
             [[self window] setTitle:[message attributeText:@"name"]];
             NSString *content;
             
@@ -42,6 +48,7 @@
 - (void) dealloc
 {
     [_rdOriginMessage release];
+    [_rdNibObjects release];
     [super dealloc];
 }
 
