@@ -4,7 +4,7 @@ import XCTest
 
 final class WorldDefaultsTests: XCTestCase {
     @MainActor
-    func testGlobalDefaultsCommitResetsStatusBarAndHighBitCodepage() throws {
+    func testGlobalDefaultsCommitResetsStatusBarAndKeepsHighBitCodepage() throws {
         let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
         let global = try XCTUnwrap(controller.globalWorld())
         let keys = ["atlantis.mainview.statusBar", "atlantis.encoding", "atlantis.spawns"]
@@ -29,7 +29,7 @@ final class WorldDefaultsTests: XCTestCase {
         editor.commitAll()
 
         XCTAssertEqual(global.preference(forKey: keys[0], withCharacter: nil, fallback: false) as? Bool, true)
-        XCTAssertEqual((global.preference(forKey: keys[1], withCharacter: nil, fallback: false) as? NSNumber)?.uintValue, 0)
+        XCTAssertEqual((global.preference(forKey: keys[1], withCharacter: nil, fallback: false) as? NSNumber)?.uintValue, encoding)
         editor.finishEditing()
     }
 
@@ -680,20 +680,44 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
-    func testFormattingCommitOverwritesSavedHighBitCodepage() throws {
+    func testFormattingCommitPreservesSavedHighBitCodepage() throws {
         let key = "atlantis.encoding"
         let encoding = String.Encoding.utf16BigEndian.rawValue
+        XCTAssertGreaterThan(encoding, UInt(Int32.max))
+        // The Formatting tab saves UInt32, negotiation saves NSUInteger, and
+        // older archives may hold the same bits as a signed 32-bit number.
+        let stored = [NSNumber(value: UInt32(encoding)), NSNumber(value: encoding),
+                      NSNumber(value: Int32(bitPattern: UInt32(encoding)))]
+        for value in stored {
+            let preferences = RDAtlantisWorldPreferences()
+            preferences.setPreference(value, forKey: key, withCharacter: nil)
+            let editor = try XCTUnwrap(WorldFormattingEditor(world: preferences, forCharacter: nil))
+            let picker = try XCTUnwrap(editor.value(forKey: "rdCodepage") as? NSPopUpButton)
+            XCTAssertEqual(picker.selectedTag(), Int(encoding), "stored \(value)")
+
+            editor.finalCommit()
+
+            let saved = try XCTUnwrap(preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? NSNumber)
+            XCTAssertEqual(saved.uint32Value, UInt32(encoding), "stored \(value)")
+            editor.finishEditing()
+        }
+    }
+
+    @MainActor
+    func testFormattingCommitKeepsSavedCodepageMissingFromMenu() throws {
+        let key = "atlantis.encoding"
+        let unknown = NSNumber(value: UInt32(0x8FFF_FF01))
         let preferences = RDAtlantisWorldPreferences()
-        preferences.setPreference(encoding, forKey: key, withCharacter: nil)
+        preferences.setPreference(unknown, forKey: key, withCharacter: nil)
         let editor = try XCTUnwrap(WorldFormattingEditor(world: preferences, forCharacter: nil))
         let picker = try XCTUnwrap(editor.value(forKey: "rdCodepage") as? NSPopUpButton)
-        XCTAssertGreaterThanOrEqual(picker.indexOfItem(withTag: Int(encoding)), 0)
+        XCTAssertEqual(picker.indexOfItem(withTag: Int(unknown.uint32Value)), -1)
         XCTAssertEqual(picker.indexOfSelectedItem, -1)
 
         editor.finalCommit()
 
         let saved = try XCTUnwrap(preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? NSNumber)
-        XCTAssertEqual(saved.uintValue, 0)
+        XCTAssertEqual(saved.uint32Value, unknown.uint32Value)
         editor.finishEditing()
     }
 

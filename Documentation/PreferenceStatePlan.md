@@ -17,7 +17,7 @@ and are recorded by the hosted tests listed under
 | Increment | Status | Verification |
 | --- | --- | --- |
 | 0. Characterization baseline | Done in `41f080f` and `18cea87` | Hosted tests record each confirmed behavior. |
-| 1. Small local fixes | In progress, batch 155 done | Hosted suite for each batch |
+| 1. Small local fixes | In progress, batches 155 and 156 done | Hosted suite for each batch |
 | 2. Preference change records | Not started | |
 | 3. Typed settings and inheritance | Not started | |
 | 4. Editor drafts | Not started | |
@@ -36,8 +36,8 @@ keeps acting on something that was removed or replaced.
 Confirmed preference cases include:
 
 - The Address Book commits every world's editor when it loses focus,
-  rewriting the status bar, codepage and RhostMUSH settings of worlds
-  nobody opened.
+  rewriting the status bar and RhostMUSH settings of worlds nobody
+  opened, and before batch 156 their codepages.
 - Connection statistics, status bar toggles and other unrelated writes
   discard drafts in the World Main, Info, Formatting, Spawns and World
   Variables tabs.
@@ -72,8 +72,8 @@ and the Address Book confirmation sheets described in the
 3. **Controls hold the editor state.** The values being edited live in
    text fields, pop-ups and checkboxes. Each field has separate
    handwritten load and save code, which drift apart. The RhostMUSH
-   checkbox is saved but never loaded, and the codepage is read signed
-   and saved unsigned. Without a separate draft, nothing records which
+   checkbox is saved but never loaded, and until batch 156 the codepage
+   was read signed and saved unsigned. Without a separate draft, nothing records which
    fields the user edited.
 4. **Commits are implicit and write every field.** Triggers include tab
    switches, outline selection, focus loss, window close, pane switches,
@@ -156,7 +156,7 @@ separate warning-resolution batches.
 
 | Fix | Change | Tests to update |
 | --- | --- | --- |
-| High-bit codepages | Restore the saved codepage with `unsignedIntValue`. Save nothing when no menu item is selected. | `testFormattingCommitOverwritesSavedHighBitCodepage` and the encoding assertions in the global and Address Book tests |
+| High-bit codepages | Done in batch 156. The Formatting tab restores the saved codepage with `unsignedIntValue` and saves nothing when no menu item is selected. | `testFormattingCommitPreservesSavedHighBitCodepage`, `testFormattingCommitKeepsSavedCodepageMissingFromMenu` and the encoding assertions in the global and Address Book tests |
 | Connection encoding | Done in batch 155. Connection setup reads the encoding as unsigned. Bytes were already exact, but telnet CHARSET negotiation did not prefer the saved encoding. | `testSavedHighBitEncodingIsUsedAndPreferredInCharsetNegotiation` |
 | Spawns loader | Load the main spawn's weight, activity, line limit and status bar without requiring a spawn dictionary. Copy each child's status bar setting, including into placeholder parents. | `testOpeningSpawnEditorResetsHiddenStatusBars`, both `testSpawnEditorUndoes…StatusBarToggle` tests, the status bar assertions in the global and Address Book tests, and the character main view assertions in the untouched round trip |
 | RhostMUSH setting | Load `atlantis.world.rhost` into its checkbox. Candidate pending review. | The `rhost` assertions in the untouched round trip |
@@ -257,8 +257,8 @@ increment that touches editors or windows.
 | Test | Behavior recorded | Expected increment |
 | --- | --- | --- |
 | `WorldDefaultsTests.testOpeningSpawnEditorResetsHiddenStatusBars` | Spawns resets saved status bars | 1 |
-| `WorldDefaultsTests.testFormattingCommitOverwritesSavedHighBitCodepage` | High-bit codepage saved as autodetect | 1 |
-| `WorldDefaultsTests.testGlobalDefaultsCommitResetsStatusBarAndHighBitCodepage` | Global status bar and codepage reset | 1 |
+| `WorldDefaultsTests.testFormattingCommitPreservesSavedHighBitCodepage` | Fixed in batch 156 | 1 |
+| `WorldDefaultsTests.testGlobalDefaultsCommitResetsStatusBarAndKeepsHighBitCodepage` | Global status bar reset; codepage fixed in batch 156 | 1 |
 | `AddressBookTests.testFocusLossCommitOverwritesEveryWorld` | Focus loss rewrites every world | 1 |
 | `ApplicationSmokeTests.testSpawnEditorUndoesMainStatusBarToggle` | Main status bar toggle undone | 1 |
 | `ApplicationSmokeTests.testSpawnEditorUndoesChildStatusBarToggle` | Child status bar toggle undone | 1 |

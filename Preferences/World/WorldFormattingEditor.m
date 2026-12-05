@@ -265,8 +265,14 @@
 
 - (void) saveSelectedCodepage
 {
+    // A saved codepage missing from this Mac's encodings leaves no selection.
+    // Keep the saved value rather than replacing it with autodetect.
+    NSMenuItem *selected = [_rdCodepage selectedItem];
+    if (!selected)
+        return;
+
     // Keep the existing unsigned 32-bit preference representation.
-    unsigned int codepage = (unsigned int)[[_rdCodepage selectedItem] tag];
+    unsigned int codepage = (unsigned int)[selected tag];
     [[self preferences] setPreference:[NSNumber numberWithUnsignedInt:codepage] forKey:@"atlantis.encoding" withCharacter:[self character]];
 }
 
@@ -758,7 +764,7 @@
     }
 
     NSNumber *encodingValue = [[self preferences] preferenceForKey:@"atlantis.encoding" withCharacter:[self character] fallback:NO];
-    int encoding = 0;
+    NSInteger encoding = 0;
     if (!encodingValue) {
         if (!_rdGlobal) {
             encodingValue = [[self preferences] preferenceForKey:@"atlantis.encoding" withCharacter:[self character] fallback:YES];
@@ -770,8 +776,9 @@
         [_rdCodepage setEnabled:YES];
         [_rdCodepageDefault setState:NSControlStateValueOff];
     }
+    // Menu tags hold positive encoding IDs; a signed read misses IDs with the high bit set.
     if (encodingValue)
-        encoding = [encodingValue intValue];
+        encoding = (NSInteger)[encodingValue unsignedIntValue];
         
     [_rdCodepage selectItemAtIndex:[_rdCodepage indexOfItemWithTag:encoding]];
         

@@ -501,7 +501,7 @@ final class AddressBookTests: XCTestCase {
             }
             for preferences in [world, unopened] {
                 XCTAssertEqual((preferences.preference(forKey: "atlantis.encoding", withCharacter: nil,
-                                                       fallback: false) as? NSNumber)?.uintValue, 0)
+                                                       fallback: false) as? NSNumber)?.uintValue, encoding.uintValue)
             }
         }
     }

@@ -2982,4 +2982,13 @@ instead of `intValue`, so Core Foundation encodings with the high bit
 set are no longer sign-extended. A hosted loopback test covers exact
 Big 5 bytes in both directions, telnet CHARSET preferring the saved
 encoding and a value archived signed. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-155-checkpoint).
+
+### Batch 156, saved codepage restore
+
+The World Formatting editor restores the codepage menu with
+`unsignedIntValue` and saves nothing when no menu item is selected, so
+untouched commits keep high-bit codepages and IDs missing from the
+menu. Tests cover UTF-16BE stored as unsigned, `NSUInteger` and signed
+numbers, an unknown ID, and the World Defaults and Address Book commits.
+See the [handoff](WarningResolutionHandoff.md#resume-here).

@@ -199,6 +199,8 @@ the editors were built, as a runtime toggle would. One resign-key event
 made all three status bars visible and reset both encodings to
 autodetect, including in a world that was never selected.
 `AddressBookTests.testFocusLossCommitOverwritesEveryWorld` records this.
+Since batch 156 the encodings survive and the test checks that they do.
+The status bars are still reset.
 
 With `atlantis.startup.openBook` set and no world connected at launch,
 Atlantis opens the Address Book itself. The first click into another
@@ -214,14 +216,16 @@ for the global world. The Preferences window commits the previous pane
 on each pane switch and every pane when it closes. A hosted probe set
 the global main status bar to hidden, set the global encoding to UTF-16BE
 and removed the global spawn dictionary. One global `commitAll` made
-the status bar visible and set the encoding to autodetect.
-`WorldDefaultsTests.testGlobalDefaultsCommitResetsStatusBarAndHighBitCodepage`
-records this. With a global spawn dictionary present, the Spawns tab
-loads the main spawn settings and preserves the status bar.
+the status bar visible and set the encoding to autodetect. Batch 156
+fixed the encoding reset.
+`WorldDefaultsTests.testGlobalDefaultsCommitResetsStatusBarAndKeepsHighBitCodepage`
+records the status bar reset and checks that the encoding survives. With
+a global spawn dictionary present, the Spawns tab loads the main spawn
+settings and preserves the status bar.
 
 Connection setup reads the encoding through the character, the world
-and then the global world, so worlds without their own encoding lose the
-global codepage. Batch 154 found that the main view settings do not
+and then the global world, so before batch 156 worlds without their own
+encoding lost the global codepage. Batch 154 found that the main view settings do not
 reach worlds this way. `configForSpawn:` in the
 [world instance](../Worlds/RDAtlantisWorldInstance.m) reads the main
 spawn's status bar, weight, line limit and activity from the world or
@@ -753,11 +757,18 @@ UTF-16BE, UTF-32, Shift JIS, and Big 5. A separate AppKit probe verified
 the empty selection and subsequent zero value.
 
 Batch 152 reproduced the overwrite in the hosted World Formatting
-editor with UTF-16BE. The test
-`testFormattingCommitOverwritesSavedHighBitCodepage` confirms that the
-menu contains the encoding, yet committing the untouched editor saves
-autodetect. The hosted capture is in
+editor with UTF-16BE: the menu contained the encoding, yet committing
+the untouched editor saved autodetect. The hosted capture is in
 `/tmp/atlantis-batch152-codepage.uQlTnM`.
+
+Batch 156 restores the menu with `unsignedIntValue` and saves nothing
+when no menu item is selected, so a saved ID that this Mac's menu lacks
+also survives a commit.
+`WorldDefaultsTests.testFormattingCommitPreservesSavedHighBitCodepage`
+covers UTF-16BE saved as an unsigned 32-bit number, as `NSUInteger` and
+as a signed 32-bit number.
+`testFormattingCommitKeepsSavedCodepageMissingFromMenu` covers an ID
+the menu does not contain.
 
 The signed read and unsigned save are both present in `d889c18`, the
 October 2016 import from Subversion. That project targeted 32-bit i386
@@ -780,9 +791,8 @@ world's encoding. Batch 155 reads the saved value with
 covers both directions, the negotiation and a signed value. The probe
 captures are under `~/Developer/atlantis-captures/2026-12-05-encoding-probe`.
 
-Review the menu restore, absent and unknown selections, and legacy
-saved numbers together. Verify editor persistence and exact bytes
-for representative encodings. The [inbound multibyte
+With both fixes, the remaining encoding work is decoding at read
+boundaries. The [inbound multibyte
 filter](../Filter%20System/RDMultibyteFilter.m) only applies its byte
 holdover to UTF-8. It scans trailing high-bit bytes without checking
 codepoint boundaries, so it can also delay complete UTF-8 characters.
