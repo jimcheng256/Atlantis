@@ -122,6 +122,10 @@ nibs' top-level objects. Active Spawn's pop-up edits the Boolean saved
 as `activity.wantsActive`. Specific Spawn clears its text field delegate
 on teardown and compares the configured path to the event's spawn path.
 
+The Computer Idle, Timer, and World Idle conditions each own their
+interval editor's nib objects and clear the field delegate on teardown.
+Reopening each editor restores its configured interval.
+
 `EventEditor` asks for confirmation before **Remove Event**,
 **Remove Condition**, and **Remove Action** when `confirmsEventRemoval`,
 `confirmsConditionRemoval`, and `confirmsActionRemoval` are set. The Address

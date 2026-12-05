@@ -2,6 +2,20 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 139](WarningResolutionArchive.md#batch-139-timer-and-world-idle-configuration).
+  The baseline was Atlantis `d40f59e` and Lemuria `67a9eba`.
+  The hosted interval test verified the original defaults from direct
+  initialization, editing, reopening, and archive round trips before and
+  after the loader changes. It also verified release of all three
+  interval editors. All 139 hosted smoke tests passed on Intel, and four
+  standalone Computer Idle checks passed.
+- The fresh universal Debug build removed both nib-loader warnings on
+  arm64 and x86_64, leaving 275 Atlantis, 692 Lemuria, and nine other
+  warning lines. Captures are under `/tmp/atlantis-batch139-old.5y8pd4`
+  and `/tmp/atlantis-batch139-final.5B1X2p`.
+
+## Batch 138 checkpoint
+
 - Increment 5 is through [batch 138](WarningResolutionArchive.md#batch-138-copy-or-move-to-spawn-configuration).
   The baseline was Atlantis `77d4241` and Lemuria `67a9eba`.
   [Missing destinations](DiscoveredBugs.md#handle-missing-copy-or-move-to-spawn-destinations)

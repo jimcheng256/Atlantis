@@ -10,7 +10,9 @@
 #import "AtlantisState.h"
 #import "RDAtlantisWorldInstance.h"
 
-@implementation Condition_WorldIdle
+@implementation Condition_WorldIdle {
+    NSArray *_configurationNibObjects;
+}
 
 + (NSString *) conditionName
 {
@@ -68,6 +70,13 @@
 
 #pragma mark Configuration
 
+- (void) dealloc
+{
+    [_rdActualText setDelegate:nil];
+    [_configurationNibObjects release];
+    [super dealloc];
+}
+
 - (void) controlTextDidEndEditing:(NSNotification *) notification
 {
     _rdInterval = [_rdActualText doubleValue];
@@ -77,7 +86,10 @@
 - (NSView *) conditionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"CondConf_WorldIdle" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"CondConf_WorldIdle" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
 
     [_rdActualText setDelegate:self];

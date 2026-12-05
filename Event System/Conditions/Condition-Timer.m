@@ -9,7 +9,9 @@
 #import "Condition-Timer.h"
 #import "AtlantisState.h"
 
-@implementation Condition_Timer
+@implementation Condition_Timer {
+    NSArray *_configurationNibObjects;
+}
 
 #pragma Event System Protocol
 
@@ -73,6 +75,13 @@
 
 #pragma mark Configuration
 
+- (void) dealloc
+{
+    [_rdActualText setDelegate:nil];
+    [_configurationNibObjects release];
+    [super dealloc];
+}
+
 - (void) controlTextDidEndEditing:(NSNotification *) notification
 {
     _rdInterval = [_rdActualText doubleValue];
@@ -82,7 +91,10 @@
 - (NSView *) conditionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"CondConf_Timer" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"CondConf_Timer" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
 
     [_rdActualText setDelegate:self];

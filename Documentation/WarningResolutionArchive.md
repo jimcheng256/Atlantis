@@ -2852,3 +2852,10 @@ connections on teardown. An unset destination skips routing and shows
 a modal explanation at most once per launch. Existing explicit
 destinations keep their copy and move behavior. See the
 [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 139, Timer and World Idle configuration
+
+Both conditions retain their configuration nib objects and clear the
+interval field's delegate on teardown. The hosted test covers editing,
+archive restoration, and view release. Condition creation remains
+deferred. See the [handoff](WarningResolutionHandoff.md#resume-here).

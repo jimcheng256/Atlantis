@@ -547,21 +547,42 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(releasedView)
     }
 
-    func testComputerIdleConfigurationKeepsEditedInterval() throws {
-        let type = try XCTUnwrap(NSClassFromString("Condition_ComputerIdle") as? BaseCondition.Type)
-        let condition = type.init()
-        let view = try XCTUnwrap(condition.conditionConfigurationView())
-        let field = try XCTUnwrap(condition.value(forKey: "rdActualText") as? NSTextField)
-        XCTAssertTrue(field.isDescendant(of: view))
-        XCTAssertTrue(field.delegate === condition)
-        XCTAssertEqual(field.doubleValue, 600)
+    func testIntervalConditionEditorsKeepEditedIntervals() throws {
+        for (className, initialInterval) in [("Condition_ComputerIdle", 600.0),
+                                             ("Condition_Timer", 60.0),
+                                             ("Condition_WorldIdle", 600.0)] {
+            let type = try XCTUnwrap(NSClassFromString(className) as? BaseCondition.Type, className)
+            let condition = type.init()
+            let view = try XCTUnwrap(condition.conditionConfigurationView(), className)
+            let field = try XCTUnwrap(condition.value(forKey: "rdActualText") as? NSTextField, className)
+            XCTAssertTrue(field.isDescendant(of: view), className)
+            XCTAssertTrue(field.delegate === condition, className)
+            XCTAssertEqual(field.doubleValue, initialInterval, className)
 
-        field.doubleValue = 15.5
-        condition.perform(NSSelectorFromString("controlTextDidEndEditing:"),
-                          with: Notification(name: NSText.didEndEditingNotification, object: field))
-        field.doubleValue = 0
-        XCTAssertTrue(condition.conditionConfigurationView() === view)
-        XCTAssertEqual(field.doubleValue, 15.5)
+            field.doubleValue = 15.5
+            condition.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                              with: Notification(name: NSText.didEndEditingNotification, object: field))
+            field.doubleValue = 0
+            XCTAssertTrue(condition.conditionConfigurationView() === view, className)
+            XCTAssertEqual(field.doubleValue, 15.5, className)
+
+            let data = try NSKeyedArchiver.archivedData(withRootObject: condition, requiringSecureCoding: false)
+            let decoder = try NSKeyedUnarchiver(forReadingFrom: data)
+            decoder.requiresSecureCoding = false
+            let restored = try XCTUnwrap(decoder.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? BaseCondition)
+            decoder.finishDecoding()
+            XCTAssertNotNil(restored.conditionConfigurationView(), className)
+            let restoredField = try XCTUnwrap(restored.value(forKey: "rdActualText") as? NSTextField, className)
+            XCTAssertEqual(restoredField.doubleValue, 15.5, className)
+
+            weak var releasedView: NSView?
+            try autoreleasepool {
+                let temporary = type.init()
+                releasedView = try XCTUnwrap(temporary.conditionConfigurationView(), className)
+                XCTAssertNotNil(releasedView, className)
+            }
+            XCTAssertNil(releasedView, className)
+        }
     }
 
     func testOpenLogKeepsSelectedFormatWithoutPerActionOptions() throws {
