@@ -449,7 +449,10 @@ AddressBook *s_addyBook = nil;
     [_rdWorlds release];
     _rdWorlds = [collection retain];
     [_rdWorldRecords removeAllObjects];
-    
+    // Drop the outline's references to the released records now. Building the
+    // editors below can assign a UUID, whose world update reloads the outline.
+    [_rdWorldList reloadData];
+
     [_rdWorldPreferenceViews removeAllObjects];
     NSEnumerator *tabEnum = [[_rdConfigContent tabViewItems] objectEnumerator];
     NSTabViewItem *item;

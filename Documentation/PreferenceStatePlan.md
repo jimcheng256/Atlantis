@@ -17,7 +17,7 @@ and are recorded by the hosted tests listed under
 | Increment | Status | Verification |
 | --- | --- | --- |
 | 0. Characterization baseline | Done in `41f080f` and `18cea87` | Hosted tests record each confirmed behavior. |
-| 1. Small local fixes | In progress, batches 155 to 157 done | Hosted suite for each batch |
+| 1. Small local fixes | In progress, batches 155 to 158 done | Hosted suite for each batch |
 | 2. Preference change records | Not started | |
 | 3. Typed settings and inheritance | Not started | |
 | 4. Editor drafts | Not started | |
@@ -163,7 +163,7 @@ separate warning-resolution batches.
 | RhostMUSH setting | Load `atlantis.world.rhost` into its checkbox. Candidate pending review. | The `rhost` assertions in the untouched round trip |
 | Removed collections | In World Variables, Events and Aliases, adopt a removal of a value the tab loaded from the store, unless World Variables holds unsaved edits. Keep a first draft for a world that never had the value. | `testWorldVariablesRestoresAnExternallyRemovedDictionary` and `testEventAndAliasTabsRestoreExternallyRemovedCollections` |
 | Tab switch commits | Commit the outgoing tab inside a sync update, as `commitAll` does. Copy the Info website, description and icon before saving any of them. | `testInfoTabSwitchDiscardsDescriptionWhenWebsiteAlsoChanged`, plus an icon case |
-| Address Book rebuild | Clear the outline after releasing its records in `setWorldCollection:`. | A new regression test, verified against the old code in a disposable copy because the failure crashes the test host |
+| Address Book rebuild | Done in batch 158. `setWorldCollection:` reloads the outline as soon as it releases its records. | `testRebuildingWithAWorldWithoutAUUIDKeepsTheOutlineValid`, which crashed the host against the old code |
 
 Draft loss from unrelated updates, implied spawn folders and character
 keepalive stay deferred. A local fix for draft loss would bring back

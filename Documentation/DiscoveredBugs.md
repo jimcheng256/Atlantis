@@ -393,6 +393,7 @@ the world's value 2 saved for the character.
 
 ## Rebuilding the Address Book can crash on a world without a UUID
 
+Resolved in [batch 158](WarningResolutionArchive.md#batch-158-address-book-rebuild).
 `setWorldCollection:` in the [Address Book](../Worlds/AddressBook.m)
 releases its records and then asks each world for its UUID. If a world
 has none, [`uuidForCharacter:`](../Worlds/RDAtlantisWorldPreferences.m)
@@ -401,10 +402,13 @@ creates and saves one, which posts a world update. The Address Book's
 the released records. A hosted probe at `2d4a5d7` crashed with
 `EXC_BAD_ACCESS` in `-[AddressBook reloadKeepingSelection]` when its
 fixture worlds had no UUID. Archived worlds create a UUID when they
-load, so ordinary launches are less likely to reach this. No regression
-test is recorded because the behavior crashes the test host.
-Review it with the preference update changes above, since reading the
-UUID can write a preference.
+load, so ordinary launches are less likely to reach this. The Address
+Book now reloads the outline as soon as it releases its records.
+`AddressBookTests.testRebuildingWithAWorldWithoutAUUIDKeepsTheOutlineValid`
+selects a row and rebuilds with a world that has no UUID. Against the
+old code it crashed the test host with the same stack. Reading a UUID
+can still write a preference, which the
+[preference state plan](PreferenceStatePlan.md) addresses.
 
 ## Action Picker can update an event removed while its sheet is open
 

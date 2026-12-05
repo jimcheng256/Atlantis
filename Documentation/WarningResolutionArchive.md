@@ -3000,4 +3000,12 @@ limit and status bar whether or not a spawn dictionary exists, and
 copies each child's status bar from its saved record. Tests cover
 opening the editor, runtime status bar toggles, the World Defaults and
 Address Book commits, and untouched world, character and global
-commits. See the [handoff](WarningResolutionHandoff.md#resume-here).
+commits. See the [handoff](WarningResolutionHandoff.md#batch-157-checkpoint).
+
+### Batch 158, Address Book rebuild
+
+`setWorldCollection:` reloads the outline as soon as it releases its
+records, so a world update posted while it builds editors, such as a
+lazily assigned UUID, no longer reaches released records. A hosted test
+rebuilds with a selected row and a world without a UUID. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

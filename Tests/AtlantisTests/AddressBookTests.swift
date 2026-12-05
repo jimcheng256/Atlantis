@@ -472,6 +472,30 @@ final class AddressBookTests: XCTestCase {
     }
 
     @MainActor
+    func testRebuildingWithAWorldWithoutAUUIDKeepsTheOutlineValid() throws {
+        try withAddressBook { book, _, outline, world in
+            let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            XCTAssertEqual(outline.selectedRow, 0)
+            // Assigning this world's UUID during the rebuild posts a world update.
+            let added = RDAtlantisWorldPreferences()
+            added.setPreference("Added without UUID", forKey: "atlantis.world.name", withCharacter: nil)
+            collection.addWorld(added)
+
+            book.setWorldCollection(collection)
+
+            XCTAssertNotNil(added.uuid())
+            let records = try XCTUnwrap(book.value(forKey: "rdWorldRecords") as? [NSObject])
+            XCTAssertEqual(records.count, 2)
+            for row in 0..<outline.numberOfRows {
+                let item = try XCTUnwrap(outline.item(atRow: row) as? NSObject)
+                XCTAssertGreaterThanOrEqual(outline.row(forItem: item), 0)
+            }
+            XCTAssertNotNil(book.value(forKey: "rdWorldPreferenceViews").flatMap { ($0 as? NSDictionary)?[world.uuid() as Any] })
+        }
+    }
+
+    @MainActor
     func testFocusLossCommitKeepsStatusBarsAndEncodings() throws {
         try withAddressBook { book, _, _, world in
             let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
