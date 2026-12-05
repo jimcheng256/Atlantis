@@ -2,6 +2,20 @@
 
 ## Resume here
 
+- [Batch 147](WarningResolutionArchive.md#batch-147-display-status-text-configuration)
+  migrates the Display Status Text editor. The baseline was Atlantis
+  `668f09b` and Lemuria `67a9eba`. The hosted test verified the default
+  destination and restoration of both edited fields before and after
+  migration, and verified view release with the new loader. Both
+  standalone variable expansion checks passed.
+- The fresh universal Debug build removed one warning per architecture,
+  leaving 253 Atlantis, 692 Lemuria, and nine other warning lines.
+  All 151 hosted smoke tests passed on Intel.
+- Captures are under `/tmp/atlantis-batch147-baseline.iNkCLB` and
+  `/tmp/atlantis-batch147-final.j2lvMC`.
+
+## Batch 146 checkpoint
+
 - [Batch 146](WarningResolutionArchive.md#batch-146-substitute-text-configuration)
   migrates the Substitute Text loader. A Foundation probe at `9406c22` reproduced an
   [exception when the replacement field is untouched](DiscoveredBugs.md#handle-an-untouched-regex-replacement-field)

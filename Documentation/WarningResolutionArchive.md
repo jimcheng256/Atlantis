@@ -2917,3 +2917,10 @@ populated replacement. The loader migration owns the top-level editor
 objects and clears both field delegates on teardown. The hosted test
 checks restoration and view release. See the
 [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 147, Display Status Text configuration
+
+The action owns its editor nib objects and clears both field delegates
+on teardown. The hosted test covers the default destination, edited
+text and target restoration, and view release. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

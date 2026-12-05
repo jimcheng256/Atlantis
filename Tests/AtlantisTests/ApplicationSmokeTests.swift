@@ -547,6 +547,35 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(releasedView)
     }
 
+    func testStatusTextEditorKeepsTextAndTarget() throws {
+        let type = try XCTUnwrap(NSClassFromString("Action_StatusSend") as? BaseAction.Type)
+        let action = type.init()
+        let view = try XCTUnwrap(action.actionConfigurationView())
+        let text = try XCTUnwrap(action.value(forKey: "rdActualText") as? NSTextField)
+        let target = try XCTUnwrap(action.value(forKey: "rdActualTargetSpawn") as? NSTextField)
+        XCTAssertEqual(text.stringValue, "")
+        XCTAssertEqual(target.stringValue, "%{event.spawn}")
+        for (field, value) in [(text, "Ready"), (target, "Main")] {
+            XCTAssertTrue(field.isDescendant(of: view))
+            XCTAssertTrue(field.delegate === action)
+            field.stringValue = value
+            action.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                           with: Notification(name: NSText.didEndEditingNotification, object: field))
+            field.stringValue = ""
+        }
+        XCTAssertTrue(action.actionConfigurationView() === view)
+        XCTAssertEqual(text.stringValue, "Ready")
+        XCTAssertEqual(target.stringValue, "Main")
+
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let temporary = type.init()
+            releasedView = try XCTUnwrap(temporary.actionConfigurationView())
+            XCTAssertNotNil(releasedView)
+        }
+        XCTAssertNil(releasedView)
+    }
+
     func testSubstituteEditorRestoresRegisterAndReplacement() throws {
         let type = try XCTUnwrap(NSClassFromString("Action_Substitute") as? BaseAction.Type)
         let action = type.init()
