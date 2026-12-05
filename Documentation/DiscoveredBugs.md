@@ -496,6 +496,13 @@ probe found 88 affected encodings on the review machine, including
 UTF-16BE, UTF-32, Shift JIS, and Big 5. A separate AppKit probe verified
 the empty selection and subsequent zero value.
 
+Batch 152 reproduced the overwrite in the hosted World Formatting
+editor with UTF-16BE. The test
+`testFormattingCommitOverwritesSavedHighBitCodepage` confirms that the
+menu contains the encoding, yet committing the untouched editor saves
+autodetect. The hosted capture is in
+`/tmp/atlantis-batch152-codepage.uQlTnM`.
+
 The signed read and unsigned save are both present in `d889c18`, the
 October 2016 import from Subversion. That project targeted 32-bit i386
 and PowerPC, where the signed menu tag could still retain the ID's bit

@@ -481,6 +481,24 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
+    func testFormattingCommitOverwritesSavedHighBitCodepage() throws {
+        let key = "atlantis.encoding"
+        let encoding = String.Encoding.utf16BigEndian.rawValue
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(encoding, forKey: key, withCharacter: nil)
+        let editor = try XCTUnwrap(WorldFormattingEditor(world: preferences, forCharacter: nil))
+        let picker = try XCTUnwrap(editor.value(forKey: "rdCodepage") as? NSPopUpButton)
+        XCTAssertGreaterThanOrEqual(picker.indexOfItem(withTag: Int(encoding)), 0)
+        XCTAssertEqual(picker.indexOfSelectedItem, -1)
+
+        editor.finalCommit()
+
+        let saved = try XCTUnwrap(preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? NSNumber)
+        XCTAssertEqual(saved.uintValue, 0)
+        editor.finishEditing()
+    }
+
+    @MainActor
     func testFormattingDefaultsRestoreInheritedColorsAndLockControlsWithoutDimming() throws {
         let preferences = RDAtlantisWorldPreferences()
         let character = "Test Character"
