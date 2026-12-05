@@ -282,6 +282,45 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertEqual(configured.prefix(), "")
     }
 
+    func testClearSpawnPreservesRelativeAndFullPathBehavior() throws {
+        let type = try XCTUnwrap(NSClassFromString("Action_ClearSpawn") as? BaseAction.Type)
+        let action = type.init()
+        XCTAssertNotNil(action.actionConfigurationView())
+        let field = try XCTUnwrap(action.value(forKey: "rdActualTargetSpawn") as? NSTextField)
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil,
+                                                          withBasePath: "Clear Scrollback \(UUID())"))
+        defer { world.closeAndRemove() }
+        let targetName = "Target \(UUID())"
+        let target = try XCTUnwrap(world.spawn(forPath: targetName, withPreferences: nil))
+        let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: world.mainSpawn()))
+        let path = try XCTUnwrap(target.viewPath())
+        target.appendStringNoTimestamp(NSAttributedString(string: "keep or clear"))
+        _ = target.controller.outputView.commit()
+        XCTAssertFalse(target.scrollbackData().isEmpty)
+
+        func clear(_ name: String) {
+            field.stringValue = name
+            action.perform(NSSelectorFromString("controlTextDidEndEditing:"),
+                           with: Notification(name: NSText.didEndEditingNotification, object: field))
+            _ = action.execute(for: state)
+        }
+
+        clear(targetName)
+        XCTAssertFalse(target.scrollbackData().isEmpty)
+        clear(path)
+        XCTAssertTrue(target.scrollbackData().isEmpty)
+
+        weak var releasedView: NSView?
+        try autoreleasepool {
+            let temporary = type.init()
+            releasedView = try XCTUnwrap(temporary.actionConfigurationView())
+            XCTAssertNotNil(releasedView)
+        }
+        XCTAssertNil(releasedView)
+    }
+
     func testFocusSpawnActionReopensWithSavedTarget() throws {
         let type = try XCTUnwrap(NSClassFromString("Action_SpawnFocus") as? BaseAction.Type)
         let action = type.init()

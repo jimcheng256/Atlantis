@@ -1002,8 +1002,13 @@ GitHub issue: [#49](https://github.com/jimcheng256/Atlantis/issues/49)
 
 [`Action_ClearSpawn`](../Event%20System/Actions/Action-ClearSpawn.m)
 builds a world-prefixed path for a relative target but looks up the
-original target again, so names without the world prefix never
-resolve. Found by inspection.
+original target again, so a target that needs the world prefix never
+resolves. A batch 136 hosted probe with disposable scrollback confirmed
+that a relative name leaves the target's scrollback intact and the full
+path to the same spawn clears it. The probe patch and log are in
+`/tmp/atlantis-batch136-probe.x7LQEe`. Batch 136 preserves this behavior
+and defers the lookup change. Existing actions with relative targets
+need review before enabling them to clear scrollback.
 
 ## Restore the Active Spawn condition selector
 

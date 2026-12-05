@@ -2,6 +2,21 @@
 
 ## Resume here
 
+- Increment 5 is through [batch 136](WarningResolutionArchive.md#batch-136-delete-all-scrollback-configuration).
+  The baseline was Atlantis `ef442e2` and Lemuria `67a9eba`.
+  The Delete All Scrollback action's
+  [relative target lookup](DiscoveredBugs.md#resolve-relative-targets-in-delete-all-scrollback)
+  remains deferred. The hosted test verified that the relative name
+  leaves scrollback intact and the full path clears it before and after
+  the migration. It also verified editor release with the new loader.
+  All 137 hosted smoke tests passed on Intel.
+- The fresh universal Debug build removed one nib-loader warning per
+  architecture, leaving 283 Atlantis, 692 Lemuria, and nine other warning
+  lines. Captures are under `/tmp/atlantis-batch136-probe.x7LQEe` and
+  `/tmp/atlantis-batch136-final.MxiKVp`.
+
+## Batch 135 checkpoint
+
 - Increment 5 is through [batch 135](WarningResolutionArchive.md#batch-135-specific-spawn-configuration).
   The baseline was Atlantis `64190c0` and Lemuria `67a9eba`.
   The focused hosted test reopened the configured path and verified exact

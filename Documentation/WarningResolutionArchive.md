@@ -2829,3 +2829,11 @@ The condition uses the supported nib loader and retains the top-level
 objects. It clears the path field's delegate on teardown. The hosted test
 checks the blank default, reopens the edited path, and verifies exact
 matching and release. See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+### Batch 136, Delete All Scrollback configuration
+
+The action uses the supported nib loader, retains its top-level objects,
+and clears the target field's delegate on teardown. The hosted test
+verifies the existing relative-name and full-path behavior with disposable
+scrollback. The lookup fix remains deferred. See the
+[handoff](WarningResolutionHandoff.md#resume-here).
