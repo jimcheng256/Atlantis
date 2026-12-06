@@ -107,6 +107,21 @@ repeats. Count distinct warning sites separately during each increment.
 | 6. XIB layout and compatibility | 132 | Work by window or pane. Compare initial layout, resizing, minimum size, clipping, labels, key-view order, and focus on the affected resources in the hosted app. |
 | 7. Atlantis project and build settings | 1 bundle identifier line and 4 hosted-test linker lines, plus pathless build diagnostics | Review bundle identifier, header search, script phase, and metadata diagnostics separately. Lint project-file changes, build with fresh Derived Data, and inspect the app bundle, embedded frameworks, resources, and version metadata. |
 
+### Queued at the end of increment 5
+
+Work these after the remaining increment 5 warning batches and before the
+increment's review gate. Each is a small, separate commit.
+
+1. [Outgoing URLs lose their last character at the end of a command](DiscoveredBugs.md#outgoing-urls-lose-their-last-character-at-the-end-of-a-command)
+   ([#64](https://github.com/jimcheng256/Atlantis/issues/64)).
+   In `filterOutput:`, change the exclusive end from
+   `[searchString length] - 1` to `[searchString length]`, as commit
+   `f767a42` did in `filterInput:`. Add an outgoing case beside
+   `Tests/WarningResolution/test_incoming_url_ranges.py`. Run it against
+   the original code before the edit, with a URL at the very end of a
+   command, a URL followed by a delimiter, and trailing punctuation.
+   Then run it again after the edit.
+
 [Batch 95](WarningResolutionArchive.md#batch-95-plain-text-pasteboard-types)
 completed the plain-text pasteboard migration deferred in increment 2.
 [Batch 153](WarningResolutionArchive.md#batch-153-mcp-local-editor-loader)

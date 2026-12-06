@@ -629,6 +629,26 @@ GitHub issue: [#10](https://github.com/jimcheng256/Atlantis/issues/10)
   Keep this evaluation separate from the
   [HTTP CONNECT parser and legacy proxy type fixes](#buffer-http-proxy-responses-and-resolve-the-legacy-proxy-type).
 
+## Outgoing URLs lose their last character at the end of a command
+
+GitHub issue: [#64](https://github.com/jimcheng256/Atlantis/issues/64)
+
+When URL autoshrink is on, the
+[outgoing URL filter](../Filter%20System/RDURLFilter.m) `filterOutput:`
+uses `[searchString length] - 1` as the exclusive end of a URL with no
+trailing delimiter. A URL at the very end of a command is shortened
+without its last character, and that character stays in the command
+after the short link. For example, `say see http://example.com/…/page.html`
+becomes a short link to `…/page.htm` followed by `l`. The command sent to
+the server changes and the link points to the wrong page.
+
+Commit `f767a42` fixed the same error in the incoming filter, with
+coverage in `Tests/WarningResolution/test_incoming_url_ranges.py`. Found
+by code reading on 2026-12-05 and not yet reproduced. It is queued as a
+small separate fix at the
+[end of increment 5](WarningResolutionWorkplan.md#queued-at-the-end-of-increment-5).
+Related: [autoshrink review](#review-outgoing-url-autoshrink-and-command-rewriting).
+
 ## Review outgoing URL autoshrink and command rewriting
 
 GitHub issue: [#11](https://github.com/jimcheng256/Atlantis/issues/11)
@@ -648,6 +668,9 @@ entry points as part of that review.
 
 Outgoing rewriting is deferred. The incoming link filter's separate
 end-of-string truncation has focused regression coverage.
+
+The end-of-command off-by-one is tracked separately in
+[outgoing URLs lose their last character](#outgoing-urls-lose-their-last-character-at-the-end-of-a-command).
 
 ## Event creation skips initialization and loses the World Idle default
 
