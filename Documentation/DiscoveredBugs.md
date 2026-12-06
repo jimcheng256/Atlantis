@@ -100,6 +100,8 @@ path that would escape the default directory.
 
 ## Save-panel logs refuse symlinked files and narrow permissions
 
+GitHub issue: [#70](https://github.com/jimcheng256/Atlantis/issues/70)
+
 **Deferred fix-up to `61e7163`** (fix(logging): replace log files
 atomically). Found while reviewing increment 3. The bug causes no crash
 or data loss.
@@ -152,6 +154,8 @@ dangling link, a link repointed between the snapshot and the rename,
 and the resulting file modes for Create and Replace.
 
 ## Investigate unchecked indexes in editors and edit-grab
+
+GitHub issue: [#71](https://github.com/jimcheng256/Atlantis/issues/71)
 
 **To revisit.** Reviewing increments 1–3 found these accesses without a
 full range check. All of them predate the warning branch, and no
@@ -216,6 +220,8 @@ The tabs now give the editor the replacement collection. The hosted
 checks the row, action details, and saved edit in both tabs.
 
 ## World Info refresh can discard unsaved edits
+
+GitHub issue: [#73](https://github.com/jimcheng256/Atlantis/issues/73)
 
 The [World Info editor](../Preferences/World/WorldInfoEditor.m) reloads
 its website and description from preferences on every world update.
@@ -294,6 +300,8 @@ dictionary exists and copies each child's status bar.
 
 ## World configuration tabs write stale snapshots
 
+GitHub issue: [#72](https://github.com/jimcheng256/Atlantis/issues/72)
+
 The sections that follow share one cause with
 [World Info refresh can discard unsaved edits](#world-info-refresh-can-discard-unsaved-edits),
 [World Variables can restore removed preferences](#world-variables-can-restore-removed-preferences),
@@ -333,6 +341,8 @@ until it is fixed. The probe sources and captures are under
 README describes each run.
 
 ## Address Book focus loss overwrites every world
+
+GitHub issue: [#72](https://github.com/jimcheng256/Atlantis/issues/72), the stale snapshot umbrella
 
 The [Address Book](../Worlds/AddressBook.m) is created when worlds
 load at launch. It builds a configuration editor for every world and
@@ -384,6 +394,8 @@ every world. That holds for the encoding but not for the status bar.
 
 ## World Main and Formatting refresh can discard unsaved edits
 
+GitHub issue: [#73](https://github.com/jimcheng256/Atlantis/issues/73)
+
 The [World Main](../Preferences/World/WorldMainEditor.m) and
 [World Formatting](../Preferences/World/WorldFormattingEditor.m) tabs
 reload every control on each world update, as
@@ -396,6 +408,8 @@ wrote the status bar preference. Both controls reverted.
 `testFormattingTabDiscardsDraftOnUnrelatedUpdate` record this.
 
 ## Spawns refresh discards edits and replaces records
+
+GitHub issue: [#73](https://github.com/jimcheng256/Atlantis/issues/73)
 
 When a spawn dictionary exists, the
 [World Spawn editor](../Preferences/World/WorldSpawnEditor.m) rebuilds
@@ -422,6 +436,8 @@ the saved values.
 `testSpawnEditorKeepsChildStatusBarToggle` check both cases.
 
 ## World Variables refresh can discard unsaved edits
+
+GitHub issue: [#73](https://github.com/jimcheng256/Atlantis/issues/73)
 
 [World Variables](../Preferences/World/WorldUserconfEditor.m) replaces
 its rows whenever `atlantis.userconf` is updated. Set Variable and the
@@ -469,6 +485,8 @@ updates. `testEventAndAliasTabsAdoptExternalRemovals` and
 check both cases.
 
 ## Untouched commits rewrite other saved preferences
+
+GitHub issue: [#72](https://github.com/jimcheng256/Atlantis/issues/72), the stale snapshot umbrella
 
 Batch 154 filled a world, a character and the global world with
 non-default values for every key the configuration tabs write. It then
@@ -518,6 +536,8 @@ line limit from 1000 to 0. The round-trip tests now check that these values surv
 
 ## World Formatting never restores the RhostMUSH setting
 
+GitHub issue: [#74](https://github.com/jimcheng256/Atlantis/issues/74)
+
 The [World Formatting editor](../Preferences/World/WorldFormattingEditor.m)
 saves `atlantis.world.rhost` from its checkbox but never loads the saved
 value into it. The checkbox keeps its nib state, which is off. Batch 154
@@ -531,6 +551,8 @@ both present in `d889c18`, the 2016 import.
 
 ## Spawns saves implied parent folders as spawn records
 
+GitHub issue: [#75](https://github.com/jimcheng256/Atlantis/issues/75)
+
 When a saved spawn path such as `Folder:Leaf` has no record for
 `Folder`, the [World Spawn editor](../Preferences/World/WorldSpawnEditor.m)
 creates a placeholder for the parent and saves it as a spawn record
@@ -539,6 +561,8 @@ with default settings. Batch 154 found a new `Folder` record with weight
 untouched commit. The runtime effect of the extra record was not traced.
 
 ## Character editors copy inherited keepalive into the character
+
+GitHub issue: [#76](https://github.com/jimcheng256/Atlantis/issues/76)
 
 The [World Main editor](../Preferences/World/WorldMainEditor.m) shows
 the world's keepalive setting for a character but saves it for the
@@ -1012,6 +1036,8 @@ Discussion and investigation notes are in the
 
 ## Match negotiated charset names to Foundation encodings
 
+GitHub issue: [#77](https://github.com/jimcheng256/Atlantis/issues/77)
+
 [Telnet CHARSET negotiation](../Filter%20System/RDTelnetFilter.m)
 prefers an offered charset that matches the world's current encoding.
 It converts each offered IANA name through Core Foundation and compares
@@ -1180,6 +1206,28 @@ separate AML API, or make this API literal. Check existing script
 compatibility and verify the actual status bar for both plain text
 and markup before changing the contract.
 
+## MUD worlds match partial-line fragments
+
+GitHub issue: [#62](https://github.com/jimcheng256/Atlantis/issues/62)
+
+In worlds configured as **MUD**, `handleData:afterFilter:` in the
+[world instance](../Worlds/RDAtlantisWorldInstance.m) passes the text
+after the last newline of each read to `handleOutput:` so unterminated
+prompts can display. Scripted events, spawn patterns, highlights,
+world and global events, and logs then process each fragment as if it
+were a line. A trigger or spawn pattern matches only text within one
+fragment, actions apply only to the fragment that matched, fragments
+of one line can route to different spawns, and a trigger can act
+before the rest of its line arrives. TinyMU and IRE worlds hold the
+trailing text until a newline arrives.
+
+[`PartialLineMatchingTests`](../Tests/AtlantisTests/PartialLineMatchingTests.swift)
+records the current behavior for both cases. Before changing it, decide
+when a line is complete for matching, and whether partial lines should
+still display immediately. The
+[Grab and FugueEdit newline entry](#review-newline-and-read-boundaries-in-grab-and-fugueedit)
+shares this receive path.
+
 ## Review newline and read boundaries in Grab and FugueEdit
 
 GitHub issue: [#22](https://github.com/jimcheng256/Atlantis/issues/22)
@@ -1337,6 +1385,8 @@ buffer that inflate drains in a loop.
 
 ## MCP Local Editor remains open when its world closes
 
+GitHub issue: [#78](https://github.com/jimcheng256/Atlantis/issues/78)
+
 The [MCP edit handler](../MCP%20System/MCPEditHandler.m) leaves the
 editor controller's creation reference in place. The
 [editor](../MCP%20System/MCPLocalEditor.m) stores the world without
@@ -1400,6 +1450,8 @@ disconnected, which the entry below covers.
 
 ## MCP Local Editor Send is dropped while disconnected
 
+GitHub issue: [#79](https://github.com/jimcheng256/Atlantis/issues/79)
+
 When the editor's world is disconnected, Send builds the response and
 calls `sendString:`. The [world instance](../Worlds/RDAtlantisWorldInstance.m)
 clears its output buffer on disconnect, so `sendDataRaw:` appends to
@@ -1413,6 +1465,8 @@ not connected, and keep the editor open. Review this with the
 [editor ownership change](#mcp-local-editor-remains-open-when-its-world-closes).
 
 ## Closed world instances are never deallocated
+
+GitHub issue: [#80](https://github.com/jimcheng256/Atlantis/issues/80)
 
 A hosted probe at `5aa14d8` on 2026-12-05 opened a temporary world,
 called `closeAndRemove`, drained the autorelease pool and ran the run
@@ -1429,6 +1483,9 @@ fix it together with the
 and check teardown order across the world's subsystems.
 
 ## World output timer is never retained or scheduled
+
+GitHub issue: [#66](https://github.com/jimcheng256/Atlantis/issues/66),
+the lifecycle hardening umbrella
 
 The [world instance](../Worlds/RDAtlantisWorldInstance.m) creates
 `_rdOutputTimer` with `timerWithTimeInterval:target:selector:userInfo:repeats:`,
@@ -1782,6 +1839,8 @@ restores the selector in the Active Spawn XIB.
 
 ## Handle missing Set Variable fields
 
+GitHub issue: [#81](https://github.com/jimcheng256/Atlantis/issues/81)
+
 The Set Variable editor displays an untouched name and value as blank,
 but the action can retain nil for either field. A batch 140 probe
 exercised the production action and global setter against a disposable
@@ -1834,6 +1893,8 @@ a second substitution in the same event replaces the wrong text. Found
 by inspection.
 
 ## Handle an untouched regex replacement field
+
+GitHub issue: [#82](https://github.com/jimcheng256/Atlantis/issues/82)
 
 [`Action_Substitute`](../Event%20System/Actions/Action-Substitute.m)
 displays an empty replacement field when the stored value is nil. The
