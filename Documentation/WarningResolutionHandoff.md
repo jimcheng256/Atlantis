@@ -2,6 +2,21 @@
 
 ## Resume here
 
+- [Batch 186](WarningResolutionArchive.md#batch-186-header-search-mode)
+  sets the app target's `ALWAYS_SEARCH_USER_PATHS` to NO. The baseline
+  was Atlantis `168de8b` and Lemuria `67a9eba`. All 426 objects kept
+  the same header dependencies. The fresh universal Debug test build
+  removed the Atlantis traditional headermap line and added none,
+  leaving no Atlantis, 692 Lemuria and four other warning lines. All 198
+  hosted smoke tests passed on Intel. Captures are under
+  `/tmp/atlantis-batch186.jPEGfo`.
+- Next: batch 187 marks the `Atlantis-SystemVersionCheck` symlink script
+  to run on every build, as it already does, which keeps the link.
+  Whether to remove that link and its 2007 PowerPC and i386 binary is a
+  packaging question for the owner.
+
+## Batch 185 checkpoint
+
 - [Batch 185](WarningResolutionArchive.md#batch-185-app-bundle-identifier)
   sets the app's `PRODUCT_BUNDLE_IDENTIFIER` and has `Info.plist` use
   it. The baseline was Atlantis `12010d9` and Lemuria `67a9eba`. The
@@ -10,12 +25,6 @@
   added none, leaving no Atlantis, 692 Lemuria and five other warning
   lines. All 198 hosted smoke tests passed on Intel. Captures are under
   `/tmp/atlantis-batch185.5ORj9T`.
-- Next: the pathless Atlantis diagnostics. Batch 186 sets
-  `ALWAYS_SEARCH_USER_PATHS` to NO for the traditional headermap
-  warning. Batch 187 marks the `Atlantis-SystemVersionCheck` symlink
-  script to run on every build, as it already does, which keeps the
-  link. Whether to remove that link and its 2007 PowerPC and i386
-  binary is a packaging question for the owner.
 
 ## Batch 184 checkpoint
 

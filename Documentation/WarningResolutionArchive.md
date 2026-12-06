@@ -3558,4 +3558,17 @@ version script writes `InfoPlist.strings`, and `Info.template` is not
 part of the project. The smoke runner still rewrites the built
 identifier for its disposable copy. The test target keeps
 `org.riverdark.AtlantisTests`. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-185-checkpoint).
+
+### Batch 186, header search mode
+
+The app target now sets `ALWAYS_SEARCH_USER_PATHS` to NO in both
+configurations. Unset, it defaulted to YES, and Xcode warned that the
+traditional headermap style it implies is no longer supported. With NO,
+angle-bracket imports no longer search the project's own headers. No
+source relies on that: every angle-bracket import names a system
+framework, Lemuria or OgreKit, and no two project headers share a file
+name. The fresh build compiled all 426 objects. Their dependency files
+list the same headers as in batch 185, covering 3,672 project-header
+references. Lemuria's own headermap warning stays with Lemuria's
+settings. See the [handoff](WarningResolutionHandoff.md#resume-here).
