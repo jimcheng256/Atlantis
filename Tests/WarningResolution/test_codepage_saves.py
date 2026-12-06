@@ -97,7 +97,9 @@ class CodepageSaveTests(unittest.TestCase):
             subprocess.run(["xcrun", "clang++", "-std=c++17", "-framework", "AppKit",
                             str(path), "-o", str(binary)], check=True)
             lines = subprocess.check_output([binary], text=True).splitlines()
-        expected = [value for value in ("0", "4", "2415919360", "1", "4294967295", "0") for _ in range(3)]
+        # With no menu item selected, as for a saved codepage missing from this
+        # Mac's encodings, each save path keeps the saved value (99 here).
+        expected = [value for value in ("0", "4", "2415919360", "1", "4294967295", "99") for _ in range(3)]
         self.assertEqual(lines, expected + ["removed"] * 18)
 
 
