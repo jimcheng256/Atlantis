@@ -3520,3 +3520,27 @@ Its deployment element names no version, so it follows the project
 target and never produced a warning. The XIB test covers all 30 files
 this increment changed. See the
 [handoff](WarningResolutionHandoff.md#batch-183-checkpoint).
+
+## Seventh-increment batches
+
+Increment 7 covers Atlantis project and build settings. At its start,
+the build had five Atlantis warning lines: one bundle identifier line
+and four hosted-test linker lines. Two project diagnostics without a
+path also apply to the Atlantis target: the traditional headermap
+style and a Run Script phase without outputs. The two
+`appintentsmetadataprocessor` lines come from Xcode, and the Lemuria
+headermap line belongs to Lemuria's settings, so both stay outside the
+workplan.
+
+### Batch 184, hosted test deployment target
+
+The `AtlantisTests` target now targets macOS 14.0 instead of 13.5 in
+both configurations. Xcode's `XCTest.framework` and
+`libXCTestSwiftSupport.dylib` are built for 14.0, so linking them into a
+13.5 test bundle produced one warning per library and architecture.
+The app, the project-level settings and Lemuria stay at 13.5, as the
+owner decided. Raising the whole project is tracked in
+[#67](https://github.com/jimcheng256/Atlantis/issues/67). The built app
+binary still declares a 13.5 minimum, and the test bundle declares 14.0,
+for both architectures. No test code uses availability checks. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

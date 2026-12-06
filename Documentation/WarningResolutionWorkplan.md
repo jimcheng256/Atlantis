@@ -1,8 +1,8 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-05 is **increment 6 complete through batch 183**,
-signed off by the owner. Increment 7 has not started and needs the
-owner's go-ahead. Increments 5 and 6 passed their review gates at
+Status as of 2026-12-05 is **increment 7 in progress**. Increment 6 is
+complete through batch 183 and signed off by the owner. Increments 5
+and 6 passed their review gates at
 `1d8f54f` and `a68ae7e`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline
 and the remaining diagnostic groups. Consult the
@@ -106,6 +106,15 @@ repeats. Count distinct warning sites separately during each increment.
 | 5. Deprecated API replacements | 234 | Split by subsystem, such as nib and sheet lifecycle, drawing and presentation, and archive or file handling. Treat persistence migrations separately. Test old archives, current round trips, and error paths, and compare visible output where applicable. |
 | 6. XIB layout and compatibility | 132 | Work by window or pane. Compare initial layout, resizing, minimum size, clipping, labels, key-view order, and focus on the affected resources in the hosted app. |
 | 7. Atlantis project and build settings | 1 bundle identifier line and 4 hosted-test linker lines, plus pathless build diagnostics | Review bundle identifier, header search, script phase, and metadata diagnostics separately. Lint project-file changes, build with fresh Derived Data, and inspect the app bundle, embedded frameworks, resources, and version metadata. |
+
+### Increment 7 decisions
+
+- Decided 2026-12-05: clear the hosted-test linker warnings by raising
+  only the `AtlantisTests` target to macOS 14.0, the version Xcode's
+  XCTest libraries are built for. The app, the project-level settings
+  and Lemuria stay at 13.5.
+- Raising the whole project to macOS 14 is outside this workplan and
+  tracked in [#67](https://github.com/jimcheng256/Atlantis/issues/67).
 
 ### Queued at the end of increment 5
 

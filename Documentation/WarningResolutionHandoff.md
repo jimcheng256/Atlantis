@@ -2,15 +2,26 @@
 
 ## Resume here
 
+- [Batch 184](WarningResolutionArchive.md#batch-184-hosted-test-deployment-target)
+  starts increment 7. It raises only the `AtlantisTests` target to
+  macOS 14.0, as decided in the
+  [workplan](WarningResolutionWorkplan.md#increment-7-decisions). The
+  baseline was Atlantis `bdf4117` and Lemuria `67a9eba`. The fresh
+  universal Debug test build removed exactly the four hosted-test
+  linker lines and added none, leaving 1 Atlantis, 692 Lemuria and five
+  other warning lines. The built app declares a 13.5 minimum and the
+  test bundle 14.0. All 198 hosted smoke tests passed on Intel.
+  Captures are under `/tmp/atlantis-batch184.bs82Ws`.
+- Next: batch 185, the app bundle identifier. Then the headermap style
+  and the Run Script phase outputs.
+
+## Increment 6 completion
+
 - Increment 6 is complete through
   [batch 183](WarningResolutionArchive.md#batch-183-remaining-windows-and-the-main-menu).
   No XIB warnings remain. The
   [increment 6 review gate](#increment-6-review-gate) passed at
   `a68ae7e`, and the owner signed off on 2026-12-05.
-- The build leaves 5 Atlantis, 692 Lemuria and five other warning lines.
-  The five Atlantis lines, one bundle identifier and four hosted-test
-  linker warnings, belong to increment 7. Starting increment 7 needs
-  the owner's go-ahead.
 
 ## Batch 183 checkpoint
 

@@ -2,8 +2,9 @@
 
 Atlantis is a macOS application with Objective-C, AppKit, Swift, and SwiftUI
 code. Build it with the shared `Atlantis` scheme in `Atlantis.xcodeproj`.
-The app and hosted tests target macOS 13.5. The project references Lemuria
-at `../Lemuria/Lemuria.xcodeproj`. See [README.md](README.md) for checkout
+The app targets macOS 13.5, and the hosted tests target macOS 14.0 to
+match Xcode's XCTest libraries. The project references Lemuria at
+`../Lemuria/Lemuria.xcodeproj`. See [README.md](README.md) for checkout
 setup.
 
 ## Making changes
