@@ -3543,4 +3543,19 @@ owner decided. Raising the whole project is tracked in
 [#67](https://github.com/jimcheng256/Atlantis/issues/67). The built app
 binary still declares a 13.5 minimum, and the test bundle declares 14.0,
 for both architectures. No test code uses availability checks. See the
+[handoff](WarningResolutionHandoff.md#batch-184-checkpoint).
+
+### Batch 185, app bundle identifier
+
+The app target now sets `PRODUCT_BUNDLE_IDENTIFIER` to
+`net.riverdark.Atlantis` in both configurations, and `Info.plist` reads
+`CFBundleIdentifier` from `$(PRODUCT_BUNDLE_IDENTIFIER)`. Before, the
+plist named the identifier directly and the build setting was empty, so
+Xcode warned that the two differ. The identifier selects the preferences
+domain, so it must not change. The built `Info.plist` is byte-identical
+to batch 184's. Only the build reads the source `Info.plist`: the
+version script writes `InfoPlist.strings`, and `Info.template` is not
+part of the project. The smoke runner still rewrites the built
+identifier for its disposable copy. The test target keeps
+`org.riverdark.AtlantisTests`. See the
 [handoff](WarningResolutionHandoff.md#resume-here).

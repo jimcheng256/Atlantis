@@ -58,7 +58,7 @@
 	<key>CFBundleIconFile</key>
 	<string>atlantis-logo</string>
 	<key>CFBundleIdentifier</key>
-	<string>net.riverdark.Atlantis</string>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>

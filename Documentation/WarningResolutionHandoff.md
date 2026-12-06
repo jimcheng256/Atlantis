@@ -2,6 +2,23 @@
 
 ## Resume here
 
+- [Batch 185](WarningResolutionArchive.md#batch-185-app-bundle-identifier)
+  sets the app's `PRODUCT_BUNDLE_IDENTIFIER` and has `Info.plist` use
+  it. The baseline was Atlantis `12010d9` and Lemuria `67a9eba`. The
+  built `Info.plist` is byte-identical to batch 184's. The fresh
+  universal Debug test build removed the bundle identifier line and
+  added none, leaving no Atlantis, 692 Lemuria and five other warning
+  lines. All 198 hosted smoke tests passed on Intel. Captures are under
+  `/tmp/atlantis-batch185.5ORj9T`.
+- Next: the pathless Atlantis diagnostics. Batch 186 sets
+  `ALWAYS_SEARCH_USER_PATHS` to NO for the traditional headermap
+  warning. Batch 187 marks the `Atlantis-SystemVersionCheck` symlink
+  script to run on every build, as it already does, which keeps the
+  link. Whether to remove that link and its 2007 PowerPC and i386
+  binary is a packaging question for the owner.
+
+## Batch 184 checkpoint
+
 - [Batch 184](WarningResolutionArchive.md#batch-184-hosted-test-deployment-target)
   starts increment 7. It raises only the `AtlantisTests` target to
   macOS 14.0, as decided in the
@@ -12,8 +29,6 @@
   other warning lines. The built app declares a 13.5 minimum and the
   test bundle 14.0. All 198 hosted smoke tests passed on Intel.
   Captures are under `/tmp/atlantis-batch184.bs82Ws`.
-- Next: batch 185, the app bundle identifier. Then the headermap style
-  and the Run Script phase outputs.
 
 ## Increment 6 completion
 

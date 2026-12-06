@@ -2617,6 +2617,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.5;
+				PRODUCT_BUNDLE_IDENTIFIER = net.riverdark.Atlantis;
 				PRODUCT_NAME = Atlantis;
 				SDKROOT = macosx;
 				SWIFT_ENABLE_EXPLICIT_MODULES = YES;
@@ -2649,6 +2650,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.5;
+				PRODUCT_BUNDLE_IDENTIFIER = net.riverdark.Atlantis;
 				PRODUCT_NAME = Atlantis;
 				SDKROOT = macosx;
 				SWIFT_ENABLE_EXPLICIT_MODULES = YES;
