@@ -176,7 +176,7 @@ the same way before matching.
 | `application.windowUID` | The focused window's identifier |
 | `world.name` | The world's display path, like `Jeanne@Firan` |
 | `world.character`, `world.game` | Character and game names |
-| `world.connected` | Seconds connected, or `-1` when offline. See [Known issues](#known-issues). |
+| `world.connected` | Seconds connected, or `-1` when offline |
 | `event.cause` | `line`, `statechange`, `timer`, `command`, `hotkey`, `toolbar`, or `menu` |
 | `event.line` | The line's text, including its newline |
 | `event.statechange`, `event.detail` | See [State changes](#state-changes) |
@@ -197,7 +197,13 @@ shows colons.
 
 ### Expansion rules
 
-- `%{name:N}` truncates the value to N characters and appends `...`.
+- `%{name:N}` keeps up to N characters of the value and appends `...` when
+  it omits text. A combining sequence or joined emoji counts as one
+  character. Zero keeps the whole value. A negative limit does too, and
+  logs a warning.
+- A bare name of one to four characters that isn't in the event's data,
+  such as `%{hp}`, uses the temporary variable of the same name, `temp.hp`,
+  and logs a warning.
 - An unknown variable expands to `<Unknown Variable: 'name'>`.
 - There's no escape for a literal `%{`. A `%{` without a closing `}` is
   left as-is.
@@ -263,9 +269,13 @@ created items.
 5. For configurable items, implement `-initWithCoder:` and
    `-encodeWithCoder:` with stable keys, and return a view from
    `-conditionConfigurationView` or `-actionConfigurationView`, usually
-   loaded from a `CondConf_` or `ActionConf_` nib. Don't rely on `-init`
-   for defaults until #12 is fixed. Set them lazily, or when the
-   configuration view loads.
+   loaded from a `CondConf_` or `ActionConf_` nib. Load it with
+   `loadNibNamed:owner:topLevelObjects:`, keep the top-level objects until
+   `-dealloc`, and clear control delegates and targets there. Set the
+   XIB's deployment target to macOS 13.0, and add it to the `MIGRATED`
+   table in `Tests/WarningResolution/test_xib_deployment_targets.py`.
+   Don't rely on `-init` for defaults until #12 is fixed. Set them lazily,
+   or when the configuration view loads.
 6. Register the class in `RDAtlantisMainController` with
    `addConditionClass:` or `addActionClass:`.
 7. Expand user text with `expandWithDataIn:[state data]`.
@@ -280,11 +290,6 @@ most of them, so a fix needs a matching test update.
   its in-quote flag. In `-name "Bob Smith" -v 3 hi`, `-v` becomes `3 hi`
   and `command.data` is empty.
 
-- **Variable expansion throws** for an unknown name shorter than five
-  characters, such as `%{x}` or `%{}`. The `temp.` prefix check reads
-  five characters without checking the length.
-- **`world.connected` is garbage** for connected worlds. It formats an
-  `NSTimeInterval` with `%d`.
 - **Variable Matches throws** when the variable isn't set and its name is
   shorter than eight characters, such as `temp.hp`.
 - **Disabled world aliases still run.** Only global aliases check

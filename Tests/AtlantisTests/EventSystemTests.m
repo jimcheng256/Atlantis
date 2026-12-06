@@ -83,6 +83,22 @@
     return result;
 }
 
+// Archives and decodes an object the way Atlantis stores events: a keyed
+// archive with secure coding off, because the event classes don't adopt
+// NSSecureCoding.
+- (id) roundTrip:(id)object
+{
+    NSError *error = nil;
+    NSData *data = [NSKeyedArchiver archivedDataWithRootObject:object requiringSecureCoding:NO error:&error];
+    XCTAssertNotNil(data, @"%@", error);
+    NSKeyedUnarchiver *unarchiver = [[[NSKeyedUnarchiver alloc] initForReadingFromData:data error:&error] autorelease];
+    XCTAssertNotNil(unarchiver, @"%@", error);
+    unarchiver.requiresSecureCoding = NO;
+    id restored = [unarchiver decodeObjectForKey:NSKeyedArchiveRootObjectKey];
+    [unarchiver finishDecoding];
+    return restored;
+}
+
 #pragma mark Registration and configuration
 
 - (void) testEditorCreatedClassesLoadConfigurationAndArchive
@@ -97,7 +113,7 @@
         BOOL isCondition = [object isKindOfClass:[BaseCondition class]];
         XCTAssertNoThrow(isCondition ? [object conditionConfigurationView] : [object actionConfigurationView], @"%@", cls);
         id restored = nil;
-        XCTAssertNoThrow(restored = [NSKeyedUnarchiver unarchiveObjectWithData:[NSKeyedArchiver archivedDataWithRootObject:object]], @"%@", cls);
+        XCTAssertNoThrow(restored = [self roundTrip:object], @"%@", cls);
         XCTAssertEqualObjects([restored class], cls);
     }
 }
@@ -140,7 +156,7 @@
         [group conditionConfigurationView];
         [group newConditionPicked:[self newObjectOfClass:@"Condition_HasWorld" fromEditor:NO] context:NULL];
         NSUInteger added = [[group valueForKey:@"rdConditions"] count];
-        id restored = [NSKeyedUnarchiver unarchiveObjectWithData:[NSKeyedArchiver archivedDataWithRootObject:group]];
+        id restored = [self roundTrip:group];
         [restored newConditionPicked:[self newObjectOfClass:@"Condition_HasWorld" fromEditor:NO] context:NULL];
         NSUInteger afterReload = [[restored valueForKey:@"rdConditions"] count];
         if ([fromEditor boolValue]) {
@@ -281,8 +297,19 @@
     XCTAssertEqualObjects([@"%{nope.var}" expandWithDataIn:data], @"<Unknown Variable: 'nope.var'>");
     XCTAssertEqualObjects([@"50%{ %{world.name" expandWithDataIn:data], @"50%{ %{world.name");
     XCTAssertEqualObjects([@"%{command.data}|%{command.v}|%{command.quiet}|%{command.absent}" expandWithDataIn:data], @"go|2|0|0");
-    XCTAssertThrows([@"%{x}" expandWithDataIn:data]);
-    XCTAssertThrows([@"%{}" expandWithDataIn:data]);
+    XCTAssertEqualObjects([@"%{}" expandWithDataIn:data], @"<Unknown Variable: ''>");
+
+    // A bare name of one to four characters that isn't in the event's data
+    // falls back to the temporary variable of the same name.
+    NSString *tag = [[[NSUUID UUID] UUIDString] stringByReplacingOccurrencesOfString:@"-" withString:@""];
+    NSString *shortName = [@"q" stringByAppendingString:[tag substringToIndex:3]];
+    NSString *unsetName = [@"z" stringByAppendingString:[tag substringWithRange:NSMakeRange(3, 3)]];
+    [[RDAtlantisMainController controller] setStateVar:@"short" forKey:shortName];
+    NSString *shortTemplate = [NSString stringWithFormat:@"%%{%@}", shortName];
+    NSString *unsetTemplate = [NSString stringWithFormat:@"%%{%@}", unsetName];
+    NSString *unknown = [NSString stringWithFormat:@"<Unknown Variable: '%@'>", unsetName];
+    XCTAssertEqualObjects([shortTemplate expandWithDataIn:data], @"short");
+    XCTAssertEqualObjects([unsetTemplate expandWithDataIn:data], unknown);
 
     NSString *time = [@"%{datetime.time}" expandWithDataIn:data];
     XCTAssertEqual([[time componentsSeparatedByString:@"."] count], (NSUInteger)3, @"%@", time);

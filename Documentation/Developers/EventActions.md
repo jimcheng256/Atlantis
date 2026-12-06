@@ -118,6 +118,8 @@ in the same event uses offsets that the first may have shifted.
 copy-or-move flag covers them all, so the last action's choice applies.
 The `-init` default is **Copy**, but actions created in the editor default
 to **Move** ([#12](https://github.com/jimcheng256/Atlantis/issues/12)).
+With no destination set, the action routes nothing and shows an
+explanation, at most once per launch.
 
 ## Sending and connections
 
@@ -156,7 +158,9 @@ path, trying it as a full path and then within the event's world. Beeps
 if not found.
 
 **Spawn: Set Spawn Prefix.** Sets the input prefix for the spawn at the
-*expanded* path to the *expanded* prefix.
+*expanded* path to the *expanded* prefix. An empty path does nothing. An
+empty prefix clears the spawn's prefix. If the spawn isn't open yet, the
+prefix applies when it opens.
 
 **Spawn: Close Current Spawn** and **Window: Close Current Focused
 Element.** Close the focused spawn. The second closes the key window when
@@ -194,9 +198,9 @@ These act on the event spawn's input field.
   tabs into `%t`, and each extra space in a run into `%b`.
 - **Input: Convert Input from MUSH Format.** Does the reverse.
 - **Input: Shrink selected URL.** Replaces a selected `http://` or
-  `https://` URL with a TinyURL link
-  ([#11](https://github.com/jimcheng256/Atlantis/issues/11),
-  [#34](https://github.com/jimcheng256/Atlantis/issues/34)).
+  `https://` URL with a TinyURL link, requested over HTTPS with a short
+  timeout. If the request fails, it beeps and leaves the input unchanged
+  ([#11](https://github.com/jimcheng256/Atlantis/issues/11)).
 
 ## Logs
 
@@ -246,8 +250,9 @@ isn't active.
 
 **Atlantis: Beep.** Plays the system alert sound.
 
-**Speech: Speak a given string.** Speaks *expanded* text with the default
-voice, interrupting this action's previous speech.
+**Speech: Speak a given string.** Speaks *expanded* text, interrupting
+this action's previous speech. It asks for the voice and rate set in
+**System Settings → Accessibility → Spoken Content**.
 
 **Sound: Play Sound.** Plays the chosen audio file, unless this action's
 sound is still playing. The file is loaded on first play.
@@ -264,12 +269,6 @@ Open those windows for the event's world. **Open Upload Panel** returns
 
 ## Known issues
 
-- **Play Sound throws when a file is chosen.** The panel's completion
-  handler creates the player with `NSMovie`, which no longer responds to
-  `initWithURL:byReference:`. A probe raised
-  `NSInvalidArgumentException`. The filename is stored first, so a new
-  action still plays the file. An action that has already played leaves
-  its old player released but still referenced.
 - **Delete all Scrollback ignores relative spawn names**, as described
   above.
 - **Copy or Move to Spawn has one copy-or-move flag** for every target.
