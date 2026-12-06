@@ -285,10 +285,33 @@ For each batch:
 - Keep fixtures on 127.0.0.1 in disposable profiles. Never connect to a
   real world or proxy.
 - Update any affected architecture documentation in the same commit.
-- Commit each batch and check in. After the batch is merged, close its
-  issues citing the commit hash on `main`, and add a one- or two-line
-  entry to [Fixed bugs](FixedBugs.md) that links the issue and names
-  that hash.
+- Commit each batch locally and check in. Mark it "Complete, not
+  merged" in the status table. Don't cite a branch commit's hash outside
+  this workplan, because it changes when the branch is rebased or
+  squashed.
+
+## Merge and cleanup
+
+When the owner asks to publish the branch, open a pull request into
+`main` on `jimcheng256/Atlantis` and give the owner its link. Don't
+merge it. Ask the owner to merge it, and wait until they say it has
+merged.
+
+After the merge, fetch `main` and make one cleanup pass:
+
+1. Find the commit on `main` for each merged batch. Match by subject,
+   since a rebase or squash changes the hash. If the merge squashed
+   several batches into one commit, use that commit for each of them.
+2. Close each batch's issues with a comment that names the hash on
+   `main`.
+3. Add a one- or two-line entry to [Fixed bugs](FixedBugs.md) for each
+   issue, linking it and naming the same hash.
+4. In this workplan, change each merged batch's status to "Complete"
+   with its hash on `main`. Replace any branch hash cited elsewhere in
+   the repository with the hash on `main`.
+5. Check that every hash cited outside the workplan records exists on
+   `main`, then commit the cleanup as a `docs` change and ask the owner
+   how to publish it.
 
 ## Decisions
 
