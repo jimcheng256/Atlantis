@@ -43,6 +43,18 @@ final class NetworkPreferencesTests: XCTestCase {
     }
 
     @MainActor
+    func testLoadingLegacyHTTPProxyTypeLeavesFieldsDisabled() {
+        // #9: connections treat the legacy value as HTTP, but preferences show no valid mode.
+        withSettings { settings in
+            settings.defaults.set(4, forKey: "atlantis.network.proxyType")
+            settings.reload()
+            XCTAssertEqual(settings.proxyType, 4)
+            XCTAssertEqual(settings.defaults.integer(forKey: "atlantis.network.proxyType"), 4)
+            XCTAssertEqual(NetworkPreferences.Field.allCases.filter { settings.enabled($0) }, [])
+        }
+    }
+
+    @MainActor
     func testNetworkTogglesUseExistingKeys() {
         withSettings { settings in
             settings.drop = true

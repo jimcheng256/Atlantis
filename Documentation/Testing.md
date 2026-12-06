@@ -75,11 +75,14 @@ compile coverage and runtime coverage separately when they differ.
 
 - **Persistence:** use temporary defaults suites and archive paths.
   Never read or write the regular Atlantis profile.
-- **Network:** `LoopbackFixture` in `ApplicationSmokeTests.swift`
-  listens on 127.0.0.1, records what it receives and sends data on
-  request. Connect a real world to it to check exact command bytes,
-  negotiation replies and reconnects. Never connect to a real world or
-  proxy.
+- **Network:** [`LoopbackFixture`](../Tests/AtlantisTests/LoopbackFixture.swift)
+  listens on 127.0.0.1, records bytes by connection, and can close a
+  connection while continuing to accept reconnects. It can send delayed
+  writes and respond to CONNECT with scripted headers, errors, or headers
+  followed by world data in the same write. Run the live
+  [connection characterization tests](../Tests/AtlantisTests/ConnectionCharacterizationTests.swift)
+  through the smoke runner so the world and proxy preferences use a
+  disposable profile. Never connect to a real world or proxy.
 - **Filters:** for exhaustive cases, call a filter directly with one
   `NSMutableData` for each read, as `ANSIColorTests` does for the telnet
   filter. Real TCP reads are not guaranteed to split where the server's

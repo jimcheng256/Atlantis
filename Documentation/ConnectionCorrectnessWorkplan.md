@@ -13,7 +13,7 @@ by comparing exact bytes.
 
 | Batch | Issues | Status |
 | --- | --- | --- |
-| 0. Fixture server and characterization | | Not started |
+| 0. Fixture server and characterization | | Complete |
 | 1. Outgoing IAC escaping | [#23](https://github.com/jimcheng256/Atlantis/issues/23) | Not started |
 | 2. Telnet state across reads | [#26](https://github.com/jimcheng256/Atlantis/issues/26) | Not started |
 | 3. MCCP teardown | [#27](https://github.com/jimcheng256/Atlantis/issues/27) | Not started |
@@ -53,29 +53,30 @@ Batches 4 and 5 both change the proxy path, so 5 follows 4.
 
 ### 0. Fixture server and characterization
 
-`LoopbackFixture` in
-[ApplicationSmokeTests.swift](../Tests/AtlantisTests/ApplicationSmokeTests.swift)
-accepts connections on 127.0.0.1, records what it receives and sends
-data on request. Move it into its own file in `Tests/AtlantisTests` and
-extend it to:
+[`LoopbackFixture`](../Tests/AtlantisTests/LoopbackFixture.swift) listens
+on 127.0.0.1 and records bytes separately for each accepted connection.
+Tests can close a connection and accept its replacement, send writes
+with a delay between them, or script a CONNECT response with delayed
+headers, a rejection, or immediate world data.
 
-- send a byte sequence as separate writes, with a short delay between
-  them, so the client sees separate reads;
-- close one connection and accept the next while recording each
-  connection's bytes separately;
-- act as an HTTP CONNECT proxy whose response can be split, delayed,
-  rejected or followed immediately by world data.
+TCP can coalesce writes. Use direct calls with one `NSMutableData` per
+read for exact split positions and the live fixture for end-to-end checks.
 
-Real TCP reads are not guaranteed to split where the server's writes do.
-Tests that need an exact split should also call the filter directly with
-one `NSMutableData` per read, as `ANSIColorTests` already does for the
-telnet filter. Use the live fixture to show that the path works end to
-end, and direct calls for the exhaustive cases.
+[ConnectionCharacterizationTests](../Tests/AtlantisTests/ConnectionCharacterizationTests.swift)
+records a leading outbound IAC sent unescaped, the lost reply and
+stray option byte after a split telnet negotiation, output and disconnect
+behavior for an unfinished MCCP stream, exact legacy CONNECT and
+plaintext login bytes, stale IRE login
+bytes on a replacement connection, and the order of sends across two
+`/wait` ticks. [NetworkPreferencesTests](../Tests/AtlantisTests/NetworkPreferencesTests.swift)
+records the stored proxy type 4 behavior. Batch 1 adds the crashing
+outbound IAC case and batch 4 adds the crashing partial CONNECT response
+cases alongside their fixes.
 
-Add tests that record current behavior where it does not crash, so each
-later batch shows its change as an updated assertion. Where current
-behavior crashes, as in batches 1 and 4, add the test with the batch
-that fixes it.
+Verified on 2026-12-06 with Xcode 26.6. The Debug build compiled for
+arm64 and x86_64 with no Atlantis compiler warnings. All 12 focused
+tests passed. The disposable hosted smoke run on Intel ran 220 tests
+with one expected failure and no unexpected failures.
 
 ### 1. Outgoing IAC escaping
 
