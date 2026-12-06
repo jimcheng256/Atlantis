@@ -22,3 +22,7 @@
 - (void) addBytesToHoldover:(NSData *)dataBytes;
 
 @end
+
+// The number of zlib allocations that compression filters have not yet
+// freed. Tests use it to check that every stream is ended (#27).
+NSInteger RDCompressionFilterLiveZlibAllocations(void);

@@ -16,7 +16,7 @@ by comparing exact bytes.
 | 0. Fixture server and characterization | | Complete |
 | 1. Outgoing IAC escaping | [#23](https://github.com/jimcheng256/Atlantis/issues/23) | Complete, not merged |
 | 2. Telnet state across reads | [#26](https://github.com/jimcheng256/Atlantis/issues/26) | Complete, not merged |
-| 3. MCCP teardown | [#27](https://github.com/jimcheng256/Atlantis/issues/27) | Not started |
+| 3. MCCP teardown | [#27](https://github.com/jimcheng256/Atlantis/issues/27) | Complete, not merged |
 | 4. HTTP CONNECT request and response | [#29](https://github.com/jimcheng256/Atlantis/issues/29), [#9](https://github.com/jimcheng256/Atlantis/issues/9) | Not started |
 | 5. SSL worlds behind an HTTP proxy | [#25](https://github.com/jimcheng256/Atlantis/issues/25) | Not started |
 | 6. Login sends bound to their connection | [#37](https://github.com/jimcheng256/Atlantis/issues/37) | Not started |
@@ -177,6 +177,33 @@ Connect and disconnect a compressed fixture session about 50 times and
 check that zlib allocations do not grow. The filter's `zalloc` and
 `zfree` functions are plain C, so counting allocations in a hosted test
 needs a small counter in them for tests. Otherwise use Instruments.
+
+Done. `endStream` calls `inflateEnd` and frees the stream, and every
+teardown path goes through it: the stream end, a decode error,
+`compress:NO` from a disconnect, and `dealloc`. Inflate now drains a
+fixed 16 KiB buffer in a loop, so a read returns all of its output. A
+failed `inflateInit` frees the stream, and a decode error no longer
+passes the undecodable bytes on to the display.
+`RDCompressionFilterLiveZlibAllocations` counts allocations made through
+the filter's zlib hooks.
+
+`testCompressionDecodesStreamSplitAtEveryByte` checks the exact output
+for every split of a stream followed by plain text.
+`testCompressionDrainsOutputBeyondTwoHundredTimesItsInput` decodes
+1,050,000 bytes from one read. `testCompressionTeardownEndsTheStream`
+turns compression off mid-stream 50 times, and
+`testCompressionErrorDisconnectsAndEndsTheStream` checks a decode
+error. `testLiveCompressedSessionsEndTheirStreamsOnDisconnect` connects
+and disconnects 50 compressed fixture sessions; it takes about 28
+seconds. Each test checks that the allocation count returns to where it
+started. Against the old filter, with only the counter added, a read
+returned 311,000 of the 1,050,000 bytes, each teardown leaked two
+allocations, and a decode error displayed its input.
+
+Verified on 2026-12-06 with Xcode 26.6. The fresh Debug build compiled
+for arm64 and x86_64 with no Atlantis compiler warnings. The disposable
+hosted smoke run on Intel ran 230 tests with one expected failure and
+no unexpected failures.
 
 ### 4. HTTP CONNECT request and response
 

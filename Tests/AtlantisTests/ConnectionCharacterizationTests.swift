@@ -240,6 +240,109 @@ final class ConnectionCharacterizationTests: XCTestCase {
         XCTAssertEqual(fixture.received, [Data(), Data()])
     }
 
+    func testCompressionDecodesStreamSplitAtEveryByte() throws {
+        // #27: the decoded bytes and the plain text after the stream end match the input.
+        let payload = Array(String(repeating: "compressed banner\r\n", count: 4).utf8)
+        let trailer = Array("after end\r\n".utf8)
+        let input = zlibStream(payload) + trailer
+        let baseline = RDCompressionFilterLiveZlibAllocations()
+        for split in 0..<input.count {
+            let reads = split == 0 ? [input] : [Array(input[..<split]), Array(input[split...])]
+            let (world, filter) = try compressingFilter()
+            var output = Data()
+            for read in reads {
+                let data = NSMutableData(data: Data(read))
+                filter.filterInput(data)
+                output += data as Data
+            }
+            XCTAssertEqual(output, Data(payload + trailer), "split at \(split)")
+            XCTAssertFalse(world.compressing, "split at \(split)")
+            XCTAssertEqual(RDCompressionFilterLiveZlibAllocations(), baseline, "split at \(split)")
+        }
+    }
+
+    func testCompressionDrainsOutputBeyondTwoHundredTimesItsInput() throws {
+        // #27: about 1 MiB from about 1 KiB. The old 200x buffer held back the rest.
+        let payload = Array(repeating: Array("expand ".utf8), count: 150_000).flatMap { $0 }
+        let stream = zlibStream(payload)
+        XCTAssertGreaterThan(payload.count, stream.count * 200)
+        let unended = Array(stream.dropLast(4)) // Without the checksum the stream stays open.
+        let (world, filter) = try compressingFilter()
+        let data = NSMutableData(data: Data(unended))
+        filter.filterInput(data)
+        XCTAssertEqual(data as Data, Data(payload))
+        XCTAssertTrue(world.compressing)
+        world.compress(false)
+    }
+
+    func testCompressionTeardownEndsTheStream() throws {
+        // #27: turning compression off mid-stream, as a disconnect does, must call inflateEnd.
+        let stream = zlibStream(Array("compressed banner\r\n".utf8))
+        let baseline = RDCompressionFilterLiveZlibAllocations()
+        let (world, filter) = try compressingFilter()
+        for cycle in 0..<50 {
+            world.compress(true)
+            XCTAssertGreaterThan(RDCompressionFilterLiveZlibAllocations(), baseline)
+            filter.filterInput(NSMutableData(data: Data(stream.prefix(stream.count / 2))))
+            world.compress(false)
+            XCTAssertEqual(RDCompressionFilterLiveZlibAllocations(), baseline, "cycle \(cycle)")
+        }
+    }
+
+    func testCompressionErrorDisconnectsAndEndsTheStream() throws {
+        let baseline = RDCompressionFilterLiveZlibAllocations()
+        let (world, filter) = try compressingFilter()
+        let data = NSMutableData(data: Data([0, 0, 0, 0] + Array("not zlib".utf8)))
+        filter.filterInput(data)
+        XCTAssertEqual(data as Data, Data())
+        XCTAssertEqual(world.statuses, ["MCCP decompression error!"])
+        XCTAssertEqual(world.disconnects, ["Disconnected due to error in compressed stream."])
+        XCTAssertFalse(world.compressing)
+        XCTAssertEqual(RDCompressionFilterLiveZlibAllocations(), baseline)
+    }
+
+    func testLiveCompressedSessionsEndTheirStreamsOnDisconnect() async throws {
+        try requireDisposableProfile()
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+        let output = try XCTUnwrap(world.mainSpawn()).controller.outputView
+        let baseline = RDCompressionFilterLiveZlibAllocations()
+
+        // #27: each session ends while inflate still owns an unfinished stream.
+        for session in 0..<50 {
+            try await connect(world, to: fixture, at: session)
+            let text = "compressed session <\(session)>\r\n"
+            let unended = Array(zlibStream(Array(text.utf8)).dropLast(4))
+            fixture.send(Data([255, 250, 86, 255, 240] + unended), to: session)
+            try await waitFor("session \(session)") {
+                _ = output.commit()
+                return output.string.contains("compressed session <\(session)>")
+            }
+            fixture.close(session)
+            try await waitFor("disconnect \(session)") { !world.isConnected() }
+            XCTAssertFalse(world.isCompressing())
+            XCTAssertEqual(RDCompressionFilterLiveZlibAllocations(), baseline, "session \(session)")
+        }
+    }
+
+    private func compressingFilter() throws -> (CompressionWorld, RDCompressionFilter) {
+        let world = CompressionWorld()
+        let filter = try XCTUnwrap(RDCompressionFilter(world: world))
+        world.filter = filter
+        world.compress(true)
+        return (world, filter)
+    }
+
+    private func zlibStream(_ bytes: [UInt8]) -> [UInt8] {
+        var length = compressBound(uLong(bytes.count))
+        var stream = [UInt8](repeating: 0, count: Int(length))
+        let status = compress2(&stream, &length, bytes, uLong(bytes.count), Z_BEST_COMPRESSION)
+        precondition(status == Z_OK)
+        return Array(stream.prefix(Int(length)))
+    }
+
     func testSSLWorldSendsPlaintextLoginThroughHTTPProxy() async throws {
         try requireDisposableProfile()
         // #25: a configured SSL world sends a synthetic password over plaintext.
@@ -405,6 +508,25 @@ private final class NegotiationWorld: RDAtlantisWorldInstance {
         key == "atlantis.network.keepalive" ? 3 : nil
     }
 
+    override func closeAndRemove() {}
+}
+
+private final class CompressionWorld: RDAtlantisWorldInstance {
+    var compressing = false
+    var statuses: [String] = []
+    var disconnects: [String] = []
+    weak var filter: RDCompressionFilter?
+
+    override func isCompressing() -> Bool { compressing }
+    override func compress(_ compress: Bool) {
+        // Like the real world, refresh the filter only when the state changes.
+        guard compress != compressing else { return }
+        compressing = compress
+        filter?.worldWasRefreshed()
+    }
+    override func isConnected() -> Bool { true }
+    override func outputStatus(_ string: String!, toSpawn spawnPath: String!) { statuses.append(string) }
+    override func disconnect(withMessage string: String!) { disconnects.append(string) }
     override func closeAndRemove() {}
 }
 
