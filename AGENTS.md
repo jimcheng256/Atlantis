@@ -96,9 +96,11 @@ Group sites that share a contract and verify and commit each batch before
 starting the next. If a noteworthy bug needs more than a small mechanical
 fix, stop before committing and consult the user. Keep agreed deferrals in
 `Documentation/DiscoveredBugs.md` or the relevant workplan section, and
-link them from the handoff when they affect the remaining sites. Check
-usage before choosing another batch. Stop when the five-hour window has
-8% or less remaining or the weekly window has less than 5% remaining.
+link them from the handoff when they affect the remaining sites.
+Codex only: check usage before choosing another batch, and stop when the
+five-hour window has 8% or less remaining or the weekly window has less
+than 5% remaining. Claude does not monitor usage, so it should not ask the
+user for usage figures before a batch.
 Check in with the user at the end of each increment.
 Compare fresh build diagnostics between batches. Run
 [`Tests/Smoke/run.py`](Tests/Smoke/run.py) on the Debug
