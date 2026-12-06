@@ -32,9 +32,12 @@ Out of scope, and tracked separately:
 - Certificate trust for direct TLS connections, including the obsolete
   Mac OS X 10.3 message in `handleStreamError:`
   ([#13](https://github.com/jimcheng256/Atlantis/issues/13)).
-- New proxy options and modern transports
+- Further proxy handling, new proxy options and modern transports
   ([#10](https://github.com/jimcheng256/Atlantis/issues/10),
-  [#56](https://github.com/jimcheng256/Atlantis/issues/56)).
+  [#56](https://github.com/jimcheng256/Atlantis/issues/56)). #10 tracks
+  the gaps left after batch 4: no timeout while waiting for the proxy, a
+  generic message when the proxy closes mid-response, and a world that
+  counts as connected before the proxy accepts.
 - Matching negotiated charset names to Foundation encodings
   ([#77](https://github.com/jimcheng256/Atlantis/issues/77)).
 - Partial-line matching in MUD worlds
@@ -350,7 +353,7 @@ Decided on 2026-12-06:
 
 - **SSL behind an HTTP proxy (batch 5).** Refuse the connection with an
   explanation. This closes the password leak at once. Starting TLS
-  through the CONNECT tunnel is left for the proxy options evaluation in
+  through the CONNECT tunnel is left for the proxy handling work in
   [#10](https://github.com/jimcheng256/Atlantis/issues/10), since it also
   needs a check that the stream can start TLS after opening, and
   certificate handling like
