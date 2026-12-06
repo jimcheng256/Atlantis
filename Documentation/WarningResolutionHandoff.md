@@ -4,8 +4,9 @@
 
 - The [increment 5 review gate](#increment-5-review-gate) ran at
   Atlantis `1d8f54f` and Lemuria `67a9eba`. The build and the hosted
-  smoke suite passed. Five standalone tests fail because they are stale,
-  not because of app regressions. They await the owner's decision.
+  smoke suite passed. The five stale standalone tests it found are fixed
+  in `d6f5a13`, `6e12d47`, `33fcf84`, `6296516` and `e8281ee`, and all
+  192 standalone tests now pass.
 - Next: the owner's sign-off on increment 5, then increment 6 (XIBs).
 
 ## Increment 5 review gate
@@ -35,9 +36,10 @@
   export, upload, rename and sound sheets, hotkey sheets, Address Book
   confirmations, profile and world archives, styled paste, codepages,
   Speak Text, the update alert, the notepad and the MUSH Text Editor.
-- 180 of 185 standalone tests passed. The five failures come from tests
-  that later increment 5 batches made stale. In each case the app
-  behaves as intended:
+- The first standalone run reported 185 tests with five failures. The
+  two classes whose setup failed held seven tests that did not run.
+  The failures came from tests that later increment 5 batches made
+  stale. In each case the app behaves as intended:
   - `test_address_book_action_indexes` and `test_editor_indexes` no
     longer compile their probes. The instance variable blocks added by
     `ba70ead` and `2ba2144` changed the source these tests extract.
@@ -52,6 +54,14 @@
     1x display. On this Retina display the bitmap is 2x. At the
     matching 2x positions, the tick and background differ in both
     appearances.
+- Each stale test was then updated in its own commit, without changing
+  app code. The probes draw the ruler into a 1x bitmap, stub the
+  current panel, preference and nib-object interfaces, and expect the
+  saved codepage to be kept. The editor probe also asserts that each tab
+  commit runs inside one balanced sync update. A mutated probe confirmed
+  that assertion, and a ruler without its background fill still fails
+  the drawing check. All 192 standalone tests passed on the rerun,
+  logged in `/tmp/atlantis-gate5.9Z0dXc/standalone-rerun.log`.
 
 ## Warning suppressions
 
