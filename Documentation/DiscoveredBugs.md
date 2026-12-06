@@ -98,6 +98,59 @@ home-relative paths can select another destination. The hosted tests
 cover relative file creation, explicit overrides, and a relative
 path that would escape the default directory.
 
+## Save-panel logs refuse symlinked files and narrow permissions
+
+**Deferred fix-up to `61e7163`** (fix(logging): replace log files
+atomically). Found while reviewing increment 3. The bug causes no crash
+or data loss.
+
+[RDLogOpener](../Log%20System/RDLogOpener.m) reads the chosen file's
+attributes with `attributesOfItemAtPath:error:`, which does not follow
+a final symlink, and rejects anything that is not a regular file.
+[RDLogType](../Log%20System/RDLogType.m) also opens the destination
+with `O_NOFOLLOW`. When the save panel's chosen name is a symlink to a
+log, the user gets an invalid-file-name error. Before `61e7163`, the
+opener followed the link and offered Replace or Append. Logs opened by
+event actions still follow symlinks, so the two paths now disagree.
+
+The same commit narrows permissions. `mkstemp` creates the staging
+file with mode 0600, so a log created or replaced through the save
+panel is readable only by its owner. Before, a new log got the default
+mode after umask (normally 0644), and a replaced log kept its original
+mode. Replace also drops the old file's extended attributes.
+
+Agreed approach:
+
+- Resolve the chosen path once in `RDLogOpener`, before the attribute
+  snapshot, with `realpath(3)`. Use the resolved target for the
+  snapshot, the Replace, Append, or Create decision, and the open.
+  `RDLogType` needs no change for this. Its staging file, rename,
+  `O_NOFOLLOW` opens, and device and inode checks then apply to the
+  real file and keep the commit's atomicity. A link repointed after
+  resolution fails the identity checks with `ESTALE`.
+- Leave the symlink itself untouched, so it still points at the
+  replaced log.
+- Refuse a dangling symlink with a clear error instead of creating its
+  target, which may be in a folder the user did not choose.
+- Keep remembering the folder the user picked, not the target's folder,
+  for `atlantis.logsave.directory`.
+- `fchmod` the staging file before the rename: the original file's
+  mode on Replace, and `0666 & ~umask` on Create. Decide whether to copy
+  extended attributes on Replace.
+- Report the target folder's write permission failure clearly, since
+  staging now happens beside the target.
+
+Open decision: which path the logger reports. Passing the resolved path
+is the smallest change, but status messages then name the target and
+the HTML log's companion stylesheet is named after and placed beside
+the target. Keeping the picked name needs separate display and open
+paths in `RDLogType`.
+
+Add hosted tests with disposable files for Replace and Append through a
+symlink (the link survives and the target holds the new content), a
+dangling link, a link repointed between the snapshot and the rename,
+and the resulting file modes for Create and Replace.
+
 ## Events and Aliases can keep editing a replaced collection
 
 When preferences supplied a replacement collection to an open tab,
