@@ -3217,4 +3217,21 @@ legacy and keyed fixtures and covers three malformed cases. Before the
 change, only the legacy fixture passed. The pasteboard type test now
 checks that copy writes the keyed type and not `RDTextType`. Run them with
 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 -m unittest -v Tests/WarningResolution/test_mush_styled_paste.py Tests/WarningResolution/test_pasteboard_string_types.py`.
-See the [handoff](WarningResolutionHandoff.md#resume-here).
+See the [handoff](WarningResolutionHandoff.md#batch-169-checkpoint).
+
+### Batch 170, toolbar icon picker
+
+The custom toolbar icon picker in `Toolbar System/ToolbarUserEvent.m`
+sets the panel's `directoryURL`, calls `runModal` and reads `URL`. It
+still references the selected file with `initByReferencingURL:`, so
+archived icons keep their old form. It accepts the selection only if
+the image is valid, then saves the selected file's directory. Otherwise
+it keeps the current icon and the last saved directory and beeps. This
+fixes [#57](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid).
+
+`testIconPickerKeepsTheIconWhenTheFileIsNotAnImage` in
+`ToolbarEventPreferencesTests` stubs both the current and the deprecated
+panel calls. It selects a generated PNG and then a text file named
+`notes.png`. It runs only under `Tests/Smoke/run.py` with a disposable
+profile, and it restores the saved image directory afterward. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

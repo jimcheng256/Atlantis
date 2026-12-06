@@ -1760,6 +1760,10 @@ picker's validation behavior is addressed.
 open-panel migration. It rejects files that do not decode as a valid
 image, keeps the current icon and directory, and beeps.
 
+**Fixed in [batch 170](WarningResolutionArchive.md#batch-170-toolbar-icon-picker).**
+A hosted test with a stubbed open panel failed on the old code and
+passes after the fix.
+
 ## Keep spawn removal bound to the confirmed record
 
 At `341a417`, the Spawns editor stored the selected outline row when it

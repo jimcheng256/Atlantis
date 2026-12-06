@@ -2,18 +2,17 @@
 
 ## Resume here
 
-- [Batch 169](WarningResolutionArchive.md#batch-169-mush-clipboard-format)
-  moves MUSH styled copy to a keyed archive under
-  `net.riverdark.atlantis.attributed-text`, keeps a suppressed legacy
-  `RDTextType` reader, and falls back to plain text for malformed data.
-  The baseline was Atlantis `6edd940` and Lemuria `67a9eba`. With the
-  updated tests on the old code, the legacy paste passed. The keyed and
-  malformed cases failed, and a malformed `RDTextType` payload raised in
-  `paste:`. After the change, the paste, pasteboard type and profile
-  archive tests passed. All 194 hosted tests passed on Intel. Compared
-  with batch 168, the fresh universal Debug test build removed the four
-  `RDMUSHTextView.m` lines, one suppressed. It left 179 Atlantis,
-  692 Lemuria and nine other warning lines. Captures are under `/tmp/atlantis-batch169.sfVHEx`.
+- [Batch 170](WarningResolutionArchive.md#batch-170-toolbar-icon-picker)
+  moves the toolbar icon picker to `directoryURL`, `runModal` and `URL`
+  and fixes [#57](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid).
+  The baseline was Atlantis `6a0b39f` and Lemuria `67a9eba`. The new
+  hosted test stubs the open panel. On the old code, the valid image
+  passed and the non-image file replaced the icon and the saved
+  directory, the two expected failures. After the change, all 195
+  hosted tests passed on Intel. Compared with batch 169, the fresh
+  universal Debug test build removed the six `ToolbarUserEvent.m`
+  lines. It left 173 Atlantis, 692 Lemuria and nine other warning
+  lines. Captures are under `/tmp/atlantis-batch170.Y7nEIL`.
 - Next: the remaining decided increment 5 groups in the workplan's
   pending table.
 
@@ -26,6 +25,21 @@ and is not counted as resolved.
 | Site | Warning | Reason and removal condition |
 | --- | --- | --- |
 | `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
+
+## Batch 169 checkpoint
+
+- [Batch 169](WarningResolutionArchive.md#batch-169-mush-clipboard-format)
+  moves MUSH styled copy to a keyed archive under
+  `net.riverdark.atlantis.attributed-text`, keeps a suppressed legacy
+  `RDTextType` reader, and falls back to plain text for malformed data.
+  The baseline was Atlantis `6edd940` and Lemuria `67a9eba`. With the
+  updated tests on the old code, the legacy paste passed. The keyed and
+  malformed cases failed, and a malformed `RDTextType` payload raised in
+  `paste:`. After the change, the paste, pasteboard type and profile
+  archive tests passed. All 194 hosted tests passed on Intel. Compared
+  with batch 168, the fresh universal Debug test build removed the four
+  `RDMUSHTextView.m` lines, one suppressed. It left 179 Atlantis,
+  692 Lemuria and nine other warning lines. Captures are under `/tmp/atlantis-batch169.sfVHEx`.
 
 ## Batch 168 checkpoint
 

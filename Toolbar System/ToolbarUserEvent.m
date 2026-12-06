@@ -124,16 +124,22 @@ NSString *generateToolbarUUID()
         }
         
         [panel setAllowsMultipleSelection:NO];
-        NSModalResponse result = [panel runModalForDirectory:imagePath file:nil];
+        [panel setDirectoryURL:[NSURL fileURLWithPath:imagePath isDirectory:YES]];
+        NSModalResponse result = [panel runModal];
         if (result == NSModalResponseOK) {
-            NSString *directory = [panel directory];
-            NSString *filename = [panel filename];
-            
-            [RDAtlantisDefaults() setObject:directory forKey:@"atlantis.image.path"];
-            NSImage *image = [[NSImage alloc] initByReferencingFile:filename];
-            if (image) {
+            NSURL *url = [panel URL];
+            NSImage *image = url ? [[NSImage alloc] initByReferencingURL:url] : nil;
+
+            // A referenced image is created for any file. Keep the current
+            // icon and directory unless the selection decodes as an image.
+            if (image && [image isValid]) {
+                [RDAtlantisDefaults() setObject:[[url URLByDeletingLastPathComponent] path] forKey:@"atlantis.image.path"];
                 [_rdToolbarIcon release];
                 _rdToolbarIcon = image;
+            }
+            else {
+                [image release];
+                NSBeep();
             }
         }
     }
