@@ -27,11 +27,24 @@ def probe_source():
 #import <AppKit/AppKit.h>
 #import <objc/message.h>
 
+static NSInteger syncDepth;
+
+// The editor brackets each tab commit in a sync update.
+@interface SyncPreferences : NSObject
+@end
+@implementation SyncPreferences
+- (void)beginSyncUpdate { syncDepth++; }
+- (void)endSyncUpdate { syncDepth--; }
+@end
+
 @interface WorldConfigurationTab : NSObject
 @property NSUInteger commits;
 @end
 @implementation WorldConfigurationTab
-- (void)finalCommit { self.commits++; }
+- (void)finalCommit {
+    NSCAssert(syncDepth == 1, @"Tab commit outside a sync update");
+    self.commits++;
+}
 @end
 
 @interface LogFormat : NSObject
@@ -94,6 +107,7 @@ static IndexedCollection *formats;
 @interface EditorProbe : NSObject <NSTextFieldDelegate> {
 @public
     Selection *_rdConfigTabView;
+    SyncPreferences *_rdPrefs;
     IndexedCollection *_rdConfigPages;
     Selection *_rdLogTypes;
     NSString *_rdLogType;
@@ -104,6 +118,7 @@ static IndexedCollection *formats;
     NSTextField *_rdFilename, *_rdSpawnTextfield;
     BOOL _rdScrollback, _rdTimestamps;
     NSView *_rdInternalConfigurationView;
+    NSArray *_configurationNibObjects;
 }
 @end
 @implementation EditorProbe
@@ -123,7 +138,9 @@ int main(int argc, char **argv) {
             collection.entry = tab;
             probe->_rdConfigTabView = selection;
             probe->_rdConfigPages = collection;
+            probe->_rdPrefs = [[[SyncPreferences alloc] init] autorelease];
             BOOL allowed = [probe tabView:nil shouldSelectTabViewItem:nil];
+            NSCAssert(syncDepth == 0, @"Unbalanced sync update");
             printf("%lu %lu %lu %d\n", (unsigned long)collection.lookups,
                    (unsigned long)collection.lastIndex, (unsigned long)tab.commits, allowed);
         } else {
