@@ -297,6 +297,39 @@ final class BridgeAPITests {
         #expect(manager.window(forUID: "missing") == nil)
     }
 
+    @Test("Toolbar Search and the log opener act on their own window's selected spawn, not the focused view")
+    func selectedSpawnPerWindow() throws {
+        let avalon = fixture.open("Avalon")
+        let brigadoon = fixture.open("Brigadoon")
+        fixture.coordinator.move(fixture.id(brigadoon), .newWindow(topLeft: nil))
+        let main = try fixture.window(of: avalon)
+        let other = try fixture.window(of: brigadoon)
+        try fixture.makeKey(avalon)
+        #expect(manager.currentFocusedView() === avalon)
+
+        #expect(client.selectedSpawn(in: other) === brigadoon)
+        #expect(client.selectedSpawn(in: main) === avalon)
+        #expect(client.selectedSpawn(in: NSWindow()) == nil)
+    }
+
+    @Test("A per-window rename sheet renames its own window, and nothing once that window has closed")
+    func renameSheetWindow() throws {
+        fixture.open("Avalon")
+        let brigadoon = fixture.open("Brigadoon")
+        fixture.coordinator.move(fixture.id(brigadoon), .newWindow(topLeft: nil))
+        let window = try fixture.window(of: brigadoon)
+        let id = try fixture.windowID(of: brigadoon)
+
+        #expect(client.renameWindow(window, to: "Chats"))
+        #expect(window.title == "Chats - Brigadoon")
+
+        // W5: removing the window's last view closes it.
+        #expect(client.removeSpawn(withUID: brigadoon.viewUID()))
+        #expect(fixture.coordinator.controllers[id] == nil)
+        #expect(!client.renameWindow(window, to: "Later"))
+        #expect(window.title == "Chats - Brigadoon")
+    }
+
     @Test("V6, D1: the display answers next and previous in its visible order without selecting, lists views, and hides the view list")
     func display() throws {
         let avalon = fixture.open("Avalon")

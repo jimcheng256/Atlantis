@@ -108,9 +108,24 @@
     return YES;
 }
 
+- (SpikeSpawn *)selectedSpawnInWindow:(NSWindow *)window {
+    id<RDNestedViewDescriptor> view = [[_manager displayForWindow:window] selectedView];
+    if (![(NSObject *)view isKindOfClass:[SpikeSpawn class]])
+        return nil;
+    return (SpikeSpawn *)view;
+}
+
 - (BOOL)renameWindowWithUID:(NSString *)uid to:(NSString *)title {
     NSWindow *window = [_manager windowForUID:uid];
     if (!window)
+        return NO;
+    [_manager renameWindow:window withTitle:title];
+    return YES;
+}
+
+- (BOOL)renameWindow:(NSWindow *)window to:(NSString *)title {
+    NSString *uid = [_manager windowUIDForWindow:window];
+    if (!uid || [_manager windowForUID:uid] != window)
         return NO;
     [_manager renameWindow:window withTitle:title];
     return YES;
