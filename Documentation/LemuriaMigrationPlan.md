@@ -1,26 +1,44 @@
 # Lemuria migration plan
 
 This plan replaces the sibling Lemuria framework with Atlantis-owned code
-built on AppKit APIs available at the macOS 13.5 deployment target. It
+built on AppKit and SwiftUI APIs available at Atlantis's deployment
+target. The app targets macOS 13.5. The owner chose macOS 14 as the
+minimum on 2026-11-30, and raising the project is tracked in
+[#67](https://github.com/jimcheng256/Atlantis/issues/67). It
 covers the nested window and view system, the spawn output editor, the
 split views, and the Event Editor's chained list. Lemuria, its vendored
 PSMTabBarControl and RBSplitView, and the `../Lemuria` project reference
 are removed at the end.
 
-## Status as of 2026-11-29
+## Status as of 2026-12-05
 
 | Increment | Status | Verification |
 | --- | --- | --- |
 | 0. Characterization baseline | Not started | |
 | 1. Spawn split view | Not started | |
-| 2. Spawn output editor | Not started | |
-| 3. Event Editor chained list | Not started | |
-| 4. Nested view model | Not started | |
-| 5. Display styles and windows | Not started | |
+| 2. Spawn output editor | Not started. To be redesigned. | |
+| 3. Event Editor chained list | Not started. To be redesigned. | |
+| 4 and 5. Nested view model, display styles, and windows | Prototyped in the layout spike. Not started in Atlantis. | [Spike findings](../Prototypes/LayoutSpike/LayoutPrototypePlan.md#findings) |
 | 6. Remove Lemuria | Not started | |
 
-This assessment is based on source inspection of both repositories. No
-prototype has been built yet.
+The plan began as an assessment from source inspection of both
+repositories. Since then:
+
+- The [layout prototype](../Prototypes/LayoutSpike/LayoutPrototypePlan.md), finished on 2026-11-30, built a
+  standalone Swift replacement for the Nested View System and the
+  display styles in `Prototypes/LayoutSpike`. Its
+  [findings](../Prototypes/LayoutSpike/LayoutPrototypePlan.md#findings) conclude that the replacement is feasible.
+  This plan follows its recommendations: increments 4 and 5 are
+  combined, the tabbed style does not use `NSTabViewController`, and
+  layout state does not use AppKit's frame autosave. Its
+  [port checklist](../Prototypes/LayoutSpike/LayoutPrototypePlan.md#port-checklist) lists the decisions and
+  engineering work still open.
+- On 2026-11-30 the owner decided that the spawn output view (Text
+  Handling) and the chained list will be redesigned, reusing at most
+  Lemuria's API shape. Increments 2 and 3 below describe the behavior
+  to keep, not the design.
+- The Atlantis [warning resolution](#warning-resolution-status) finished
+  on 2026-12-05 and changed several Lemuria call sites.
 
 ## Warning resolution status
 
@@ -131,8 +149,8 @@ directly.
 | Lemuria piece | Replacement |
 | --- | --- |
 | `RBSplitView`, `RBSplitSubview` | `NSSplitView`, or `NSSplitViewController` with `NSSplitViewItem` for collapse, holding priority, sidebar behavior, and autosave. |
-| `RDNestedSourceView`, `RDNestedOutlineView`, `RDOutlineView`, `RDSourceListCell` | An `NSSplitViewController` sidebar with a view-based, source-list `NSOutlineView`. Activity counts use a badge in the cell view. |
-| `RDNestedTabBarView`, PSMTabBarControl | `NSTabViewController`, or native window tabbing. See the decision below. |
+| `RDNestedSourceView`, `RDNestedOutlineView`, `RDOutlineView`, `RDSourceListCell` | An `NSSplitViewController` sidebar with a view-based, source-list `NSOutlineView`. Activity counts use a badge in the cell view. The spike built this. |
+| `RDNestedTabBarView`, PSMTabBarControl | The spike's SwiftUI tab strip, or native window tabbing. `NSTabViewController` has no close buttons, counts or tab drag-out. The choice is open. See the [decision](#decision-window-and-tab-model). |
 | `RDNestedTabView`, `RDTabViewItem` | `NSTabView` with no tabs, or the content side of `NSTabViewController`. |
 | `RSGradientSquareButton` sidebar bar | A standard bottom bar using `NSButton` with an accessory or small-square bezel. |
 | `NSApplicationWindowAtPoint` | `NSWindow.windowNumber(at:belowWindowWithWindowNumber:)` and `NSApp.window(withWindowNumber:)`. |
@@ -141,15 +159,17 @@ directly.
 | `searchForString:` and `clearSearchString:` | `NSTextFinder` with `usesFindBar`. |
 | Floating timestamp and tooltip panel | `addToolTip(_:owner:userData:)` and `view(_:stringForToolTip:point:userData:)`. |
 | `RDLayoutManager` | No replacement. It only flushes `RDTextView`'s pending buffer before layout queries. |
-| Manual frame persistence in `lemuria.windowPos.*` and `lemuria.windowSize.*` | `setFrameAutosaveName(_:)`, with a one-time migration of saved frames. |
+| Manual frame persistence in `lemuria.windowPos.*` and `lemuria.windowSize.*` | The spike's `LayoutStatePersisting` pattern, which saves frames, sidebar widths and expansion synchronously, with a one-time read of Lemuria's keys. AppKit's frame, split view and outline autosave saved after windows closed and restored against early sizes. See [where native components were not enough](../Prototypes/LayoutSpike/LayoutPrototypePlan.md#where-native-components-were-not-enough). |
 
 ## Behavior to reimplement
 
 These behaviors have no AppKit equivalent. Characterize each one before
 replacing it.
 
-1. **Nested view model.** `RDNestedViewManager` and `RDNestedViewCache`
-   provide:
+1. **Nested view model.** The spike's
+   [behavior specification](../Prototypes/LayoutSpike/LayoutPrototypePlan.md#behavior-specification) states these
+   rules in detail, with its intended differences. `RDNestedViewManager`
+   and `RDNestedViewCache` provide:
    - A hierarchy keyed by colon-separated paths such as `world:character`,
      with `RDNestedViewPlaceholder` parents for children whose parent is
      not open.
@@ -223,17 +243,25 @@ it can show activity only through `NSWindowTab.accessoryView`.
 
 Recommendation: keep the container model. Implement the source and
 outline styles with `NSSplitViewController` and a source-list
-`NSOutlineView`, and the tabbed style with `NSTabViewController`. Consider
-native window tabbing separately, for example for the scattered behavior,
-after increment 5.
+`NSOutlineView`. The spike confirmed this model.
 
-Confirm this decision before starting increment 5.
+For the tabbed style, `NSTabViewController` cannot provide close
+buttons, activity counts or dragging a tab out. The spike built two
+alternatives: a custom SwiftUI tab strip, and native window tabbing,
+tried in its stage 9. Its [recommendation](../Prototypes/LayoutSpike/LayoutPrototypePlan.md#decisions-for-you)
+is to keep the custom strip, so all three styles share one window
+system, and to revisit native tabbing afterward.
+
+Confirm the tabbed style before starting increments 4 and 5.
 
 ## Compatibility constraints
 
 - Keep `RDNestedViewDescriptor`'s selectors and `RDAtlantisSpawn`'s
   Objective-C interface. Scripts, events, and toolbars resolve views by
-  path and UID.
+  path and UID. The spike changes the shape on purpose: its tree methods
+  become optional because the model owns the tree, and window checks go
+  through the manager. See its
+  [Objective-C API shape](../Prototypes/LayoutSpike/LayoutPrototypePlan.md#objective-c-api-shape).
 - Keep existing preferences working. Read these keys, or migrate them once
   with a versioned migration:
 
@@ -287,6 +315,10 @@ Verify the spawn tests and the increment 0 divider test.
 
 ### 2. Spawn output editor
 
+Decided on 2026-11-30: the output view will be redesigned, reusing at
+most Lemuria's API shape. The behaviors below still apply to the
+redesign.
+
 Add an Atlantis `NSTextView` subclass and scroll-view logic that implement
 behaviors 2 through 6. Use `NSTextFinder`, native link cursors, and native
 tooltip ownership. Remove the dependency on `RDLayoutManager`. Decide
@@ -297,6 +329,10 @@ Verify the output tests, the ANSI and Truecolor suites, logging through
 `scrollbackData()`, and a manual check with high-volume output.
 
 ### 3. Event Editor chained list
+
+Decided on 2026-11-30: the chained list will also be redesigned, reusing
+at most Lemuria's API shape. The behaviors below still apply to the
+redesign.
 
 Add an `NSStackView`-based chained list with selectable items, title bar
 buttons, and content-fitting height. Switch `EventEditor`,
@@ -311,31 +347,32 @@ and save events, including an event with a collected condition that
 holds a negated condition. Check that the nested items resize as
 conditions are added and removed.
 
-### 4. Nested view model
+### 4 and 5. Nested view model, display styles, and windows
 
-The [layout prototype plan](../Prototypes/LayoutSpike/LayoutPrototypePlan.md) specifies the
-current behavior in detail and builds a standalone prototype of
-increments 4 and 5. Use its findings before starting this increment.
+The [layout prototype plan](../Prototypes/LayoutSpike/LayoutPrototypePlan.md) specifies the current behavior in
+detail, and the spike implements it. Combine increments 4 and 5, as its
+[recommendation](../Prototypes/LayoutSpike/LayoutPrototypePlan.md#recommendation-for-increments-4-and-5)
+explains: the model's events drive the displays directly, so adapting
+Lemuria's display views to a new model first would be glue for code this
+increment deletes.
 
-Port the manager, cache, placeholder, and descriptor protocol to Swift in
-Atlantis. Keep the Objective-C runtime names and selectors. The model
-should own hierarchy, assignment, persistence, activity, and focus, and
-should not import AppKit view classes. Lemuria's display views temporarily
-adapt to the new model, or the model is introduced with the display views
-in increment 5 if adaptation is impractical.
+Move the spike's model, window layer and Objective-C bridge into
+Atlantis, as that recommendation lists, and leave its control panel and
+stand-ins behind. Keep the Objective-C runtime names and the selectors
+Atlantis calls, with the changes in the spike's
+[Objective-C API shape](../Prototypes/LayoutSpike/LayoutPrototypePlan.md#objective-c-api-shape): windows are plain
+`NSWindow`s, and `windowUIDForWindow:` and `displayForWindow:` replace the
+checks for `RDNestedViewWindow` and its `displayView`. Port Atlantis's
+call sites to that shape, including the ones the warning work changed.
+See [Atlantis changes since the spike](../Prototypes/LayoutSpike/LayoutPrototypePlan.md#atlantis-changes-since-the-spike).
+Save layout state with the `LayoutStatePersisting` pattern, and read
+Lemuria's keys once. Update `WindowingPreferences.swift`.
 
-Verify the increment 0 model tests against the new model.
-
-### 5. Display styles and windows
-
-Implement the window controller and the three display styles with the
-native controllers listed above. Replace the view drag with
-`NSDraggingSession`. Use frame autosave names with a one-time migration of
-saved frames. Update `WindowingPreferences.swift`.
-
-Verify the full hosted suite. Manually check each style in light and dark
-appearance, view drag between windows, close confirmation, window title
-renaming, and relaunch restoration.
+Verify the full hosted suite, the spike's model and window tests adapted
+to the Atlantis test target, and the increment 0 tests. Manually check
+each style, moving views between windows, close confirmation, window
+title renaming, and relaunch restoration. Record the accessibility and
+appearance checks from the port checklist.
 
 ### 6. Remove Lemuria
 
@@ -359,3 +396,7 @@ Lemuria resources, and run the full hosted suite.
   before adopting it.
 - Moving the display styles to view-based cells changes their appearance.
   Review it against the current UI.
+- The spike did not measure performance with many views and heavy
+  traffic, and its lookups scan every window. It also did not move a real
+  `RDAtlantisSpawn` between windows. See
+  [what remains unproven](../Prototypes/LayoutSpike/LayoutPrototypePlan.md#answer).
