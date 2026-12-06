@@ -265,18 +265,19 @@ For each bug fix or workplan batch:
    fixture.
    Run any [opt-in test](#mccp-soak-test) that covers the change, with
    `--only-testing`.
-5. **Update the documentation in the same commit:** a one- or
-   two-line entry in [Fixed bugs](FixedBugs.md) that links the issue,
-   the workplan's status, any characterization
-   tests the fix changes, and any architecture document whose behavior,
-   integration points or test commands changed. When files are added,
-   moved or removed, update the Xcode project and run
-   `plutil -lint Atlantis.xcodeproj/project.pbxproj`.
+5. **Update the documentation in the same commit:** the workplan's
+   status, any characterization tests the fix changes, and any
+   architecture document whose behavior, integration points or test
+   commands changed. When files are added, moved or removed, update the
+   Xcode project and run `plutil -lint Atlantis.xcodeproj/project.pbxproj`.
 6. **Stage only the change's files** and check the staged diff. Write
    the message as in AGENTS.md.
 7. **Check in** before starting the next batch.
 
-After the change merges, close its GitHub issue and cite the full
-commit hash. Close an issue that is only partly fixed only after its
-remaining work is done; until then, comment with what was fixed and what
-remains.
+After the change merges, close its GitHub issue citing the commit hash
+on `main`, and add a one- or two-line entry to
+[Fixed bugs](FixedBugs.md) that links the issue and names that hash.
+A branch commit's hash changes when it is rebased or squashed, so don't
+cite it before the merge. Close an issue that is only partly fixed only
+after its remaining work is done; until then, comment with what was
+fixed and what remains.
