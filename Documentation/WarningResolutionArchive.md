@@ -3304,4 +3304,38 @@ broader link policy remains in
 scheme check. It stubs the application lookup so the old code's output
 doesn't depend on installed applications. Run it with
 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 -m unittest -v Tests/WarningResolution/test_incoming_url_ranges.py`.
+See the [handoff](WarningResolutionHandoff.md#batch-173-checkpoint).
+
+### Batch 174, shared URL shortener
+
+`Misc/RDURLShortener.h` and `.m` are new app sources in the Misc group.
+They replace the `shrinkURL:` copies in the outgoing URL filter, the
+input view's Shrink URL menu item and the Shrink URL action.
+`RDShortenURL` escapes the address with the same delimiters as the old
+`CFURLCreateStringByAddingPercentEscapes` call, builds the request with
+`NSURLComponents`, and fetches `https://tinyurl.com/api-create.php`
+through an ephemeral `NSURLSession`. The request times out after five
+seconds, plus one second of grace if the session never calls back. The
+helper returns nil unless the response is a 200 whose trimmed body is
+one `https://tinyurl.com/` URL. Its result is autoreleased, which fixes
+the leaked results in [#33](DiscoveredBugs.md#fix-small-leaks-in-url-shortening-and-the-script-action).
+
+On nil, the outgoing filter sends the address as typed, and the menu
+item and the action beep without changing the input. Before, a failed
+request returned an empty string that removed the address from the
+command. The outgoing filter now rewrites only addresses that begin
+with `http://` or `https://`, including bare `www.` text, which it
+prefixes with `http://`. Softcode and other text containing `://` is
+sent unchanged. The request still blocks command submission until it
+finishes or times out. The end-of-command off-by-one is unchanged and
+remains queued.
+
+`test_url_shortening.py` runs the helper against a stub URL protocol
+covering success, an `http` body, HTML, another host, an empty body,
+HTTP 500 and a stalled request. It also checks that the request URL
+matches the old escaping byte for byte. A second test extracts
+`filterOutput:` and runs it against a stub shortener. Set
+`ATLANTIS_URL_FILTER_TEST_SOURCE` to run it against an older revision.
+Run both with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 -m unittest -v Tests/WarningResolution/test_url_shortening.py`.
 See the [handoff](WarningResolutionHandoff.md#resume-here).

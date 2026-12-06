@@ -7,6 +7,7 @@
 //
 
 #import "Action-ShrinkURL.h"
+#import "RDURLShortener.h"
 #import "AtlantisState.h"
 #import "RDAtlantisSpawn.h"
 
@@ -34,27 +35,17 @@
     return [NSNumber numberWithBool:NO];
 }
 
-// TinyURL engine guts
-- (NSString *) shrinkURL:(NSString *)input
-{
-    NSString *escaped = [(NSString*)CFURLCreateStringByAddingPercentEscapes(kCFAllocatorDefault,  (CFStringRef)input, NULL,  CFSTR(":/?=&+#"), kCFStringEncodingUTF8) autorelease];	
-	
-	NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"https://tinyurl.com/api-create.php?url=%@", escaped]];
-    NSData *data = [url resourceDataUsingCache:YES];
-    
-    NSString *result = [[NSString alloc] initWithData:data encoding:NSASCIIStringEncoding];
-    
-    return result;
-}
-
 - (BOOL) executeForState:(AtlantisState *) state
 {
     NSString *inputContents = [[state spawn] stringFromInputSelection];
     if (inputContents && ([inputContents length] > 8)) {
         if ([[[inputContents substringToIndex:7] lowercaseString] isEqualToString:@"http://"] ||
             [[[inputContents substringToIndex:8] lowercaseString] isEqualToString:@"https://"]) {
-            NSString *shrinky = [self shrinkURL:inputContents];
-            [[state spawn] stringInsertIntoInput:shrinky];
+            NSString *shrinky = RDShortenURL(inputContents);
+            if (shrinky)
+                [[state spawn] stringInsertIntoInput:shrinky];
+            else
+                NSBeep();
         }
         else {
             NSBeep();

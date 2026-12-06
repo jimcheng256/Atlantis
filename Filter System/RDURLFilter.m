@@ -8,22 +8,12 @@
 //
 
 #import "RDURLFilter.h"
+#import "../Misc/RDURLShortener.h"
 
 static NSString *s_eightSpaces = @"        ";
 
 @implementation RDURLFilter
 
-- (NSString *) shrinkURL:(NSString *)input
-{
-    NSString *escaped = [(NSString*)CFURLCreateStringByAddingPercentEscapes(kCFAllocatorDefault,  (CFStringRef)input, NULL,  CFSTR(":/?=&+#"), kCFStringEncodingUTF8) autorelease];	
-	
-	NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"http://tinyurl.com/api-create.php?url=%@", escaped]];
-    NSData *data = [url resourceDataUsingCache:YES];
-    
-    NSString *result = [[NSString alloc] initWithData:data encoding:NSASCIIStringEncoding];
-    
-    return result;
-}
 - (void) filterOutput:(id) output
 {
     BOOL autoshrink = [RDAtlantisDefaults() boolForKey:@"atlantis.input.urlAutoshrink"];
@@ -109,8 +99,15 @@ static NSString *s_eightSpaces = @"        ";
                     }
                 }
                 
-                if (![realURL isEqualToString:@"http://www"] && ([realURL length] >= urllength)) {
-                    NSString *tinyURL = [self shrinkURL:realURL];
+                // Shorten only web addresses, so softcode and other text
+                // containing "://" is sent unchanged. A failed request also
+                // leaves the address as typed.
+                NSString *lowerURL = [realURL lowercaseString];
+                BOOL isWeb = [lowerURL hasPrefix:@"http://"] || [lowerURL hasPrefix:@"https://"];
+                NSString *tinyURL = nil;
+                if (isWeb && ![realURL isEqualToString:@"http://www"] && ([realURL length] >= urllength))
+                    tinyURL = RDShortenURL(realURL);
+                if (tinyURL) {
                     [finalString replaceCharactersInRange:foundUrlRange withString:tinyURL];
                     foundUrlRange.length = [tinyURL length];
                 }

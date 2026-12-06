@@ -2,6 +2,35 @@
 
 ## Resume here
 
+- [Batch 174](WarningResolutionArchive.md#batch-174-shared-url-shortener)
+  replaces the three `shrinkURL:` copies with the shared
+  `Misc/RDURLShortener` helper. It requests TinyURL over HTTPS with a
+  five-second timeout and accepts only a 200 response whose body is an
+  `https://tinyurl.com/` URL. Outgoing rewriting is limited to `http`
+  and `https` addresses. The baseline was Atlantis `a2024d2` and Lemuria
+  `67a9eba`. On the old filter, the new standalone test showed a failed
+  request emptying the address and softcode with `foo://` being
+  rewritten, the two expected failures. After the change, both
+  shortening tests and the URL standalone tests passed, and all 197
+  hosted tests passed on Intel. Compared with batch 173, the fresh
+  universal Debug test build removed twelve lines across the three
+  copies. It left 145 Atlantis, 692 Lemuria and five other warning
+  lines. Captures are under `/tmp/atlantis-batch174.3pX2wb`.
+- Next: the MUSH Text Editor reduced plan, then the two items queued at
+  the end of increment 5.
+
+## Warning suppressions
+
+Each suppression follows the
+[suppression rule](WarningResolutionWorkplan.md#review-and-verification-rules)
+and is not counted as resolved.
+
+| Site | Warning | Reason and removal condition |
+| --- | --- | --- |
+| `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
+
+## Batch 173 checkpoint
+
 - [Batch 173](WarningResolutionArchive.md#batch-173-incoming-link-schemes)
   links only `http`, `https` and `mailto` in world output and removes
   `LSGetApplicationForURL`, which resolves
@@ -15,18 +44,6 @@
   left 157 Atlantis, 692 Lemuria and five other warning lines. The
   `PSMTabBarControl.m` comparison noise from batch 172 reversed. Captures
   are under `/tmp/atlantis-batch173.2bzcVy`.
-- Next: the remaining decided increment 5 groups in the workplan's
-  pending table.
-
-## Warning suppressions
-
-Each suppression follows the
-[suppression rule](WarningResolutionWorkplan.md#review-and-verification-rules)
-and is not counted as resolved.
-
-| Site | Warning | Reason and removal condition |
-| --- | --- | --- |
-| `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
 
 ## Batch 172 checkpoint
 

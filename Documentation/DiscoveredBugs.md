@@ -680,6 +680,8 @@ command. Outgoing detection is limited to `http://`, `https://` and bare
 `www.` text. Blocking
 submission and how users see and control rewriting remain open here.
 
+Implemented in [batch 174](WarningResolutionArchive.md#batch-174-shared-url-shortener).
+
 ## Event creation skips initialization and loses the World Idle default
 
 GitHub issue: [#12](https://github.com/jimcheng256/Atlantis/issues/12)
@@ -1401,6 +1403,11 @@ GitHub issue: [#33](https://github.com/jimcheng256/Atlantis/issues/33)
   retained it, in the
   [script action](../Event%20System/Actions/Action-PerlEval.m).
 
+The three `shrinkURL:` leaks are fixed in
+[batch 174](WarningResolutionArchive.md#batch-174-shared-url-shortener),
+which replaced them with one helper that returns an autoreleased result.
+The script action leaks remain.
+
 ## Account for App Transport Security in URL shortening
 
 GitHub issue: [#34](https://github.com/jimcheng256/Atlantis/issues/34)
@@ -1415,6 +1422,11 @@ result is nil. This has not been verified in a running build. Include the
 the [input view](../Misc/RDAtlantisTextInputView.m) in the
 [outgoing URL autoshrink review](#review-outgoing-url-autoshrink-and-command-rewriting),
 along with HTTPS, asynchronous requests, and failure handling.
+
+**Resolved in [batch 174](WarningResolutionArchive.md#batch-174-shared-url-shortener).**
+All three entry points now use one HTTPS helper, so no exception is
+needed for App Transport Security. Asynchronous requests remain part of
+the autoshrink review.
 
 ## Move stored passwords to the Keychain
 

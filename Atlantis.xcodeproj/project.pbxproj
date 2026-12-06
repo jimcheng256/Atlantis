@@ -275,6 +275,7 @@
 		FF966B0E099A8C6A005886F4 /* RDAtlantisSpawn.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF966B0C099A8C6A005886F4 /* RDAtlantisSpawn.swift */; };
 		FF966B24099ABBF1005886F4 /* RDAtlantisWorldInstance.m in Sources */ = {isa = PBXBuildFile; fileRef = FF966B22099ABBF1005886F4 /* RDAtlantisWorldInstance.m */; };
 		FF966CEA099ADC12005886F4 /* RDAtlantisTextInputView.m in Sources */ = {isa = PBXBuildFile; fileRef = FF966CE8099ADC12005886F4 /* RDAtlantisTextInputView.m */; };
+		A71A50000000000000000301 /* RDURLShortener.m in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000302 /* RDURLShortener.m */; };
 		FF96706C099E5545005886F4 /* RDAnsiFilter.m in Sources */ = {isa = PBXBuildFile; fileRef = FF96706A099E5545005886F4 /* RDAnsiFilter.m */; };
 		FF967108099E69FF005886F4 /* OgreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FF967107099E69FE005886F4 /* OgreKit.framework */; };
 		FF967111099E6A0D005886F4 /* OgreKit.framework in Copy Frameworks */ = {isa = PBXBuildFile; fileRef = FF967107099E69FE005886F4 /* OgreKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -854,6 +855,8 @@
 		FF966B22099ABBF1005886F4 /* RDAtlantisWorldInstance.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = RDAtlantisWorldInstance.m; path = Worlds/RDAtlantisWorldInstance.m; sourceTree = "<group>"; };
 		FF966CE7099ADC12005886F4 /* RDAtlantisTextInputView.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = RDAtlantisTextInputView.h; path = Misc/RDAtlantisTextInputView.h; sourceTree = "<group>"; };
 		FF966CE8099ADC12005886F4 /* RDAtlantisTextInputView.m */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.objc; name = RDAtlantisTextInputView.m; path = Misc/RDAtlantisTextInputView.m; sourceTree = "<group>"; };
+		A71A50000000000000000302 /* RDURLShortener.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = RDURLShortener.m; path = Misc/RDURLShortener.m; sourceTree = "<group>"; };
+		A71A50000000000000000303 /* RDURLShortener.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = RDURLShortener.h; path = Misc/RDURLShortener.h; sourceTree = "<group>"; };
 		FF967069099E5545005886F4 /* RDAnsiFilter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = RDAnsiFilter.h; path = "Filter System/RDAnsiFilter.h"; sourceTree = "<group>"; };
 		FF96706A099E5545005886F4 /* RDAnsiFilter.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = RDAnsiFilter.m; path = "Filter System/RDAnsiFilter.m"; sourceTree = "<group>"; };
 		FF967107099E69FE005886F4 /* OgreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = OgreKit.framework; path = Support/OgreKit.framework; sourceTree = "<group>"; };
@@ -1719,6 +1722,8 @@
 				A71A50000000000000000004 /* Spawn */,
 				FF966CE7099ADC12005886F4 /* RDAtlantisTextInputView.h */,
 				FF966CE8099ADC12005886F4 /* RDAtlantisTextInputView.m */,
+				A71A50000000000000000303 /* RDURLShortener.h */,
+				A71A50000000000000000302 /* RDURLShortener.m */,
 				FF4680E20A6D7078006152E4 /* RDMUSHTextView.h */,
 				FF4680E30A6D7078006152E4 /* RDMUSHTextView.m */,
 				FF43138009C7EFAA007D8015 /* RenameWindowPanel.h */,
@@ -2234,6 +2239,7 @@
 				A71A50000000000000000001 /* RDAtlantisSpawnInterop.m in Sources */,
 				FF966B24099ABBF1005886F4 /* RDAtlantisWorldInstance.m in Sources */,
 				FF966CEA099ADC12005886F4 /* RDAtlantisTextInputView.m in Sources */,
+				A71A50000000000000000301 /* RDURLShortener.m in Sources */,
 				FF96706C099E5545005886F4 /* RDAnsiFilter.m in Sources */,
 				FF967148099E6A7D005886F4 /* RDStringPattern.m in Sources */,
 				FF967296099EAB75005886F4 /* RDSpawnConfigRecord.m in Sources */,

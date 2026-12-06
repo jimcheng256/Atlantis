@@ -1,5 +1,6 @@
 #import "../Core/AtlantisProfile.h"
 #import "RDAtlantisTextInputView.h"
+#import "RDURLShortener.h"
 #import "RDAtlantisApplication.h"
 
 @protocol RDTextInputViewDelegate <NSTextViewDelegate>
@@ -47,19 +48,6 @@
     }
 }
 
-// TinyURL engine guts
-- (NSString *) shrinkURL:(NSString *)input
-{
-    NSString *escaped = [(NSString*)CFURLCreateStringByAddingPercentEscapes(kCFAllocatorDefault,  (CFStringRef)input, NULL,  CFSTR(":/?=&+#"), kCFStringEncodingUTF8) autorelease];	
-	
-	NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"http://tinyurl.com/api-create.php?url=%@", escaped]];
-    NSData *data = [url resourceDataUsingCache:YES];
-    
-    NSString *result = [[NSString alloc] initWithData:data encoding:NSASCIIStringEncoding];
-    
-    return result;
-}
-
 - (BOOL) isURLSelected
 {
     NSRange selected = [self selectedRange];
@@ -90,9 +78,12 @@
         return;
     }
     
-    NSString *newURL = [self shrinkURL:urlString];
+    NSString *newURL = RDShortenURL(urlString);
     if (newURL) {
         [[self textStorage] replaceCharactersInRange:selected withString:newURL];
+    }
+    else {
+        NSBeep();
     }
 }
 
