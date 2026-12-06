@@ -109,3 +109,50 @@ NSString *RDAtlantisDefaultLogDirectory(void)
     if (profile) return [profile storagePath:@"Logs"];
     return @"~/Documents";
 }
+
+id RDAtlantisReadArchive(NSString *path, Class expectedClass)
+{
+    NSData *data = [NSData dataWithContentsOfFile:path];
+    if (!data)
+        return nil;
+
+    NSError *error = nil;
+    id root = nil;
+    NSKeyedUnarchiver *decoder = [[NSKeyedUnarchiver alloc] initForReadingFromData:data error:&error];
+    if (decoder) {
+        // Profile archives contain classes that implement NSCoding only.
+        decoder.requiresSecureCoding = NO;
+        decoder.decodingFailurePolicy = NSDecodingFailurePolicySetErrorAndReturn;
+        @try {
+            root = [decoder decodeObjectForKey:NSKeyedArchiveRootObjectKey];
+        } @catch (NSException *exception) {
+            NSLog(@"Could not decode archive %@: %@", path, exception.reason);
+            root = nil;
+        }
+        [decoder finishDecoding];
+        if (decoder.error) {
+            error = decoder.error;
+            root = nil;
+        }
+        [decoder release];
+    }
+
+    if (root && ![root isKindOfClass:expectedClass]) {
+        NSLog(@"Ignoring archive %@: expected %@, found %@", path, expectedClass, [root class]);
+        return nil;
+    }
+    if (!root && error)
+        NSLog(@"Could not read archive %@: %@", path, error);
+    return root;
+}
+
+BOOL RDAtlantisWriteArchive(id rootObject, NSString *path)
+{
+    NSError *error = nil;
+    NSData *data = [NSKeyedArchiver archivedDataWithRootObject:rootObject requiringSecureCoding:NO error:&error];
+    if (!data || ![data writeToFile:path options:NSDataWritingAtomic error:&error]) {
+        NSLog(@"Could not write archive %@: %@", path, error);
+        return NO;
+    }
+    return YES;
+}

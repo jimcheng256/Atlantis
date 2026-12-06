@@ -1347,6 +1347,43 @@ final class ApplicationSmokeTests: XCTestCase {
         try await waitFor("second session to disconnect") { !world.isConnected() && fixture.closed.contains(1) }
     }
 
+    func testControllerSavesProfileArchivesInTheLegacyFormat() throws {
+        try XCTSkipUnless(RDAtlantisHasProfile(), "Requires a disposable Atlantis profile")
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let globals = try XCTUnwrap(controller.globalWorld())
+        let markerKey = "atlantis.smoke.archiveMarker"
+        let marker = "Archive smoke \(UUID())"
+        globals.setPreference(marker, forKey: markerKey, withCharacter: nil)
+        defer {
+            globals.removePreference(forKey: markerKey, withCharacter: nil)
+            controller.saveGlobals()
+        }
+
+        controller.saveGlobals()
+        controller.saveKeyBindings()
+        controller.saveToolbarEvents()
+
+        func decode<Root>(_ name: String, as type: Root.Type) throws -> Root {
+            // Decode independently of the app's reader, as an older build would.
+            let data = try Data(contentsOf: URL(fileURLWithPath: RDAtlantisStoragePath(name)))
+            let decoder = try NSKeyedUnarchiver(forReadingFrom: data)
+            decoder.requiresSecureCoding = false
+            defer { decoder.finishDecoding() }
+            return try XCTUnwrap(decoder.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? Root, name)
+        }
+        let savedGlobals = try decode("globals.awd", as: RDAtlantisWorldPreferences.self)
+        XCTAssertEqual(savedGlobals.preference(forKey: markerKey, withCharacter: nil) as? String, marker)
+        let hotkeys = try decode("hotkeys.akb", as: HotkeyCollection.self)
+        XCTAssertEqual(hotkeys.events()?.count, controller.hotkeyBindings()?.events()?.count)
+        let toolbar = try decode("toolbarEvents.atb", as: ToolbarCollection.self)
+        XCTAssertEqual(toolbar.events()?.count, controller.toolbarUserEvents()?.events()?.count)
+
+        // The launch reader accepts each file and rejects one of the wrong class.
+        XCTAssertNotNil(RDAtlantisReadArchive(RDAtlantisStoragePath("globals.awd"), RDAtlantisWorldPreferences.self))
+        XCTAssertNotNil(RDAtlantisReadArchive(RDAtlantisStoragePath("hotkeys.akb"), HotkeyCollection.self))
+        XCTAssertNil(RDAtlantisReadArchive(RDAtlantisStoragePath("hotkeys.akb"), ToolbarCollection.self))
+    }
+
     func testAddressBookConfirmsASecondConnection() async throws {
         let fixture = try LoopbackFixture()
         defer { fixture.stop() }

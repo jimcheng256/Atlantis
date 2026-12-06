@@ -140,11 +140,14 @@ final class ToolbarEventPreferencesTests: XCTestCase {
         var saves = 0
         let pane = ToolbarEventPreferences(collection: collection) {
             saves += 1
-            XCTAssertTrue(NSKeyedArchiver.archiveRootObject(collection, toFile: url.path))
+            XCTAssertTrue(RDAtlantisWriteArchive(collection, url.path))
         }
         pane.preferencePaneCommit()
 
-        let decoded = try XCTUnwrap(NSKeyedUnarchiver.unarchiveObject(withFile: url.path) as? ToolbarCollection)
+        let decoder = try NSKeyedUnarchiver(forReadingFrom: Data(contentsOf: url))
+        decoder.requiresSecureCoding = false
+        let decoded = try XCTUnwrap(decoder.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? ToolbarCollection)
+        decoder.finishDecoding()
         XCTAssertEqual(saves, 1)
         let event = try XCTUnwrap(decoded.events()?.first as? ToolbarUserEvent)
         XCTAssertTrue(event.eventConditionsAnded())

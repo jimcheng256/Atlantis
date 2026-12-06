@@ -17,4 +17,18 @@ NSString *RDAtlantisStoragePath(NSString *component);
 NSString *RDAtlantisDefaultLogDirectory(void);
 BOOL RDAtlantisHasProfile(void);
 
+// Keyed archives in the profile use the classic NSCoding format. Secure coding
+// is deliberately off: the archived classes do not adopt NSSecureCoding, and
+// securing this format is a non-goal ahead of a planned format change. See
+// Documentation/WarningResolutionWorkplan.md.
+
+/// Returns the archive's root object, or nil when the file is missing, cannot
+/// be decoded, or its root is not an instance of `expectedClass`. Failures
+/// other than a missing file are logged.
+id _Nullable RDAtlantisReadArchive(NSString *path, Class expectedClass);
+
+/// Atomically writes `rootObject` as a keyed archive. Returns NO and logs the
+/// error when encoding or writing fails, leaving any existing file in place.
+BOOL RDAtlantisWriteArchive(id rootObject, NSString *path);
+
 NS_ASSUME_NONNULL_END

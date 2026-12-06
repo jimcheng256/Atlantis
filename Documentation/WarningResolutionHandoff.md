@@ -2,6 +2,25 @@
 
 ## Resume here
 
+- [Batch 167](WarningResolutionArchive.md#batch-167-profile-archives)
+  moves the main controller's hotkey, toolbar event and global settings
+  archives to shared reader and writer helpers in `Core/AtlantisProfile.m`,
+  with secure coding off. The baseline was Atlantis `ee79ba9` and Lemuria
+  `67a9eba`. Before the edit, the standalone test recorded the
+  deprecated calls' behavior, and its helper section failed because the
+  helpers did not exist. Afterward, it confirmed identical bytes,
+  compatibility in both directions, and rejection of corrupt, empty,
+  wrong-type and missing files. All 194 hosted tests passed on Intel,
+  including a new profile archive round trip. Compared with batch 166, the
+  fresh universal Debug test build removed exactly 18 Atlantis lines: 12
+  from the controller and 6 from the hotkey and toolbar test fixtures. It
+  left 191 Atlantis, 692 Lemuria and nine other warning lines. Captures
+  are under `/tmp/atlantis-batch167.a8FujT`.
+- Next in the archive group: the three world writers in
+  `Worlds/WorldCollection.m`, using `RDAtlantisWriteArchive`.
+
+## Batch 166 checkpoint
+
 - [Batch 166](WarningResolutionArchive.md#batch-166-address-book-confirmation-sheets)
   migrates the Address Book's Yes and No confirmations to completion
   handlers that retain their records. It applies the

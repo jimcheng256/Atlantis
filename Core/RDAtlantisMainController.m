@@ -1314,7 +1314,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     NSString *hotkeyFile = RDAtlantisStoragePath(@"hotkeys.akb");
 
     [_rdHotkeys release];
-    _rdHotkeys = [[NSKeyedUnarchiver unarchiveObjectWithFile:[hotkeyFile stringByExpandingTildeInPath]] retain];
+    _rdHotkeys = [RDAtlantisReadArchive([hotkeyFile stringByExpandingTildeInPath], [HotkeyCollection class]) retain];
     
     if (!_rdHotkeys) {
         _rdHotkeys = [[[HotkeyCollection alloc] init] retain];
@@ -1330,7 +1330,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     NSString *hotkeyFile = RDAtlantisStoragePath(@"hotkeys.akb");
 
     if ([self createDirectoriesToFile:hotkeyFile]) {
-        [NSKeyedArchiver archiveRootObject:_rdHotkeys toFile:[hotkeyFile stringByExpandingTildeInPath]];
+        RDAtlantisWriteArchive(_rdHotkeys, [hotkeyFile stringByExpandingTildeInPath]);
     }
 }
 
@@ -1339,7 +1339,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     NSString *toolbarFile = RDAtlantisStoragePath(@"toolbarEvents.atb");
 
     [_rdToolbarEvents release];
-    _rdToolbarEvents = [[NSKeyedUnarchiver unarchiveObjectWithFile:[toolbarFile stringByExpandingTildeInPath]] retain];
+    _rdToolbarEvents = [RDAtlantisReadArchive([toolbarFile stringByExpandingTildeInPath], [ToolbarCollection class]) retain];
     
     if (!_rdToolbarEvents) {
         _rdToolbarEvents = [[ToolbarCollection alloc] init];
@@ -1351,7 +1351,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     NSString *toolbarFile = RDAtlantisStoragePath(@"toolbarEvents.atb");
 
     if ([self createDirectoriesToFile:toolbarFile]) {
-        [NSKeyedArchiver archiveRootObject:_rdToolbarEvents toFile:[toolbarFile stringByExpandingTildeInPath]];
+        RDAtlantisWriteArchive(_rdToolbarEvents, [toolbarFile stringByExpandingTildeInPath]);
     }
 }
 
@@ -1360,7 +1360,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 {
     NSString *globalsFile = RDAtlantisStoragePath(@"globals.awd");
 
-    _rdGlobalWorld = [[NSKeyedUnarchiver unarchiveObjectWithFile:[globalsFile stringByExpandingTildeInPath]] retain];
+    _rdGlobalWorld = [RDAtlantisReadArchive([globalsFile stringByExpandingTildeInPath], [RDAtlantisWorldPreferences class]) retain];
     
     if (!_rdGlobalWorld) {
         _rdGlobalWorld = [[[RDAtlantisWorldPreferences alloc] init] retain];
@@ -1408,7 +1408,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     NSString *globalsFile = RDAtlantisStoragePath(@"globals.awd");
 
     if ([self createDirectoriesToFile:globalsFile]) {
-        [NSKeyedArchiver archiveRootObject:_rdGlobalWorld toFile:[globalsFile stringByExpandingTildeInPath]];
+        RDAtlantisWriteArchive(_rdGlobalWorld, [globalsFile stringByExpandingTildeInPath]);
     }
 }
 

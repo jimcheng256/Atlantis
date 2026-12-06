@@ -3146,4 +3146,32 @@ while each confirmation is attached. Before the change, all three
 replacement checks failed with the sheet still attached. Afterward, the
 sheet closes, nothing is removed or connected, and the old record is
 released. A later confirmation on the replacement collection still
-works. See the [handoff](WarningResolutionHandoff.md#resume-here).
+works. See the [handoff](WarningResolutionHandoff.md#batch-166-checkpoint).
+
+### Batch 167, profile archives
+
+`Core/AtlantisProfile.m` adds `RDAtlantisReadArchive` and
+`RDAtlantisWriteArchive`, which the main controller now uses for
+`hotkeys.akb`, `toolbarEvents.atb` and `globals.awd`. They follow the
+[secure coding non-goal](WarningResolutionWorkplan.md#non-goal-secure-coding-for-archives).
+The writer encodes with `archivedDataWithRootObject:requiringSecureCoding:NO`
+and writes atomically, as `archiveRootObject:toFile:` did, producing the
+same bytes. A failed write is logged and leaves the existing file in place.
+The reader decodes with secure coding off and the
+set-error-and-return failure policy. It returns nil for a missing,
+corrupt or empty file, and for a root of the wrong class, and logs
+everything except a missing file.
+
+One behavior changes. The deprecated reader returned a wrong-class root,
+which the controller would then message as a collection. The new reader
+rejects it, and the controller falls back to defaults as it does for a
+missing file. The deprecated reader already returned nil for a corrupt
+file without raising. The hosted test fixtures for the hotkey and
+toolbar panes now decode with `NSKeyedUnarchiver` directly.
+
+The standalone test records the deprecated calls' behavior and compares
+the helpers with them in the same run. Run it with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Tests/WarningResolution/test_profile_archives.py -v`.
+A hosted smoke test saves all three archives through the controller in
+the disposable profile and decodes them independently of the app's
+reader. See the [handoff](WarningResolutionHandoff.md#resume-here).

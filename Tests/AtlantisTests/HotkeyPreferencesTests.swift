@@ -149,7 +149,12 @@ final class HotkeyPreferencesTests: XCTestCase {
         let pane = HotkeyPreferences(collection: collection, archiveURL: url)
         pane.preferencePaneCommit()
 
-        let decoded = try XCTUnwrap(NSKeyedUnarchiver.unarchiveObject(withFile: url.path) as? HotkeyCollection)
+        let decoder = try NSKeyedUnarchiver(forReadingFrom: Data(contentsOf: url))
+        decoder.requiresSecureCoding = false
+        let decoded = try XCTUnwrap(decoder.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? HotkeyCollection)
+        decoder.finishDecoding()
+        // The launch reader accepts what the pane writes.
+        XCTAssertNotNil(RDAtlantisReadArchive(url.path, HotkeyCollection.self) as? HotkeyCollection)
         let event = try XCTUnwrap(decoded.events()?.first as? HotkeyEvent)
         XCTAssertEqual(event.keyCombo().keyCode(), 12)
         XCTAssertEqual(event.keyCombo().modifiers(), 256)
