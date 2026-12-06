@@ -1,0 +1,741 @@
+import AppKit
+import XCTest
+@testable import Atlantis
+
+final class AddressBookTests: XCTestCase {
+    @MainActor
+    func testAddressBookLoadsItsWindowAndConnectsItsOutlets() throws {
+        let book = AddressBook()
+        let window = try XCTUnwrap(book.window)
+        defer { window.orderOut(nil) }
+        XCTAssertTrue(window.delegate === book)
+        XCTAssertFalse(window.isReleasedWhenClosed)
+
+        let outline = try XCTUnwrap(book.value(forKey: "rdWorldList") as? NSOutlineView)
+        XCTAssertTrue(outline.window === window)
+        XCTAssertTrue(outline.delegate === book)
+        XCTAssertTrue(outline.dataSource === book)
+        XCTAssertEqual(outline.tableColumns.first?.identifier.rawValue, "worldConnected")
+
+        let tabs = try XCTUnwrap(book.value(forKey: "rdConfigContent") as? NSTabView)
+        XCTAssertTrue(tabs.window === window)
+        for name in ["rdRemoveWorldButton", "rdAddCharacterButton", "rdRemoveCharacterButton", "rdConnectButton", "rdShortcutButton"] {
+            let button = try XCTUnwrap(book.value(forKey: name) as? NSButton, name)
+            XCTAssertTrue(button.window === window, name)
+        }
+    }
+
+    func testReleasingAnAddressBookReleasesItsWindow() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        nonisolated(unsafe) let world = RDAtlantisWorldPreferences()
+        world.setPreference("Release fixture", forKey: "atlantis.world.name", withCharacter: nil)
+        let fixtureID = try XCTUnwrap(world.uuid())
+        defer { RDAtlantisDefaults().removeObject(forKey: "addressbook.expands:\(fixtureID)") }
+
+        final class WeakRefs { weak var book: AddressBook?; weak var window: NSWindow? }
+        nonisolated(unsafe) let refs = WeakRefs()
+        nonisolated(unsafe) var failure: Error?
+        autoreleasepool { MainActor.assumeIsolated { do {
+            let collection = try XCTUnwrap(WorldCollection(worldDirectory: directory.path))
+            collection.addWorld(world)
+            let book = AddressBook()
+            refs.book = book
+            let window = try XCTUnwrap(book.window)
+            refs.window = window
+            book.setWorldCollection(collection)
+            // Not shown: AppKit keeps a window that has been on screen until it closes.
+            let outline = try XCTUnwrap(book.value(forKey: "rdWorldList") as? NSOutlineView)
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            let tabs = try XCTUnwrap(book.value(forKey: "rdConfigContent") as? NSTabView)
+            XCTAssertEqual(tabs.selectedTabViewItem?.identifier as? String, fixtureID)
+        } catch { failure = error } } }
+        if let failure { throw failure }
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2))
+
+        XCTAssertNil(refs.book)
+        XCTAssertNil(refs.window, "The Address Book window outlived its controller")
+    }
+
+    func testWorldArchiveLoaderKeepsValidWorldsAndReportsRejectedPaths() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let validArchive = directory.appendingPathComponent("valid.awd")
+        let world = try XCTUnwrap(RDAtlantisWorldPreferences())
+        world.setPreference("Archive fixture", forKey: "atlantis.world.name", withCharacter: nil)
+        try NSKeyedArchiver.archivedData(withRootObject: world, requiringSecureCoding: false)
+            .write(to: validArchive)
+        let wrongType = directory.appendingPathComponent("wrong-type.awd")
+        let wrongTypeData = try NSKeyedArchiver.archivedData(withRootObject: "fixture", requiringSecureCoding: false)
+        try wrongTypeData.write(to: wrongType)
+        let corrupt = directory.appendingPathComponent("corrupt.awd")
+        let corruptData = Data("invalid archive".utf8)
+        try corruptData.write(to: corrupt)
+
+        let collection = try XCTUnwrap(WorldCollection(worldDirectory: directory.path))
+        XCTAssertEqual(collection.loadWorldsReturningRejectedArchivePaths(), [corrupt.path, wrongType.path])
+        XCTAssertEqual(collection.count(), 1)
+        XCTAssertNotNil(collection.world(forName: "Archive fixture"))
+        XCTAssertEqual(try Data(contentsOf: wrongType), wrongTypeData)
+        XCTAssertEqual(try Data(contentsOf: corrupt), corruptData)
+
+        try FileManager.default.removeItem(at: validArchive)
+        let recoveryCollection = try XCTUnwrap(WorldCollection(worldDirectory: directory.path))
+        XCTAssertEqual(recoveryCollection.loadWorldsReturningRejectedArchivePaths(), [corrupt.path, wrongType.path])
+        XCTAssertGreaterThan(recoveryCollection.count(), 0)
+    }
+
+    @MainActor
+    func testRejectedWorldArchiveAlertNamesFileAndHasOneOKButton() throws {
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let path = "/tmp/fixture/rejected.awd"
+        let dismissAlert = Timer(timeInterval: 0.05, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                guard let content = NSApp.modalWindow?.contentView else {
+                    XCTFail("Expected a modal alert")
+                    NSApp.stopModal()
+                    return
+                }
+                var pending = [content]
+                var views: [NSView] = []
+                while let view = pending.popLast() {
+                    views.append(view)
+                    pending.append(contentsOf: view.subviews)
+                }
+                XCTAssertTrue(views.compactMap { $0 as? NSTextField }
+                    .contains { $0.stringValue.contains(path) })
+                let buttons = views.compactMap { $0 as? NSButton }
+                XCTAssertEqual(buttons.map(\.title), ["OK"])
+                if let button = buttons.first(where: { $0.title == "OK" }) {
+                    button.performClick(nil)
+                } else {
+                    NSApp.stopModal()
+                }
+            }
+        }
+        RunLoop.main.add(dismissAlert, forMode: .modalPanel)
+        defer { dismissAlert.invalidate() }
+        _ = controller.perform(NSSelectorFromString("showRejectedWorldArchiveAtPath:"), with: path)
+        XCTAssertFalse(dismissAlert.isValid, "The rejected archive should open a modal alert")
+    }
+
+    @MainActor
+    func testOpeningEmptyWorldXMLPresentsAnAlertAndAllowsAnotherImport() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let empty = directory.appendingPathComponent("empty.axworld")
+        try Data().write(to: empty)
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let dismissAlert = Timer(timeInterval: 0.05, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                let alertWindow = NSApp.modalWindow
+                XCTAssertNotNil(alertWindow)
+                NSApp.stopModal()
+            }
+        }
+        RunLoop.main.add(dismissAlert, forMode: .modalPanel)
+        defer { dismissAlert.invalidate() }
+        XCTAssertEqual((controller as NSApplicationDelegate).application?(NSApp, openFile: empty.path), false)
+        XCTAssertFalse(dismissAlert.isValid, "The invalid file should open a modal alert")
+
+        let archives = directory.appendingPathComponent("worlds")
+        let collection = try XCTUnwrap(WorldCollection(worldDirectory: archives.path))
+        XCTAssertNil(collection.importWorldXML(empty.path))
+        XCTAssertEqual(collection.count(), 0)
+
+        let valid = directory.appendingPathComponent("valid.axworld")
+        try Data("<world><name>Import fixture</name><host>localhost</host><port>12345</port></world>".utf8)
+            .write(to: valid)
+        XCTAssertNotNil(collection.importWorldXML(valid.path))
+        XCTAssertEqual(collection.count(), 1)
+    }
+
+    @MainActor
+    func testMalformedWorldFieldsAndEmptyTagLeaveCollectionUnchanged() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let collection = try XCTUnwrap(WorldCollection(worldDirectory: directory.appendingPathComponent("worlds").path))
+        let document = directory.appendingPathComponent("fixture.axworld")
+        let fields = "<name>Fixture</name><host>localhost</host>"
+        let valid = "<world>\(fields)<port>12345</port></world>"
+        let malformed = [
+            "<>",
+            "<world>\(fields)<port><nested>12345</nested></port></world>",
+            "<world>\(fields)<port>12345</port><linetype><nested>mud</nested></linetype></world>",
+            "<world>\(fields)<port>12345</port><guest>text</guest></world>",
+        ]
+        for xml in malformed {
+            try Data(xml.utf8).write(to: document)
+            XCTAssertNil(collection.importWorldXML(document.path), xml)
+            XCTAssertEqual(collection.count(), 0, xml)
+        }
+        try Data(valid.utf8).write(to: document)
+        XCTAssertNotNil(collection.importWorldXML(document.path))
+        XCTAssertEqual(collection.count(), 1)
+    }
+
+    @MainActor
+    func testRejectsMalformedLegacyWrappersAndShortcuts() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let document = directory.appendingPathComponent("fixture.atlantis")
+        let delegate = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let malformed = [
+            "<doctype world>text</doctype world>",
+            "<doctype world>",
+            "<shortcut>text</shortcut>",
+            "<shortcut><world><nested>bad</nested></world></shortcut>",
+            "<shortcut><world>missing</world><character><nested>bad</nested></character></shortcut>",
+        ]
+        for xml in malformed {
+            try Data(xml.utf8).write(to: document)
+            XCTAssertEqual((delegate as NSApplicationDelegate).application?(NSApp, openFile: document.path), false, xml)
+        }
+    }
+
+    @MainActor
+    func testWorldArchiveDestinationFailureShowsSaveAlertAndAllowsRetry() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let document = directory.appendingPathComponent("fixture.axworld")
+        let name = "Import \(UUID().uuidString)"
+        try Data("<world><name>\(name)</name><host>localhost</host><port>12345</port></world>".utf8).write(to: document)
+        let blocked = directory.appendingPathComponent("worlds")
+        try FileManager.default.createDirectory(at: blocked, withIntermediateDirectories: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: blocked.path)
+
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let delegate = controller as NSApplicationDelegate
+        let collection = try XCTUnwrap(controller.worlds())
+        let originalDirectory = try XCTUnwrap(collection.value(forKey: "worldDirectory") as? String)
+        collection.setValue(blocked.path, forKey: "worldDirectory")
+        defer { collection.setValue(originalDirectory, forKey: "worldDirectory") }
+
+        let dismissAlert = Timer(timeInterval: 0.05, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                @MainActor func containsSaveTitle(_ view: NSView) -> Bool {
+                    if (view as? NSTextField)?.stringValue == "Couldn’t Save Imported World" {
+                        return true
+                    }
+                    return view.subviews.contains(where: containsSaveTitle)
+                }
+                XCTAssertTrue(NSApp.modalWindow?.contentView.map(containsSaveTitle) == true)
+                NSApp.stopModal()
+            }
+        }
+        RunLoop.main.add(dismissAlert, forMode: .modalPanel)
+        defer { dismissAlert.invalidate() }
+        XCTAssertEqual(delegate.application?(NSApp, openFile: document.path), false)
+        XCTAssertFalse(dismissAlert.isValid)
+        XCTAssertNil(collection.world(forName: name))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: blocked.path)
+        XCTAssertEqual(delegate.application?(NSApp, openFile: document.path), true)
+        let imported = try XCTUnwrap(collection.world(forName: name))
+        defer { collection.removeWorld(imported) }
+        let archive = blocked.appendingPathComponent(try XCTUnwrap(imported.uuid())).appendingPathExtension("awd")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: archive.path))
+        let reopened = try XCTUnwrap(WorldCollection(worldDirectory: blocked.path))
+        reopened.loadAllWorlds()
+        XCTAssertNotNil(reopened.world(forName: name))
+    }
+
+    @MainActor
+    func testOpeningMultipleFilesReportsOneReplyAndKeepsSuccessfulImports() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let delegate = controller as NSApplicationDelegate
+        let collection = try XCTUnwrap(controller.worlds())
+        let originalDirectory = try XCTUnwrap(collection.value(forKey: "worldDirectory") as? String)
+        collection.setValue(directory.appendingPathComponent("worlds").path, forKey: "worldDirectory")
+        defer { collection.setValue(originalDirectory, forKey: "worldDirectory") }
+        let names = (0..<4).map { _ in "Batch fixture \(UUID().uuidString)" }
+        defer {
+            for name in names {
+                if let world = collection.world(forName: name) {
+                    collection.removeWorld(world)
+                }
+            }
+        }
+        let valid = try names.map { name in
+            let path = directory.appendingPathComponent(name).appendingPathExtension("axworld")
+            try Data("<world><name>\(name)</name><host>localhost</host><port>12345</port></world>".utf8).write(to: path)
+            return path.path
+        }
+        let invalid = directory.appendingPathComponent("invalid.atlantis")
+        try Data("<shortcut>text</shortcut>".utf8).write(to: invalid)
+
+        var replies: [UInt] = []
+        let method = try XCTUnwrap(class_getInstanceMethod(
+            type(of: NSApp!), #selector(NSApplication.reply(toOpenOrPrint:))))
+        let captureReply: @convention(block) (NSApplication, UInt) -> Void = { _, reply in
+            replies.append(reply)
+        }
+        let replacement = imp_implementationWithBlock(captureReply)
+        let original = method_setImplementation(method, replacement)
+        defer {
+            method_setImplementation(method, original)
+            imp_removeBlock(replacement)
+        }
+
+        let initialCount = collection.count()
+        delegate.application?(NSApp, openFiles: [valid[0], valid[1]])
+        XCTAssertEqual(replies, [NSApplication.DelegateReply.success.rawValue])
+        XCTAssertEqual(collection.count(), initialCount + 2)
+
+        replies.removeAll()
+        delegate.application?(NSApp, openFiles: [invalid.path, invalid.path])
+        XCTAssertEqual(replies, [NSApplication.DelegateReply.failure.rawValue])
+        XCTAssertEqual(collection.count(), initialCount + 2)
+
+        replies.removeAll()
+        delegate.application?(NSApp, openFiles: [invalid.path, valid[2], invalid.path, valid[3]])
+        XCTAssertEqual(replies, [NSApplication.DelegateReply.failure.rawValue])
+        XCTAssertEqual(collection.count(), initialCount + 4)
+        for name in names {
+            XCTAssertNotNil(collection.world(forName: name))
+        }
+    }
+
+    @MainActor
+    func testOutlineDisplaysWorldsAndTheirCharacters() throws {
+        try withAddressBook { _, _, outline, _ in
+            let dataSource = try XCTUnwrap(outline.dataSource)
+            let column = try XCTUnwrap(outline.tableColumns.first { $0.identifier.rawValue == "worldName" })
+            XCTAssertEqual(outline.numberOfRows, 1)
+            let worldItem = try XCTUnwrap(outline.item(atRow: 0) as AnyObject?)
+            XCTAssertEqual(dataSource.outlineView?(outline, objectValueFor: column, byItem: worldItem) as? String, "Outline fixture")
+
+            outline.expandItem(worldItem)
+            XCTAssertEqual(outline.numberOfRows, 2)
+            let characterItem = try XCTUnwrap(outline.item(atRow: 1) as AnyObject?)
+            XCTAssertTrue(outline.parent(forItem: characterItem) as AnyObject? === worldItem)
+            XCTAssertEqual(dataSource.outlineView?(outline, objectValueFor: column, byItem: characterItem) as? String, "Test Character")
+            outline.collapseItem(worldItem)
+            XCTAssertEqual(outline.numberOfRows, 1)
+        }
+    }
+
+    @MainActor
+    func testEditorTabRestorationChecksTheDestinationTabs() throws {
+        try withAddressBook { _, content, outline, world in
+            let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
+            let worldID = try XCTUnwrap(world.uuid())
+            let characterID = try XCTUnwrap(world.uuid(forCharacter: "Test Character"))
+            let worldPage = try XCTUnwrap(configuration.tabViewItems.first { $0.identifier as? String == worldID })
+            let characterPage = try XCTUnwrap(configuration.tabViewItems.first { $0.identifier as? String == characterID })
+            let worldTabs = try XCTUnwrap(worldPage.view as? NSTabView)
+            let characterTabs = try XCTUnwrap(characterPage.view as? NSTabView)
+            let worldItem = try XCTUnwrap(outline.item(atRow: 0))
+
+            outline.expandItem(worldItem)
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            worldTabs.selectTabViewItem(at: 1)
+            outline.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
+            XCTAssertTrue(configuration.selectedTabViewItem === characterPage)
+            XCTAssertTrue(characterTabs.selectedTabViewItem === characterTabs.tabViewItem(at: 1))
+
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            let extra = NSTabViewItem(identifier: "Test-only extra tab")
+            worldTabs.addTabViewItem(extra)
+            defer { worldTabs.removeTabViewItem(extra) }
+            XCTAssertGreaterThanOrEqual(worldTabs.tabViewItems.count - 1, characterTabs.tabViewItems.count)
+            worldTabs.selectTabViewItem(extra)
+            characterTabs.selectTabViewItem(at: 0)
+            outline.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
+            XCTAssertTrue(configuration.selectedTabViewItem === characterPage)
+            XCTAssertTrue(characterTabs.selectedTabViewItem === characterTabs.tabViewItem(at: 0))
+        }
+    }
+
+    @MainActor
+    func testAddingAndFocusingSelectsTheRequestedRecord() throws {
+        try withAddressBook { book, _, outline, world in
+            let dataSource = try XCTUnwrap(outline.dataSource)
+            let column = try XCTUnwrap(outline.tableColumns.first { $0.identifier.rawValue == "worldName" })
+            book.addWorld(nil)
+            let addedWorld = try XCTUnwrap(outline.item(atRow: outline.selectedRow) as AnyObject?)
+            XCTAssertEqual(dataSource.outlineView?(outline, objectValueFor: column, byItem: addedWorld) as? String, "<world01>")
+
+            book.addCharacter(nil)
+            let addedCharacter = try XCTUnwrap(outline.item(atRow: outline.selectedRow) as AnyObject?)
+            XCTAssertTrue(outline.parent(forItem: addedCharacter) as AnyObject? === addedWorld)
+            XCTAssertEqual(dataSource.outlineView?(outline, objectValueFor: column, byItem: addedCharacter) as? String, "<character01>")
+
+            book.focusWorld(world, forCharacter: "Test Character")
+            let focused = try XCTUnwrap(outline.item(atRow: outline.selectedRow))
+            XCTAssertEqual(dataSource.outlineView?(outline, objectValueFor: column, byItem: focused) as? String, "Test Character")
+        }
+    }
+
+    @MainActor
+    func testConnectionColumnAndNewCharacterEditorTab() throws {
+        try withAddressBook { book, content, outline, world in
+            XCTAssertEqual(outline.tableColumns.first?.identifier.rawValue, "worldConnected")
+            XCTAssertEqual(outline.tableColumns.first?.resizingMask.rawValue, 0)
+            let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
+            let tabsBefore = configuration.tabViewItems.count
+
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            book.addCharacter(nil)
+
+            let identifier = try XCTUnwrap(world.uuid(forCharacter: "<character01>"))
+            let characterTabs = configuration.tabViewItems.filter { $0.identifier as? String == identifier }
+            XCTAssertEqual(configuration.tabViewItems.count, tabsBefore + 1)
+            XCTAssertEqual(characterTabs.count, 1)
+            let characterTab = try XCTUnwrap(characterTabs.first)
+            XCTAssertTrue(configuration.selectedTabViewItem === characterTab)
+            XCTAssertNotNil(characterTab.view as? NSTabView)
+        }
+    }
+
+    @MainActor
+    func testFontChangeReachesOnlyTheSelectedConfigurationPage() throws {
+        try withAddressBook { book, content, outline, _ in
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
+            let tabs = try XCTUnwrap(configuration.selectedTabViewItem?.view as? NSTabView)
+            let page = try XCTUnwrap(tabs.selectedTabViewItem)
+            let original = page.view
+            let receiver = AddressBookFontReceiver()
+            page.view = receiver
+            defer { page.view = original }
+
+            let action = NSSelectorFromString("changeFont:")
+            let sender = NSObject()
+            _ = book.perform(action, with: sender)
+            XCTAssertEqual(receiver.senders, [sender])
+
+            let otherPage = try XCTUnwrap(tabs.tabViewItems.first { $0 !== page })
+            tabs.selectTabViewItem(otherPage)
+            _ = book.perform(action, with: sender)
+            XCTAssertEqual(receiver.senders, [sender])
+        }
+    }
+
+    @MainActor
+    func testRemovingLastWorldClearsConfigurationAndDeletesArchive() throws {
+        let configurationOwners = NSPointerArray.weakObjects()
+        try autoreleasepool {
+            try verifyLastWorldRemoval(tracking: configurationOwners)
+        }
+        XCTAssertEqual(configurationOwners.allObjects.map { String(describing: type(of: $0)) }, [])
+    }
+
+    @MainActor
+    private func verifyLastWorldRemoval(tracking configurationOwners: NSPointerArray) throws {
+        try withAddressBook { book, content, outline, world in
+            configurationOwners.addPointer(Unmanaged.passUnretained(world).toOpaque())
+            let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
+            let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
+            let directory = try XCTUnwrap(collection.value(forKey: "worldDirectory") as? String)
+            let worldID = try XCTUnwrap(world.uuid())
+            let archive = URL(fileURLWithPath: directory).appendingPathComponent(worldID).appendingPathExtension("awd")
+            collection.saveWorld(world)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: archive.path))
+
+            book.focusWorld(world, forCharacter: nil)
+            XCTAssertEqual(configuration.selectedTabViewItem?.identifier as? String, worldID)
+            let editors = try XCTUnwrap(book.value(forKey: "rdWorldPreferenceViews") as? NSDictionary)
+            let characterID = try XCTUnwrap(world.uuid(forCharacter: "Test Character"))
+            try autoreleasepool {
+                for identifier in [worldID, characterID] {
+                    let editor = try XCTUnwrap(editors[identifier] as? WorldConfigurationEditor)
+                    configurationOwners.addPointer(Unmanaged.passUnretained(editor).toOpaque())
+                    let view = try XCTUnwrap(editor.configView())
+                    configurationOwners.addPointer(Unmanaged.passUnretained(view).toOpaque())
+                    let pages = try XCTUnwrap(editor.value(forKey: "rdConfigPages") as? [NSObject])
+                    XCTAssertFalse(pages.isEmpty)
+                    for page in pages {
+                        configurationOwners.addPointer(Unmanaged.passUnretained(page).toOpaque())
+                    }
+                }
+            }
+
+            try respondToRemoval(in: book, with: "Yes") { book.removeWorld(nil) }
+
+            XCTAssertEqual(collection.count(), 0)
+            XCTAssertEqual(outline.numberOfRows, 0)
+            XCTAssertEqual(outline.selectedRow, -1)
+            XCTAssertNil(configuration.selectedTabViewItem)
+            XCTAssertTrue(configuration.tabViewItems.isEmpty)
+            XCTAssertEqual(editors.count, 0)
+            book.window?.close()
+            XCTAssertFalse(FileManager.default.fileExists(atPath: archive.path))
+        }
+    }
+
+    @MainActor
+    func testRemovingOneWorldKeepsOtherWorldConfigurationUsable() throws {
+        try withAddressBook { book, content, outline, world in
+            let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
+            book.addWorld(nil)
+            let survivor = try XCTUnwrap(configuration.selectedTabViewItem)
+            let survivorTabs = try XCTUnwrap(survivor.view as? NSTabView)
+            book.focusWorld(world, forCharacter: nil)
+            let removed = try XCTUnwrap(configuration.selectedTabViewItem)
+            XCTAssertFalse(removed === survivor)
+
+            try respondToRemoval(in: book, with: "No") { book.removeWorld(nil) }
+            XCTAssertTrue(configuration.selectedTabViewItem === removed)
+            XCTAssertEqual(configuration.tabViewItems.count, 3)
+
+            try respondToRemoval(in: book, with: "Yes") { book.removeWorld(nil) }
+            XCTAssertEqual(outline.numberOfRows, 1)
+            XCTAssertEqual(configuration.tabViewItems.count, 1)
+            XCTAssertTrue(configuration.tabViewItems.first === survivor)
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            XCTAssertTrue(configuration.selectedTabViewItem === survivor)
+            survivorTabs.selectTabViewItem(at: 1)
+            XCTAssertTrue(survivorTabs.selectedTabViewItem === survivorTabs.tabViewItem(at: 1))
+        }
+    }
+
+    @MainActor
+    func testRemovingCharacterKeepsParentConfigurationAndPreferences() throws {
+        try withAddressBook { book, content, outline, world in
+            let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
+            book.focusWorld(world, forCharacter: nil)
+            let parent = try XCTUnwrap(configuration.selectedTabViewItem)
+            book.focusWorld(world, forCharacter: "Test Character")
+            XCTAssertFalse(configuration.selectedTabViewItem === parent)
+
+            try respondToRemoval(in: book, with: "Yes") { book.removeCharacter(nil) }
+
+            XCTAssertEqual(outline.numberOfRows, 1)
+            XCTAssertFalse(world.hasCharacter("Test Character"))
+            XCTAssertEqual(configuration.tabViewItems.count, 1)
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            XCTAssertTrue(configuration.selectedTabViewItem === parent)
+            book.addCharacter(nil)
+            XCTAssertTrue(world.hasCharacter("<character01>"))
+            XCTAssertEqual(configuration.selectedTabViewItem?.identifier as? String,
+                           world.uuid(forCharacter: "<character01>"))
+        }
+    }
+
+    @MainActor
+    func testDecliningCharacterRemovalKeepsTheCharacter() throws {
+        try withAddressBook { book, content, outline, world in
+            let configuration = try XCTUnwrap(findSubview(NSTabView.self, in: content))
+            book.focusWorld(world, forCharacter: "Test Character")
+            let character = try XCTUnwrap(configuration.selectedTabViewItem)
+
+            try respondToRemoval(in: book, with: "No") { book.removeCharacter(nil) }
+
+            XCTAssertTrue(world.hasCharacter("Test Character"))
+            XCTAssertEqual(outline.numberOfRows, 2)
+            XCTAssertEqual(configuration.tabViewItems.count, 2)
+            XCTAssertTrue(configuration.selectedTabViewItem === character)
+        }
+    }
+
+    @MainActor
+    func testReplacingTheCollectionCancelsAPendingWorldRemoval() throws {
+        try verifyReplacementCancelsRemoval(ofCharacter: false)
+    }
+
+    @MainActor
+    func testReplacingTheCollectionCancelsAPendingCharacterRemoval() throws {
+        try verifyReplacementCancelsRemoval(ofCharacter: true)
+    }
+
+    @MainActor
+    private func verifyReplacementCancelsRemoval(ofCharacter removeCharacter: Bool) throws {
+        final class WeakRecord { weak var value: NSObject? }
+        let record = WeakRecord()
+        try withAddressBook { book, _, outline, world in
+            let window = try XCTUnwrap(book.window)
+            let original = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let replacement = try XCTUnwrap(WorldCollection(worldDirectory: directory.path))
+            // Same character name, so a confirmation acting on the wrong record would be visible.
+            let replacementWorld = RDAtlantisWorldPreferences()
+            replacementWorld.setPreference("Replacement fixture", forKey: "atlantis.world.name", withCharacter: nil)
+            replacementWorld.addCharacter("Test Character")
+            let replacementID = try XCTUnwrap(replacementWorld.uuid())
+            defer { RDAtlantisDefaults().removeObject(forKey: "addressbook.expands:\(replacementID)") }
+            replacement.addWorld(replacementWorld)
+
+            window.orderFront(nil)
+            try autoreleasepool {
+                book.focusWorld(world, forCharacter: removeCharacter ? "Test Character" : nil)
+                record.value = try XCTUnwrap(outline.item(atRow: outline.selectedRow) as? NSObject)
+                if removeCharacter {
+                    book.removeCharacter(nil)
+                } else {
+                    book.removeWorld(nil)
+                }
+                XCTAssertNotNil(window.attachedSheet)
+                book.setWorldCollection(replacement)
+            }
+            let deadline = Date(timeIntervalSinceNow: 3)
+            while (window.attachedSheet != nil || record.value != nil) && Date() < deadline {
+                RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02))
+            }
+
+            XCTAssertNil(window.attachedSheet, "Replacing the collection left the confirmation attached")
+            if let sheet = window.attachedSheet {
+                // Recover from a failed cancellation. The No result never reads the record.
+                window.endSheet(sheet, returnCode: .alertSecondButtonReturn)
+                RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+            }
+            XCTAssertNil(record.value, "The obsolete confirmation kept its record")
+            XCTAssertEqual(original.count(), 1)
+            XCTAssertTrue(world.hasCharacter("Test Character"))
+            XCTAssertEqual(replacement.count(), 1)
+            XCTAssertTrue(replacementWorld.hasCharacter("Test Character"))
+            XCTAssertEqual(outline.numberOfRows, 1)
+
+            // The replacement collection's records still confirm normally.
+            book.focusWorld(replacementWorld, forCharacter: "Test Character")
+            try respondToRemoval(in: book, with: "Yes") { book.removeCharacter(nil) }
+            XCTAssertFalse(replacementWorld.hasCharacter("Test Character"))
+            XCTAssertTrue(world.hasCharacter("Test Character"))
+        }
+    }
+
+    @MainActor
+    func testRebuildingWithAWorldWithoutAUUIDKeepsTheOutlineValid() throws {
+        try withAddressBook { book, _, outline, world in
+            let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
+            outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            XCTAssertEqual(outline.selectedRow, 0)
+            // Assigning this world's UUID during the rebuild posts a world update.
+            let added = RDAtlantisWorldPreferences()
+            added.setPreference("Added without UUID", forKey: "atlantis.world.name", withCharacter: nil)
+            collection.addWorld(added)
+
+            book.setWorldCollection(collection)
+
+            XCTAssertNotNil(added.uuid())
+            let records = try XCTUnwrap(book.value(forKey: "rdWorldRecords") as? [NSObject])
+            XCTAssertEqual(records.count, 2)
+            for row in 0..<outline.numberOfRows {
+                let item = try XCTUnwrap(outline.item(atRow: row) as? NSObject)
+                XCTAssertGreaterThanOrEqual(outline.row(forItem: item), 0)
+            }
+            XCTAssertNotNil(book.value(forKey: "rdWorldPreferenceViews").flatMap { ($0 as? NSDictionary)?[world.uuid() as Any] })
+        }
+    }
+
+    @MainActor
+    func testFocusLossCommitKeepsStatusBarsAndEncodings() throws {
+        try withAddressBook { book, _, _, world in
+            let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
+            let encoding = NSNumber(value: UInt32(String.Encoding.utf16BigEndian.rawValue))
+            let unopened = RDAtlantisWorldPreferences()
+            unopened.setPreference("Never selected", forKey: "atlantis.world.name", withCharacter: nil)
+            _ = unopened.uuid()
+            collection.addWorld(unopened)
+            let toggled = RDAtlantisWorldPreferences()
+            toggled.setPreference("Toggled later", forKey: "atlantis.world.name", withCharacter: nil)
+            _ = toggled.uuid()
+            collection.addWorld(toggled)
+            for preferences in [world, unopened] {
+                preferences.setPreference(false, forKey: "atlantis.mainview.statusBar", withCharacter: nil)
+                preferences.setPreference(encoding, forKey: "atlantis.encoding", withCharacter: nil)
+            }
+            book.setWorldCollection(collection)
+            toggled.setPreference(false, forKey: "atlantis.mainview.statusBar", withCharacter: nil)
+
+            let window = try XCTUnwrap(book.window)
+            window.orderFront(nil)
+            NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
+
+            for preferences in [world, unopened, toggled] {
+                XCTAssertEqual(preferences.preference(forKey: "atlantis.mainview.statusBar", withCharacter: nil,
+                                                      fallback: false) as? Bool, false)
+            }
+            for preferences in [world, unopened] {
+                XCTAssertEqual((preferences.preference(forKey: "atlantis.encoding", withCharacter: nil,
+                                                       fallback: false) as? NSNumber)?.uintValue, encoding.uintValue)
+            }
+        }
+    }
+
+    @MainActor
+    private func respondToRemoval(in book: AddressBook, with title: String, _ show: () -> Void) throws {
+        let window = try XCTUnwrap(book.window)
+        window.orderFront(nil)
+        show()
+        let sheet = try XCTUnwrap(window.attachedSheet)
+        let content = try XCTUnwrap(sheet.contentView)
+        func findButton(_ title: String, in view: NSView) -> NSButton? {
+            if let button = view as? NSButton, button.title == title { return button }
+            return view.subviews.lazy.compactMap { findButton(title, in: $0) }.first
+        }
+        // Return confirms, either as Yes's key equivalent or as the panel's default button.
+        let yes = try XCTUnwrap(findButton("Yes", in: content))
+        XCTAssertTrue(yes.keyEquivalent == "\r" || (sheet.defaultButtonCell != nil && sheet.defaultButtonCell === yes.cell))
+        XCTAssertEqual(findButton("No", in: content)?.keyEquivalent, "\u{1B}")
+        try XCTUnwrap(findButton(title, in: content)).performClick(nil)
+        let deadline = Date(timeIntervalSinceNow: 3)
+        while window.attachedSheet != nil && Date() < deadline {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02))
+        }
+        XCTAssertNil(window.attachedSheet)
+    }
+
+    @MainActor
+    private func withAddressBook(
+        _ exercise: (AddressBook, NSView, NSOutlineView, RDAtlantisWorldPreferences) throws -> Void
+    ) throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let collection = try XCTUnwrap(WorldCollection(worldDirectory: directory.path))
+        let book = AddressBook()
+        let window = try XCTUnwrap(book.window)
+        let content = try XCTUnwrap(window.contentView)
+        let outline = try XCTUnwrap(findSubview(NSOutlineView.self, in: content))
+
+        book.setWorldCollection(collection)
+        XCTAssertEqual(outline.numberOfRows, 0)
+
+        let world = RDAtlantisWorldPreferences()
+        world.setPreference("Outline fixture", forKey: "atlantis.world.name", withCharacter: nil)
+        world.addCharacter("Test Character")
+        let fixtureID = try XCTUnwrap(world.uuid())
+        defer {
+            RDAtlantisDefaults().removeObject(forKey: "addressbook.expands:\(fixtureID)")
+            window.orderOut(nil)
+            for case let fixture as RDAtlantisWorldPreferences in collection.worlds() {
+                if let identifier = fixture.uuid() {
+                    RDAtlantisDefaults().removeObject(forKey: "addressbook.expands:\(identifier)")
+                }
+            }
+            withExtendedLifetime(book) {}
+        }
+        collection.addWorld(world)
+        book.setWorldCollection(collection)
+        try exercise(book, content, outline, world)
+    }
+
+    @MainActor
+    private func findSubview<View: NSView>(_ type: View.Type, in view: NSView) -> View? {
+        (view as? View) ?? view.subviews.lazy.compactMap { self.findSubview(type, in: $0) }.first
+    }
+}
+
+private final class AddressBookFontReceiver: NSView {
+    var senders: [NSObject] = []
+
+    @objc func changeFont(_ sender: NSObject) {
+        senders.append(sender)
+    }
+}

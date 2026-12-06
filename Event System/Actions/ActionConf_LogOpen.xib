@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0" toolsVersion="21225" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="YES">
     <dependencies>
-        <deployment version="1070" identifier="macosx"/>
+        <deployment version="130000" identifier="macosx"/>
         <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="21225"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
@@ -12,7 +12,6 @@
                 <outlet property="_rdInternalConfigurationView" destination="5" id="17"/>
                 <outlet property="_rdLogScrollback" destination="26" id="27"/>
                 <outlet property="_rdLogTypes" destination="6" id="19"/>
-                <outlet property="_rdOptionsButton" destination="11" id="20"/>
                 <outlet property="_rdSpawnEnabled" destination="15" id="21"/>
                 <outlet property="_rdSpawnTextfield" destination="16" id="22"/>
                 <outlet property="_rdTimestampsEnabled" destination="29" id="30"/>
@@ -93,17 +92,6 @@
                         <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                     </textFieldCell>
                 </textField>
-                <button verticalHuggingPriority="750" fixedFrame="YES" imageHugsTitle="YES" translatesAutoresizingMaskIntoConstraints="NO" id="11">
-                    <rect key="frame" x="335" y="87" width="88" height="28"/>
-                    <autoresizingMask key="autoresizingMask" flexibleMinX="YES"/>
-                    <buttonCell key="cell" type="push" title="Options" bezelStyle="rounded" alignment="center" controlSize="small" borderStyle="border" inset="2" id="34">
-                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
-                        <font key="font" metaFont="smallSystem"/>
-                    </buttonCell>
-                    <connections>
-                        <action selector="optionsButton:" target="-2" id="25"/>
-                    </connections>
-                </button>
                 <popUpButton verticalHuggingPriority="750" fixedFrame="YES" imageHugsTitle="YES" translatesAutoresizingMaskIntoConstraints="NO" id="6">
                     <rect key="frame" x="149" y="90" width="186" height="22"/>
                     <autoresizingMask key="autoresizingMask" widthSizable="YES"/>

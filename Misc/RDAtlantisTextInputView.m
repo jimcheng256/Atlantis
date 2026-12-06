@@ -1,7 +1,9 @@
+#import "../Core/AtlantisProfile.h"
 #import "RDAtlantisTextInputView.h"
+#import "RDURLShortener.h"
 #import "RDAtlantisApplication.h"
 
-@protocol RDTextInputViewDelegate
+@protocol RDTextInputViewDelegate <NSTextViewDelegate>
 - (void) textView:(NSTextView *)view committedInput:(NSAttributedString *)string;
 @end
 
@@ -28,13 +30,14 @@
     BOOL rawEnter = YES;
     
     NSEvent *currentEvent = [NSApp currentEvent];
-    if ([currentEvent modifierFlags] & NSShiftKeyMask)
+    if ([currentEvent modifierFlags] & NSEventModifierFlagShift)
         rawEnter = NO;
 
-    if (rawEnter && [[self delegate] respondsToSelector:@selector(textView:committedInput:)]) {
+    id<RDTextInputViewDelegate> delegate = (id<RDTextInputViewDelegate>)[self delegate];
+    if (rawEnter && [delegate respondsToSelector:@selector(textView:committedInput:)]) {
         NSAttributedString *currentString = [[NSAttributedString alloc] initWithAttributedString:[self textStorage]];
-        [[self delegate] textView:self committedInput:currentString];
-        if ([[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.text.retainOnCommit"]) {
+        [delegate textView:self committedInput:currentString];
+        if ([RDAtlantisDefaults() boolForKey:@"atlantis.text.retainOnCommit"]) {
             [self setSelectedRange:NSMakeRange(0,[[self textStorage] length])];
         }
         else
@@ -43,19 +46,6 @@
     else {
         [super insertNewline:sender];
     }
-}
-
-// TinyURL engine guts
-- (NSString *) shrinkURL:(NSString *)input
-{
-    NSString *escaped = [(NSString*)CFURLCreateStringByAddingPercentEscapes(kCFAllocatorDefault,  (CFStringRef)input, NULL,  CFSTR(":/?=&+#"), kCFStringEncodingUTF8) autorelease];	
-	
-	NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"http://tinyurl.com/api-create.php?url=%@", escaped]];
-    NSData *data = [url resourceDataUsingCache:YES];
-    
-    NSString *result = [[NSString alloc] initWithData:data encoding:NSASCIIStringEncoding];
-    
-    return result;
 }
 
 - (BOOL) isURLSelected
@@ -88,9 +78,12 @@
         return;
     }
     
-    NSString *newURL = [self shrinkURL:urlString];
+    NSString *newURL = RDShortenURL(urlString);
     if (newURL) {
         [[self textStorage] replaceCharactersInRange:selected withString:newURL];
+    }
+    else {
+        NSBeep();
     }
 }
 
@@ -122,7 +115,7 @@
             NSRect imgRect = {NSZeroPoint, [iBeamImg size]};
             [iBeamImg lockFocus];
             
-            NSColor *tempBackground = [[self backgroundColor] colorUsingColorSpaceName:NSCalibratedRGBColorSpace];
+            NSColor *tempBackground = [[self backgroundColor] colorUsingColorSpace:[NSColorSpace genericRGBColorSpace]];
 
             float backgroundRed = [tempBackground redComponent];
             float backgroundGreen = [tempBackground blueComponent];
@@ -131,10 +124,9 @@
             NSColor *tempColor = [NSColor colorWithCalibratedRed:(1.0 - backgroundRed) green:(1.0 - backgroundGreen) blue:(1.0 - backgroundBlue) alpha:1.0];            
             [tempColor set];
 
-            NSRectFillUsingOperation(imgRect,NSCompositeSourceAtop);
+            NSRectFillUsingOperation(imgRect, NSCompositingOperationSourceAtop);
             [iBeamImg unlockFocus];
             _rdBaseCursor = [[NSCursor alloc] initWithImage:iBeamImg hotSpot:[iBeam hotSpot]];
-            [_rdBaseCursor setOnMouseEntered:YES];
             [iBeam release];
             [iBeamImg release];
         }

@@ -11,6 +11,9 @@ notification request asks for permission. macOS controls notification
 presentation through System Settings. Clicking an event notification selects
 its originating spawn if that spawn is still available.
 
+The action owns the top-level objects for its title and body editor and
+clears both field delegates on teardown.
+
 `Action_Notification` decodes older `Action_Growl` archives using the
 existing coding keys so saved events continue to load. The scripting bridge
 sends notifications through `systemNotification:withTitle:`. The legacy

@@ -1,3 +1,4 @@
+#import "../Core/AtlantisProfile.h"
 //
 //  RDAtlantisWorldInstance.m
 //  Atlantis
@@ -48,7 +49,8 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 - (void) sendCurrentBuffer;
 - (id) realPreferenceForKey:(NSString *)key;
 - (void) handleStatusOutput:(NSString *)string;
-- (void) handleDisconnect;
+- (void) handleDisconnect:(NSString *)reason;
+- (void) handleStreamError:(NSStream *)stream;
 - (void) handleBytesOnStream:(NSInputStream *)stream;
 - (void) fireEventsForState:(AtlantisState *)state;
 @end
@@ -750,7 +752,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 - (NSString *) mcpSessionKey
 {
     if (!_rdMcpSessionKey) {
-        _rdMcpSessionKey = [[NSString stringWithFormat:@"%ul", [[NSDate date] timeIntervalSinceReferenceDate]] retain];
+        _rdMcpSessionKey = [[NSString stringWithFormat:@"%.0f", trunc([[NSDate date] timeIntervalSinceReferenceDate])] retain];
     }
     
     return _rdMcpSessionKey;
@@ -909,6 +911,10 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     [self fireEventsForState:state];
     [state release];
 
+    if (_rdWorldNotes) {
+        // A detached notepad is not a child of any of this world's spawns.
+        [[RDNestedViewManager manager] removeView:_rdWorldNotes];
+    }
         
     if (_rdSpawns) {
         NSEnumerator *spawnEnum = [_rdSpawns objectEnumerator];
@@ -991,17 +997,21 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     return [_rdSpawns objectEnumerator];
 }
 
-- (unsigned int) countOpenSpawns
+- (NSUInteger) countOpenSpawns
 {
     return [_rdSpawns count] + 1;
 }
 
 - (void) notesDisplay
 {
+    if (_rdShuttingDown)
+        return;
+
     if (!_rdWorldNotes) {
         _rdWorldNotes = [[WorldNotesView alloc] initForWorld:self];
     }
-    [[RDNestedViewManager manager] selectView:_rdWorldNotes];
+    if (_rdWorldNotes)
+        [[RDNestedViewManager manager] selectView:_rdWorldNotes];
 }
 
 - (void) notesClose
@@ -1009,7 +1019,8 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     if (_rdWorldNotes) {
         [_rdWorldNotes release];
         _rdWorldNotes = nil;
-        [[RDAtlantisMainController controller] saveWorld:_rdPreferences];
+        if (!_rdShuttingDown)
+            [[RDAtlantisMainController controller] saveWorld:_rdPreferences];
     }
 }
 
@@ -1257,7 +1268,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
     if (_rdGrabPattern) {
         if ([_rdGrabPattern patternMatchesString:compareString]) {
-            int patternLength = [[_rdGrabPattern pattern] length];
+            NSUInteger patternLength = [[_rdGrabPattern pattern] length];
             NSRange tempRange = NSMakeRange(patternLength, [compareString length] - patternLength - 1); 
             NSMutableString *grabbedString = [[compareString substringWithRange:tempRange] mutableCopy];
             [grabbedString replaceOccurrencesOfString:@"\n" withString:@"" options:0 range:NSMakeRange(0,[grabbedString length])];
@@ -1276,9 +1287,9 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     
     if (_rdFuguePattern) {
         if ([_rdFuguePattern patternMatchesString:compareString]) {
-            BOOL fugueMe = [[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.grab.fugueedit"];
+            BOOL fugueMe = [RDAtlantisDefaults() boolForKey:@"atlantis.grab.fugueedit"];
             if (fugueMe) {
-                int patternLength = [[_rdFuguePattern pattern] length];
+                NSUInteger patternLength = [[_rdFuguePattern pattern] length];
                 NSRange tempRange = NSMakeRange(patternLength, [compareString length] - patternLength - 1); 
                 [_rdMainView stringIntoInput:[NSString stringWithFormat:@"%@", [compareString substringWithRange:tempRange]]];
                 return;
@@ -1356,12 +1367,12 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 {
     NSMutableString *baseString = [[string mutableCopy] autorelease];
     BOOL handledAsCommand = NO;
-    BOOL noSlashies = [[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.input.noSlashies"];
+    BOOL noSlashies = [RDAtlantisDefaults() boolForKey:@"atlantis.input.noSlashies"];
     BOOL hasSlash = NO;
     RDAtlantisSpawn *spawn = eventSpawn;
 
     // Nuke obnoxious Lion ellipsis conversion.
-    [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\311"] withString:@"..." options:0 range:NSMakeRange(0,[baseString length])];
+    [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\311" encoding:[NSString defaultCStringEncoding]] withString:@"..." options:0 range:NSMakeRange(0,[baseString length])];
     
     if (!spawn)
         spawn = _rdMainView;
@@ -1465,15 +1476,15 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
             if (![baseString canBeConvertedToEncoding:_rdOutputEncoding]) {
                 
                 // Attempt our 'default' fallback to get rid of Unicode markup, then try once more
-                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\320"] withString:@"-" options:0 range:NSMakeRange(0,[baseString length])];
-                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\324"] withString:@"'" options:0 range:NSMakeRange(0,[baseString length])];
-                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\325"] withString:@"'" options:0 range:NSMakeRange(0,[baseString length])];
-                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\322"] withString:@"\"" options:0 range:NSMakeRange(0,[baseString length])];
-                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\323"] withString:@"\"" options:0 range:NSMakeRange(0,[baseString length])];
+                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\320" encoding:[NSString defaultCStringEncoding]] withString:@"-" options:0 range:NSMakeRange(0,[baseString length])];
+                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\324" encoding:[NSString defaultCStringEncoding]] withString:@"'" options:0 range:NSMakeRange(0,[baseString length])];
+                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\325" encoding:[NSString defaultCStringEncoding]] withString:@"'" options:0 range:NSMakeRange(0,[baseString length])];
+                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\322" encoding:[NSString defaultCStringEncoding]] withString:@"\"" options:0 range:NSMakeRange(0,[baseString length])];
+                [baseString replaceOccurrencesOfString:[NSString stringWithCString:"\323" encoding:[NSString defaultCStringEncoding]] withString:@"\"" options:0 range:NSMakeRange(0,[baseString length])];
                 
                 if (![baseString canBeConvertedToEncoding:_rdOutputEncoding]) {                
                     // Give up and warn...
-                    if (![[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.input.silentConvert"])
+                    if (![RDAtlantisDefaults() boolForKey:@"atlantis.input.silentConvert"])
                         [self handleStatusOutput:@"Your input contained Unicode characters that this server cannot understand; you may have pasted from Word or something similar.  Atlantis will attempt to convert it all to be usable, but some characters may be lost in the process.\n" onSpawn:spawn];
                 }
             }
@@ -1524,23 +1535,31 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
 - (void) sendCurrentBuffer
 {
-    int length = [_rdOutputBuffer length];
-    if ([self isConnected] && length) {
-        if ([_rdOutputStream hasSpaceAvailable]) {            
-            int result = [_rdOutputStream write:[_rdOutputBuffer bytes] maxLength:length];
-            if (result) {
-                NSMutableData *oldData = _rdOutputBuffer;
-                if (length == result) {
-                    _rdOutputBuffer = [[NSMutableData alloc] init];
-                }
-                else {
-                    NSData *tempdata = [_rdOutputBuffer subdataWithRange:NSMakeRange(result,length - result)];
-                    _rdOutputBuffer = [tempdata mutableCopy];                
-                }
-                [oldData release]; 
-            }
-        }
+    NSUInteger length = [_rdOutputBuffer length];
+    if (![self isConnected] || !length || ![_rdOutputStream hasSpaceAvailable]) {
+        return;
     }
+
+    NSInteger result = [_rdOutputStream write:[_rdOutputBuffer bytes] maxLength:length];
+    if (result < 0) {
+        [self handleStreamError:_rdOutputStream];
+        return;
+    }
+
+    NSUInteger written = (NSUInteger)result;
+    if (!written || written > length) {
+        return;
+    }
+
+    NSMutableData *oldData = _rdOutputBuffer;
+    if (written == length) {
+        _rdOutputBuffer = [[NSMutableData alloc] init];
+    }
+    else {
+        NSData *remaining = [oldData subdataWithRange:NSMakeRange(written, length - written)];
+        _rdOutputBuffer = [remaining mutableCopy];
+    }
+    [oldData release];
 }
 
 - (void) sendDataRaw:(NSData *)data
@@ -1607,9 +1626,10 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 {
     if (![_rdCommandHistory count] || ![[_rdCommandHistory objectAtIndex:0] isEqualToString:string]) {
         [_rdCommandHistory insertObject:string atIndex:0];
-        int count = [_rdCommandHistory count];
-        if (count > 150) {
-            [_rdCommandHistory removeObjectsInRange:NSMakeRange(149,count - 150)];
+        NSUInteger count = [_rdCommandHistory count];
+        const NSUInteger limit = 150;
+        if (count > limit) {
+            [_rdCommandHistory removeObjectsInRange:NSMakeRange(limit, count - limit)];
         }
     }
 }
@@ -1621,11 +1641,12 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
 - (void) setCommandHistoryPoint:(int) history
 {
-    if (history <= -1) {
+    NSUInteger count = [_rdCommandHistory count];
+    if (history < 0 || !count) {
         _rdHistoryPointer = -1;
     }
-    else if (history >= [_rdCommandHistory count]) {
-        _rdHistoryPointer = [_rdCommandHistory count] - 1;
+    else if ((NSUInteger)history >= count) {
+        _rdHistoryPointer = (int)(count - 1);
     }
     else {
         _rdHistoryPointer = history;
@@ -1724,7 +1745,9 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     
     NSNumber *encoding = [self preferenceForKey:@"atlantis.encoding"];
     if (encoding) {
-        int enc = [encoding intValue];
+        // Saved encodings are 32-bit; reading them signed sign-extends
+        // Core Foundation encodings, whose identifiers set the high bit.
+        NSStringEncoding enc = [encoding unsignedIntValue];
         if (enc) {
             _rdInputEncoding = enc;
             _rdOutputEncoding = enc;
@@ -1749,11 +1772,11 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
     NSString *newHost = hostName;
 
-    int proxyType = [[NSUserDefaults standardUserDefaults] integerForKey:@"atlantis.network.proxyType"];
+    NSInteger proxyType = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyType"];
     if (proxyType) {
         if ((proxyType == 3) || (proxyType == 4)) {
-            NSString *proxyServer = [[NSUserDefaults standardUserDefaults] stringForKey:@"atlantis.network.proxyHost"];
-            port = [[NSUserDefaults standardUserDefaults] integerForKey:@"atlantis.network.proxyPort"];
+            NSString *proxyServer = [RDAtlantisDefaults() stringForKey:@"atlantis.network.proxyHost"];
+            port = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyPort"];
             newHost = proxyServer;
         } 
     }
@@ -1792,10 +1815,10 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     }
     
     if ((proxyType == 1) || (proxyType == 2)) {
-        NSString *proxyServer = [[NSUserDefaults standardUserDefaults] stringForKey:@"atlantis.network.proxyHost"];
-        int proxyPort = [[NSUserDefaults standardUserDefaults] integerForKey:@"atlantis.network.proxyPort"];
-        NSString *proxyUser = [[NSUserDefaults standardUserDefaults] stringForKey:@"atlantis.network.proxyUser"];
-        NSString *proxyPass = [[NSUserDefaults standardUserDefaults] stringForKey:@"atlantis.network.proxyPass"];
+        NSString *proxyServer = [RDAtlantisDefaults() stringForKey:@"atlantis.network.proxyHost"];
+        NSInteger proxyPort = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyPort"];
+        NSString *proxyUser = [RDAtlantisDefaults() stringForKey:@"atlantis.network.proxyUser"];
+        NSString *proxyPass = [RDAtlantisDefaults() stringForKey:@"atlantis.network.proxyPass"];
         NSMutableDictionary *settings = [[NSMutableDictionary alloc] init];
         if (proxyServer && proxyPort) {
             switch (proxyType) {
@@ -1805,7 +1828,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
                     // SOCKS5
                     [settings setObject:((proxyType == 1) ? NSStreamSOCKSProxyVersion4 : NSStreamSOCKSProxyVersion5) forKey:NSStreamSOCKSProxyVersionKey];
                     [settings setObject:proxyServer forKey:NSStreamSOCKSProxyHostKey];
-                    [settings setObject:[NSNumber numberWithInt:proxyPort] forKey:NSStreamSOCKSProxyPortKey];
+                    [settings setObject:[NSNumber numberWithInteger:proxyPort] forKey:NSStreamSOCKSProxyPortKey];
                     if (proxyUser && proxyPass && [proxyUser length] && [proxyPass length]) {
                         [settings setObject:proxyUser forKey:NSStreamSOCKSProxyUserKey];
                         [settings setObject:proxyPass forKey:NSStreamSOCKSProxyPasswordKey];
@@ -1950,17 +1973,32 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
 -(void) handleData:(NSData *)data
 {
+    [self handleData:data afterFilter:nil];
+}
+
+- (void) handleData:(NSData *)data afterFilter:(RDAtlantisFilter *)previousFilter
+{
     if ([data length]) {
-        [_rdLastNetActivity release];
-        _rdLastNetActivity = [[NSDate date] retain];
+        NSUInteger firstFilter = 0;
+        if (previousFilter) {
+            NSUInteger previousIndex = [_rdInputFilters indexOfObjectIdenticalTo:previousFilter];
+            if (previousIndex == NSNotFound) {
+                return;
+            }
+            firstFilter = previousIndex + 1;
+        }
+        else {
+            [_rdLastNetActivity release];
+            _rdLastNetActivity = [[NSDate date] retain];
+        }
 
         NSMutableData *mutableData  = [data mutableCopy];
 
-        NSEnumerator *filterEnum = [_rdInputFilters objectEnumerator];
+        NSEnumerator *filterEnum;
         RDAtlantisFilter *filter;
 
-        while (filter = [filterEnum nextObject]) {
-            [filter filterInput:mutableData];
+        for (NSUInteger index = firstFilter; index < [_rdInputFilters count]; index++) {
+            [[_rdInputFilters objectAtIndex:index] filterInput:mutableData];
         }       
 
         if (_rdHoldoverBlock) {
@@ -1988,11 +2026,10 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
             
             [tempString replaceOccurrencesOfString:@"\r" withString:@"" options:0 range:NSMakeRange(0,[tempString length])];
                         
-            unsigned curPos = 0;
-            unsigned length = [tempString length];
-            BOOL done = NO;
+            NSUInteger curPos = 0;
+            NSUInteger length = [tempString length];
             
-            while (!done && (curPos < length)) {
+            while (curPos < length) {
                 NSString *temporaryString = nil;
             
                 NSRange nextLinebreak = [tempString rangeOfCharacterFromSet:cset options:NSLiteralSearch range:NSMakeRange(curPos,length - curPos)];
@@ -2004,8 +2041,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
                 else {
                     NSRange getme = NSMakeRange(curPos,length - curPos);                
                     _rdHoldoverBlock = [[[tempString substringWithRange:getme] dataUsingEncoding:_rdInputEncoding] retain];
-                    curPos = nextLinebreak.location + nextLinebreak.length;
-                    done = YES;
+                    break;
                 }
             
                 if (temporaryString) {
@@ -2104,10 +2140,8 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 - (void) handleBytesOnStream:(NSInputStream *)stream
 {
     uint8_t buffer[5000];
-    int buflen;
-    
     memset(&buffer[0],0,5000);
-    buflen = [(NSInputStream *)stream read:&buffer[0] maxLength:4999];
+    NSInteger buflen = [stream read:&buffer[0] maxLength:4999];
     
     if (buflen > 0) {
         NSMutableData *tempData = [[NSData dataWithBytes:&buffer[0] length:buflen] mutableCopy];
@@ -2151,6 +2185,27 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     }               
 }
 
+- (void) handleStreamError:(NSStream *)stream
+{
+    // A synchronous write failure can close the streams before a queued event arrives.
+    if (!stream || (stream != _rdInputStream && stream != _rdOutputStream)) {
+        return;
+    }
+
+    NSError *error = [stream streamError];
+    if (([error code] == -9812) && ([[error domain] isEqualToString:@"NSUnknownErrorDomain"])) {
+        [self handleStatusOutput:@"Unable to connect, certificate is not verifiable.\n"];
+        [self handleStatusOutput:@"(Mac OS X 10.3.x does not support self-signed certificates.  Add the server's self-signing root certificate to your local certificate chain, and you should be able to connect.  Otherwise, wait until I can figure out a workaround.)\n"];
+        [self handleDisconnect:@"SSL Validation Failure"];
+    }
+    else {
+        NSString *status = [NSString stringWithFormat:@"Network error: %@", [error localizedDescription]];
+        [self handleStatusOutput:[NSString stringWithFormat:@"%@\n", status]];
+        [self handleDisconnect:status];
+        _rdNeedsReconnect = YES;
+    }
+}
+
 - (void) stream:(NSStream *)stream handleEvent:(NSStreamEvent)eventCode
 {
     switch(eventCode) {
@@ -2171,27 +2226,14 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
         break;
             
         case NSStreamEventErrorOccurred:
-        {
-            NSError *error = [stream streamError];
-            if (([error code] == -9812) && ([[error domain] isEqualToString:@"NSUnknownErrorDomain"])) {
-                [self handleStatusOutput:@"Unable to connect, certificate is not verifiable.\n"];
-                [self handleStatusOutput:@"(Mac OS X 10.3.x does not support self-signed certificates.  Add the server's self-signing root certificate to your local certificate chain, and you should be able to connect.  Otherwise, wait until I can figure out a workaround.)\n"];
-                [self handleDisconnect:@"SSL Validation Failure"];
-            }
-            else {
-                NSString *status = [NSString stringWithFormat:@"Network error: %@", [error localizedDescription]];
-                [self handleStatusOutput:[NSString stringWithFormat:@"%@\n", status]];
-                [self handleDisconnect:status];
-                _rdNeedsReconnect = YES;
-            }
-        }
-        break;
-            
+            [self handleStreamError:stream];
+            break;
+
         case NSStreamEventOpenCompleted:
         {
             if ([stream isKindOfClass:[NSInputStream class]]) {
             
-                int proxyType = [[NSUserDefaults standardUserDefaults] integerForKey:@"atlantis.network.proxyType"];
+                NSInteger proxyType = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyType"];
                 if ((proxyType == 3) || (proxyType == 4)) {
                     NSString *hostName = [self preferenceForKey:@"atlantis.world.host"];
                     NSNumber *hostPort = [self preferenceForKey:@"atlantis.world.port"];

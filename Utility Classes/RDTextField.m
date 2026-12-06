@@ -8,10 +8,6 @@
 
 #import "RDTextField.h"
 
-@interface RDTextFieldDelegate
-- (void) controlTextDidCommitText:(NSNotification *)notification;
-@end
-
 @implementation RDTextField
 
 - (id) initWithFrame:(NSRect) frame
@@ -31,19 +27,6 @@
 - (BOOL) requireEnterCommit
 {
     return _rdOnlyEnterCommits;
-}
-
-- (void) textView:(NSTextView *) textView doCommandBySelector:(SEL)selector
-{
-    if (_rdOnlyEnterCommits && (selector == @selector(insertNewline:))) {
-        id myDelegate = [self delegate];
-        if ([myDelegate respondsToSelector:@selector(controlTextDidCommitText:)]) {
-            NSNotification *notification = [NSNotification notificationWithName:@"RDTextFieldDidCommitText" object:self];
-            [myDelegate controlTextDidCommitText:notification];
-        }        
-    }
-    else
-        [super textView:textView doCommandBySelector:selector];
 }
 
 @end

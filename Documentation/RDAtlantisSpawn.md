@@ -7,7 +7,7 @@ Atlantis creates one `RDAtlantisSpawn` for each main or secondary world view. Ob
 - `RDAtlantisSpawn.swift` registers the descriptor with Lemuria and forwards existing callers to the controller. It handles descriptor identity, child views, focus, and closing.
 - `SpawnController.swift` owns the terminal and handles preferences, input submission, output filtering and timestamps, status, and terminal dimensions. It publishes status through `ObservableObject` for macOS 13.5 compatibility. Incoming output still goes directly to AppKit text storage through Lemuria’s buffered append API.
 - `SpawnView.swift` lays out the status bar and hosts the terminal through `NSViewRepresentable`. The AppKit status label preserves Cocoa attributes sent by scripts. Changing the bar’s position or visibility preserves the terminal’s SwiftUI identity.
-- `SpawnTerminal.swift` creates the two AppKit editors and scroll views once. The controller restores Lemuria’s divider state after the host joins its window, using the same spawn path as before.
+- `SpawnTerminal.swift` creates the two AppKit editors and scroll views once. The controller restores Lemuria’s divider state after the host joins its window, using the same spawn path as before. Lemuria prepares and owns the drawing copies of the divider images.
 
 ## Editor call seams
 
@@ -21,6 +21,29 @@ Atlantis creates one `RDAtlantisSpawn` for each main or secondary world view. Ob
 | Focus and styling | Lemuria calls `viewWasFocused()` and `viewWasUnfocused()` on the spawn. These set the AppKit first responder and show or hide the output tooltip as appropriate. The output requests tooltip permission via `shouldShowTooltipFor:`. The controller applies fonts, colors, paragraph style, link attributes, and scrollback limits. |
 
 Keep editor identity stable during status updates and window moves. A future replacement can implement the corresponding input or output operations at the controller boundary. The spawn facade keeps the same entry points for scripts, events, toolbars, and Lemuria.
+
+Each toolbar gets a Search item keyed by the ID of its requesting window.
+The search controller handles Return through the AppKit control text-editing
+delegate. Search and Clear use the selected spawn in the search field's
+window. The output editor reads the query from that field and returns focus
+to it. Other editing commands continue through AppKit.
+Search and World Status constrain their views to the width from the nib.
+AppKit chooses the toolbar height for each display mode up to the nib's
+height. The Search and World Status items retain their controllers, and
+the controllers retain the top-level views from their nibs. The views
+are detached and their per-window cache entries are removed when the
+window closes. The customization palette
+holds its own items.
+
+Each world window owns its pending Rename Window sheet. The sheet stays
+attached to that window, and opening Rename Window elsewhere leaves the
+first draft in place. Closing the parent cancels the sheet. Rename applies
+only while Lemuria still registers the original window for its UID.
+
+World shutdown removes its Notepad through Lemuria before tearing down
+the spawns. The Notepad saves its current text to the world's preferences,
+and shutdown writes those preferences to disk for persistent worlds.
+This applies to both docked and detached Notepads.
 
 ## Former Interface Builder wiring
 
@@ -58,8 +81,23 @@ xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
 
 The controller extraction was checked with the XIB in place using the existing tests and a new timestamp and attribute preservation test. The SwiftUI tests cover the host layout and status message, Objective-C selectors, input submission and editor command routing, output filtering and selection, saved divider proportions, and draft, selection, and scrollback preservation across status updates and a window move.
 
+The Toolbar Search tests open two Lemuria windows with separate spawns.
+They verify that each toolbar gets its own Search item and view, and that
+Search and Clear affect only the selected spawn in the field's window
+when the other spawn has focus.
+
 The capture test sends world output through `handleOutput:` with a configured spawn pattern. Lemuria adds a placeholder for the world's path, and the test checks that the new capture spawn receives only matching lines. Lemuria's tab collections must keep `indexOfObject:` results as `NSUInteger`. If the result is truncated to `int`, the placeholder's `NSNotFound` passes the guard as `-1` and throws while the app handles world output.
 
 `SpawnListSidebarTests` hosts each sidebar style in an `RDNestedViewWindow` under a unique window name and removes its defaults afterward. The tests seed narrow and collapsed saved states, drag the sidebar narrower, and toggle it through the Window menu path. `testSidebarDrawsAboveContentPane` renders the whole view and checks that the list and its bottom bar are not covered by the content pane's gray fill. `WorldCollectionTests` builds the World menu with an unnamed world. A saved world without a name used to crash launch with a nil menu title.
 
+
+The Dock badge shows the exact number of active views through 99 and displays `99+` for higher counts.
+
 The hosted Dock badge test marks a background spawn as active, confirms repeated activity counts the spawn once, and verifies that clearing its activity removes it from the badge count.
+
+## Copy or Move to Spawn destinations
+
+An event action with no configured destination skips routing and leaves
+any routing attributes from other actions intact. Atlantis presents a
+modal explanation at most once per launch. A saved empty string still
+routes to the world's base spawn path.

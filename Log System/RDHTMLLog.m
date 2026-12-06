@@ -1,3 +1,4 @@
+#import "../Core/AtlantisProfile.h"
 //
 //  RDHTMLLog.m
 //  Atlantis
@@ -12,7 +13,13 @@
 #import "NSStringExtensions.h"
 #import "RDAtlantisWorldInstance.h"
 
-@implementation RDHTMLLog
+@interface RDHTMLLog () <NSWindowDelegate>
+@end
+
+@implementation RDHTMLLog {
+    NSString *_logStylesheetName;
+    NSArray *_rdConfigNibObjects;
+}
 
 + (NSString *) logtypeName
 {
@@ -41,6 +48,8 @@
 
 - (void) dealloc
 {
+    [_logStylesheetName release];
+    [_rdConfigNibObjects release];
     [super dealloc];
 }
 
@@ -54,7 +63,7 @@
 {
     NSDictionary *myDict;
     
-    myDict = [[NSUserDefaults standardUserDefaults] objectForKey:@"log.html.defaults"];
+    myDict = [RDAtlantisDefaults() objectForKey:@"log.html.defaults"];
     
     if (!myDict) {
         myDict = [NSDictionary dictionaryWithObjectsAndKeys:
@@ -68,11 +77,11 @@
 
 - (NSDictionary *) currentConfigurationState
 {
-    BOOL cssEnabled = ([_rdCssEnabled state] == NSOnState);
-    BOOL nbspEnabled = ([_rdNbspSpaceEnabled state] == NSOnState);
-    BOOL headerEnabled = ([_rdHeaderEnabled state] == NSOnState);
-    BOOL footerEnabled = ([_rdFooterEnabled state] == NSOnState);
-    BOOL titleEnabled = ([_rdTitleEnabled state] == NSOnState);
+    BOOL cssEnabled = ([_rdCssEnabled state] == NSControlStateValueOn);
+    BOOL nbspEnabled = ([_rdNbspSpaceEnabled state] == NSControlStateValueOn);
+    BOOL headerEnabled = ([_rdHeaderEnabled state] == NSControlStateValueOn);
+    BOOL footerEnabled = ([_rdFooterEnabled state] == NSControlStateValueOn);
+    BOOL titleEnabled = ([_rdTitleEnabled state] == NSControlStateValueOn);
     
     NSString *cssFilename = [_rdCssFilename stringValue];
     NSString *titleString = [_rdTitle stringValue];
@@ -97,17 +106,20 @@
 - (NSDictionary *) configureOptions:(NSDictionary *)oldOptions
 {
     if (!_rdConfigWindow) {
-        [NSBundle loadNibNamed:@"LogConf_HTML" owner:self];
+        NSArray *topLevelObjects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"LogConf_HTML" owner:self topLevelObjects:&topLevelObjects])
+            return oldOptions;
+        _rdConfigNibObjects = [topLevelObjects retain];
     }
 
-    [_rdCssEnabled setState:NSOffState];
+    [_rdCssEnabled setState:NSControlStateValueOff];
     [_rdCssFilename setEnabled:NO];
-    [_rdNbspSpaceEnabled setState:NSOffState];
-    [_rdHeaderEnabled setState:NSOffState];
+    [_rdNbspSpaceEnabled setState:NSControlStateValueOff];
+    [_rdHeaderEnabled setState:NSControlStateValueOff];
     [_rdHeaderData setEditable:NO];
-    [_rdHeaderEnabled setState:NSOffState];
+    [_rdHeaderEnabled setState:NSControlStateValueOff];
     [_rdHeaderData setEditable:NO];
-    [_rdTitleEnabled setState:NSOffState];
+    [_rdTitleEnabled setState:NSControlStateValueOff];
     [_rdTitle setEnabled:NO];
     
     
@@ -120,34 +132,34 @@
     NSNumber *css = [realOptions objectForKey:@"css"];
     if (css) {
         if ([css boolValue]) {
-            [_rdCssEnabled setState:NSOnState];
+            [_rdCssEnabled setState:NSControlStateValueOn];
             [_rdCssFilename setEnabled:YES];
         }
     }
     NSNumber *nbsp = [realOptions objectForKey:@"nbspSpace"];
     if (nbsp) {
         if ([nbsp boolValue]) {
-            [_rdNbspSpaceEnabled setState:NSOnState];
+            [_rdNbspSpaceEnabled setState:NSControlStateValueOn];
         }
     }
     NSNumber *headerEnabled = [realOptions objectForKey:@"headerEnabled"];
     if (headerEnabled) {
         if ([headerEnabled boolValue]) {
-            [_rdHeaderEnabled setState:NSOnState];
+            [_rdHeaderEnabled setState:NSControlStateValueOn];
             [_rdHeaderData setEditable:YES];
         }
     }
     NSNumber *footerEnabled = [realOptions objectForKey:@"footerEnabled"];
     if (footerEnabled) {
         if ([footerEnabled boolValue]) {
-            [_rdFooterEnabled setState:NSOnState];
+            [_rdFooterEnabled setState:NSControlStateValueOn];
             [_rdFooterData setEditable:YES];
         }
     }
     NSNumber *titleEnabled = [realOptions objectForKey:@"titleEnabled"];
     if (titleEnabled) {
         if ([titleEnabled boolValue]) {
-            [_rdTitleEnabled setState:NSOnState];
+            [_rdTitleEnabled setState:NSControlStateValueOn];
             [_rdTitle setEnabled:YES];
         }
     }
@@ -178,7 +190,9 @@
         [[_rdFooterData textStorage] replaceCharactersInRange:NSMakeRange(0,[[_rdFooterData textStorage] length]) withString:footerData];
     }
     
-    int result = [NSApp runModalForWindow:_rdConfigWindow];
+    [_rdConfigWindow setDelegate:self];
+    NSModalResponse result = [NSApp runModalForWindow:_rdConfigWindow];
+    [_rdConfigWindow setDelegate:nil];
     
     NSDictionary *results = oldOptions;
     
@@ -201,9 +215,15 @@
     [NSApp stopModalWithCode:0];
 }
 
+- (BOOL)windowShouldClose:(NSWindow *)window
+{
+    [self cancelButton:window];
+    return NO;
+}
+
 - (void) cssToggled:(id) sender
 {
-    if ([_rdCssEnabled state] == NSOnState) {
+    if ([_rdCssEnabled state] == NSControlStateValueOn) {
         [_rdCssFilename setEnabled:YES];
     }
     else {
@@ -213,7 +233,7 @@
 
 - (void) titleToggled:(id) sender
 {
-    if ([_rdTitleEnabled state] == NSOnState) {
+    if ([_rdTitleEnabled state] == NSControlStateValueOn) {
         [_rdTitle setEnabled:YES];
     }
     else {
@@ -223,7 +243,7 @@
 
 - (void) headerToggled:(id) sender
 {
-    if ([_rdHeaderEnabled state] == NSOnState) {
+    if ([_rdHeaderEnabled state] == NSControlStateValueOn) {
         [_rdHeaderData setEditable:YES];
     }
     else {
@@ -233,7 +253,7 @@
 
 - (void) footerToggled:(id) sender
 {
-    if ([_rdFooterEnabled state] == NSOnState) {
+    if ([_rdFooterEnabled state] == NSControlStateValueOn) {
         [_rdFooterData setEditable:YES];
     }
     else {
@@ -244,7 +264,7 @@
 
 - (void) makeDefaults:(id) sender
 {
-    [[NSUserDefaults standardUserDefaults] setObject:[self currentConfigurationState] forKey:@"log.html.defaults"];    
+    [RDAtlantisDefaults() setObject:[self currentConfigurationState] forKey:@"log.html.defaults"];
 }
 
 - (BOOL) useCSS
@@ -263,7 +283,7 @@
 
 - (NSString *) webCode:(NSColor *)color
 {
-    NSColor *tempColor = [color colorUsingColorSpaceName:NSDeviceRGBColorSpace];
+    NSColor *tempColor = [color colorUsingColorSpace:[NSColorSpace deviceRGBColorSpace]];
 
     int red = [tempColor redComponent] * 255.0;
     int green = [tempColor greenComponent] * 255.0;
@@ -316,8 +336,8 @@
     
     NSMutableString *tempString = [[[self filename] lastPathComponent] mutableCopy];
     NSString *extension = [[self filename] pathExtension];
-    if (extension) {
-        unsigned length = [tempString length];
+    if ([extension length]) {
+        NSUInteger length = [tempString length];
         [tempString replaceCharactersInRange:NSMakeRange(length - [extension length],[extension length]) withString:@"css"];
     }
     else
@@ -327,96 +347,111 @@
     return [NSString stringWithString:tempString];    
 }
 
+- (NSString *)logFriendlyName
+{
+    NSString *world = [[self world] preferenceForKey:@"atlantis.world.name"];
+    NSString *character = [[self world] preferenceForKey:@"atlantis.world.character"];
+    if (world && character)
+        return [NSString stringWithFormat:@"%@ on %@", character, world];
+    return world;
+}
+
+- (NSString *)logGeneratorVersion
+{
+    NSString *version = [[NSBundle mainBundle] localizedStringForKey:@"CFBundleShortVersionString" value:@"" table:@"InfoPlist"];
+    return [NSString stringWithFormat:@"Atlantis %@", version];
+}
+
+- (BOOL)prepareLogCompanionFiles
+{
+    if (![self useCSS])
+        return YES;
+
+    NSString *logPath = [[[self filename] stringByStandardizingPath] stringByResolvingSymlinksInPath];
+    NSString *directory = [logPath stringByDeletingLastPathComponent];
+    NSString *cssFilename = [[[self filename] stringByDeletingLastPathComponent]
+        stringByAppendingPathComponent:_logStylesheetName];
+    NSString *cssPath = [[cssFilename stringByStandardizingPath] stringByResolvingSymlinksInPath];
+    NSNumber *caseSensitive = nil;
+    [[NSURL fileURLWithPath:directory] getResourceValue:&caseSensitive
+                                                forKey:NSURLVolumeSupportsCaseSensitiveNamesKey
+                                                 error:NULL];
+    NSStringCompareOptions comparison = [caseSensitive boolValue] ? 0 : NSCaseInsensitiveSearch;
+    if ([logPath compare:cssPath options:comparison] == NSOrderedSame)
+        return NO;
+
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    BOOL isDirectory = NO;
+    if ([fileManager fileExistsAtPath:cssPath isDirectory:&isDirectory])
+        return !isDirectory;
+
+    NSString *friendlyName = [self logFriendlyName];
+    NSString *atlantisVersion = [self logGeneratorVersion];
+    NSMutableString *stylesheet = [NSMutableString string];
+    NSString *tempstring;
+
+    tempstring = [NSString stringWithFormat:@"/* Stylesheet for %@\n *\n", friendlyName];
+    [stylesheet appendString:tempstring];
+    tempstring = [NSString stringWithFormat:@" * Generated by %@\n * http://www.riverdark.net/atlantis/\n */\n\n", atlantisVersion];
+    [stylesheet appendString:tempstring];
+
+    NSColor *tempColor;
+    NSColor *consoleColor;
+    NSArray *ansiColors = [[self world] preferenceForKey:@"atlantis.colors.ansi"];
+    NSColor *bgColor = [[self world] preferenceForKey:@"atlantis.colors.background"];
+
+    tempColor = [ansiColors objectAtIndex:7];
+    consoleColor = [[self world] preferenceForKey:@"atlantis.colors.system"];
+    if (!consoleColor)
+        consoleColor = [NSColor yellowColor];
+
+    tempstring = [NSString stringWithFormat:@"body\n{\n  color: %@;\n  background-color: %@;\n}\n\n", [self webCode:tempColor], [self webCode:bgColor] ];
+    [stylesheet appendString:tempstring];
+
+    tempstring = [NSString stringWithFormat:@"a \n{\n  color: %@;\n  text-decoration: underline;\n}\n\n", [self webCode:[[self world] preferenceForKey:@"atlantis.colors.url"]]];
+    [stylesheet appendString:tempstring];
+
+    tempstring = [NSString stringWithFormat:@".timestamp\n{\n  color: %@;\n}\n\n", [self webCode:consoleColor]];
+    [stylesheet appendString:tempstring];
+
+    tempstring = [NSString stringWithFormat:@".versionFooter\n{\n  margin-top: 0.5em;\n  color: %@;\n  font-family: Helvetica Neue, Arial, sans-serif;\n  font-size: 0.8em;\n  font-style: italic;\n  text-align: right;\n  border-top: 1px solid %@;\n}\n\n",
+        [self webCode:tempColor], [self webCode:tempColor]];
+    [stylesheet appendString:tempstring];
+
+    NSFont *font = [[self world] displayFont];
+    tempstring = [NSString stringWithFormat:@".mushText\n{\n  font-family: %@, Courier, fixed;\n  font-size: %fpt;\n  white-space: pre-wrap;\n}\n\n", [font displayName], [font pointSize]];
+    [stylesheet appendString:tempstring];
+
+    int loop;
+    for (loop = 0; loop < 16; loop++) {
+        tempColor = [ansiColors objectAtIndex:loop];
+        tempstring = [NSString stringWithFormat:@".fg%02d\n{\n  color: %@;\n}\n\n",
+             loop, [self webCode:tempColor]];
+        [stylesheet appendString:tempstring];
+
+        tempstring = [NSString stringWithFormat:@".bg%02d\n{\n  background-color: %@;\n}\n\n",
+             loop, [self webCode:tempColor]];
+        [stylesheet appendString:tempstring];
+    }
+
+    NSData *data = [stylesheet dataUsingEncoding:NSUTF8StringEncoding];
+    return [data writeToFile:cssPath options:NSDataWritingWithoutOverwriting error:NULL];
+}
+
 - (BOOL) openFile 
 {
     if ([super openFile]) {
-        NSString *gameName = [[self world] preferenceForKey:@"atlantis.world.name"];
-        NSString *characterName = [[self world] preferenceForKey:@"atlantis.world.character"];
-        
-        NSString *friendlyName = nil;
+        [_logStylesheetName release];
+        _logStylesheetName = [self useCSS] ? [[self cssFile] copy] : nil;
+        if (![self isPreparingSavePanelFile] && ![self prepareLogCompanionFiles]) {
+            [super closeFile];
+            return NO;
+        }
+
+        NSString *friendlyName = [self logFriendlyName];
+        NSString *atlantisVersion = [self logGeneratorVersion];
         NSDictionary *stateOptions = [[self world] baseStateInfo];
-        
-        if (gameName && characterName) {
-            friendlyName = [NSString stringWithFormat:@"%@ on %@", characterName, gameName];
-        }
-        else if (!characterName && gameName) {
-            friendlyName = gameName;
-        }
-        
-        NSString *version = [[NSBundle mainBundle] localizedStringForKey:@"CFBundleShortVersionString" value:@"" table:@"InfoPlist"];
-        NSString *atlantisVersion = [NSString stringWithFormat:@"Atlantis %@", version];
 
-        if ([self useCSS]) {
-            NSMutableString *cssFilename = [[[self filename] mutableCopy] autorelease];
-            NSString *bareFilename = [[self filename] lastPathComponent];
-            [cssFilename replaceCharactersInRange:NSMakeRange([cssFilename length] - [bareFilename length],[bareFilename length]) withString:@""];
-            [cssFilename appendString:[self cssFile]];
-
-            NSFileManager *fileman = [NSFileManager defaultManager];
-            BOOL isDirectory = NO;
-            BOOL fileExists = [fileman fileExistsAtPath:cssFilename isDirectory:&isDirectory];
-            if (fileExists && isDirectory) {
-                [super closeFile];
-                return NO;
-            }
-            
-            if (!fileExists) {
-                if (![fileman createFileAtPath:cssFilename contents:[NSData data] attributes:nil]) {
-                    [super closeFile];
-                    return NO;
-                }
-                
-                NSFileHandle *css = [NSFileHandle fileHandleForWritingAtPath:cssFilename];
-                NSString *tempstring;
-                
-                tempstring = [NSString stringWithFormat:@"/* Stylesheet for %@\n *\n", friendlyName];
-                 [css writeData:[tempstring dataUsingEncoding:NSUTF8StringEncoding]];
-                 tempstring = [NSString stringWithFormat:@" * Generated by %@\n * http://www.riverdark.net/atlantis/\n */\n\n", atlantisVersion];
-                 [css writeData:[tempstring dataUsingEncoding:NSUTF8StringEncoding]];
-                 
-                 NSColor *tempColor;
-                 NSColor *consoleColor;
-                 NSArray *ansiColors = [[self world] preferenceForKey:@"atlantis.colors.ansi"];
-                 NSColor *bgColor = [[self world] preferenceForKey:@"atlantis.colors.background"];
-                 
-                 tempColor = [ansiColors objectAtIndex:7];
-                 consoleColor = [[self world] preferenceForKey:@"atlantis.colors.system"];
-                 if (!consoleColor)
-                    consoleColor = [NSColor yellowColor];
-                 
-                 tempstring = [NSString stringWithFormat:@"body\n{\n  color: %@;\n  background-color: %@;\n}\n\n", [self webCode:tempColor], [self webCode:bgColor] ];
-                 [css writeData:[tempstring dataUsingEncoding:NSUTF8StringEncoding]];
-                 
-                 tempstring = [NSString stringWithFormat:@"a \n{\n  color: %@;\n  text-decoration: underline;\n}\n\n", [self webCode:[[self world] preferenceForKey:@"atlantis.colors.url"]]];
-                 [css writeData:[tempstring dataUsingEncoding:NSUTF8StringEncoding]];                 
-                 
-                 tempstring = [NSString stringWithFormat:@".timestamp\n{\n  color: %@;\n}\n\n", [self webCode:consoleColor]];
-                 [css writeData:[tempstring dataUsingEncoding:NSUTF8StringEncoding]];
-                 
-                 tempstring = [NSString stringWithFormat:@".versionFooter\n{\n  margin-top: 0.5em;\n  color: %@;\n  font-family: Helvetica Neue, Arial, sans-serif;\n  font-size: 0.8em;\n  font-style: italic;\n  text-align: right;\n  border-top: 1px solid %@;\n}\n\n",
-                     [self webCode:tempColor], [self webCode:tempColor]];
-                 [css writeData:[tempstring dataUsingEncoding:NSUTF8StringEncoding]];
-                 
-                 NSFont *font = [[self world] displayFont];
-                 tempstring = [NSString stringWithFormat:@".mushText\n{\n  font-family: %@, Courier, fixed;\n  font-size: %fpt;\n  white-space: pre-wrap;\n}\n\n", [font displayName], [font pointSize]];
-                 [css writeData:[tempstring dataUsingEncoding:NSUTF8StringEncoding]];
-                 
-                 int loop;
-                 for (loop = 0; loop < 16; loop++) {
-                     tempColor = [ansiColors objectAtIndex:loop];
-                     tempstring = [NSString stringWithFormat:@".fg%02d\n{\n  color: %@;\n}\n\n",
-                         loop, [self webCode:tempColor]];
-                     [css writeData:[tempstring dataUsingEncoding:NSUTF8StringEncoding]];
-                     
-                     tempstring = [NSString stringWithFormat:@".bg%02d\n{\n  background-color: %@;\n}\n\n",
-                         loop, [self webCode:tempColor]];
-                     [css writeData:[tempstring dataUsingEncoding:NSUTF8StringEncoding]];
-                 }
-                 
-                 [css closeFile];
-            }
-        }
-        
         [self writeStringToFile:@"<?xml version=\"1.0\" encoding=\"UTF-8\">\n"];
         [self writeStringToFile:@"<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\">\n"];
         [self writeStringToFile:@"<html xmlns=\"http://www.w3.org/1999/xhtml\">\n"];
@@ -431,7 +466,7 @@
         }
         [self writeStringToFile:[NSString stringWithFormat:@"  <meta name=\"Generator\" content=\"%@\" />\n", atlantisVersion]];
         if ([self useCSS]) {
-            [self writeStringToFile:[NSString stringWithFormat:@"  <link rel=\"stylesheet\" type=\"text/css\" href=\"%@\" />\n", [self cssFile]]];
+            [self writeStringToFile:[NSString stringWithFormat:@"  <link rel=\"stylesheet\" type=\"text/css\" href=\"%@\" />\n", _logStylesheetName]];
         }
         [self writeStringToFile:@"</head>\n"];
         if ([self useCSS]) {
@@ -520,8 +555,7 @@
             else {
                 [result appendString:@"<span class='timestamp'>"];
             }
-            [result appendFormat:@"%@</span>",
-                [timestamp descriptionWithCalendarFormat:@"[%H:%M:%S] " timeZone:nil locale:nil]];
+            [result appendFormat:@"[%@] </span>", [self timeStringForLogTimestamp:timestamp]];
         }
     }
         
@@ -611,7 +645,7 @@
             }
             
             if (link) {
-                textblock = [[NSString stringWithFormat:@"<a href=\"%@\">%@</a>", link, textblock] retain];
+                [textblock setString:[NSString stringWithFormat:@"<a href=\"%@\">%@</a>", link, textblock]];
             }
             [result appendString:wholeBlock];
             [result appendString:textblock];

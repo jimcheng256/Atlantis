@@ -70,7 +70,7 @@
 @end
 
 @interface ScriptBridge : NSObject <AtlantisScriptBridgeExports> {
-    NSSpeechSynthesizer *_rdSpeaker;
+    AVSpeechSynthesizer *_rdSpeaker;
     AVAudioPlayer *_rdSound;
 }
 @end

@@ -20,7 +20,8 @@
 {
     self = [super init];
     if (self) {
-        if ([NSBundle loadNibNamed:@"AboutBox" owner:self]) {
+        if ([[NSBundle mainBundle] loadNibNamed:@"AboutBox" owner:self topLevelObjects:NULL]) {
+            [_rdAboutBox retain];
             NSString *version = [[NSBundle mainBundle] localizedStringForKey:@"CFBundleShortVersionString" value:@"" table:@"InfoPlist"];
             NSString *status = [[NSBundle mainBundle] localizedStringForKey:@"RDProjectStatus" value:@"" table:@"InfoPlist"];
             NSString *buildDate = [[NSBundle mainBundle] localizedStringForKey:@"RDProjectBuildDate" value:@"" table:@"InfoPlist"]; 
@@ -35,7 +36,10 @@
             NSString *creditFile = [[NSBundle mainBundle] pathForResource:@"credits" ofType:@"rtf"];
             if (creditFile) {
                 NSAttributedString *creditString =
-                [[NSAttributedString alloc] initWithPath:creditFile documentAttributes:NULL];
+                [[NSAttributedString alloc] initWithURL:[NSURL fileURLWithPath:creditFile]
+                                               options:@{}
+                                    documentAttributes:NULL
+                                                 error:NULL];
                 
                 if (creditString) {
                     [[_rdCreditInfo textStorage] setAttributedString:creditString];
@@ -90,6 +94,7 @@
 
 - (void) dealloc
 {
+    [_rdAboutBox release];
     [super dealloc];
 }
 

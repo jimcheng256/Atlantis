@@ -35,7 +35,9 @@
 - (BOOL) executeForState:(AtlantisState *) state
 {
     UploadPanel *opener = [[UploadPanel alloc] initWithState:state];
-    return [opener openPanel];
+    BOOL opened = [opener openPanel];
+    [opener release];
+    return opened;
 }
 
 

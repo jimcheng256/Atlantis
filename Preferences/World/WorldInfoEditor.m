@@ -16,13 +16,22 @@
 {
     self = [super initWithWorld:prefs forCharacter:character];
     if (self) {
-        [NSBundle loadNibNamed:@"WorldConf_Info" owner:self];
+        [self loadConfigurationNibNamed:@"WorldConf_Info"];
         [_rdWebsite setDelegate:self];
         [_rdDescription setDelegate:self];
         
         [self worldWasUpdated:nil];
     }
     return self;
+}
+
+- (void) dealloc
+{
+    [_rdWebsite setDelegate:nil];
+    [_rdDescription setDelegate:nil];
+    [_rdIconOverride setTarget:nil];
+    [_rdIconOverride setAction:NULL];
+    [super dealloc];
 }
 
 - (NSString *) configTabName
@@ -37,10 +46,13 @@
 
 - (void) finalCommit
 {
+    // Read every field before saving any. A save can post a world update
+    // that reloads these controls, and the text storage string is live.
+    NSString *websiteString = [[[_rdWebsite stringValue] copy] autorelease];
+    NSString *descriptionString = [[[[_rdDescription textStorage] string] copy] autorelease];
+    NSImage *worldIcon = [[[_rdIconWell image] retain] autorelease];
+
     if (![self character]) {
-        NSString *websiteString = [_rdWebsite stringValue];
-        NSString *descriptionString = [[_rdDescription textStorage] string];
-        
         if (websiteString && [websiteString length]) {
             [[self preferences] setPreference:websiteString forKey:@"atlantis.world.website" withCharacter:[self character]];
         }
@@ -57,8 +69,7 @@
         
     }
 
-    if (![self character] || ([_rdIconOverride state] == NSOnState)) {
-        NSImage *worldIcon = [_rdIconWell image];
+    if (![self character] || ([_rdIconOverride state] == NSControlStateValueOn)) {
         if (worldIcon) {
             [[self preferences] setPreference:worldIcon forKey:@"atlantis.info.icon" withCharacter:[self character]];
         }
@@ -70,7 +81,7 @@
 
 - (void) iconOverrideToggle:(id) sender
 {
-    BOOL edit = [sender state] == NSOnState;
+    BOOL edit = [sender state] == NSControlStateValueOn;
     
     [_rdIconWell setEditable:edit];
     if (!edit) {
@@ -110,7 +121,7 @@
     }
     
     BOOL editIcon = [[[self preferences] preferenceForKey:@"atlantis.info.iconOverride" withCharacter:[self character]] boolValue];
-    [_rdIconOverride setState:editIcon ? NSOnState : NSOffState];
+    [_rdIconOverride setState:editIcon ? NSControlStateValueOn : NSControlStateValueOff];
     if (!editIcon && ![self character])
         editIcon = YES;
     

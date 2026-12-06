@@ -13,7 +13,9 @@
 #import "PTKeyBroadcaster.h"
 #import "PTHotKeyCenter.h"
 
-@implementation PTKeyComboPanel
+@implementation PTKeyComboPanel {
+	BOOL _sheetInProgress;
+}
 
 static id _sharedKeyComboPanel = nil;
 
@@ -39,6 +41,7 @@ static id _sharedKeyComboPanel = nil;
 	[[NSNotificationCenter defaultCenter] removeObserver: self];
 	[mKeyName release];
 	[mTitleFormat release];
+	[mKeyCombo release];
 
 	[super dealloc];
 }
@@ -65,35 +68,41 @@ static id _sharedKeyComboPanel = nil;
      
 }
 
-- (void)chooseHotKeyDidEnd:(NSWindow *)sheet returnCode:(int)returnCode contextInfo:(void  *)contextInfo {
-	PTHotKey *hotKey = (PTHotKey *)contextInfo;
-	
-	[[self window] close];
-	
-	if (hotKey && returnCode == NSOKButton) {
-        [hotKey setKeyCombo: [self keyCombo]];
-//        [[PTHotKeyCenter sharedCenter] updateHotKey: hotKey];
-		if ([currentModalDelegate respondsToSelector:@selector(keyComboPanelEnded:)])
-			[currentModalDelegate keyComboPanelEnded:self];
-		else
-			NSLog(@"currentModalDelegate doesn't respond to keyComboPanelEnded:!");
-	}
-	
-	[hotKey release];
-	[currentModalDelegate release];
-}
-
 - (void)showSheetForHotkey:(PTHotKey*)hotKey forWindow:(NSWindow*)mainWindow modalDelegate:(id)target {
-	[[self window] makeFirstResponder:mKeyBcaster];
+	if (!mainWindow || _sheetInProgress || mainWindow.attachedSheet)
+		return;
+
+	NSWindow *sheet = [self window];
+	if (!sheet)
+		return;
+
+	[sheet makeFirstResponder:mKeyBcaster];
 	
 	[self setKeyCombo: [hotKey keyCombo]];
 	[self setKeyBindingName: [hotKey name]];
 	
-	currentModalDelegate = [target retain];
-	[hotKey retain];
+	_sheetInProgress = YES;
+	NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+	[center addObserver:self selector:@selector(sheetParentWillClose:) name:NSWindowWillCloseNotification object:mainWindow];
+	[mainWindow beginSheet:sheet completionHandler:^(NSModalResponse response) {
+		[center removeObserver:self name:NSWindowWillCloseNotification object:nil];
+		[sheet close];
 
-	[NSApp beginSheet:[self window] modalForWindow:mainWindow modalDelegate:self 
-	   didEndSelector:@selector(chooseHotKeyDidEnd:returnCode:contextInfo:) contextInfo:hotKey];
+		if (hotKey && response == NSModalResponseOK) {
+			[hotKey setKeyCombo:[self keyCombo]];
+			if ([target respondsToSelector:@selector(keyComboPanelEnded:)])
+				[target keyComboPanelEnded:self];
+		}
+		_sheetInProgress = NO;
+	}];
+}
+
+- (void)sheetParentWillClose:(NSNotification *)notification
+{
+	NSWindow *parent = [notification object];
+	NSWindow *sheet = [self window];
+	if (sheet.sheetParent == parent)
+		[parent endSheet:sheet returnCode:NSModalResponseCancel];
 }
 
 - (void)runModalForHotKey: (PTHotKey*)hotKey {
@@ -105,7 +114,7 @@ static id _sharedKeyComboPanel = nil;
     resultCode = [NSApp runModalForWindow: [self window]];
 	[[self window] orderOut:self];
     
-	if (resultCode == NSOKButton) {
+	if (resultCode == NSModalResponseOK) {
         [hotKey setKeyCombo: [self keyCombo]];
 		[[PTHotKeyCenter sharedCenter] updateHotKey: hotKey];
 	}
@@ -115,11 +124,7 @@ static id _sharedKeyComboPanel = nil;
 
 - (void)setKeyCombo: (PTKeyCombo*)combo
 {
-    if (combo == nil)
-        combo = [PTKeyCombo clearKeyCombo];
-    else
-        [combo retain];
-    
+	combo = [(combo ?: [PTKeyCombo clearKeyCombo]) retain];
 	[mKeyCombo release];
 	mKeyCombo = combo;
 	[self _refreshContents];
@@ -146,25 +151,26 @@ static id _sharedKeyComboPanel = nil;
 #pragma mark -
 
 - (IBAction)ok: (id)sender {
-	if ([[self window] isModalPanel])
-		[NSApp stopModalWithCode:NSOKButton];
+	NSWindow *window = [self window];
+	if (window.isModalPanel)
+		[NSApp stopModalWithCode:NSModalResponseOK];
 	else
-		[NSApp endSheet:[self window] returnCode:NSOKButton];
-		
+		[window.sheetParent endSheet:window returnCode:NSModalResponseOK];
 }
 
 - (IBAction)cancel: (id)sender {
-	if ([[self window] isModalPanel])
-		[NSApp stopModalWithCode:NSCancelButton];
+	NSWindow *window = [self window];
+	if (window.isModalPanel)
+		[NSApp stopModalWithCode:NSModalResponseCancel];
 	else
-		[NSApp endSheet:[self window] returnCode:NSCancelButton];
+		[window.sheetParent endSheet:window returnCode:NSModalResponseCancel];
 }
 
 - (IBAction)clear: (id)sender
 {
     [self setKeyCombo: [PTKeyCombo clearKeyCombo]];
 	if ([[self window] isModalPanel])
-		[NSApp stopModalWithCode:NSOKButton];
+		[NSApp stopModalWithCode:NSModalResponseOK];
 }
 
 - (void)noteKeyBroadcast: (NSNotification*)note

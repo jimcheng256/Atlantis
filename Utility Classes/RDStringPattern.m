@@ -172,6 +172,7 @@
         case RDPatternIs:
         {
             NSRange checkRange = NSMakeRange(_rdMatchPosition,[_rdMatchMe length] - _rdMatchPosition);
+            // Highlight each occurrence, even when it appears inside a larger word.
             result = [_rdMatchMe rangeOfString:_rdPattern options:0 range:checkRange];
             if (result.length) {
                 _rdMatchPosition = result.location + result.length;
@@ -189,7 +190,7 @@
                 }
             }
             @catch (NSException *e) {
-                NSLog([NSString stringWithFormat:@"Ignoring invalid regexp: %@", _rdPattern]);
+                NSLog(@"Ignoring invalid regexp: %@", _rdPattern);
                 return NSMakeRange(0,0);
             }
 

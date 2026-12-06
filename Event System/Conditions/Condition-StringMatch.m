@@ -11,7 +11,9 @@
 #import "AtlantisState.h"
 #import "NSStringExtensions.h"
 
-@implementation Condition_StringMatch
+@implementation Condition_StringMatch {
+    NSArray *_configurationNibObjects;
+}
 
 #pragma mark Initialization
 
@@ -51,6 +53,10 @@
 
 - (void) dealloc
 {
+    [_rdActualText setDelegate:nil];
+    [_rdPatternType setTarget:nil];
+    [_rdPatternType setAction:NULL];
+    [_configurationNibObjects release];
     [_rdPattern release];
     [super dealloc];
 }
@@ -153,13 +159,16 @@
 
 - (void) patternTypeChanged:(id) sender
 {
-    int patternType = [_rdPatternType indexOfItem:[_rdPatternType selectedItem]];
+    NSInteger patternType = [_rdPatternType indexOfSelectedItem];
+    if (patternType < RDPatternBeginsWith || patternType > RDPatternRegexp) {
+        return;
+    }
     NSString *patternString = [_rdPattern pattern];
     
     if (!patternString)
         patternString = [NSString string];
     
-    RDStringPattern *pattern = [RDStringPattern patternWithString:patternString type:patternType];
+    RDStringPattern *pattern = [RDStringPattern patternWithString:patternString type:(int)patternType];
     
     [_rdPattern release];
     _rdPattern = [pattern retain];
@@ -168,7 +177,10 @@
 - (NSView *) conditionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"CondConf_StringMatch" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"CondConf_StringMatch" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
 
     [_rdActualText setDelegate:self];

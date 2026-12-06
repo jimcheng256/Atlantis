@@ -10,10 +10,12 @@
 #import "EventEditor.h"
 #import "EventCollection.h"
 #import "AliasEvent.h"
-#import "ActionPicker.h"
 #import "BaseAction.h"
 #import "ActionClasses.h"
 #import "RDAtlantisMainController.h"
+
+@interface WorldAliasEditor () <EventEditorDelegate>
+@end
 
 @implementation WorldAliasEditor
 
@@ -28,6 +30,8 @@
     if (self) {
         _rdEventEditor = [[EventEditor alloc] init];
         _rdEventEditor.confirmsEventRemoval = YES;
+        _rdEventEditor.confirmsConditionRemoval = YES;
+        _rdEventEditor.confirmsActionRemoval = YES;
         [_rdEventEditor setDelegate:self];
         _rdAliases = nil;
         EventCollection *events = [prefs preferenceForKey:@"atlantis.aliases" withCharacter:character fallback:NO];
@@ -35,6 +39,7 @@
             _rdAliases = [events retain];
         else
             _rdAliases = [[EventCollection alloc] init];
+        _rdAliasesStored = (events != nil);
         
         [_rdEventEditor setDataRepresentation:_rdAliases];
         [_rdEventEditor setNameColumnTitle:@"Alias"];
@@ -45,7 +50,10 @@
 
 - (void) dealloc
 {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [self commitOnTeardown];
     [_rdAliases release];
+    _rdAliases = nil;
     [_rdEventEditor release];
     [super dealloc];
 }
@@ -65,10 +73,20 @@
     if ([self shouldUpdateForNotification:notification]) {
         EventCollection *collection = [[self preferences] preferenceForKey:@"atlantis.aliases" withCharacter:[self character] fallback:NO];
         if (collection && (collection != _rdAliases)) {
-            [_rdEventEditor setDataRepresentation:_rdAliases];
+            [collection retain];
             [_rdAliases release];
-            _rdAliases = [collection retain];
+            _rdAliases = collection;
+            [_rdEventEditor setDataRepresentation:_rdAliases];
         }
+        else if (!collection && _rdAliasesStored) {
+            // Another writer removed the collection this tab loaded. Adopt the
+            // removal rather than saving the old collection back at commit.
+            // A world that never had one keeps the collection being built.
+            [_rdAliases release];
+            _rdAliases = [[EventCollection alloc] init];
+            [_rdEventEditor setDataRepresentation:_rdAliases];
+        }
+        _rdAliasesStored = (collection != nil);
     }
 }
 
@@ -82,7 +100,7 @@
         [event eventAddAction:action];
     }
     [_rdEventEditor updateDataRepresentation];
-    [_rdEventEditor tableViewSelectionDidChange:nil];
+    [_rdEventEditor refreshSelection];
     [self noteUpdate];
 }
 
@@ -93,23 +111,9 @@
 
 - (NSArray *) actions
 {
-    return [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeAlias];
+    return [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeAlias] ?: @[];
 }
 
-
-- (void) addEventAction:(id <EventDataProtocol>)event
-{
-    ActionPicker *picker = [ActionPicker sharedPanel];
-
-    NSArray *actions = [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeAlias];
-    
-    [picker runSheetModalForWindow:[[_rdEventEditor editorView] window] actions:actions target:self contect:event];
-}
-
-- (void) addEventCondition:(id <EventDataProtocol>)event
-{
-
-}
 
 - (void) addEvent
 {
@@ -125,7 +129,9 @@
 
 - (void) finalCommit
 {
-    if (_rdAliases && [[_rdAliases events] count])
+    if (!_rdAliases)
+        return;
+    if ([[_rdAliases events] count])
         [[self preferences] setPreference:_rdAliases forKey:@"atlantis.aliases" withCharacter:[self character]];
     else
         [[self preferences] removePreferenceForKey:@"atlantis.aliases" withCharacter:[self character]];

@@ -37,13 +37,13 @@
     NSFont *bolditalicfont;
     NSArray *colors;
     NSFont *basefont;
-    int pos = 0;
+    NSUInteger pos = 0;
     
     if (defaultFont) {
         basefont = defaultFont;
     }
     else {
-        basefont = [NSFont controlContentFontOfSize:[NSFont systemFontSizeForControlSize:NSSmallControlSize]];
+        basefont = [NSFont controlContentFontOfSize:[NSFont systemFontSizeForControlSize:NSControlSizeSmall]];
     }
     
     colors = [world preferenceForKey:@"atlantis.colors.ansi"];
@@ -473,7 +473,7 @@
             [textblock replaceOccurrencesOfString:@"\r" withString:@"<BR/>" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
 
             if (link) {
-                textblock = [[NSString stringWithFormat:@"<link %@>%@</link>", link, textblock] retain];
+                [textblock setString:[NSString stringWithFormat:@"<link %@>%@</link>", link, textblock]];
             }
 
             [result appendString:textblock];

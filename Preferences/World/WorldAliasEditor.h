@@ -15,6 +15,7 @@
 @interface WorldAliasEditor : WorldConfigurationTab {
 
     EventCollection             *_rdAliases;
+    BOOL                         _rdAliasesStored;
     EventEditor                 *_rdEventEditor;
 
 }

@@ -11,6 +11,17 @@
 
 @implementation RDAtlantisConditionItem
 
+- (void) viewDidMoveToSuperview
+{
+    [super viewDidMoveToSuperview];
+    if (![self superview]) {
+        // The condition owns its reusable view after the row is discarded.
+        [self setMainContentView:nil];
+        [self setAlternateContentView:nil];
+        _rdCondition = nil;
+    }
+}
+
 - (id <EventConditionProtocol>) itemCondition
 {
     return _rdCondition;
@@ -25,6 +36,18 @@
 @end
 
 @implementation RDAtlantisActionItem
+
+- (void) viewDidMoveToSuperview
+{
+    [super viewDidMoveToSuperview];
+    if (![self superview]) {
+        // The action owns its reusable view after the row is discarded.
+        [self setMainContentView:nil];
+        [self setAlternateContentView:nil];
+        _rdAction = nil;
+    }
+}
+
 
 - (id <EventActionProtocol>) itemAction
 {

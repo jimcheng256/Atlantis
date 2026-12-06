@@ -27,5 +27,6 @@
 
 - (id) initWithState:(AtlantisState *)state;
 - (BOOL) openPanel;
+- (BOOL) openPanelForWindow:(NSWindow *)window NS_SWIFT_NAME(open(in:));
 
 @end

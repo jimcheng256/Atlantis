@@ -12,7 +12,9 @@
 #import "NSStringExtensions.h"
 #import "RDAtlantisWorldInstance.h"
 
-@implementation Action_SetTempVar
+@implementation Action_SetTempVar {
+    NSArray *_configurationNibObjects;
+}
 
 - (id) init
 {
@@ -27,6 +29,11 @@
 
 - (void) dealloc
 {
+    [_rdVariableNameField setDelegate:nil];
+    [_rdVariableValueField setDelegate:nil];
+    [_rdVariableTypeField setTarget:nil];
+    [_rdVariableTypeField setAction:NULL];
+    [_configurationNibObjects release];
     [_rdVariableType release];
     [_rdVariableName release];
     [_rdVariableValue release];
@@ -120,15 +127,22 @@
 
 - (void) variableTypeChanged:(id) sender
 {
+    NSInteger selected = [_rdVariableTypeField indexOfSelectedItem];
+    if (selected < 0 || selected > 2)
+        return;
+
     [_rdVariableType release];
-    _rdVariableType = [[NSNumber numberWithInt:[_rdVariableTypeField indexOfSelectedItem]] retain];
+    _rdVariableType = [[NSNumber numberWithInt:(int)selected] retain];
 }
 
 
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_SetTempVar" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_SetTempVar" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
     
     [_rdVariableNameField setDelegate:self];

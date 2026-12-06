@@ -22,7 +22,7 @@
 {
     self = [super initWithWorld:prefs forCharacter:character];
     if (self) {
-        [NSBundle loadNibNamed:@"WorldConf_Highlights" owner:self];
+        [self loadConfigurationNibNamed:@"WorldConf_Highlights"];
 
         [[_rdHighlightTypeColumn dataCell] removeAllItems];
         [[_rdHighlightTypeColumn dataCell] addItemWithTitle:@"begins with"];
@@ -57,10 +57,16 @@
 
 - (void) dealloc
 {
-    // The superclass calls finalCommit during teardown.
-    NSMutableArray *highlights = _rdHighlights;
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [self commitOnTeardown];
+    [self finishEditing];
+    [_rdHighlightsTable setDelegate:nil];
+    [_rdHighlightsTable setDataSource:nil];
+    [_rdHighlightPattern setDelegate:nil];
+    [_rdForegroundColorWell deactivate];
+    [_rdBackgroundColorWell deactivate];
+    [_rdHighlights release];
     [super dealloc];
-    [highlights release];
 }
 
 - (NSString *) configTabName
@@ -102,7 +108,12 @@
 
 - (void)tableViewSelectionDidChange:(NSNotification *)aNotification
 {
-    int row = [_rdHighlightsTable selectedRow];
+    [self refreshSelection];
+}
+
+- (void)refreshSelection
+{
+    NSInteger row = [_rdHighlightsTable selectedRow];
     
     if (row != -1) {
         HighlightEvent *event = [_rdHighlights objectAtIndex:row];
@@ -118,22 +129,22 @@
         NSColor *bg = [event background];
         
         if (fg) {
-            [_rdHighlightUseFgButton setState:NSOnState];
+            [_rdHighlightUseFgButton setState:NSControlStateValueOn];
             [_rdForegroundColorWell setEnabled:YES];
             [_rdForegroundColorWell setColor:fg];
         }
         else {
-            [_rdHighlightUseFgButton setState:NSOffState];
+            [_rdHighlightUseFgButton setState:NSControlStateValueOff];
             [_rdForegroundColorWell setEnabled:NO];
         }
 
         if (bg) {
-            [_rdHighlightUseBgButton setState:NSOnState];
+            [_rdHighlightUseBgButton setState:NSControlStateValueOn];
             [_rdBackgroundColorWell setEnabled:YES];
             [_rdBackgroundColorWell setColor:bg];
         }
         else {
-            [_rdHighlightUseBgButton setState:NSOffState];
+            [_rdHighlightUseBgButton setState:NSControlStateValueOff];
             [_rdBackgroundColorWell setEnabled:NO];
         }
         
@@ -158,12 +169,12 @@
 
 #pragma mark Table Data Source
 
-- (int) numberOfRowsInTableView:(NSTableView *)tableView
+- (NSInteger) numberOfRowsInTableView:(NSTableView *)tableView
 {
-    return [_rdHighlights count];
+    return (NSInteger)[_rdHighlights count];
 }
 
-- (id)tableView:(NSTableView *)aTableView objectValueForTableColumn:(NSTableColumn *)aTableColumn row:(int)rowIndex
+- (id)tableView:(NSTableView *)aTableView objectValueForTableColumn:(NSTableColumn *)aTableColumn row:(NSInteger)rowIndex
 {
     HighlightEvent *tempevent = [_rdHighlights objectAtIndex:rowIndex];
     
@@ -185,7 +196,7 @@
     return nil;
 }
 
-- (void)tableView:(NSTableView *)aTableView setObjectValue:(id)anObject forTableColumn:(NSTableColumn *)aTableColumn row:(int)rowIndex
+- (void)tableView:(NSTableView *)aTableView setObjectValue:(id)anObject forTableColumn:(NSTableColumn *)aTableColumn row:(NSInteger)rowIndex
 {
     HighlightEvent *tempevent = [_rdHighlights objectAtIndex:rowIndex];
     
@@ -201,7 +212,7 @@
         
         if (newPattern) {
             [tempevent setPattern:newPattern];
-            [self tableViewSelectionDidChange:nil];
+            [self refreshSelection];
         }            
     }
 }
@@ -210,7 +221,7 @@
 
 - (void) controlTextDidEndEditing:(NSNotification *) notification
 {
-    int row = [_rdHighlightsTable selectedRow];
+    NSInteger row = [_rdHighlightsTable selectedRow];
     
     if (row != -1) {
         HighlightEvent *event = [_rdHighlights objectAtIndex:row];
@@ -234,9 +245,9 @@
     
     [_rdHighlights addObject:event];
     [_rdHighlightsTable reloadData];
-    int row = [_rdHighlights indexOfObject:event];
+    NSUInteger row = [_rdHighlights indexOfObject:event];
     if (row != NSNotFound) {
-        [_rdHighlightsTable selectRow:row byExtendingSelection:NO];
+        [_rdHighlightsTable selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
     }
 }
 
@@ -271,12 +282,12 @@
 
 - (IBAction) toggleForeground:(id) sender
 {
-    int row = [_rdHighlightsTable selectedRow];
+    NSInteger row = [_rdHighlightsTable selectedRow];
     
     if (row != -1) {
         HighlightEvent *event = [_rdHighlights objectAtIndex:row];
 
-        if ([_rdHighlightUseFgButton state] == NSOnState) {
+        if ([_rdHighlightUseFgButton state] == NSControlStateValueOn) {
             NSColor *tempFg = [_rdForegroundColorWell color];
     
             [_rdForegroundColorWell setEnabled:YES];
@@ -294,12 +305,12 @@
 
 - (IBAction) toggleBackground:(id) sender
 {
-    int row = [_rdHighlightsTable selectedRow];
+    NSInteger row = [_rdHighlightsTable selectedRow];
     
     if (row != -1) {
         HighlightEvent *event = [_rdHighlights objectAtIndex:row];
 
-        if ([_rdHighlightUseBgButton state] == NSOnState) {
+        if ([_rdHighlightUseBgButton state] == NSControlStateValueOn) {
             NSColor *tempBg = [_rdBackgroundColorWell color];
     
             [_rdBackgroundColorWell setEnabled:YES];
@@ -318,15 +329,17 @@
 
 - (IBAction) changePatternType:(id) sender
 {
-    int row = [_rdHighlightsTable selectedRow];
+    NSInteger row = [_rdHighlightsTable selectedRow];
     
     if (row != -1) {
-        HighlightEvent *event = [_rdHighlights objectAtIndex:row];
+        NSInteger position = [_rdHighlightTypeButton indexOfSelectedItem];
+        if (position < RDPatternBeginsWith || position > RDPatternRegexp) {
+            return;
+        }
 
-        int position = [_rdHighlightTypeButton indexOfItem:[_rdHighlightTypeButton selectedItem]];
-        
-        RDStringPattern *newPattern = 
-            [RDStringPattern patternWithString:[[event pattern] pattern] type:position];
+        HighlightEvent *event = [_rdHighlights objectAtIndex:row];
+        RDStringPattern *newPattern =
+            [RDStringPattern patternWithString:[[event pattern] pattern] type:(int)position];
         [event setPattern:newPattern];
         [_rdHighlightsTable reloadData];
         [self finalCommit];
@@ -335,7 +348,7 @@
 
 - (IBAction) changeColor:(id) sender
 {
-    int row = [_rdHighlightsTable selectedRow];
+    NSInteger row = [_rdHighlightsTable selectedRow];
     
     if (row != -1) {
         HighlightEvent *event = [_rdHighlights objectAtIndex:row];

@@ -28,24 +28,29 @@
 
 - (void) dealloc
 {
+    [_rdLogfiles release];
+    [_rdNibObjects release];
     [_rdState release];
     [super dealloc];
 }
 
-- (void)sheetDidEnd:(NSWindow *)sheet returnCode:(int)returnCode  contextInfo:(void  *)contextInfo
-{
-    // TODO: Unload Bundle?
-    [_rdTableView setDataSource:nil];
-}
-
 - (void) openPanel
 {
-    if ([NSBundle loadNibNamed:@"LogClosePanel" owner:self])
-    {
-        _rdLogfiles = [[_rdState world] logfiles];
-        [_rdTableView setDataSource:self];
-        [NSApp beginSheet:_rdCloserView modalForWindow:[NSApp keyWindow] modalDelegate:self didEndSelector:@selector(sheetDidEnd:returnCode:contextInfo:) contextInfo:nil];
-    }
+    [self openPanelForWindow:[NSApp keyWindow]];
+}
+
+- (void)openPanelForWindow:(NSWindow *)parent
+{
+    NSArray *topLevelObjects = nil;
+    if (!parent || ![[NSBundle mainBundle] loadNibNamed:@"LogClosePanel" owner:self topLevelObjects:&topLevelObjects])
+        return;
+
+    _rdNibObjects = [topLevelObjects retain];
+    _rdLogfiles = [[[_rdState world] logfiles] copy];
+    [_rdTableView setDataSource:self];
+    [parent beginSheet:_rdCloserView completionHandler:^(NSModalResponse response) {
+        [_rdTableView setDataSource:nil];
+    }];
 }
 
 - (void) closeLogs:(id) sender
@@ -53,44 +58,30 @@
     NSIndexSet *logsToClose = [_rdTableView selectedRowIndexes];
     
     NSUInteger nextToClose = [logsToClose firstIndex];
-
-    NSMutableArray *closers = [[NSMutableArray alloc] init];
-    
-    while (nextToClose != NSNotFound) {
+    while (nextToClose != NSNotFound && nextToClose < [_rdLogfiles count]) {
         RDLogType *log = [_rdLogfiles objectAtIndex:nextToClose];
-        [closers addObject:log];
+        if ([log isOpen])
+            [[_rdState world] removeLogfile:log];
         nextToClose = [logsToClose indexGreaterThanIndex:nextToClose];
     }
-    
-    NSEnumerator *logEnum = [closers objectEnumerator];
-    RDLogType *logWalk;
-    
-    while (logWalk = [logEnum nextObject]) {
-        [logWalk closeFile];
-        [[_rdState world] removeLogfile:logWalk];
-    }
 
-    [_rdCloserView orderOut:nil];
-    [NSApp endSheet:_rdCloserView];
-    [closers release];
+    [[_rdCloserView sheetParent] endSheet:_rdCloserView];
 }
 
 - (void) cancelLogs:(id) sender
 {
-    // Nothing of interest, la.
-    [_rdCloserView orderOut:nil];
-    [NSApp endSheet:_rdCloserView];
+    [[_rdCloserView sheetParent] endSheet:_rdCloserView];
 }
 
-- (int)numberOfRowsInTableView:(NSTableView *)aTableView
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)aTableView
 {
     return [_rdLogfiles count];
 }
 
-- (id)tableView:(NSTableView *)aTableView objectValueForTableColumn:(NSTableColumn *)aTableColumn row:(int)rowIndex
+- (id)tableView:(NSTableView *)aTableView objectValueForTableColumn:(NSTableColumn *)aTableColumn row:(NSInteger)rowIndex
 {
     if ([[aTableColumn identifier] isEqualToString:@"logNum"]) {
-        return [NSString stringWithFormat:@"%d", rowIndex];
+        return [NSString stringWithFormat:@"%ld", (long)rowIndex];
     }
     else if ([[aTableColumn identifier] isEqualToString:@"logName"]) {
         RDLogType *logObj = [_rdLogfiles objectAtIndex:rowIndex];

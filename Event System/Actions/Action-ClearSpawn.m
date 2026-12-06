@@ -11,7 +11,9 @@
 #import "RDAtlantisSpawn.h"
 #import "NSStringExtensions.h"
 
-@implementation Action_ClearSpawn
+@implementation Action_ClearSpawn {
+    NSArray *_configurationNibObjects;
+}
 
 - (id) init
 {
@@ -24,6 +26,8 @@
 
 - (void) dealloc
 {
+    [_rdActualTargetSpawn setDelegate:nil];
+    [_configurationNibObjects release];
     [_rdTarget release];
     [super dealloc];
 }
@@ -101,7 +105,10 @@
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_ClearSpawn" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_ClearSpawn" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
     
     [_rdActualTargetSpawn setDelegate:self];
@@ -110,7 +117,7 @@
         [_rdActualTargetSpawn setStringValue:_rdTarget];
     else {
         [_rdActualTargetSpawn setStringValue:@"%{event.spawn}"];
-        _rdTarget = [[NSString stringWithString:@"%{event.spawn}"] retain];
+        _rdTarget = [@"%{event.spawn}" retain];
     }
     
     return _rdInternalConfigurationView;

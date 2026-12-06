@@ -252,7 +252,7 @@
         return NSOrderedAscending;
 }
 
-- (int)numberOfRowsInTableView:(NSTableView *)aTableView
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)aTableView
 {
     NSMutableArray *array = nil;
 
@@ -264,12 +264,12 @@
     }
     
     if (array)
-        return [array count];
+        return (NSInteger)[array count];
         
     return 0;    
 }
 
-- (id)tableView:(NSTableView *)aTableView objectValueForTableColumn:(NSTableColumn *)aTableColumn row:(int)rowIndex
+- (id)tableView:(NSTableView *)aTableView objectValueForTableColumn:(NSTableColumn *)aTableColumn row:(NSInteger)rowIndex
 {
     NSMutableArray *array = nil;
 
@@ -283,7 +283,7 @@
     if (!array)
         return nil;
         
-    if ((rowIndex < 0) || (rowIndex >= [array count]))
+    if (rowIndex < 0 || (NSUInteger)rowIndex >= [array count])
         return nil;
 
     RDStringPattern *pattern = [array objectAtIndex:rowIndex];
@@ -298,7 +298,7 @@
     return nil;
 }
 
-- (void)tableView:(NSTableView *)aTableView setObjectValue:(id)anObject forTableColumn:(NSTableColumn *)aTableColumn row:(int)rowIndex
+- (void)tableView:(NSTableView *)aTableView setObjectValue:(id)anObject forTableColumn:(NSTableColumn *)aTableColumn row:(NSInteger)rowIndex
 {
     NSMutableArray *array = nil;
 
@@ -312,7 +312,7 @@
     if (!array)
         return;
         
-    if ((rowIndex < 0) || (rowIndex >= [array count]))
+    if (rowIndex < 0 || (NSUInteger)rowIndex >= [array count])
         return;
 
     RDStringPattern *pattern = [array objectAtIndex:rowIndex];
@@ -346,7 +346,7 @@
 {
     self = [super initWithWorld:prefs forCharacter:character];
     if (self) {
-        [NSBundle loadNibNamed:@"WorldConf_Spawns" owner:self];
+        [self loadConfigurationNibNamed:@"WorldConf_Spawns"];
         
         _rdRootSpawn = [[WorldSpawnRecord alloc] init];
         
@@ -381,6 +381,18 @@
 
 - (void) dealloc
 {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [self commitOnTeardown];
+    [self finishEditing];
+    [_rdPatternList setDelegate:nil];
+    [_rdPatternList setDataSource:nil];
+    [_rdExceptionList setDelegate:nil];
+    [_rdExceptionList setDataSource:nil];
+    [_rdSpawnList setDelegate:nil];
+    [_rdSpawnList setDataSource:nil];
+    [_rdPriority setDelegate:nil];
+    [_rdLineField setDelegate:nil];
+    [_rdPrefixField setDelegate:nil];
     [_rdRootSpawn release];
     [super dealloc];
 }
@@ -507,24 +519,25 @@
 - (void) worldWasUpdated:(NSNotification *)notification
 {
     if ([self shouldUpdateForNotification:notification]) {
+        // The main spawn's settings are separate keys, saved whether or not
+        // any child spawns exist, so load them before the spawn dictionary.
+        NSNumber *mainWeight = [[self preferences] preferenceForKey:@"atlantis.mainview.weight" withCharacter:[self character] fallback:NO];
+        NSNumber *mainActivity = [[self preferences] preferenceForKey:@"atlantis.mainview.activity" withCharacter:[self character] fallback:NO];
+        NSNumber *mainLines = [[self preferences] preferenceForKey:@"atlantis.mainview.lines" withCharacter:[self character] fallback:NO];
+        NSNumber *mainStatus = [[self preferences] preferenceForKey:@"atlantis.mainview.statusBar" withCharacter:[self character] fallback:NO];
+
+        if (mainWeight)
+            [_rdRootSpawn setWeight:[mainWeight intValue]];
+        if (mainActivity)
+            [_rdRootSpawn setActivity:[mainActivity boolValue]];
+        if (mainLines)
+            [_rdRootSpawn setLines:[mainLines intValue]];
+        if (mainStatus)
+            [_rdRootSpawn setStatusBar:[mainStatus boolValue]];
+
         NSDictionary *spawns = [[self preferences] preferenceForKey:@"atlantis.spawns" withCharacter:[self character] fallback:NO];
         if (spawns) {
             [_rdRootSpawn removeAllSpawns];
-            
-            NSNumber *mainWeight = [[self preferences] preferenceForKey:@"atlantis.mainview.weight" withCharacter:[self character] fallback:NO];
-            NSNumber *mainActivity = [[self preferences] preferenceForKey:@"atlantis.mainview.activity" withCharacter:[self character] fallback:NO];
-            NSNumber *mainLines = [[self preferences] preferenceForKey:@"atlantis.mainview.lines" withCharacter:[self character] fallback:NO];
-            NSNumber *mainStatus = [[self preferences] preferenceForKey:@"atlantis.mainview.statusBar" withCharacter:[self character] fallback:NO];
-            
-            if (mainWeight)
-                [_rdRootSpawn setWeight:[mainWeight intValue]];
-            if (mainActivity)
-                [_rdRootSpawn setActivity:[mainActivity boolValue]];
-            if (mainLines)
-                [_rdRootSpawn setLines:[mainLines intValue]];
-            if (mainStatus) 
-                [_rdRootSpawn setStatusBar:[mainStatus boolValue]];
-                
             [_rdRootSpawn setName:[[self preferences] basePathForCharacter:[self character]]];
         
             NSEnumerator *spawnEnum = [spawns objectEnumerator];
@@ -551,6 +564,7 @@
                     [record setExceptions:exceptions];
                     [record setLines:lines];
                     [record setPrefix:[spawn prefix]];
+                    [record setStatusBar:[spawn statusBar]];
                 }
                 else {
                     WorldSpawnRecord *parent = nil;
@@ -572,6 +586,7 @@
                     [record setPatterns:patterns];
                     [record setExceptions:exceptions];
                     [record setPrefix:[spawn prefix]];
+                    [record setStatusBar:[spawn statusBar]];
                     
                     if (parent) {
                         [parent addSpawn:record];
@@ -583,12 +598,12 @@
                 }
             }
             [_rdSpawnList reloadData];
-            [self outlineViewSelectionDidChange:nil];        
+            [self refreshOutlineSelection];
         }
         else {
             [_rdRootSpawn setName:[[self preferences] basePathForCharacter:[self character]]];
             [_rdSpawnList reloadData];
-            [self outlineViewSelectionDidChange:nil];        
+            [self refreshOutlineSelection];
         }
     }
 }
@@ -615,14 +630,14 @@
     [super finalCommit];
 }
 
-- (void) buildSpawnDictionary:(NSMutableDictionary *)dict atPath:(NSMutableString *)path withSpawn:(WorldSpawnRecord *)spawn
+- (void) buildSpawnDictionary:(NSMutableDictionary *)dict atPath:(NSString *)path withSpawn:(WorldSpawnRecord *)spawn
 {
     if (spawn != _rdRootSpawn) {
         RDSpawnConfigRecord *realSpawn;
     
         realSpawn = [[RDSpawnConfigRecord alloc] initWithPath:[NSString stringWithString:path] forPatterns:[spawn patterns] withExceptions:[spawn exceptions] weight:[spawn weight] defaultsActive:[spawn activity] activePatterns:nil maxLines:[spawn lines] prefix:[spawn prefix] statusBar:[spawn statusBar]];
         [dict setObject:realSpawn forKey:[NSString stringWithString:path]];
-//        [realSpawn release];
+        [realSpawn release];
     }
     
     if ([[spawn subSpawns] count]) {
@@ -652,12 +667,12 @@
 
 #pragma mark Outline Data Source
 
-- (int)outlineView:(NSOutlineView *)outlineView numberOfChildrenOfItem:(id)item
+- (NSInteger)outlineView:(NSOutlineView *)outlineView numberOfChildrenOfItem:(id)item
 {
     WorldSpawnRecord *record = (WorldSpawnRecord *)item;
     
     if (record)
-        return [[record subSpawns] count];
+        return (NSInteger)[[record subSpawns] count];
     else
         return 1;
 }
@@ -672,7 +687,7 @@
     return NO;
 }
 
-- (id)outlineView:(NSOutlineView *)outlineView child:(int)index ofItem:(id)item
+- (id)outlineView:(NSOutlineView *)outlineView child:(NSInteger)index ofItem:(id)item
 {
     WorldSpawnRecord *record = (WorldSpawnRecord *)item;
     
@@ -680,7 +695,7 @@
         NSArray *array = [record subSpawns];
         
         if (array) {
-            if ((index < 0) || (index >= [array count]))
+            if (index < 0 || (NSUInteger)index >= [array count])
                 return nil;
             
             return [array objectAtIndex:index];        
@@ -702,10 +717,9 @@
 
 - (void) reloadKeepingSelection
 {
-    int row;
     WorldSpawnRecord *spawn = nil;
     
-    row = [_rdSpawnList selectedRow];
+    NSInteger row = [_rdSpawnList selectedRow];
     if (row != -1) {
         spawn = [_rdSpawnList itemAtRow:row];
     }
@@ -716,10 +730,10 @@
     if (spawn) {
         row = [_rdSpawnList rowForItem:spawn];
         if (row != -1) {
-            [_rdSpawnList selectRow:row byExtendingSelection:NO];
+            [_rdSpawnList selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
         }
     }
-    [self outlineViewSelectionDidChange:nil];
+    [self refreshOutlineSelection];
 }
 
 - (void)outlineView:(NSOutlineView *)outlineView setObjectValue:(id)object forTableColumn:(NSTableColumn *)tableColumn byItem:(id)item
@@ -738,7 +752,7 @@
 
 - (WorldSpawnRecord *) currentSelectedSpawn
 {
-    int selected = [_rdSpawnList selectedRow];
+    NSInteger selected = [_rdSpawnList selectedRow];
     
     if (selected != -1) {
         return [_rdSpawnList itemAtRow:selected];
@@ -754,7 +768,12 @@
 
 - (void)outlineViewSelectionDidChange:(NSNotification *)notification
 {
-    int selected = [_rdSpawnList selectedRow];
+    [self refreshOutlineSelection];
+}
+
+- (void)refreshOutlineSelection
+{
+    NSInteger selected = [_rdSpawnList selectedRow];
     
     if (selected != -1) {
         WorldSpawnRecord *record = [_rdSpawnList itemAtRow:selected];
@@ -800,10 +819,10 @@
             [_rdPrefixField setStringValue:@""];
         
         [_rdActivityButton setState:
-            ([record activity] ? NSOnState : NSOffState)];
+            ([record activity] ? NSControlStateValueOn : NSControlStateValueOff)];
         [_rdActivityButton setEnabled:YES];
         [_rdStatusbarButton setState:
-            ([record statusBar] ? NSOnState : NSOffState)];
+            ([record statusBar] ? NSControlStateValueOn : NSControlStateValueOff)];
         [_rdStatusbarButton setEnabled:YES];
         return;
     }
@@ -826,9 +845,9 @@
     [_rdPrefixField setStringValue:@""];
     [_rdPrefixField setEnabled:NO];
     [_rdActivityButton setEnabled:NO];
-    [_rdActivityButton setState:NSOffState];
+    [_rdActivityButton setState:NSControlStateValueOff];
     [_rdStatusbarButton setEnabled:NO];
-    [_rdStatusbarButton setState:NSOffState];
+    [_rdStatusbarButton setState:NSControlStateValueOff];
 }
 
 #pragma mark Table Delegate
@@ -926,13 +945,13 @@
     else
         [_rdSpawnList expandItem:_rdRootSpawn];
     
-    int row = [_rdSpawnList rowForItem:newSpawn];
+    NSInteger row = [_rdSpawnList rowForItem:newSpawn];
     if (row != -1) {
-        [_rdSpawnList selectRow:row byExtendingSelection:NO];
+        [_rdSpawnList selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
         [_rdSpawnList editColumn:0 row:row withEvent:nil select:YES];
     }
     
-//    [newSpawn release];
+    [newSpawn release];
 }
 
 - (void) traverseAndRemove:(WorldSpawnRecord *) record within:(WorldSpawnRecord *)parent
@@ -954,55 +973,46 @@
     [record release];
 }
 
-- (void) askQuestion:(NSString *) question info:(NSString *) info action:(SEL)selector context:(void *) context
-{
-    NSAlert *alert =
-        [NSAlert alertWithMessageText:question defaultButton:@"Yes" alternateButton:@"No" otherButton:nil informativeTextWithFormat:info];
-        
-    NSArray *buttons = [alert buttons];
-    NSButton *noButton = [buttons objectAtIndex:1];
-    [noButton setKeyEquivalent:@"\e"];
-        
-    [alert beginSheetModalForWindow:[_rdSpawnList window] modalDelegate:self didEndSelector:selector contextInfo:context];
-}
-
-- (void)handleRemoveResult:(NSAlert *)alert returnCode:(int)returnCode  contextInfo:(void  *)contextInfo
-{
-    NSNumber *rowNum = (NSNumber *)contextInfo;
-    int row = [rowNum intValue];
-    
-    if ((row != -1) && (returnCode == NSAlertDefaultReturn)) {
-        WorldSpawnRecord *current = [_rdSpawnList itemAtRow:row];
-        if (row != -1) {
-            [_rdSpawnList deselectRow:row];
-        }
-        [self traverseAndRemove:current];
-        [_rdSpawnList reloadData];
-    }
-    [rowNum release];
-}
-
 - (IBAction) removeSpawn:(id) sender
 {
-    [[_rdSpawnList window] makeFirstResponder:[_rdSpawnList window]];
-    int row = [_rdSpawnList selectedRow];
-    NSNumber *current = [NSNumber numberWithInt:row];
+    NSWindow *window = [_rdSpawnList window];
+    if (!window)
+        return;
 
-    [self askQuestion:@"Really Remove?" info:@"Removing this spawn or folder will remove it and all its children." action:@selector(handleRemoveResult:returnCode:contextInfo:) context:current];
+    [window makeFirstResponder:window];
+    WorldSpawnRecord *record = [self currentSelectedSpawn];
+    if (!record || record == _rdRootSpawn)
+        return;
+
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setMessageText:@"Really Remove?"];
+    [alert setInformativeText:@"Removing this spawn or folder will remove it and all its children."];
+    [alert addButtonWithTitle:@"Yes"];
+    NSButton *cancel = [alert addButtonWithTitle:@"No"];
+    [cancel setKeyEquivalent:@"\e"];
+    [alert beginSheetModalForWindow:window completionHandler:^(NSModalResponse response) {
+        if (response == NSAlertFirstButtonReturn) {
+            NSInteger row = [_rdSpawnList rowForItem:record];
+            if (row != -1)
+                [_rdSpawnList deselectRow:row];
+            [self traverseAndRemove:record];
+            [_rdSpawnList reloadData];
+        }
+    }];
 }
 
 - (IBAction) toggleActivity:(id) sender
 {
     WorldSpawnRecord *current = [self currentSelectedSpawn];
 
-    [current setActivity:([_rdActivityButton state] == NSOnState)];
+    [current setActivity:([_rdActivityButton state] == NSControlStateValueOn)];
 }
 
 - (IBAction) toggleStatusBar:(id) sender
 {
     WorldSpawnRecord *current = [self currentSelectedSpawn];
 
-    [current setStatusBar:([_rdStatusbarButton state] == NSOnState)];
+    [current setStatusBar:([_rdStatusbarButton state] == NSControlStateValueOn)];
 }
 
 
@@ -1017,10 +1027,10 @@
     [patterns addObject:pattern];
     [current setPatterns:[NSArray arrayWithArray:patterns]];
     [_rdPatternList reloadData];
-    int row = [patterns indexOfObject:pattern];
+    NSUInteger row = [patterns indexOfObject:pattern];
     if (row != NSNotFound) {
-        [_rdPatternList selectRow:row byExtendingSelection:NO];
-        [_rdPatternList editColumn:1 row:row withEvent:nil select:YES];
+        [_rdPatternList selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+        [_rdPatternList editColumn:1 row:(NSInteger)row withEvent:nil select:YES];
     }
     [patterns release];
 }
@@ -1031,14 +1041,12 @@
 
     WorldSpawnRecord *current = [self currentSelectedSpawn];
 
-    NSMutableArray *patterns = [[current patterns] mutableCopy];
-    int position = [_rdPatternList selectedRow];
-    
-    if (position < 0)
+    NSArray *currentPatterns = [current patterns];
+    NSInteger position = [_rdPatternList selectedRow];
+    if (position < 0 || (NSUInteger)position >= [currentPatterns count])
         return;
-    if (position >= [patterns count])
-        return;
-        
+
+    NSMutableArray *patterns = [currentPatterns mutableCopy];
     [patterns removeObjectAtIndex:position];
     [current setPatterns:[NSArray arrayWithArray:patterns]];
     [_rdPatternList reloadData];
@@ -1056,10 +1064,10 @@
     [patterns addObject:pattern];
     [current setExceptions:[NSArray arrayWithArray:patterns]];
     [_rdExceptionList reloadData];
-    int row = [patterns indexOfObject:pattern];
+    NSUInteger row = [patterns indexOfObject:pattern];
     if (row != NSNotFound) {
-        [_rdExceptionList selectRow:row byExtendingSelection:NO];
-        [_rdExceptionList editColumn:1 row:row withEvent:nil select:YES];
+        [_rdExceptionList selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+        [_rdExceptionList editColumn:1 row:(NSInteger)row withEvent:nil select:YES];
     }
     [patterns release];
 }
@@ -1070,14 +1078,12 @@
 
     WorldSpawnRecord *current = [self currentSelectedSpawn];
     
-    NSMutableArray *patterns = [[current exceptions] mutableCopy];
-    int position = [_rdExceptionList selectedRow];
-    
-    if (position < 0)
+    NSArray *currentExceptions = [current exceptions];
+    NSInteger position = [_rdExceptionList selectedRow];
+    if (position < 0 || (NSUInteger)position >= [currentExceptions count])
         return;
-    if (position >= [patterns count])
-        return;
-        
+
+    NSMutableArray *patterns = [currentExceptions mutableCopy];
     [patterns removeObjectAtIndex:position];
     [current setExceptions:[NSArray arrayWithArray:patterns]];
     [_rdExceptionList reloadData];

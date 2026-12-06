@@ -21,20 +21,53 @@
 #import "RDAtlantisEventItem.h"
 #import "Atlantis-Swift.h"
 
+#include <limits.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
 
 
-@interface EventEditorDelegate
-- (void) addEvent;
-- (NSArray *) actions;
-- (NSArray *) conditions;
-- (void) newActionPicked:(BaseAction *)action context:(void *)context;
-- (void) newConditionPicked:(BaseCondition *)condition context:(void *)context;
+@interface EventEditorChainTarget : NSObject {
+    __weak EventEditor *_editor;
+}
+- (instancetype)initWithEditor:(EventEditor *)editor;
 @end
 
-@interface EventEditor (TableDelegate)
+@interface EventEditor () {
+    __weak id<EventEditorDelegate> _rdDelegate;
+    NSArray *_rdNibObjects;
+    EventEditorChainTarget *_rdChainTarget;
+}
 - (void) eventDoubleClicked:(id) sender;
+- (void) chainedListViewSelectionDidChange:(RDChainedListView *)chainView;
+- (void) moveUp:(id)sender;
+- (void) moveDown:(id)sender;
+@end
+
+@implementation EventEditorChainTarget
+
+- (instancetype)initWithEditor:(EventEditor *)editor
+{
+    self = [super init];
+    if (self)
+        _editor = editor;
+    return self;
+}
+
+- (void)chainedListViewSelectionDidChange:(RDChainedListView *)chainView
+{
+    [_editor chainedListViewSelectionDidChange:chainView];
+}
+
+- (void)moveUp:(id)sender
+{
+    [_editor moveUp:sender];
+}
+
+- (void)moveDown:(id)sender
+{
+    [_editor moveDown:sender];
+}
+
 @end
 
 static NSImage *s_upArrow;
@@ -48,7 +81,10 @@ static NSImage *s_downArrow;
 {
     self = [super init];
     if (self) {
-        if (![NSBundle loadNibNamed:@"EventEditor" owner:self]) {
+        NSArray *topLevelObjects = nil;
+        if ([[NSBundle mainBundle] loadNibNamed:@"EventEditor" owner:self topLevelObjects:&topLevelObjects]) {
+            _rdNibObjects = [topLevelObjects retain];
+        } else {
             NSLog(@"Editor view could not load its own NIB!");
         }
         
@@ -66,16 +102,19 @@ static NSImage *s_downArrow;
 
 - (void) awakeFromNib
 {
+    // Lemuria retains its chain-view delegate, and option buttons borrow that target.
+    _rdChainTarget = [[EventEditorChainTarget alloc] initWithEditor:self];
+
     // Setup Condition chain view
     [_rdConditionChainView setBackground:[NSColor whiteColor]];
     [_rdConditionChainView setFrame:[[_rdConditionScrollView contentView] bounds]];
-    [_rdConditionChainView setDelegate:self];
+    [_rdConditionChainView setDelegate:_rdChainTarget];
     [_rdConditionChainView setAutocollapse:YES];
 
     // Setup Action chain view
     [_rdActionChainView setBackground:[NSColor whiteColor]];
     [_rdActionChainView setFrame:[[_rdActionScrollView contentView] bounds]];
-    [_rdActionChainView setDelegate:self];
+    [_rdActionChainView setDelegate:_rdChainTarget];
     [_rdActionChainView setAutocollapse:YES];
     
     // We have no event data
@@ -90,15 +129,17 @@ static NSImage *s_downArrow;
     [_rdRemoveActionButton setEnabled:NO];
     [_rdRemoveConditionButton setEnabled:NO];
     
-    int tempIndex = [_rdTabView indexOfTabViewItemWithIdentifier:@"eventConds"];
+    NSInteger tempIndex = [_rdTabView indexOfTabViewItemWithIdentifier:@"eventConds"];
     _rdCondItem = [[_rdTabView tabViewItemAtIndex:tempIndex] retain];    
 }
 
 - (void) dealloc
 {
+    [_rdActionChainView removeAllItems];
     [_rdCondItem release];
-    [_rdDelegate release];
     [_rdEventData release];
+    [_rdNibObjects release];
+    [_rdChainTarget release];
     [super dealloc];
 }
 
@@ -111,7 +152,9 @@ static NSImage *s_downArrow;
 
 - (void) setDataRepresentation:(EventCollection *) eventData
 {
-    // Update instance variables
+    BOOL replacingCollection = _rdEventData && _rdEventData != eventData;
+    [eventData retain];
+    [_rdEventData release];
     _rdEventData = eventData;
 
     id <EventDataProtocol> tempEvent = [_rdEventData eventAtIndex:0];
@@ -122,6 +165,8 @@ static NSImage *s_downArrow;
 
     // Reload data
     [_rdTableView reloadData];
+    if (replacingCollection)
+        [self resynchChainedView];
 }
 
 - (void) updateDataRepresentation
@@ -140,7 +185,7 @@ static NSImage *s_downArrow;
         if (nameColumn)
             [nameColumn setEditable:[tempEvent eventCanEditName]];
 
-        int condIndex = [_rdTabView indexOfTabViewItemWithIdentifier:@"eventConds"];
+        NSInteger condIndex = [_rdTabView indexOfTabViewItemWithIdentifier:@"eventConds"];
         
         if ((condIndex != NSNotFound) && ![tempEvent eventSupportsConditions]) {
             [_rdTabView removeTabViewItem:_rdCondItem];
@@ -155,10 +200,10 @@ static NSImage *s_downArrow;
 
 - (void) selectEvent:(id <EventDataProtocol>)event
 {
-    unsigned position = [_rdEventData indexOfEvent:event];
+    NSUInteger position = [_rdEventData indexOfEvent:event];
     
-    if (position != NSNotFound) {
-        [_rdTableView selectRow:position byExtendingSelection:NO];
+    if (position != NSNotFound && position < (NSUInteger)[_rdEventData eventsCount]) {
+        [_rdTableView selectRowIndexes:[NSIndexSet indexSetWithIndex:position] byExtendingSelection:NO];
     }
 }
 
@@ -188,7 +233,7 @@ static NSImage *s_downArrow;
 
 #pragma mark Tableview Data Delegate
 
-- (int) numberOfRowsInTableView:(NSTableView *) aTable
+- (NSInteger) numberOfRowsInTableView:(NSTableView *) aTable
 {
     if (aTable == _rdTableView) {
         // Sanity check
@@ -200,11 +245,11 @@ static NSImage *s_downArrow;
     return 0;
 }
 
-- (id)tableView:(NSTableView *)aTableView objectValueForTableColumn:(NSTableColumn *)aTableColumn row:(int)rowIndex
+- (id)tableView:(NSTableView *)aTableView objectValueForTableColumn:(NSTableColumn *)aTableColumn row:(NSInteger)rowIndex
 {
     if (_rdEventData && (aTableView == _rdTableView)) {
-        if (rowIndex < [_rdEventData eventsCount]) {
-            id<EventDataProtocol> event = [_rdEventData eventAtIndex:rowIndex];
+        if (rowIndex >= 0 && rowIndex < [_rdEventData eventsCount]) {
+            id<EventDataProtocol> event = [_rdEventData eventAtIndex:(NSUInteger)rowIndex];
             
             if (event) {                
                 if ([[aTableColumn identifier] isEqualToString:@"eventName"]) {
@@ -226,10 +271,10 @@ static NSImage *s_downArrow;
     return @"";
 }
 
-- (void)tableView:(NSTableView *)aTableView setObjectValue:(id)anObject forTableColumn:(NSTableColumn *)aTableColumn row:(int)rowIndex
+- (void)tableView:(NSTableView *)aTableView setObjectValue:(id)anObject forTableColumn:(NSTableColumn *)aTableColumn row:(NSInteger)rowIndex
 {
-    if (aTableView == _rdTableView) {
-        id <EventDataProtocol> event = [_rdEventData eventAtIndex:rowIndex];
+    if (aTableView == _rdTableView && rowIndex >= 0 && rowIndex < [_rdEventData eventsCount]) {
+        id <EventDataProtocol> event = [_rdEventData eventAtIndex:(NSUInteger)rowIndex];
         
         if (event) {
             if ([[aTableColumn identifier] isEqualToString:@"eventName"]) {
@@ -254,28 +299,30 @@ static NSImage *s_downArrow;
 
 - (void) moveUp:(id) sender
 {
-    int selected = [_rdTableView selectedRow];
-    if (selected >= 0) {
-        id <EventDataProtocol> event = [_rdEventData eventAtIndex:selected];
+    NSInteger selected = [_rdTableView selectedRow];
+    if (selected >= 0 && selected < [_rdEventData eventsCount]) {
+        id <EventDataProtocol> event = [_rdEventData eventAtIndex:(NSUInteger)selected];
         NSArray *conditions = [event eventConditions];
-        NSArray *actions = [event eventActions];        
-        
+        NSArray *actions = [event eventActions];
+
         if ([sender isKindOfClass:[RDAtlantisConditionItem class]]) {
             id <EventConditionProtocol> condition = [(RDAtlantisConditionItem *)sender itemCondition];
-            
-            int index = [conditions indexOfObject:condition];
-            if (index > 0) { 
-                [event eventMoveCondition:condition toPosition:(index - 1)];
-                [_rdConditionChainView moveItem:sender toPosition:(index - 1)];
+
+            NSUInteger index = [conditions indexOfObject:condition];
+            if (index > 0 && index <= INT_MAX) {
+                int destination = (int)(index - 1);
+                [event eventMoveCondition:condition toPosition:destination];
+                [_rdConditionChainView moveItem:sender toPosition:destination];
             }
         }
         else if ([sender isKindOfClass:[RDAtlantisActionItem class]]) {
             id <EventActionProtocol> action = [(RDAtlantisActionItem *)sender itemAction];
-            
-            int index = [actions indexOfObject:action];
-            if (index > 0) {
-                [event eventMoveAction:action toPosition:(index - 1)];
-                [_rdActionChainView moveItem:sender toPosition:(index - 1)];
+
+            NSUInteger index = [actions indexOfObject:action];
+            if (index > 0 && index <= INT_MAX) {
+                int destination = (int)(index - 1);
+                [event eventMoveAction:action toPosition:destination];
+                [_rdActionChainView moveItem:sender toPosition:destination];
             }
         }
     }
@@ -283,28 +330,30 @@ static NSImage *s_downArrow;
 
 - (void) moveDown:(id) sender
 {
-    int selected = [_rdTableView selectedRow];
-    if (selected >= 0) {
-        id <EventDataProtocol> event = [_rdEventData eventAtIndex:selected];
+    NSInteger selected = [_rdTableView selectedRow];
+    if (selected >= 0 && selected < [_rdEventData eventsCount]) {
+        id <EventDataProtocol> event = [_rdEventData eventAtIndex:(NSUInteger)selected];
         NSArray *conditions = [event eventConditions];
-        NSArray *actions = [event eventActions];        
-        
+        NSArray *actions = [event eventActions];
+
         if ([sender isKindOfClass:[RDAtlantisConditionItem class]]) {
             id <EventConditionProtocol> condition = [(RDAtlantisConditionItem *)sender itemCondition];
-            
-            int index = [conditions indexOfObject:condition];
-            if ((index + 1) < [conditions count]) {
-                [event eventMoveCondition:condition toPosition:(index + 1)];
-                [_rdConditionChainView moveItem:sender toPosition:(index + 1)];
+
+            NSUInteger index = [conditions indexOfObject:condition];
+            if (index < INT_MAX && index + 1 < [conditions count]) {
+                int destination = (int)(index + 1);
+                [event eventMoveCondition:condition toPosition:destination];
+                [_rdConditionChainView moveItem:sender toPosition:destination];
             }
         }
         else if ([sender isKindOfClass:[RDAtlantisActionItem class]]) {
             id <EventActionProtocol> action = [(RDAtlantisActionItem *)sender itemAction];
-            
-            int index = [actions indexOfObject:action];
-            if ((index + 1) < [actions count]) {
-                [event eventMoveAction:action toPosition:(index + 1)];
-                [_rdActionChainView moveItem:sender toPosition:(index + 1)];
+
+            NSUInteger index = [actions indexOfObject:action];
+            if (index < INT_MAX && index + 1 < [actions count]) {
+                int destination = (int)(index + 1);
+                [event eventMoveAction:action toPosition:destination];
+                [_rdActionChainView moveItem:sender toPosition:destination];
             }
         }
     }
@@ -313,21 +362,23 @@ static NSImage *s_downArrow;
 
 - (void)resynchChainedView
 {
-    int selected = [_rdTableView selectedRow];
+    NSInteger selected = [_rdTableView selectedRow];
     
     [_rdConditionChainView removeAllItems];
     [_rdActionChainView removeAllItems];
     
-    if (selected >= 0) {
-        id <EventDataProtocol> event = [_rdEventData eventAtIndex:selected];
+    if (selected >= 0 && selected < [_rdEventData eventsCount]) {
+        id <EventDataProtocol> event = [_rdEventData eventAtIndex:(NSUInteger)selected];
 
-        int condIndex = [_rdTabView indexOfTabViewItemWithIdentifier:@"eventConds"];
+        NSInteger condIndex = [_rdTabView indexOfTabViewItemWithIdentifier:@"eventConds"];
         
         if ((condIndex != NSNotFound) && ![event eventSupportsConditions]) {
             [_rdTabView removeTabViewItem:_rdCondItem];
+            [_rdTabView setTabViewType:NSNoTabsNoBorder];
         }
         else if ((condIndex == NSNotFound) && [event eventSupportsConditions]) {
             [_rdTabView insertTabViewItem:_rdCondItem atIndex:0];
+            [_rdTabView setTabViewType:NSTopTabsBezelBorder];
         }
         
         if ([event eventConditionsAnded]) {
@@ -361,8 +412,8 @@ static NSImage *s_downArrow;
                 [newItem setItemCondition:conditionWalk];
                 [newItem resynch];
                 
-                RDChainedListButton *upButton = [[RDChainedListButton alloc] initWithImage:s_upArrow action:@selector(moveUp:) target:self];
-                RDChainedListButton *downButton = [[RDChainedListButton alloc] initWithImage:s_downArrow action:@selector(moveDown:) target:self];
+                RDChainedListButton *upButton = [[RDChainedListButton alloc] initWithImage:s_upArrow action:@selector(moveUp:) target:_rdChainTarget];
+                RDChainedListButton *downButton = [[RDChainedListButton alloc] initWithImage:s_downArrow action:@selector(moveDown:) target:_rdChainTarget];
                 
                 [newItem addOptionButton:downButton];
                 [newItem addOptionButton:upButton];
@@ -394,8 +445,8 @@ static NSImage *s_downArrow;
                 [newItem setItemAction:actionWalk];
                 [newItem resynch];
 
-                RDChainedListButton *upButton = [[RDChainedListButton alloc] initWithImage:s_upArrow action:@selector(moveUp:) target:self];
-                RDChainedListButton *downButton = [[RDChainedListButton alloc] initWithImage:s_downArrow action:@selector(moveDown:) target:self];
+                RDChainedListButton *upButton = [[RDChainedListButton alloc] initWithImage:s_upArrow action:@selector(moveUp:) target:_rdChainTarget];
+                RDChainedListButton *downButton = [[RDChainedListButton alloc] initWithImage:s_downArrow action:@selector(moveDown:) target:_rdChainTarget];
                 
                 [newItem addOptionButton:downButton];
                 [newItem addOptionButton:upButton];
@@ -415,6 +466,11 @@ static NSImage *s_downArrow;
 
 - (void)tableViewSelectionDidChange:(NSNotification *)aNotification
 {
+    [self refreshSelection];
+}
+
+- (void)refreshSelection
+{
     if (_rdNoRedraw) {
         _rdNoRedraw = NO;
         return;
@@ -429,12 +485,15 @@ static NSImage *s_downArrow;
     
     mousePoint = [_rdTableView convertPoint:mousePoint fromView:nil];
     
-    int row = [_rdTableView rowAtPoint:mousePoint];
-    int col = [_rdTableView columnAtPoint:mousePoint];
+    NSInteger row = [_rdTableView rowAtPoint:mousePoint];
+    NSInteger col = [_rdTableView columnAtPoint:mousePoint];
+    NSArray<NSTableColumn *> *columns = [_rdTableView tableColumns];
+    if (row < 0 || row >= [_rdEventData eventsCount] || col < 0 || (NSUInteger)col >= columns.count) {
+        return;
+    }
 
-    NSTableColumn *colObj = [[_rdTableView tableColumns] objectAtIndex:col];
-    
-    id <EventDataProtocol> event = [_rdEventData eventAtIndex:row];
+    NSTableColumn *colObj = [columns objectAtIndex:(NSUInteger)col];
+    id <EventDataProtocol> event = [_rdEventData eventAtIndex:(NSUInteger)row];
     
     if (colObj && event) {
         if ([[colObj identifier] isEqualToString:@"eventName"]) {
@@ -462,12 +521,15 @@ static NSImage *s_downArrow;
     
     mousePoint = [_rdTableView convertPoint:mousePoint fromView:nil];
     
-    int row = [_rdTableView rowAtPoint:mousePoint];
-    int col = [_rdTableView columnAtPoint:mousePoint];
+    NSInteger row = [_rdTableView rowAtPoint:mousePoint];
+    NSInteger col = [_rdTableView columnAtPoint:mousePoint];
+    NSArray<NSTableColumn *> *columns = [_rdTableView tableColumns];
+    if (row < 0 || row >= [_rdEventData eventsCount] || col < 0 || (NSUInteger)col >= columns.count) {
+        return;
+    }
 
-    NSTableColumn *colObj = [[_rdTableView tableColumns] objectAtIndex:col];
-    
-    id <EventDataProtocol> event = [_rdEventData eventAtIndex:row];
+    NSTableColumn *colObj = [columns objectAtIndex:(NSUInteger)col];
+    id <EventDataProtocol> event = [_rdEventData eventAtIndex:(NSUInteger)row];
     
     if (colObj && event) {
         if ([[colObj identifier] isEqualToString:@"eventActive"]) {
@@ -481,20 +543,22 @@ static NSImage *s_downArrow;
 - (void) moveEventUp:(id) sender
 {
     id <EventDataProtocol> event = nil;
-    int selected = [_rdTableView selectedRow];
+    NSInteger selected = [_rdTableView selectedRow];
     [[_rdTableView window] makeFirstResponder:[_rdTableView window]];
     
-    if (selected != -1) {
-        event = [_rdEventData eventAtIndex:selected];
+    NSInteger count = [_rdEventData eventsCount];
+    if (selected >= 0 && selected < count) {
+        event = [_rdEventData eventAtIndex:(NSUInteger)selected];
     
         if (event) {
-            unsigned newIndex = selected - 1;
+            NSInteger newIndex = selected - 1;
             
-            if ((newIndex >= 0) && (newIndex < [_rdEventData eventsCount])) {
-                [_rdEventData moveEvent:event toIndex:newIndex];
+            if (newIndex >= 0 && newIndex < count) {
+                [_rdEventData moveEvent:event toIndex:(NSUInteger)newIndex];
                 [_rdTableView reloadData];
                 _rdNoRedraw = YES;
-                [_rdTableView selectRow:newIndex byExtendingSelection:NO];
+                [_rdTableView selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)newIndex]
+                          byExtendingSelection:NO];
                 _rdNoRedraw = NO;
             }
         }
@@ -504,20 +568,22 @@ static NSImage *s_downArrow;
 - (void) moveEventDown:(id) sender
 {
     id <EventDataProtocol> event = nil;
-    int selected = [_rdTableView selectedRow];
+    NSInteger selected = [_rdTableView selectedRow];
     [[_rdTableView window] makeFirstResponder:[_rdTableView window]];
     
-    if (selected != -1) {
-        event = [_rdEventData eventAtIndex:selected];
+    NSInteger count = [_rdEventData eventsCount];
+    if (selected >= 0 && selected < count) {
+        event = [_rdEventData eventAtIndex:(NSUInteger)selected];
     
         if (event) {
-            unsigned newIndex = selected + 1;
+            NSInteger newIndex = selected + 1;
             
-            if ((newIndex >= 0) && (newIndex < [_rdEventData eventsCount])) {
-                [_rdEventData moveEvent:event toIndex:newIndex];
+            if (newIndex >= 0 && newIndex < count) {
+                [_rdEventData moveEvent:event toIndex:(NSUInteger)newIndex];
                 [_rdTableView reloadData];
                 _rdNoRedraw = YES;
-                [_rdTableView selectRow:newIndex byExtendingSelection:NO];
+                [_rdTableView selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)newIndex]
+                          byExtendingSelection:NO];
                 _rdNoRedraw = NO;
             }
         }
@@ -535,7 +601,8 @@ static NSImage *s_downArrow;
 {
     NSInteger selected = [_rdTableView selectedRow];
     EventCollection *collection = _rdEventData;
-    id <EventDataProtocol> event = selected < 0 ? nil : [collection eventAtIndex:(unsigned)selected];
+    id <EventDataProtocol> event = selected >= 0 && selected < [collection eventsCount]
+        ? [collection eventAtIndex:(NSUInteger)selected] : nil;
     NSWindow *window = [_rdTableView window];
 
     if (self.confirmsEventRemoval && (!event || !window)) {
@@ -566,26 +633,31 @@ static NSImage *s_downArrow;
 - (void) changeConditionsAnded:(id) sender
 {
     id <EventDataProtocol> event = nil;
-    int selected = [_rdTableView selectedRow];
+    NSInteger selected = [_rdTableView selectedRow];
     
-    if (selected != -1) {
-        event = [_rdEventData eventAtIndex:selected];
+    if (selected >= 0 && selected < [_rdEventData eventsCount]) {
+        event = [_rdEventData eventAtIndex:(NSUInteger)selected];
         
         if (event) {
-            int selected = [_rdConditionType indexOfSelectedItem];
-
-            [event eventSetConditionsAnded:selected];
+            NSInteger mode = [_rdConditionType indexOfSelectedItem];
+            if (mode == 0 || mode == 1) {
+                [event eventSetConditionsAnded:mode == 1];
+            }
         }
     }
 }
 
 - (void) addCondition:(id) sender
 {
+    id<EventEditorDelegate> delegate = _rdDelegate;
+    if (![delegate respondsToSelector:@selector(newConditionPicked:context:)])
+        return;
+
     id <EventDataProtocol> event = nil;
-    int selected = [_rdTableView selectedRow];
+    NSInteger selected = [_rdTableView selectedRow];
     
-    if (selected != -1) {
-        event = [_rdEventData eventAtIndex:selected];
+    if (selected >= 0 && selected < [_rdEventData eventsCount]) {
+        event = [_rdEventData eventAtIndex:(NSUInteger)selected];
 
         BaseCondition *condition = nil;
         
@@ -594,49 +666,71 @@ static NSImage *s_downArrow;
             condition = (BaseCondition *)class_createInstance(aClass,0);
         }        
         
-        if (event && condition && _rdDelegate) {
-            [_rdDelegate newConditionPicked:condition context:event];
+        if (event && condition) {
+            [delegate newConditionPicked:condition context:event];
         }
     }
 }
 
 - (void) removeCondition: (id) sender
 {
-    id <EventDataProtocol> event = nil;
-    int selected = [_rdTableView selectedRow];
-    
-    if (selected != -1) {
-        event = [_rdEventData eventAtIndex:selected];
-        
-        if (event) {
-            id <EventConditionProtocol> condition = nil;
-            
-            RDChainedListItem *item = [_rdConditionChainView currentActiveItem];
-            if (item) {
-                unsigned itemPos = [_rdConditionChainView positionOfItem:item];
-                
-                if (itemPos != NSNotFound) {
-                    condition = [[event eventConditions] objectAtIndex:itemPos];
-                    
-                    if (condition) {
-                        [[_rdTableView window] makeFirstResponder:[_rdTableView window]];
-                        [event eventRemoveCondition:condition];
-                        [_rdConditionChainView removeItem:item];
-                        [_rdConditionChainView setNeedsDisplay:YES];
-                    }
-                }
-            }
+    NSInteger selected = [_rdTableView selectedRow];
+    EventCollection *collection = _rdEventData;
+    id <EventDataProtocol> event = selected >= 0 && selected < [collection eventsCount]
+        ? [collection eventAtIndex:(NSUInteger)selected] : nil;
+    if (!event) {
+        return;
+    }
+
+    RDChainedListView *chainView = _rdConditionChainView;
+    RDChainedListItem *item = [chainView currentActiveItem];
+    if (!item) {
+        return;
+    }
+
+    unsigned itemPos = [chainView positionOfItem:item];
+    NSArray *conditions = [event eventConditions];
+    if (itemPos == UINT_MAX || itemPos >= [conditions count]) {
+        return;
+    }
+
+    id <EventConditionProtocol> condition = [conditions objectAtIndex:itemPos];
+    NSWindow *window = [_rdTableView window];
+    if (!condition || (self.confirmsConditionRemoval && !window)) {
+        return;
+    }
+
+    void (^removeSelectedCondition)(void) = ^{
+        if (_rdEventData != collection || _rdConditionChainView != chainView) {
+            return;
         }
+        if ([[event eventConditions] indexOfObjectIdenticalTo:condition] == NSNotFound
+            || [chainView positionOfItem:item] == UINT_MAX) {
+            return;
+        }
+        [[_rdTableView window] makeFirstResponder:[_rdTableView window]];
+        [event eventRemoveCondition:condition];
+        [chainView removeItem:item];
+        [chainView setNeedsDisplay:YES];
+    };
+
+    if (self.confirmsConditionRemoval) {
+        [RemovalConfirmation presentForWindow:window
+                                       itemType:@"condition"
+                                       itemName:nil
+                                      onConfirm:removeSelectedCondition];
+    } else {
+        removeSelectedCondition();
     }
 }
 
 - (void) addAction:(id) sender
 {
     id <EventDataProtocol> event = nil;
-    int selected = [_rdTableView selectedRow];
+    NSInteger selected = [_rdTableView selectedRow];
     
-    if (selected != -1) {
-        event = [_rdEventData eventAtIndex:selected];
+    if (selected >= 0 && selected < [_rdEventData eventsCount]) {
+        event = [_rdEventData eventAtIndex:(NSUInteger)selected];
         
         BaseAction *action = nil;
         
@@ -653,47 +747,71 @@ static NSImage *s_downArrow;
 
 - (void) removeAction:(id) sender
 {
-    id <EventDataProtocol> event = nil;
-    int selected = [_rdTableView selectedRow];
-    
-    if (selected != -1) {
-        event = [_rdEventData eventAtIndex:selected];
-        
-        if (event) {
-            id <EventActionProtocol> action = nil;
-            
-            RDChainedListItem *item = [_rdActionChainView currentActiveItem];
-            if (item) {
-                unsigned itemPos = [_rdActionChainView positionOfItem:item];
-                
-                if (itemPos != NSNotFound) {
-                    action = [[event eventActions] objectAtIndex:itemPos];
-                    
-                    if (action) {
-                        [[_rdTableView window] makeFirstResponder:[_rdTableView window]];
-                        [event eventRemoveAction:action];
-                        [_rdActionChainView removeItem:item];
-                        [_rdConditionChainView setNeedsDisplay:YES];
-                    }
-                }
-            }
+    NSInteger selected = [_rdTableView selectedRow];
+    EventCollection *collection = _rdEventData;
+    id <EventDataProtocol> event = selected >= 0 && selected < [collection eventsCount]
+        ? [collection eventAtIndex:(NSUInteger)selected] : nil;
+    if (!event) {
+        return;
+    }
+
+    RDChainedListView *chainView = _rdActionChainView;
+    RDChainedListItem *item = [chainView currentActiveItem];
+    if (!item) {
+        return;
+    }
+
+    unsigned itemPos = [chainView positionOfItem:item];
+    NSArray *actions = [event eventActions];
+    if (itemPos == UINT_MAX || itemPos >= [actions count]) {
+        return;
+    }
+
+    id <EventActionProtocol> action = [actions objectAtIndex:itemPos];
+    NSWindow *window = [_rdTableView window];
+    if (!action || (self.confirmsActionRemoval && !window)) {
+        return;
+    }
+
+    void (^removeSelectedAction)(void) = ^{
+        if (_rdEventData != collection || _rdActionChainView != chainView) {
+            return;
         }
+        if ([[event eventActions] indexOfObjectIdenticalTo:action] == NSNotFound
+            || [chainView positionOfItem:item] == UINT_MAX) {
+            return;
+        }
+        [[_rdTableView window] makeFirstResponder:[_rdTableView window]];
+        [event eventRemoveAction:action];
+        [chainView removeItem:item];
+        [chainView setNeedsDisplay:YES];
+    };
+
+    if (self.confirmsActionRemoval) {
+        [RemovalConfirmation presentForWindow:window
+                                       itemType:@"action"
+                                       itemName:nil
+                                      onConfirm:removeSelectedAction];
+    } else {
+        removeSelectedAction();
     }
 }
 
 #pragma mark Delegate
 
-- (void) setDelegate:(id) delegate
+- (void) setDelegate:(id<EventEditorDelegate>)delegate
 {
-    [delegate retain];
-    [_rdDelegate release];
     _rdDelegate = delegate;
     
-    [_rdAddActionButton setMenu:[[ActionPicker sharedPanel] menuForActions:[_rdDelegate actions] withTarget:self] forSegment:0];
-    [_rdAddConditionButton setMenu:[[ConditionPicker sharedPanel] menuForConditions:[_rdDelegate conditions] withTarget:self] forSegment:0];
+    NSMenu *actions = delegate ? [[ActionPicker sharedPanel] menuForActions:[delegate actions] withTarget:self] : nil;
+    NSMenu *conditions = delegate ? [[ConditionPicker sharedPanel] menuForConditions:[delegate conditions] withTarget:self] : nil;
+    [_rdAddActionButton setMenu:actions forSegment:0];
+    [_rdAddConditionButton setMenu:conditions forSegment:0];
+    [actions release];
+    [conditions release];
 }
 
-- (id) delegate
+- (id<EventEditorDelegate>)delegate
 {
     return _rdDelegate;
 }
@@ -738,8 +856,9 @@ static NSImage *s_downArrow;
 {
     [self addExtraDataColumn:identifier withTitle:title andCell:cell];
     
-    int colIndex = [_rdTableView columnWithIdentifier:identifier];
-    if (colIndex != NSNotFound) {
+    NSInteger colIndex = [_rdTableView columnWithIdentifier:identifier];
+    NSInteger count = [_rdTableView numberOfColumns];
+    if (colIndex >= 0 && colIndex < count && position >= 0 && position < count) {
         [_rdTableView moveColumn:colIndex toColumn:position];
     }
 }

@@ -9,7 +9,9 @@
 #import "Condition-ViewActive.h"
 #import "AtlantisState.h"
 
-@implementation Condition_ViewActive
+@implementation Condition_ViewActive {
+    NSArray *_configurationNibObjects;
+}
 
 #pragma mark Initialization
 
@@ -85,6 +87,14 @@
 
 #pragma mark Configuration Goo
 
+- (void) dealloc
+{
+    [_rdActivityChooser setTarget:nil];
+    [_rdActivityChooser setAction:NULL];
+    [_configurationNibObjects release];
+    [super dealloc];
+}
+
 - (void) wantsActivityChanged:(id) sender
 {
     if ([_rdActivityChooser indexOfItem:[_rdActivityChooser selectedItem]] == 0)
@@ -97,7 +107,10 @@
 - (NSView *) conditionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"CondConf_ViewActive" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"CondConf_ViewActive" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
 
     [_rdActivityChooser setTarget:self];

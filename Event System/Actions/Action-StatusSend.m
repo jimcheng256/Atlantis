@@ -14,7 +14,9 @@
 
 #import <Lemuria/Lemuria.h>
 
-@implementation Action_StatusSend
+@implementation Action_StatusSend {
+    NSArray *_configurationNibObjects;
+}
 
 #pragma mark Initialization
 
@@ -32,13 +34,16 @@
     self = [self init];
     if (self) {
         _rdString = [[string copyWithZone:nil] retain];
-        _rdTarget = [[NSString stringWithString:@"%{event.spawn}"] retain];
+        _rdTarget = [@"%{event.spawn}" retain];
     }
     return self;
 }
 
 - (void) dealloc
 {
+    [_rdActualText setDelegate:nil];
+    [_rdActualTargetSpawn setDelegate:nil];
+    [_configurationNibObjects release];
     [_rdString release];
     [_rdTarget release];
     [super dealloc];
@@ -52,7 +57,7 @@
         _rdTarget = [[coder decodeObjectForKey:@"action.statusTarget"] retain];
         
         if (!_rdTarget)
-            _rdTarget = [[NSString stringWithString:@"%{event.spawn}"] retain];
+            _rdTarget = [@"%{event.spawn}" retain];
     }
     return self;
 }
@@ -159,7 +164,10 @@
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_SendStatus" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_SendStatus" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
     
     [_rdActualText setDelegate:self];
@@ -174,7 +182,7 @@
         [_rdActualTargetSpawn setStringValue:_rdTarget];
     else {
         [_rdActualTargetSpawn setStringValue:@"%{event.spawn}"];
-        _rdTarget = [[NSString stringWithString:@"%{event.spawn}"] retain];
+        _rdTarget = [@"%{event.spawn}" retain];
     }
     
     return _rdInternalConfigurationView;

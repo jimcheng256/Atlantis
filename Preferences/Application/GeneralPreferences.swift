@@ -75,7 +75,7 @@ final class GeneralPreferences: NSObject, @preconcurrency AtlantisPreferencePane
 
     override init() {
         settings = Settings(
-            defaults: .standard,
+            defaults: RDAtlantisDefaults(),
             shortcutChanged: { (NSApp as? RDAtlantisApplication)?.shortcutSpawns($0) },
             refreshBadge: { RDPreferenceMainController()?.refreshBadge() }
         )
@@ -99,7 +99,7 @@ struct GeneralPreferencesForm: View {
     @ObservedObject var settings: GeneralPreferences.Settings
     var sectionFrameChanged: ((String, CGRect) -> Void)? = nil
     @FocusState private var editingURLLength: Bool
-    private static let viewport = "General preferences viewport"
+    nonisolated private static let viewport = "General preferences viewport"
 
     var body: some View {
         ScrollView {

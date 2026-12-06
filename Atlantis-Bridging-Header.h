@@ -1,3 +1,8 @@
+#import "Core/AtlantisProfile.h"
+#import "Worlds/AddressBook.h"
+#import "Worlds/WorldCollection.h"
+#import "Worlds/RDAtlantisWorldPreferences.h"
+
 // Objective-C APIs used by the Swift spawn implementation.
 #import "Worlds/Spawn/RDAtlantisSpawnInterop.h"
 
@@ -8,19 +13,20 @@
 #import <Lemuria/RDNestedTabBarView.h>
 #import <Lemuria/RDNestedOutlineView.h>
 #import "Preferences/World/WorldConfigurationEditor.h"
+#import "Preferences/World/WorldAliasEditor.h"
+#import "Preferences/World/WorldEventEditor.h"
 #import "Preferences/World/WorldFormattingEditor.h"
 #import "Preferences/World/WorldHighlightEditor.h"
 #import "Preferences/World/WorldUserconfEditor.h"
 
 // The zero-argument legacy initializer is distinct from NSObject's init.
-static inline WorldConfigurationEditor *RDCreateGlobalWorldConfigurationEditor(void) NS_RETURNS_RETAINED;
-static inline WorldConfigurationEditor *RDCreateGlobalWorldConfigurationEditor(void)
+static inline WorldConfigurationEditor * _Nonnull RDCreateGlobalWorldConfigurationEditor(void) NS_RETURNS_RETAINED;
+static inline WorldConfigurationEditor * _Nonnull RDCreateGlobalWorldConfigurationEditor(void)
 {
     return [[WorldConfigurationEditor alloc] initWithGlobalWorld];
 }
 
 #import "Event Configuration Kit/EventEditor.h"
-#import "Event System/ActionPicker.h"
 #import "Event System/ActionClasses.h"
 #import "Hotkey System/HotkeyCollection.h"
 #import "Hotkey System/HotkeyEvent.h"
@@ -38,6 +44,7 @@ static inline RDAtlantisMainController * _Nullable RDPreferenceMainController(vo
 #import "Event System/Actions/Action-Notification.h"
 #import "Event System/WorldEvent.h"
 #import "Event System/AtlantisState.h"
+#import "MCP System/MCPMessage.h"
 
 #import "Scripting/ScriptingEngine.h"
 #import "Scripting/LuaScriptingEngine.h"
@@ -45,5 +52,9 @@ static inline RDAtlantisMainController * _Nullable RDPreferenceMainController(vo
 #import "Filter System/RDAnsiFilter.h"
 #import "Filter System/RDTelnetFilter.h"
 #import "Log System/RDHTMLLog.h"
+#import "Log System/RDLogCloser.h"
+#import "Log System/RDLogOpener.h"
 #import "Log System/RDPlainText.h"
 #import "Log System/RDFormattedText.h"
+
+#import "Upload System/UploadPanel.h"

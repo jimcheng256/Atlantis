@@ -11,7 +11,6 @@
 
 @interface Action_OpenLog : BaseAction <NSTextFieldDelegate> {
 
-    NSDictionary        *_rdOptions;
     NSString            *_rdLogType;
     NSString            *_rdPath;
     NSString            *_rdSpawnPath;
@@ -19,7 +18,6 @@
     BOOL                 _rdTimestamps;
     
     IBOutlet NSView         *_rdInternalConfigurationView;
-    IBOutlet NSButton       *_rdOptionsButton;
     IBOutlet NSButton       *_rdSpawnEnabled;
     IBOutlet NSButton       *_rdTimestampsEnabled;
     IBOutlet NSPopUpButton  *_rdLogTypes;
@@ -33,6 +31,5 @@
 - (IBAction) spawnEnabledChanged: (id) sender;
 - (IBAction) timestampsChanged: (id) sender;
 - (IBAction) scrollbackEnabledChanged: (id) sender;
-- (IBAction) optionsButton:(id) sender;
 
 @end

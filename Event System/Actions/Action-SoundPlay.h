@@ -17,8 +17,10 @@
     
     IBOutlet NSView             *_rdInternalConfigurationView;
     IBOutlet NSTextField        *_rdSoundFilenameField;
+    IBOutlet NSButton           *_rdBrowseButton;
 
     BOOL                         _rdPanelIsOpen;
+    NSOpenPanel                 *_rdOpenPanel;
 
 }
 

@@ -221,7 +221,7 @@ static unsigned long s_dataCounter = 0;
             if ([self attributeIsMultiline:attrWalk]) {
                 [output appendString:@"*: \"\""];
                 if (!dataTag) {
-                    dataTag = [NSString stringWithFormat:@"atl%0.4x", s_dataCounter];
+                    dataTag = [NSString stringWithFormat:@"atl%04lx", s_dataCounter];
                     s_dataCounter++;
                 }
             }
@@ -230,7 +230,7 @@ static unsigned long s_dataCounter = 0;
                 NSMutableString *tempvalue = [value mutableCopy];
                 [tempvalue replaceOccurrencesOfString:@"\"" withString:@"\\\"" options:0 range:NSMakeRange(0,[tempvalue length])];
                 [output appendString:@": "];
-                int words = [[tempvalue componentsSeparatedByString:@" "] count];
+                NSUInteger words = [[tempvalue componentsSeparatedByString:@" "] count];
                 if (words > 1) {
                     [output appendString:[NSString stringWithFormat:@"\"%@\"", tempvalue]];
                 }

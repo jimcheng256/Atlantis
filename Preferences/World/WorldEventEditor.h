@@ -11,9 +11,10 @@
 #import "EventCollection.h"
 #import "WorldConfigurationTab.h"
 
-@interface WorldEventEditor : WorldConfigurationTab {
+@interface WorldEventEditor : WorldConfigurationTab <EventEditorDelegate> {
 
     EventCollection             *_rdEvents;
+    BOOL                         _rdEventsStored;
     EventEditor                 *_rdEventEditor;
 
 }

@@ -2,8 +2,9 @@
 
 Atlantis is a macOS application with Objective-C, AppKit, Swift, and SwiftUI
 code. Build it with the shared `Atlantis` scheme in `Atlantis.xcodeproj`.
-The app and hosted tests target macOS 13.5. The project references Lemuria
-at `../Lemuria/Lemuria.xcodeproj`. See [README.md](README.md) for checkout
+The app targets macOS 13.5, and the hosted tests target macOS 14.0 to
+match Xcode's XCTest libraries. The project references Lemuria at
+`../Lemuria/Lemuria.xcodeproj`. See [README.md](README.md) for checkout
 setup.
 
 ## Making changes
@@ -29,6 +30,27 @@ setup.
   migrations, characterize the old behavior before replacing it. Exercise
   the actual hosted window or editor for layout, focus, and responder changes.
   Use temporary defaults suites and archive paths for persistence tests.
+- When migrating confirmation sheets, trace ownership of callback context
+  and check that the confirmed record still belongs to the active model.
+  If the backing collection can change while a sheet is pending, use a
+  hosted test with disposable data to exercise replacement. Verify Yes,
+  No, and what happens when the original record is no longer current.
+- When changing editor teardown, trace ownership through containers,
+  views, delegates, and observers. Check release with weak references
+  after the relevant autorelease pool drains, and verify final writes
+  before deleting preferences or archives.
+- Put standalone warning-resolution unit tests in `Tests/WarningResolution`. Run
+  them when verifying warning fixes or tracing regressions from that work.
+  Routine verification for new Atlantis features uses the relevant app
+  and hosted tests.
+- For warning cleanup, verify Xcode fix-its against the API contract and the
+  actual call sites. For substantive changes beyond renames and verified
+  constant aliases, run the same focused assertions before and after the
+  edit. Exercise numeric boundaries and compare exact bytes for changes to
+  protocol fields, buffer lengths, or encoded output.
+- For AppKit index and count warnings, check the full delegate or data
+  source signature against the SDK. Cover ordinary and synthetic wide
+  indexes, and verify missing-selection sentinels where applicable.
 - Update the relevant architecture documentation when changing behavior,
   integration points, or test commands.
 - Keep README.md focused on the project overview and checkout and build setup.
@@ -36,6 +58,14 @@ setup.
   instructions in the relevant files under `Documentation/`.
 
 ## Verification
+
+When Xcode MCP is available, use `XcodeListWindows` to locate the Atlantis
+project and prefer MCP for routine builds, focused hosted tests, and diagnostics.
+Use the shared `Atlantis` scheme and verify that the active destination and
+test plan match the check. Use full Xcode through `xcodebuild` when MCP is
+unavailable or the check requires explicit build settings, fresh Derived Data,
+or a disposable profile and staged test host. Keep the warning comparison
+and smoke commands below for reproducible captures.
 
 Run the smallest relevant checks first, then the shared hosted suite when
 changing window, pane, or editor behavior.
@@ -51,12 +81,46 @@ GUI test execution, use `build-for-testing` followed by
 and derived data path. Report compile coverage and runtime coverage
 separately when they differ.
 
+Run application tests in the current macOS user context. Use hosted
+XCTest, temporary profiles, and disposable fixtures for isolation.
+Separate GUI logins cannot be automated in this workflow. Do not propose
+switching accounts, creating a test user, or asking someone to sign into
+another desktop. Focus smoke coverage on Atlantis functionality and
+correctness. Omit macOS settings and saved window positioning.
+
+The [warning resolution workplan](Documentation/WarningResolutionWorkplan.md)
+is complete. Its [archive](Documentation/WarningResolutionArchive.md)
+describes each batch, and its
+[handoff](Documentation/WarningResolutionHandoff.md) records the evidence
+that verified it. Consult them when tracing a regression from that work.
+Record any new warning suppression in the
+[warning suppressions](Documentation/DiscoveredBugs.md#warning-suppressions)
+register.
+
+When working through a multi-batch workplan, verify and commit each batch
+before starting the next, and check in with the user at the end of each
+increment. If a noteworthy bug needs more than a small mechanical fix,
+stop before committing and consult the user. Keep agreed deferrals in
+`Documentation/DiscoveredBugs.md` or the relevant workplan section.
+Codex only: check usage before choosing another batch, and stop when the
+five-hour window has 8% or less remaining or the weekly window has less
+than 5% remaining. Claude does not monitor usage, so it should not ask the
+user for usage figures before a batch.
+
+Run [`Tests/Smoke/run.py`](Tests/Smoke/run.py) on the Debug
+`build-for-testing` products as described in the warning workplan. Keep the
+smoke capture, test log, and XCTest result bundle outside the checkout.
+For live file-open verification, launch a disposable copy with its own
+bundle identifier and `--profile-directory`, then send the document to
+that instance through Launch Services.
+
 ## Git and pull requests
 
 - Stage explicit task files and verify the staged diff. Treat a request for
   a commit message preview as a review step.
 - Follow [the commit template](.gitcommit) using a concise
-  `type(scope): subject`.
+  `type(scope): subject` and a short paragraph below it explaining the
+  change and why it was needed.
 - Do not attribute work to an AI agent. Leave out agent
   `Co-Authored-By` trailers, "Generated with" footers, and other agent
   or tool credits from commit messages and from pull request titles,
@@ -68,7 +132,11 @@ separately when they differ.
 ## Repository references
 
 - [Durable engineering learnings](Documentation/EngineeringLearnings.md)
+- [Warning resolution archive](Documentation/WarningResolutionArchive.md)
+  and [handoff](Documentation/WarningResolutionHandoff.md) record the
+  completed warning work and its verification evidence.
 - [Preferences architecture](Documentation/AtlantisPreferences.md) and
   [pane migration record](Documentation/PreferencePaneWorkplan.md)
+- [Preference and editor state plan](Documentation/PreferenceStatePlan.md)
 - [Spawn architecture and editor integration](Documentation/RDAtlantisSpawn.md)
 - [AML markup format](Documentation/Developers/AML.md)

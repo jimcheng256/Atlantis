@@ -8,9 +8,12 @@
 
 #import "Action-TextSpawn.h"
 #import "AtlantisState.h"
+#import "RDAtlantisSpawn.h"
 #import "NSStringExtensions.h"
 
-@implementation Action_TextSpawn
+@implementation Action_TextSpawn {
+    NSArray *_configurationNibObjects;
+}
 
 - (id) init
 {
@@ -24,6 +27,10 @@
 
 - (void) dealloc
 {
+    [_rdSpawnPathField setDelegate:nil];
+    [_rdCopyTextButton setTarget:nil];
+    [_rdCopyTextButton setAction:NULL];
+    [_configurationNibObjects release];
     [_rdSpawnPath release];
     [super dealloc];
 }
@@ -78,6 +85,27 @@
     
     if (![[state stringData] length])
         return NO;
+
+    NSString *expandPath = [_rdSpawnPath expandWithDataIn:[state data]];
+    if (!expandPath) {
+        static dispatch_once_t missingDestinationAlert;
+        dispatch_once(&missingDestinationAlert, ^{
+            NSWindow *window = [[[state spawn] view] window];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                NSAlert *alert = [[NSAlert alloc] init];
+                [alert setMessageText:NSLocalizedString(@"No destination spawn configured", nil)];
+                [alert setInformativeText:NSLocalizedString(@"The Copy or Move to Spawn action could not route the line. Edit the action in the event editor to choose a destination.", nil)];
+                [alert addButtonWithTitle:NSLocalizedString(@"OK", nil)];
+                NSWindow *parent = window ?: [NSApp keyWindow];
+                if (parent)
+                    [alert beginSheetModalForWindow:parent completionHandler:nil];
+                else
+                    [alert runModal];
+                [alert release];
+            });
+        });
+        return NO;
+    }
     
     attrs = [[state stringData] attributesAtIndex:0 effectiveRange:&effRange];
     tempArray = [attrs objectForKey:@"RDExtraSpawns"];
@@ -89,11 +117,9 @@
         workArray = [[NSMutableArray alloc] init];
     }
 
-    NSString *expandPath = [_rdSpawnPath expandWithDataIn:[state data]];
-
     [workArray addObject:expandPath];
     
-    unsigned stringLen = [[state stringData] length];
+    NSUInteger stringLen = [[state stringData] length];
     effRange = NSMakeRange(0,stringLen);
     
     [[state stringData] addAttribute:@"RDExtraSpawns" value:[NSArray arrayWithArray:workArray] range:effRange];
@@ -109,7 +135,10 @@
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_TextSpawn" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_TextSpawn" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
     
     [_rdSpawnPathField setDelegate:self];
@@ -135,7 +164,7 @@
 
 - (void) copyMoveChanged:(id) sender
 {
-    int selected = [_rdCopyTextButton indexOfSelectedItem];
+    NSInteger selected = [_rdCopyTextButton indexOfSelectedItem];
     
     if (selected == 0)
         _rdCopyText = YES;

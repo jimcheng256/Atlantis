@@ -1,3 +1,4 @@
+#import "../Core/AtlantisProfile.h"
 //
 //  MUSHTextEditor.m
 //  Atlantis
@@ -13,33 +14,36 @@
 #import "RDMonospaceLayoutManager.h"
 
 @interface MUSHTextEditor (Private)
-- (NSColor *) colorForId:(int) colorId;
-- (void) colorPickedId:(int) colorId background:(BOOL) isBG;
+- (NSColor *) colorForId:(NSInteger) colorId;
+- (void) colorPickedId:(NSInteger) colorId background:(BOOL) isBG;
 - (NSString *) editorAsMUSHText;
 @end
 
-@implementation MUSHTextEditor
+@implementation MUSHTextEditor {
+    NSArray *_rdNibObjects;
+}
 
 - (id) init
 {
     self = [super init];
     if (self) {
-        [NSBundle loadNibNamed:@"MUSHTextEditor" owner:self];
-        _rdWorld = nil;
-        _rdFont = nil;
-        _rdRuler = nil;
-        _rdLayoutManager = nil;
-        
+        // awakeFromNib sets up the font, ruler and layout manager while the
+        // nib loads. Keep them and the nib's top-level objects until dealloc.
+        NSArray *topLevelObjects = nil;
+        if ([[NSBundle mainBundle] loadNibNamed:@"MUSHTextEditor" owner:self topLevelObjects:&topLevelObjects])
+            _rdNibObjects = [topLevelObjects retain];
     }
     return self;
 }
 
 - (void) dealloc
 {
-    [super dealloc];
     [_rdWorld release];
+    [_rdFont release];
     [_rdLayoutManager release];
     [_rdRuler release];
+    [_rdNibObjects release];
+    [super dealloc];
 }
 
 - (void) awakeFromNib
@@ -118,7 +122,7 @@
     [_rdEditorView setFont:_rdFont];
     [_rdSourceView setFont:_rdFont];
         
-    int ansiType = [[NSUserDefaults standardUserDefaults] integerForKey:@"atlantis.mushEdit.ansiType"];    
+    NSInteger ansiType = [RDAtlantisDefaults() integerForKey:@"atlantis.mushEdit.ansiType"];
     [_rdAnsiTypePicker selectCellWithTag:ansiType];
         
     [_rdEditorView setSelectedRange:NSMakeRange(0,[[_rdEditorView textStorage] length])];
@@ -134,7 +138,7 @@
     }
 }
 
-- (int) idForColor:(NSColor *)color
+- (NSInteger) idForColor:(NSColor *)color
 {
     NSArray *colors;
     if (_rdWorld) {
@@ -147,7 +151,7 @@
     return [colors indexOfObject:color];
 }
 
-- (NSColor *) colorForId:(int) colorId
+- (NSColor *) colorForId:(NSInteger) colorId
 {
     NSArray *colors;
     if (_rdWorld) {
@@ -180,8 +184,8 @@
 
 - (void) ansiPicked:(id) sender
 {
-    int ansiType = [[_rdAnsiTypePicker selectedCell] tag];
-    [[NSUserDefaults standardUserDefaults] setInteger:ansiType forKey:@"atlantis.mushEdit.ansiType"];
+    NSInteger ansiType = [[_rdAnsiTypePicker selectedCell] tag];
+    [RDAtlantisDefaults() setInteger:ansiType forKey:@"atlantis.mushEdit.ansiType"];
 }
 
 - (void) clearEditor:(id) sender
@@ -192,8 +196,8 @@
     [self colorPickedId:0 background:YES];
     
     _rdIsBackground = NO;
-    [_rdInvertColors setState:NSOffState];
-    [_rdUnderline setState:NSOffState];
+    [_rdInvertColors setState:NSControlStateValueOff];
+    [_rdUnderline setState:NSControlStateValueOff];
     
     [_rdEditorView setInsertionPointColor:[self colorForId:7]];
 }
@@ -205,11 +209,11 @@
     BOOL inverted = NO;
     BOOL underlined = NO;
     
-    if ([_rdUnderline state] == NSOnState) {
+    if ([_rdUnderline state] == NSControlStateValueOn) {
         underlined = YES;
     }
     
-    if ([_rdInvertColors state] == NSOnState) {
+    if ([_rdInvertColors state] == NSControlStateValueOn) {
         inverted = YES;
         fgAttrName = NSBackgroundColorAttributeName;
         bgAttrName = NSForegroundColorAttributeName;
@@ -221,8 +225,8 @@
 
     NSDictionary *result = 
         [NSDictionary dictionaryWithObjectsAndKeys:
-                        [NSNumber numberWithInt:_rdForegroundColor],@"RDAnsiForegroundColor",
-                        [NSNumber numberWithInt:_rdBackgroundColor],@"RDAnsiBackgroundColor",
+                        [NSNumber numberWithInteger:_rdForegroundColor],@"RDAnsiForegroundColor",
+                        [NSNumber numberWithInteger:_rdBackgroundColor],@"RDAnsiBackgroundColor",
                         [self colorForId:_rdForegroundColor],fgAttrName,
                         _rdBackgroundColor ? [self colorForId:_rdBackgroundColor] : [NSColor blackColor], bgAttrName,
                         [NSNumber numberWithBool:inverted], @"RDAnsiInverseToggle",
@@ -233,7 +237,7 @@
     return result;
 }
 
-- (void) colorPickedId:(int) colorId background:(BOOL)isBG
+- (void) colorPickedId:(NSInteger) colorId background:(BOOL)isBG
 {
     if (isBG) {
         if (colorId > 7)
@@ -308,7 +312,7 @@
 
 - (void) colorPicked:(id) sender
 {
-    int tag = [[sender selectedCell] tag];
+    NSInteger tag = [[sender selectedCell] tag];
     
     [self colorPickedId:tag background:_rdIsBackground];
 }
@@ -327,7 +331,7 @@
 {
     NSNumber *underline = [attrDict objectForKey:NSUnderlineStyleAttributeName];
     if (underline) {
-        if ([underline intValue] == NSSingleUnderlineStyle)
+        if ([underline intValue] == NSUnderlineStyleSingle)
             return YES;
     }
     
@@ -349,15 +353,15 @@
 {
     NSNumber *fgNumber = [attrDict objectForKey:@"RDAnsiForegroundColor"];
     if (fgNumber) {
-        if ([fgNumber intValue] > 7)
+        if ([fgNumber integerValue] > 7)
             return YES;
     }
     else {
-        int color = -1;
+        NSInteger color = -1;
     
         NSColor *testMe = [attrDict objectForKey:NSForegroundColorAttributeName];
         if (testMe) {
-            int test = [self idForColor:testMe];
+            NSInteger test = [self idForColor:testMe];
             if (test != NSNotFound) {
                 color = test;
             }
@@ -375,15 +379,15 @@
 - (NSString *) bgColorForAttributes:(NSDictionary *) attrDict
 {
     NSNumber *bgNumber = [attrDict objectForKey:@"RDAnsiBackgroundColor"];
-    int color = -1;
+    NSInteger color = -1;
     
     if (bgNumber) {
-        color = [bgNumber intValue];
+        color = [bgNumber integerValue];
     } 
     else {
         NSColor *testMe = [attrDict objectForKey:NSBackgroundColorAttributeName];
         if (testMe) {
-            int test = [self idForColor:testMe];
+            NSInteger test = [self idForColor:testMe];
             if (test != NSNotFound) {
                 color = test;
             }
@@ -419,17 +423,17 @@
 {
     NSNumber *fgNumber = [attrDict objectForKey:@"RDAnsiForegroundColor"];
     
-    int color = -1;
+    NSInteger color = -1;
     
     if (fgNumber) {
-        color = [fgNumber intValue];
+        color = [fgNumber integerValue];
         if (color > 7)
             color -= 8;
     } 
     else {
         NSColor *testMe = [attrDict objectForKey:NSForegroundColorAttributeName];
         if (testMe) {
-            int test = [self idForColor:testMe];
+            NSInteger test = [self idForColor:testMe];
             if (test != NSNotFound) {
                 color = test;
                 if (color > 7)
@@ -464,17 +468,17 @@
 
 - (NSString *) editorAsMUSHText
 {
-    unsigned int pos = 0;
+    NSUInteger pos = 0;
     NSMutableString *result = [[NSMutableString alloc] init];
     
-    int showType = [[_rdAnsiTypePicker selectedCell] tag];
+    NSInteger showType = [[_rdAnsiTypePicker selectedCell] tag];
     
     BOOL wasHighlighted = NO;
     BOOL wasUnderlined = NO;
     BOOL wasInverted = NO;
     
-    int  lastFg = 7;
-    int  lastBg = 0;
+    NSInteger lastFg = 7;
+    NSInteger lastBg = 0;
     
     switch (showType) {
         case 0:
@@ -513,31 +517,31 @@
                 BOOL isUnderlined = [self isUnderlinedInAttributes:attrs];
                 BOOL isInverted = [self isInvertedInAttributes:attrs];
                 
-                int currentFg = 7;
-                int currentBg = 0;
+                NSInteger currentFg = 7;
+                NSInteger currentBg = 0;
                 
                 NSNumber *fgNumber = [attrs objectForKey:@"RDAnsiForegroundColor"];
                 NSNumber *bgNumber = [attrs objectForKey:@"RDAnsiBackgroundColor"];
                 
                 if (fgNumber) {
-                    currentFg = [fgNumber intValue];
+                    currentFg = [fgNumber integerValue];
                 }
                 else {
                     NSColor *testMe = [attrs objectForKey:NSForegroundColorAttributeName];
                     if (testMe) {
-                        int test = [self idForColor:testMe];
+                        NSInteger test = [self idForColor:testMe];
                         if (test != NSNotFound) {
                             currentFg = test;
                         }
                     }
                 }
                 if (bgNumber) {
-                    currentBg = [bgNumber intValue];
+                    currentBg = [bgNumber integerValue];
                 }
                 else {
                     NSColor *testMe = [attrs objectForKey:NSBackgroundColorAttributeName];
                     if (testMe) {
-                        int test = [self idForColor:testMe];
+                        NSInteger test = [self idForColor:testMe];
                         if (test != NSNotFound) {
                             currentBg = test;
                         }
@@ -591,10 +595,10 @@
             if (currentBlock) {
                 
                 NSMutableString *escaped = [[NSMutableString alloc] init];
-                int position = 0;
+                NSUInteger position = 0;
                 unichar lastChar = 0;
                 BOOL isRun = NO;
-                int runLength = 0;
+                NSUInteger runLength = 0;
                 
                 while (position < [currentBlock length]) {
                     unichar currentChar = [currentBlock characterAtIndex:position];
@@ -607,33 +611,33 @@
                             NSString *repeatString;
                             
                             if (lastChar == ',') {
-                                repeatString = [NSString stringWithString:@"\\,"];
+                                repeatString = @"\\,";
                             }
                             else if (lastChar == ' ') {
-                                repeatString = [NSString stringWithString:@"%b"];
+                                repeatString = @"%b";
                             }
                             else if (lastChar == '(') {
-                                repeatString = [NSString stringWithString:@"\\("];
+                                repeatString = @"\\(";
                             }
                             else if (lastChar == ')') {
-                                repeatString = [NSString stringWithString:@"\\)"];
+                                repeatString = @"\\)";
                             }
                             else {
-                                repeatString = [NSString stringWithFormat:@"%c", lastChar];
+                                repeatString = [NSString stringWithFormat:@"%C", lastChar];
                             }
                             
                             if ((runLength > 8) || ((lastChar == ' ') && (runLength > 4))) {
                                 if (lastChar == ' ') {
-                                    NSString *repeatBlock = [NSString stringWithFormat:@"[space(%d)]", runLength];
+                                    NSString *repeatBlock = [NSString stringWithFormat:@"[space(%lu)]", (unsigned long)runLength];
                                     [escaped appendString:repeatBlock];
                                 }
                                 else {
-                                    NSString *repeatBlock = [NSString stringWithFormat:@"[repeat(%@,%d)]", repeatString, runLength];
+                                    NSString *repeatBlock = [NSString stringWithFormat:@"[repeat(%@,%lu)]", repeatString, (unsigned long)runLength];
                                     [escaped appendString:repeatBlock];                            
                                 }
                             }
                             else {
-                                int loop;
+                                NSUInteger loop;
                                 for (loop = 0; loop < runLength; loop++) {
                                     [escaped appendString:repeatString];
                                 }
@@ -689,10 +693,16 @@
                                 NSString *charString;
                                 
                                 if ([currentColor length] && (showType == 2) && (currentChar == ',')) {
-                                    charString = [NSString stringWithString:@"\\,"];
+                                    charString = @"\\,";
+                                }
+                                else if (CFStringIsSurrogateHighCharacter(currentChar) &&
+                                         position + 1 < [currentBlock length] &&
+                                         CFStringIsSurrogateLowCharacter([currentBlock characterAtIndex:position + 1])) {
+                                    charString = [currentBlock substringWithRange:NSMakeRange(position, 2)];
+                                    position++;
                                 }
                                 else {
-                                    charString = [NSString stringWithFormat:@"%c",currentChar];
+                                    charString = [NSString stringWithFormat:@"%C", currentChar];
                                 }
                                 
                                 [escaped appendString:charString];
@@ -709,33 +719,33 @@
                     NSString *repeatString;
                     
                     if (lastChar == ',') {
-                        repeatString = [NSString stringWithString:@"\\,"];
+                        repeatString = @"\\,";
                     }
                     else if (lastChar == ' ') {
-                        repeatString = [NSString stringWithString:@"%b"];
+                        repeatString = @"%b";
                     }
                     else if (lastChar == '(') {
-                        repeatString = [NSString stringWithString:@"\\("];
+                        repeatString = @"\\(";
                     }
                     else if (lastChar == ')') {
-                        repeatString = [NSString stringWithString:@"\\)"];
+                        repeatString = @"\\)";
                     }
                     else {
-                        repeatString = [NSString stringWithFormat:@"%c", lastChar];
+                        repeatString = [NSString stringWithFormat:@"%C", lastChar];
                     }
                     
                     if (runLength > 8) {
                         if (lastChar == ' ') {
-                            NSString *repeatBlock = [NSString stringWithFormat:@"[space(%d)]", runLength];
+                            NSString *repeatBlock = [NSString stringWithFormat:@"[space(%lu)]", (unsigned long)runLength];
                             [escaped appendString:repeatBlock];
                         }
                         else {
-                            NSString *repeatBlock = [NSString stringWithFormat:@"[repeat(%@,%d)]", repeatString, runLength];
+                            NSString *repeatBlock = [NSString stringWithFormat:@"[repeat(%@,%lu)]", repeatString, (unsigned long)runLength];
                             [escaped appendString:repeatBlock];                            
                         }
                     }
                     else {
-                        int loop;
+                        NSUInteger loop;
                         for (loop = 0; loop < runLength; loop++) {
                             [escaped appendString:repeatString];
                         }

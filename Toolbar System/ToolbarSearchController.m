@@ -18,7 +18,8 @@ NSMenu *g_searchMenu = nil;
 {
     self = [super init];
     if (self) {
-        if ([NSBundle loadNibNamed:@"ToolbarSearch" owner:self]) {
+        if ([[NSBundle mainBundle] loadNibNamed:@"ToolbarSearch" owner:self topLevelObjects:NULL]) {
+            [_rdSearchView retain];
             if (!g_searchMenu) {
                 g_searchMenu = [[NSMenu alloc] initWithTitle:@"Search Menu"];
 
@@ -47,32 +48,52 @@ NSMenu *g_searchMenu = nil;
     return self;
 }
 
+- (void) dealloc
+{
+    [_rdSearchField setDelegate:nil];
+    [[[_rdSearchField cell] cancelButtonCell] setTarget:nil];
+    [_rdSearchView release];
+    [super dealloc];
+}
+
 - (NSView *) contentView
 {
     return _rdSearchView;
 }
 
-- (void) cancelButtonClicked:(id) sender
+- (RDAtlantisSpawn *) selectedSpawnInSearchWindow
 {
-    id <RDNestedViewDescriptor> curView = [[RDNestedViewManager manager] currentFocusedView];
+    NSWindow *window = [_rdSearchField window];
+    if (![window isKindOfClass:[RDNestedViewWindow class]]) {
+        return nil;
+    }
 
-    if (curView && [(NSObject *)curView isKindOfClass:[RDAtlantisSpawn class]]) {
-        RDAtlantisSpawn *spawn = (RDAtlantisSpawn *)curView;
-        
-        [spawn clearSearchString:self];
-        [_rdSearchField setStringValue:@""];
-    }        
+    RDNestedViewWindow *searchWindow = (RDNestedViewWindow *)window;
+    id <RDNestedViewDescriptor> selected = [[searchWindow displayView] selectedView];
+    if ([(NSObject *)selected isKindOfClass:[RDAtlantisSpawn class]]) {
+        return (RDAtlantisSpawn *)selected;
+    }
+    return nil;
 }
 
-- (void) controlTextDidCommitText:(NSNotification *) notification
+- (void) cancelButtonClicked:(id) sender
 {
-    id <RDNestedViewDescriptor> curView = [[RDNestedViewManager manager] currentFocusedView];
+    RDAtlantisSpawn *spawn = [self selectedSpawnInSearchWindow];
+    if (spawn) {
+        [spawn clearSearchString:self];
+        [_rdSearchField setStringValue:@""];
+    }
+}
 
-    if (curView && [(NSObject *)curView isKindOfClass:[RDAtlantisSpawn class]]) {
-        RDAtlantisSpawn *spawn = (RDAtlantisSpawn *)curView;
-        
-        [spawn searchForString:_rdSearchField];
-    }    
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)textView doCommandBySelector:(SEL)command
+{
+    if (control != _rdSearchField || ![_rdSearchField requireEnterCommit] ||
+        command != @selector(insertNewline:)) {
+        return NO;
+    }
+
+    [[self selectedSpawnInSearchWindow] searchForString:_rdSearchField];
+    return YES;
 }
 
 @end

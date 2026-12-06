@@ -36,8 +36,8 @@
     NSString *highlightContents = [state textFromHighlight];
     if (highlightContents && [highlightContents length]) {
         NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
-        [pasteboard declareTypes:[NSArray arrayWithObject:NSStringPboardType] owner:nil];
-        [pasteboard setString:highlightContents forType:NSStringPboardType];        
+        [pasteboard declareTypes:[NSArray arrayWithObject:NSPasteboardTypeString] owner:nil];
+        [pasteboard setString:highlightContents forType:NSPasteboardTypeString];
     }
     [highlightContents release];
 

@@ -79,7 +79,7 @@
             
         if ([world isConnected]) {
             NSTimeInterval secs = [[NSDate date] timeIntervalSinceDate:[world connectedSince]];
-            [self setExtraData:[NSString stringWithFormat:@"%d", secs] forKey:@"world.connected"];
+            [self setExtraData:[NSString stringWithFormat:@"%.0f", trunc(secs)] forKey:@"world.connected"];
         }
         else {
             [self setExtraData:@"-1" forKey:@"world.connected"];
@@ -155,10 +155,10 @@
                 [_rdScriptSafeData setObject:[commandOptions objectForKey:walk] forKey:[NSString stringWithFormat:@"command.%@",walk]];
             }
             else if ([walk isEqualToString:@"RDOptsMainData"]) {
-                [_rdScriptSafeData setObject:[commandOptions objectForKey:walk] forKey:[NSString stringWithString:@"command.data"]];
+                [_rdScriptSafeData setObject:[commandOptions objectForKey:walk] forKey:@"command.data"];
             }
             else if ([walk isEqualToString:@"RDOptsFullString"]) {
-                [_rdScriptSafeData setObject:[NSString stringWithFormat:@"%@ %@", [self extraDataForKey:@"event.command"], [commandOptions objectForKey:walk]] forKey:[NSString stringWithString:@"event.script.command"]];
+                [_rdScriptSafeData setObject:[NSString stringWithFormat:@"%@ %@", [self extraDataForKey:@"event.command"], [commandOptions objectForKey:walk]] forKey:@"event.script.command"];
             }
         }
     }
@@ -182,7 +182,7 @@
     }
 }
 
-- (void) resetForString:(NSAttributedString *)string
+- (void) resetForString:(NSMutableAttributedString *)string
 {
     NSAttributedString *oldString = _rdEventLine;
     

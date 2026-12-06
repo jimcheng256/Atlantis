@@ -123,7 +123,7 @@
 {
     self = [super initWithWorld:prefs forCharacter:character];
     if (self) {
-        [NSBundle loadNibNamed:@"WorldConf_Formatting" owner:self];
+        [self loadConfigurationNibNamed:@"WorldConf_Formatting"];
 
         _rdGlobal = NO;
     
@@ -184,9 +184,22 @@
 
 - (void) dealloc
 {
+    [(RDView *)_rdConfigView setDelegate:nil];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [self dismissColorMappingHint];
     [_rdColorMappingHint release];
+    [self commitOnTeardown];
+    [self finishEditing];
+    if (_rdConfigView) {
+        NSArray *wells = [[self ansiColorWells] arrayByAddingObjectsFromArray:
+            @[_rdUrlColor, _rdConsoleColor, _rdBackgroundColor, _rdForegroundColor, _rdSelectionColor]];
+        for (NSColorWell *well in wells) {
+            [well setTarget:nil];
+            [well setAction:NULL];
+            [well deactivate];
+        }
+    }
+    [_rdAnsiBolding setTarget:nil];
     [_rdFont release];
     [super dealloc];
 }
@@ -203,7 +216,7 @@
 
 - (void) colorWasSet:(id)sender
 {
-    if ([_rdAnsiDefaults state] == NSOffState) {
+    if ([_rdAnsiDefaults state] == NSControlStateValueOff) {
         NSArray *colors = [[self preferences] preferenceForKey:@"atlantis.colors.ansi" withCharacter:[self character]];
         NSMutableArray *newColors = [colors mutableCopy];
         
@@ -250,11 +263,24 @@
     }
 }
 
+- (void) saveSelectedCodepage
+{
+    // A saved codepage missing from this Mac's encodings leaves no selection.
+    // Keep the saved value rather than replacing it with autodetect.
+    NSMenuItem *selected = [_rdCodepage selectedItem];
+    if (!selected)
+        return;
+
+    // Keep the existing unsigned 32-bit preference representation.
+    unsigned int codepage = (unsigned int)[selected tag];
+    [[self preferences] setPreference:[NSNumber numberWithUnsignedInt:codepage] forKey:@"atlantis.encoding" withCharacter:[self character]];
+}
+
 - (void) finalCommit
 {
     [[self preferences] beginBulk];
     
-    if (_rdGlobal || ([_rdAnsiDefaults state] == NSOffState)) {
+    if (_rdGlobal || ([_rdAnsiDefaults state] == NSControlStateValueOff)) {
         NSMutableArray *colors;
         
         colors = [[NSMutableArray alloc] init];
@@ -283,7 +309,7 @@
         [[self preferences] setPreference:[_rdForegroundColor color] forKey:@"atlantis.colors.default" withCharacter:[self character]];
         [[self preferences] setPreference:[_rdSelectionColor color] forKey:@"atlantis.colors.selection" withCharacter:[self character]];
         
-        NSNumber *bolding = [NSNumber numberWithBool:([_rdAnsiBolding state] == NSOnState)];
+        NSNumber *bolding = [NSNumber numberWithBool:([_rdAnsiBolding state] == NSControlStateValueOn)];
         [[self preferences] setPreference:bolding forKey:@"atlantis.formatting.boldIntense" withCharacter:[self character]];
         
         [colors release];
@@ -299,20 +325,20 @@
     }
     
     int indent = [_rdIndent intValue];
-    if ([_rdIndentDefault state] == NSOffState) {
+    if ([_rdIndentDefault state] == NSControlStateValueOff) {
         [[self preferences] setPreference:[NSNumber numberWithInt:indent] forKey:@"atlantis.formatting.indent" withCharacter:[self character]];
     }
     else {
         [[self preferences] removePreferenceForKey:@"atlantis.formatting.indent" withCharacter:[self character]];
     }
     
-    if ([_rdLocalEchoDefault state] == NSOffState) {
+    if ([_rdLocalEchoDefault state] == NSControlStateValueOff) {
         BOOL echo = NO;
-        if ([_rdLocalEcho state] == NSOnState)
+        if ([_rdLocalEcho state] == NSControlStateValueOn)
             echo = YES;
             
         BOOL timestamps = NO;
-        if ([_rdTimestamps state] == NSOnState)
+        if ([_rdTimestamps state] == NSControlStateValueOn)
             timestamps = YES;
             
         NSString *prefix = [_rdLocalEchoPrefix stringValue];
@@ -334,15 +360,14 @@
     else
         [[self preferences] removePreferenceForKey:@"atlantis.formatting.font" withCharacter:[self character]];
     
-    if ([_rdCodepageDefault state] == NSOnState) {
+    if ([_rdCodepageDefault state] == NSControlStateValueOn) {
         [[self preferences] removePreferenceForKey:@"atlantis.encoding" withCharacter:[self character]];
     }
     else {
-        unsigned int codepage = [[_rdCodepage selectedItem] tag];
-        [[self preferences] setPreference:[NSNumber numberWithUnsignedInt:codepage] forKey:@"atlantis.encoding" withCharacter:[self character]];
+        [self saveSelectedCodepage];
     }
     
-    if ([_rdGrabpassDefault state] == NSOnState) {
+    if ([_rdGrabpassDefault state] == NSControlStateValueOn) {
         [[self preferences] removePreferenceForKey:@"atlantis.grab.password" withCharacter:[self character]];
     }
     else {
@@ -350,7 +375,7 @@
     }
     
     if ([_rdRhost isEnabled] && ![_rdRhost isHidden]) {
-        [[self preferences] setPreference:[NSNumber numberWithBool:([_rdRhost state] == NSOnState)] forKey:@"atlantis.world.rhost" withCharacter:[self character]];
+        [[self preferences] setPreference:[NSNumber numberWithBool:([_rdRhost state] == NSControlStateValueOn)] forKey:@"atlantis.world.rhost" withCharacter:[self character]];
     }
     
     [[self preferences] endBulk];
@@ -366,7 +391,7 @@
 
 - (void) colorDefaults:(BOOL) defaults
 {
-    [_rdAnsiDefaults setState:(defaults ? NSOnState : NSOffState)];
+    [_rdAnsiDefaults setState:(defaults ? NSControlStateValueOn : NSControlStateValueOff)];
 
     if (!defaults)
         [self dismissColorMappingHint];
@@ -459,22 +484,32 @@
 
 - (IBAction) chooseCodepage: (id) sender
 {
-    if ([_rdCodepageDefault state] == NSOnState) {
+    if ([_rdCodepageDefault state] == NSControlStateValueOn) {
         [[self preferences] removePreferenceForKey:@"atlantis.encoding" withCharacter:[self character]];
     }
     else {
-        unsigned int codepage = [[_rdCodepage selectedItem] tag];
-        [[self preferences] setPreference:[NSNumber numberWithUnsignedInt:codepage] forKey:@"atlantis.encoding" withCharacter:[self character]];
+        [self saveSelectedCodepage];
+    }
+}
+
+- (void) saveSelectedLinefeed:(NSPopUpButton *)popup
+{
+    NSInteger selection = [popup indexOfSelectedItem];
+    // The preference uses 0 for LF and 1 for CRLF.
+    if (selection == 0 || selection == 1) {
+        [[self preferences] setPreference:[NSNumber numberWithInteger:selection]
+                                   forKey:@"atlantis.text.linefeed"
+                            withCharacter:[self character]];
     }
 }
 
 - (IBAction) chooseLinefeed: (id)sender
 {
-    if ([_rdCodepageDefault state] == NSOnState) {
+    if ([_rdCodepageDefault state] == NSControlStateValueOn) {
         [[self preferences] removePreferenceForKey:@"atlantis.text.linefeed" withCharacter:[self character]];
     }
     else {
-        [[self preferences] setPreference:[NSNumber numberWithInt:[sender indexOfSelectedItem]] forKey:@"atlantis.text.linefeed" withCharacter:[self character]];
+        [self saveSelectedLinefeed:sender];
     }
 }
 
@@ -498,7 +533,7 @@
 
 - (void) toggleDefault:(id) sender
 {
-    BOOL enabled = ([sender state] == NSOnState);
+    BOOL enabled = ([sender state] == NSControlStateValueOn);
 
     if (sender == _rdFontDefault) {        
         if (enabled) {
@@ -581,20 +616,20 @@
         BOOL localEcho = [tempNumber boolValue];
         
         if (localEcho) {
-            [_rdLocalEcho setState:NSOnState];
+            [_rdLocalEcho setState:NSControlStateValueOn];
         }
         else {
-            [_rdLocalEcho setState:NSOffState];
+            [_rdLocalEcho setState:NSControlStateValueOff];
         }
 
         tempNumber = [[self preferences] preferenceForKey:@"atlantis.formatting.timestamps" withCharacter:[self character]];
         BOOL timestamps = [tempNumber boolValue];
         
         if (timestamps) {
-            [_rdTimestamps setState:NSOnState];
+            [_rdTimestamps setState:NSControlStateValueOn];
         }
         else {
-            [_rdTimestamps setState:NSOffState];
+            [_rdTimestamps setState:NSControlStateValueOff];
         }
 
     }    
@@ -629,10 +664,9 @@
         }
         else {
             [_rdCodepage setEnabled:YES];
-            int encoding = [[_rdCodepage selectedItem] tag];
-            [[self preferences] setPreference:[NSNumber numberWithUnsignedInt:encoding] forKey:@"atlantis.encoding" withCharacter:[self character]];
+            [self saveSelectedCodepage];
             [_rdLinefeedType setEnabled:YES];
-            [[self preferences] setPreference:[NSNumber numberWithInt:[_rdLinefeedType indexOfSelectedItem]] forKey:@"atlantis.text.linefeed" withCharacter:[self character]];
+            [self saveSelectedLinefeed:_rdLinefeedType];
         }
     }
     
@@ -669,7 +703,7 @@
     [_rdForegroundColor setColor:foreground];
 
     NSNumber *bold = [preferences preferenceForKey:@"atlantis.formatting.boldIntense" withCharacter:character];
-    [_rdAnsiBolding setState:[bold boolValue] ? NSOnState : NSOffState];
+    [_rdAnsiBolding setState:[bold boolValue] ? NSControlStateValueOn : NSControlStateValueOff];
 }
 
 - (void) worldWasUpdated:(NSNotification *)notification
@@ -730,20 +764,21 @@
     }
 
     NSNumber *encodingValue = [[self preferences] preferenceForKey:@"atlantis.encoding" withCharacter:[self character] fallback:NO];
-    int encoding = 0;
+    NSInteger encoding = 0;
     if (!encodingValue) {
         if (!_rdGlobal) {
             encodingValue = [[self preferences] preferenceForKey:@"atlantis.encoding" withCharacter:[self character] fallback:YES];
-            [_rdCodepageDefault setState:NSOnState];
+            [_rdCodepageDefault setState:NSControlStateValueOn];
             [_rdCodepage setEnabled:NO];
         }
     }
     else {
         [_rdCodepage setEnabled:YES];
-        [_rdCodepageDefault setState:NSOffState];
+        [_rdCodepageDefault setState:NSControlStateValueOff];
     }
+    // Menu tags hold positive encoding IDs; a signed read misses IDs with the high bit set.
     if (encodingValue)
-        encoding = [encodingValue intValue];
+        encoding = (NSInteger)[encodingValue unsignedIntValue];
         
     [_rdCodepage selectItemAtIndex:[_rdCodepage indexOfItemWithTag:encoding]];
         
@@ -777,11 +812,11 @@
             [_rdFont displayName], [_rdFont pointSize]];        
 
         [_rdFontName setStringValue:fontDescription];
-        [_rdFontDefault setState:NSOffState];
+        [_rdFontDefault setState:NSControlStateValueOff];
         [_rdFontChange setEnabled:YES];
     }
     else {
-        [_rdFontDefault setState:NSOnState];
+        [_rdFontDefault setState:NSControlStateValueOn];
         [_rdFontChange setEnabled:NO];
     }
 
@@ -805,23 +840,23 @@
         // TODO -- check timestamp setting
         
         if ([localEcho boolValue])
-            [_rdLocalEcho setState:NSOnState];
+            [_rdLocalEcho setState:NSControlStateValueOn];
         else
-            [_rdLocalEcho setState:NSOffState];
+            [_rdLocalEcho setState:NSControlStateValueOff];
         
         if ([timeStamp boolValue])
-            [_rdTimestamps setState:NSOnState];
+            [_rdTimestamps setState:NSControlStateValueOn];
         else
-            [_rdTimestamps setState:NSOffState];
+            [_rdTimestamps setState:NSControlStateValueOff];
         
         if (!_rdGlobal) {
-            [_rdLocalEchoDefault setState:NSOnState];
+            [_rdLocalEchoDefault setState:NSControlStateValueOn];
             [_rdLocalEcho setEnabled:NO];
             [_rdTimestamps setEnabled:NO];
             [_rdLocalEchoPrefix setEnabled:NO];
         }
         else {
-            [_rdLocalEchoDefault setState:NSOffState];
+            [_rdLocalEchoDefault setState:NSControlStateValueOff];
             [_rdLocalEcho setEnabled:YES];
             [_rdTimestamps setEnabled:YES];
             [_rdLocalEchoPrefix setEnabled:YES];
@@ -840,18 +875,18 @@
         if (!prefix)
             prefix = @"> ";
             
-        [_rdLocalEchoDefault setState:NSOffState];
+        [_rdLocalEchoDefault setState:NSControlStateValueOff];
         [_rdLocalEcho setEnabled:YES];
         if ([localEcho boolValue])
-            [_rdLocalEcho setState:NSOnState];
+            [_rdLocalEcho setState:NSControlStateValueOn];
         else
-            [_rdLocalEcho setState:NSOffState];
+            [_rdLocalEcho setState:NSControlStateValueOff];
 
         [_rdTimestamps setEnabled:YES];
         if ([timeStamp boolValue])
-            [_rdTimestamps setState:NSOnState];
+            [_rdTimestamps setState:NSControlStateValueOn];
         else
-            [_rdTimestamps setState:NSOffState];
+            [_rdTimestamps setState:NSControlStateValueOff];
         
         [_rdLocalEchoPrefix setStringValue:prefix];
     }
@@ -864,18 +899,18 @@
             
         if (!_rdGlobal) {
             [[_rdIndent cell] setPlaceholderString:[indent description]];
-            [_rdIndentDefault setState:NSOnState];
+            [_rdIndentDefault setState:NSControlStateValueOn];
             [_rdIndent setStringValue:@""];
             [_rdIndentStepper setEnabled:NO];
         }
         else {
-            [_rdIndentDefault setState:NSOffState];
+            [_rdIndentDefault setState:NSControlStateValueOff];
             [_rdIndentStepper setEnabled:YES];
             [_rdIndent setIntValue:[indent intValue]];        
         }
     }
     else {
-        [_rdIndentDefault setState:NSOffState];
+        [_rdIndentDefault setState:NSControlStateValueOff];
         [_rdIndentStepper setEnabled:YES];
         [_rdIndentStepper setIntValue:[indent intValue]];
         [_rdIndent setIntValue:[indent intValue]];        
@@ -891,16 +926,16 @@
             [[_rdGrabpass cell] setPlaceholderString:grabpass];
             [_rdGrabpass setStringValue:@""];
             [_rdGrabpass setEnabled:NO];
-            [_rdGrabpassDefault setState:NSOnState];
+            [_rdGrabpassDefault setState:NSControlStateValueOn];
         }
         else {
             [_rdGrabpass setStringValue:grabpass];
-            [_rdGrabpassDefault setState:NSOffState];
+            [_rdGrabpassDefault setState:NSControlStateValueOff];
         }
     }
     else {
         [_rdGrabpass setStringValue:grabpass];
-        [_rdGrabpassDefault setState:NSOffState];
+        [_rdGrabpassDefault setState:NSControlStateValueOff];
     }
     
     NSNumber *linefeed = [[self preferences] preferenceForKey:@"atlantis.text.linefeed" withCharacter:[self character] fallback:NO];

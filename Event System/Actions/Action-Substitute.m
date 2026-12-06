@@ -12,7 +12,9 @@
 #import "AtlantisState.h"
 
 
-@implementation Action_Substitute
+@implementation Action_Substitute {
+    NSArray *_configurationNibObjects;
+}
 
 
 #pragma mark Initialization
@@ -29,6 +31,9 @@
 
 - (void) dealloc
 {
+    [_rdRegisterField setDelegate:nil];
+    [_rdSubstitutionField setDelegate:nil];
+    [_configurationNibObjects release];
     [_rdReplaceWith release];
     [super dealloc];
 }
@@ -101,7 +106,10 @@
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_Substitution" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_Substitution" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
     
     [_rdRegisterField setDelegate:self];

@@ -4,10 +4,6 @@
 <dict>
 	<key>NSRequiresAquaSystemAppearance</key>
 	<true/>
-	<key>SUFeedURL</key>
-	<string>https://www.riverdark.net/atlantis/appcast.xml</string>
-	<key>SUPublicEDKey</key>
-	<string>U+MzBFnM8coedcBz4ZzjNdxJZdok1dB394TnQLzA1cs=</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>English</string>
 	<key>CFBundleDocumentTypes</key>
@@ -62,7 +58,7 @@
 	<key>CFBundleIconFile</key>
 	<string>atlantis-logo</string>
 	<key>CFBundleIdentifier</key>
-	<string>net.riverdark.Atlantis</string>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>

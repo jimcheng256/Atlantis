@@ -10,7 +10,9 @@
 #import "RDStringPattern.h"
 #import "AtlantisState.h"
 
-@implementation Action_TextHighlight
+@implementation Action_TextHighlight {
+    NSArray *_configurationNibObjects;
+}
 
 #pragma mark Initialization
 
@@ -67,6 +69,17 @@
 
 - (void) dealloc
 {
+    [_rdFgColorPicker deactivate];
+    [_rdFgColorPicker setTarget:nil];
+    [_rdFgColorPicker setAction:NULL];
+    [_rdFgColorActive setTarget:nil];
+    [_rdFgColorActive setAction:NULL];
+    [_rdBgColorPicker deactivate];
+    [_rdBgColorPicker setTarget:nil];
+    [_rdBgColorPicker setAction:NULL];
+    [_rdBgColorActive setTarget:nil];
+    [_rdBgColorActive setAction:NULL];
+    [_configurationNibObjects release];
     [_rdFgColor release];
     [_rdBgColor release];
     [super dealloc];
@@ -76,79 +89,76 @@
 
 - (void) fgColorActive:(id) sender
 {
-    if ([_rdFgColorActive state] == NSOnState) {
+    if ([_rdFgColorActive state] == NSControlStateValueOn) {
         [_rdFgColorPicker setEnabled:YES];    
-        _rdFgColor = [[_rdFgColorPicker color] retain];
+        [self fgColorChanged:sender];
     }
     else {
         [_rdFgColorPicker setEnabled:NO];
+        [_rdFgColor release];
         _rdFgColor = nil;
     }
 }
 
 - (void) bgColorActive:(id) sender
 {
-    if ([_rdBgColorActive state] == NSOnState) {
+    if ([_rdBgColorActive state] == NSControlStateValueOn) {
         [_rdBgColorPicker setEnabled:YES];    
-        _rdBgColor = [[_rdBgColorPicker color] retain];
+        [self bgColorChanged:sender];
     }
     else {
         [_rdBgColorPicker setEnabled:NO];
+        [_rdBgColor release];
         _rdBgColor = nil;
     }
 }
 
 - (void) fgColorChanged:(id) sender
 {
-    if ([_rdFgColorActive state] == NSOnState) {
-        _rdFgColor = [[_rdFgColorPicker color] retain];
+    if ([_rdFgColorActive state] == NSControlStateValueOn) {
+        NSColor *color = [[_rdFgColorPicker color] retain];
+        [_rdFgColor release];
+        _rdFgColor = color;
     }
 }
 
 - (void) bgColorChanged:(id) sender
 {
-    if ([_rdBgColorActive state] == NSOnState) {
-        _rdBgColor = [[_rdBgColorPicker color] retain];
+    if ([_rdBgColorActive state] == NSControlStateValueOn) {
+        NSColor *color = [[_rdBgColorPicker color] retain];
+        [_rdBgColor release];
+        _rdBgColor = color;
     }
 }
 
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_HighlightText" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_HighlightText" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
 
     if (_rdFgColor) {
-        [_rdFgColorActive setState:NSOnState];
+        [_rdFgColorActive setState:NSControlStateValueOn];
         [_rdFgColorPicker setEnabled:YES];
         [_rdFgColorPicker setColor:_rdFgColor];
     }
     else {
-        [_rdFgColorActive setState:NSOffState];
+        [_rdFgColorActive setState:NSControlStateValueOff];
         [_rdFgColorPicker setEnabled:NO];
     }
     
     if (_rdBgColor) {
-        [_rdBgColorActive setState:NSOnState];
+        [_rdBgColorActive setState:NSControlStateValueOn];
         [_rdBgColorPicker setEnabled:YES];
         [_rdBgColorPicker setColor:_rdBgColor];
     }
     else {
-        [_rdBgColorActive setState:NSOffState];
+        [_rdBgColorActive setState:NSControlStateValueOff];
         [_rdBgColorPicker setEnabled:NO];
     }
-    
-    /*    
-    [_rdBgColorPicker setTarget:self];
-    [_rdFgColorPicker setTarget:self];
-    [_rdBgColorActive setTarget:self];
-    [_rdFgColorActive setTarget:self];
-    
-    [_rdBgColorPicker setAction:@selector(bgColorChanged:)];
-    [_rdFgColorPicker setAction:@selector(fgColorChanged:)];
-    [_rdBgColorActive setAction:@selector(bgColorActive:)];
-    [_rdFgColorActive setAction:@selector(fgColorActive:)];    
-    */
     
     return _rdInternalConfigurationView;
 }

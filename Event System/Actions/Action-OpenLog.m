@@ -15,7 +15,9 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 
-@implementation Action_OpenLog
+@implementation Action_OpenLog {
+    NSArray *_configurationNibObjects;
+}
 
 + (NSString *) actionName
 {
@@ -83,6 +85,9 @@
 
 - (void) dealloc
 {
+    [_rdFilename setDelegate:nil];
+    [_rdSpawnTextfield setDelegate:nil];
+    [_configurationNibObjects release];
     [_rdSpawnPath release];
     [_rdPath release];
     [_rdLogType release];
@@ -124,9 +129,14 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
 
         RDLogType *newLog = [self allocNamedType:_rdLogType];
         if (newLog) {
-            [newLog initWithFilename:filename forSpawn:spawn inWorld:[state world] withOptions:_rdOptions];
+            [newLog initWithFilename:filename forSpawn:spawn inWorld:[state world] withOptions:nil];
             [newLog setWriteTimestamps:_rdTimestamps];
-            [newLog openFile];
+            if (![newLog openFile]) {
+                [[state world] outputStatus:[NSString stringWithFormat:@"Could not open log file: %@", filename]
+                                    toSpawn:spawn];
+                [newLog release];
+                return NO;
+            }
             [[state world] addLogfile:newLog];
             
             if (_rdScrollback) {
@@ -194,34 +204,27 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
 
 - (void) logTypeChanged:(id) sender
 {
-    int selected = [_rdLogTypes indexOfSelectedItem];
-    
+    NSInteger selected = [_rdLogTypes indexOfSelectedItem];
     NSArray *logTypes = [[RDAtlantisMainController controller] logTypes];
+    if (selected < 0 || (NSUInteger)selected >= [logTypes count]) {
+        return;
+    }
+
     Class newLogType = [logTypes objectAtIndex:selected];
 
     NSString* (*SendReturningString)(id, SEL) = (NSString* (*)(id, SEL))objc_msgSend;
-    BOOL (*SendReturningBool)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
 
     
     NSString *newLogName = SendReturningString(newLogType,@selector(shortTypeName));
     if (newLogName && ![newLogName isEqualToString:_rdLogType]) {
         [_rdLogType release];
         _rdLogType = [newLogName retain];
-        [_rdOptions release];
-        _rdOptions = nil;
-        
-        if (SendReturningBool(newLogType,@selector(supportsOptions))) {
-            [_rdOptionsButton setEnabled:YES];
-        }
-        else {
-            [_rdOptionsButton setEnabled:NO];
-        }        
     }
 }
 
 - (void) spawnEnabledChanged:(id) sender
 {
-    if ([_rdSpawnEnabled state] == NSOnState) {
+    if ([_rdSpawnEnabled state] == NSControlStateValueOn) {
         [_rdSpawnTextfield setEnabled:YES];    
     }
     else {
@@ -231,32 +234,21 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
 
 - (void) scrollbackEnabledChanged:(id) sender
 {
-    _rdScrollback = ([_rdLogScrollback state] == NSOnState);
+    _rdScrollback = ([_rdLogScrollback state] == NSControlStateValueOn);
 }
 
 - (void) timestampsChanged:(id) sender
 {
-    _rdTimestamps = ([_rdTimestampsEnabled state] == NSOnState);
-}
-
-- (void) optionsButton:(id) sender
-{
-    RDLogType *tempType = [self allocNamedType:_rdLogType];
-    if (tempType) {
-        [tempType init];
-        
-        NSDictionary *options = [tempType configureOptions:_rdOptions];
-        if (options != _rdOptions) {
-            [_rdOptions release];
-            _rdOptions = [options retain];
-        }
-    }
+    _rdTimestamps = ([_rdTimestampsEnabled state] == NSControlStateValueOn);
 }
 
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_LogOpen" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_LogOpen" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
         [_rdFilename setDelegate:self];
         [_rdSpawnTextfield setDelegate:self];
     }
@@ -269,23 +261,23 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
     if (_rdSpawnPath) {
         [_rdSpawnTextfield setStringValue:_rdSpawnPath];
         [_rdSpawnTextfield setEnabled:YES];
-        [_rdSpawnEnabled setState:NSOnState];
+        [_rdSpawnEnabled setState:NSControlStateValueOn];
     }
     else {
         [_rdSpawnTextfield setStringValue:@""];
         [_rdSpawnTextfield setEnabled:NO];
-        [_rdSpawnEnabled setState:NSOffState];
+        [_rdSpawnEnabled setState:NSControlStateValueOff];
     }
     
     if (_rdScrollback)
-        [_rdLogScrollback setState:NSOnState];
+        [_rdLogScrollback setState:NSControlStateValueOn];
     else
-        [_rdLogScrollback setState:NSOffState];
+        [_rdLogScrollback setState:NSControlStateValueOff];
         
     if (_rdTimestamps)
-        [_rdTimestampsEnabled setState:NSOnState];
+        [_rdTimestampsEnabled setState:NSControlStateValueOn];
     else
-        [_rdTimestampsEnabled setState:NSOffState];
+        [_rdTimestampsEnabled setState:NSControlStateValueOff];
     
     [_rdLogTypes removeAllItems];
     
@@ -293,11 +285,9 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
     NSEnumerator *logEnum = [logTypes objectEnumerator];
     Class logWalk;
     
-    int selectMe = 0;
-    BOOL enabled = YES;
+    NSInteger selectMe = 0;
 
     NSString* (*SendReturningString)(id, SEL) = (NSString* (*)(id, SEL))objc_msgSend;
-    BOOL (*SendReturningBool)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
     
     while (logWalk = [logEnum nextObject]) {
         NSString *result = SendReturningString(logWalk,@selector(logtypeName));
@@ -310,12 +300,10 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
         [_rdLogTypes addItemWithTitle:result];        
         if (typeName && [typeName isEqualToString:_rdLogType]) {
             selectMe = [_rdLogTypes indexOfItemWithTitle:result];
-            enabled = (SendReturningBool(logWalk,@selector(supportsOptions)) != nil);
         }
     }
 
     [_rdLogTypes selectItemAtIndex:selectMe];
-    [_rdOptionsButton setEnabled:enabled];
  
     return _rdInternalConfigurationView;
 }

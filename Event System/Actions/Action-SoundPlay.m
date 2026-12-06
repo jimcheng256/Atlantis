@@ -1,3 +1,4 @@
+#import "../../Core/AtlantisProfile.h"
 //
 //  Action-SoundPlay.m
 //  Atlantis
@@ -7,6 +8,7 @@
 //
 
 #import "Action-SoundPlay.h"
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 
 @implementation Action_SoundPlay
@@ -45,6 +47,9 @@
 
 - (void) dealloc
 {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [_rdBrowseButton setTarget:nil];
+    [_rdInternalConfigurationView release];
     [_rdSound release];
     [_rdSoundFilename release];
     [super dealloc];
@@ -87,8 +92,9 @@
 
 - (NSView *) actionConfigurationView
 {
-    if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_PlaySound" owner:self];
+    if (!_rdInternalConfigurationView
+        && [[NSBundle mainBundle] loadNibNamed:@"ActionConf_PlaySound" owner:self topLevelObjects:NULL]) {
+        [_rdInternalConfigurationView retain];
     }
 
     if (_rdSoundFilename)
@@ -97,28 +103,36 @@
     return _rdInternalConfigurationView;
 }
 
-- (void)openPanelDidEnd:(NSOpenPanel *)panel returnCode:(int)returnCode  contextInfo:(void  *)contextInfo
+- (void)completeSoundPanel:(NSOpenPanel *)panel response:(NSModalResponse)returnCode
 {
-    if (returnCode == NSOKButton) {
-        [[NSUserDefaults standardUserDefaults] setObject:[panel directory] forKey:@"action.sound.lastDirectory"];
+    if (returnCode == NSModalResponseOK) {
+        [RDAtlantisDefaults() setObject:[[panel directoryURL] path] forKey:@"action.sound.lastDirectory"];
         
         [_rdSoundFilename release];
-        _rdSoundFilename = [[panel filename] retain];
+        _rdSoundFilename = [[[panel URL] path] retain];
         [_rdSound release];
-        _rdSound = [[NSMovie alloc] initWithURL:[NSURL fileURLWithPath:_rdSoundFilename] byReference:YES];
+        NSURL *fileURL = [NSURL fileURLWithPath:_rdSoundFilename];
+        _rdSound = [[AVAudioPlayer alloc] initWithContentsOfURL:fileURL error:nil];
         [_rdSoundFilenameField setStringValue:_rdSoundFilename];
     }    
     
+    [[NSNotificationCenter defaultCenter] removeObserver:self name:NSWindowWillCloseNotification object:nil];
+    _rdOpenPanel = nil;
     _rdPanelIsOpen = NO;
 }
 
+- (void) soundEditorWindowWillClose:(NSNotification *)notification
+{
+    [_rdOpenPanel cancel:nil];
+}
 
 - (void) browseForFile:(id) sender
 {
-    if (_rdPanelIsOpen)
+    NSWindow *window = [_rdInternalConfigurationView window];
+    if (_rdPanelIsOpen || !window)
         return;
         
-    NSString *lastPath = [[NSUserDefaults standardUserDefaults] stringForKey:@"action.sound.lastDirectory"];
+    NSString *lastPath = [RDAtlantisDefaults() stringForKey:@"action.sound.lastDirectory"];
         
     if (!lastPath)
         lastPath = @"~/Documents";
@@ -126,9 +140,20 @@
     lastPath = [lastPath stringByExpandingTildeInPath];
         
     NSOpenPanel *panel = [NSOpenPanel openPanel];
-    NSArray *allowed = [NSArray arrayWithObjects:@"wav",@"aif",@"aiff",@"snd",@"mp3",@"aac",nil];
+    [panel setDirectoryURL:[NSURL fileURLWithPath:lastPath isDirectory:YES]];
+    NSArray *extensions = @[@"wav", @"aif", @"aiff", @"snd", @"mp3", @"aac"];
+    NSMutableArray<UTType *> *types = [NSMutableArray arrayWithCapacity:[extensions count]];
+    for (NSString *extension in extensions) {
+        [types addObject:[UTType typeWithFilenameExtension:extension]];
+    }
+    [panel setAllowedContentTypes:types];
+    _rdOpenPanel = panel;
     _rdPanelIsOpen = YES;
-    [panel beginSheetForDirectory:lastPath file:nil types:allowed modalForWindow:[_rdInternalConfigurationView window] modalDelegate:self didEndSelector:@selector(openPanelDidEnd:returnCode:contextInfo:) contextInfo:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(soundEditorWindowWillClose:)
+                                                 name:NSWindowWillCloseNotification object:window];
+    [panel beginSheetModalForWindow:window completionHandler:^(NSModalResponse response) {
+        [self completeSoundPanel:panel response:response];
+    }];
 }
 
 @end

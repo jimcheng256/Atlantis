@@ -50,6 +50,7 @@
     
     RDLogCloser *closer = [[RDLogCloser alloc] initWithState:state];
     [closer openPanel];
+    [closer release];
     
     return NO;
 }

@@ -12,7 +12,9 @@
 #import "AtlantisState.h"
 #import "RDAtlantisSpawn.h"
 
-@implementation Action_Notification
+@implementation Action_Notification {
+    NSArray *_configurationNibObjects;
+}
 
 + (void)load
 {
@@ -44,6 +46,9 @@
 
 - (void) dealloc
 {
+    [_rdActualText setDelegate:nil];
+    [_rdTitleText setDelegate:nil];
+    [_configurationNibObjects release];
     [_rdNotificationBody release];
     [_rdNotificationTitle release];
     [super dealloc];
@@ -117,7 +122,10 @@
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_Notification" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_Notification" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
 
     [_rdActualText setDelegate:self];

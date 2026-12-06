@@ -9,8 +9,6 @@
 #import "WorldEventEditor.h"
 
 #import "WorldEvent.h"
-#import "ActionPicker.h"
-#import "ConditionPicker.h"
 #import "BaseAction.h"
 #import "BaseCondition.h"
 #import "EventDataProtocol.h"
@@ -37,9 +35,12 @@
             _rdEvents = [events retain];
         else
             _rdEvents = [[EventCollection alloc] init];
+        _rdEventsStored = (events != nil);
         
         _rdEventEditor = [[EventEditor alloc] init];
         _rdEventEditor.confirmsEventRemoval = YES;
+        _rdEventEditor.confirmsConditionRemoval = YES;
+        _rdEventEditor.confirmsActionRemoval = YES;
         [_rdEventEditor setDataRepresentation:_rdEvents];
         [_rdEventEditor setDelegate:self];
     }
@@ -48,7 +49,10 @@
 
 - (void) dealloc
 {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [self commitOnTeardown];
     [_rdEvents release];
+    _rdEvents = nil;
     [_rdEventEditor release];
     [super dealloc];
 }
@@ -68,10 +72,20 @@
     if ([self shouldUpdateForNotification:notification]) {
         EventCollection *collection = [[self preferences] preferenceForKey:@"atlantis.events" withCharacter:[self character] fallback:NO];
         if (collection && (collection != _rdEvents)) {
-            [_rdEventEditor setDataRepresentation:_rdEvents];
+            [collection retain];
             [_rdEvents release];
-            _rdEvents = [collection retain];
+            _rdEvents = collection;
+            [_rdEventEditor setDataRepresentation:_rdEvents];
         }
+        else if (!collection && _rdEventsStored) {
+            // Another writer removed the collection this tab loaded. Adopt the
+            // removal rather than saving the old collection back at commit.
+            // A world that never had one keeps the collection being built.
+            [_rdEvents release];
+            _rdEvents = [[EventCollection alloc] init];
+            [_rdEventEditor setDataRepresentation:_rdEvents];
+        }
+        _rdEventsStored = (collection != nil);
     }
 }
 
@@ -85,7 +99,7 @@
         [event eventAddCondition:condition];
     }
     [_rdEventEditor updateDataRepresentation];
-    [_rdEventEditor tableViewSelectionDidChange:nil];
+    [_rdEventEditor refreshSelection];
     [self noteUpdate];
 }
 
@@ -97,41 +111,18 @@
         [event eventAddAction:action];
     }
     [_rdEventEditor updateDataRepresentation];
-    [_rdEventEditor tableViewSelectionDidChange:nil];
+    [_rdEventEditor refreshSelection];
     [self noteUpdate];
 }
 
 - (NSArray *) conditions
 {
-    return [[[RDAtlantisMainController controller] eventConditions] conditionsForType:AtlantisTypeEvent];
+    return [[[RDAtlantisMainController controller] eventConditions] conditionsForType:AtlantisTypeEvent] ?: @[];
 }
 
 - (NSArray *) actions
 {
-    return [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeEvent];
-}
-
-- (void) addEventAction:(id <EventDataProtocol>)event
-{
-    ActionPicker *picker = [ActionPicker sharedPanel];
-
-    NSArray *actions = [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeEvent];
-    
-    [picker runSheetModalForWindow:[[_rdEventEditor editorView] window] actions:actions target:self contect:event];
-}
-
-- (void) popupConditions
-{
-    ConditionPicker *picker = [ConditionPicker sharedPanel];
-
-    NSArray *conditions = [[[RDAtlantisMainController controller] eventConditions] conditions];
-    
-    [picker runSheetModalForWindow:[[_rdEventEditor editorView] window] conditions:conditions target:self context:NULL];    
-}
-
-- (void) addEventCondition:(id <EventDataProtocol>)event
-{
-    [self performSelector:@selector(popupConditions) withObject:nil afterDelay:0.5];
+    return [[[RDAtlantisMainController controller] eventActions] actionsForType:AtlantisTypeEvent] ?: @[];
 }
 
 - (void) addEvent
@@ -149,7 +140,9 @@
 
 - (void) finalCommit
 {
-    if (_rdEvents && [[_rdEvents events] count])
+    if (!_rdEvents)
+        return;
+    if ([[_rdEvents events] count])
         [[self preferences] setPreference:_rdEvents forKey:@"atlantis.events" withCharacter:[self character]];
     else
         [[self preferences] removePreferenceForKey:@"atlantis.events" withCharacter:[self character]];

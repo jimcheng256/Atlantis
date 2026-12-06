@@ -19,6 +19,7 @@ typedef enum {
 
 
 @class RDAtlantisSpawn;
+@class RDAtlantisFilter;
 @class RDLogType;
 @class RDStringPattern;
 @class UploadEngine;
@@ -128,7 +129,7 @@ typedef enum {
 - (void) spawnWasClosed:(RDAtlantisSpawn *)spawn;
 - (RDSpawnConfigRecord *) configForSpawn:(NSString *) internalPath;
 - (NSEnumerator *) spawnEnumerator;
-- (unsigned int) countOpenSpawns;
+- (NSUInteger) countOpenSpawns;
 - (void) hideStatusBar:(BOOL)hidden forSpawnPath:(NSString *)internalPath;
 - (void) setPrefix:(NSString *)prefix forSpawnPath:(NSString *)internalPath;
 
@@ -188,6 +189,7 @@ typedef enum {
 - (void) compress:(BOOL) compress;
 - (BOOL) isCompressing;
 - (void) addBytesToCompress:(NSData *)dataBytes;
+- (void) handleData:(NSData *)data afterFilter:(RDAtlantisFilter *)previousFilter;
 
 - (BOOL) isSSL;
 

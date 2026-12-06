@@ -12,7 +12,9 @@
 #import "NSStringExtensions.h"
 #import <Lemuria/Lemuria.h>
 
-@implementation Action_SpawnFocus
+@implementation Action_SpawnFocus {
+    NSArray *_configurationNibObjects;
+}
 
 #pragma mark Initialization
 
@@ -36,6 +38,8 @@
 
 - (void) dealloc
 {
+    [_rdActualText setDelegate:nil];
+    [_configurationNibObjects release];
     [_rdSpawnPath release];
     [super dealloc];
 }
@@ -114,7 +118,10 @@
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_FocusSpawn" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_FocusSpawn" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
     
     if (_rdSpawnPath)

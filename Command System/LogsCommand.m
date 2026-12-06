@@ -9,6 +9,7 @@
 #import "LogsCommand.h"
 #import "AtlantisState.h"
 #import "RDAtlantisWorldInstance.h"
+#import "RDLogType.h"
 
 @implementation LogsCommand
 

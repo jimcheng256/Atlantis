@@ -1,3 +1,4 @@
+#import "../Core/AtlantisProfile.h"
 //
 //  RDURLFilter.m
 //  Atlantis
@@ -7,26 +8,16 @@
 //
 
 #import "RDURLFilter.h"
+#import "../Misc/RDURLShortener.h"
 
 static NSString *s_eightSpaces = @"        ";
 
 @implementation RDURLFilter
 
-- (NSString *) shrinkURL:(NSString *)input
-{
-    NSString *escaped = [(NSString*)CFURLCreateStringByAddingPercentEscapes(kCFAllocatorDefault,  (CFStringRef)input, NULL,  CFSTR(":/?=&+#"), kCFStringEncodingUTF8) autorelease];	
-	
-	NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"http://tinyurl.com/api-create.php?url=%@", escaped]];
-    NSData *data = [url resourceDataUsingCache:YES];
-    
-    NSString *result = [[NSString alloc] initWithData:data encoding:NSASCIIStringEncoding];
-    
-    return result;
-}
 - (void) filterOutput:(id) output
 {
-    BOOL autoshrink = [[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.input.urlAutoshrink"];
-    int urllength = [[[NSUserDefaults standardUserDefaults] objectForKey:@"atlantis.input.urlMaxLen"] intValue]; 
+    BOOL autoshrink = [RDAtlantisDefaults() boolForKey:@"atlantis.input.urlAutoshrink"];
+    int urllength = [[RDAtlantisDefaults() objectForKey:@"atlantis.input.urlMaxLen"] intValue];
 
     if ([output isKindOfClass:[NSMutableString class]] && autoshrink) {
 
@@ -50,8 +41,8 @@ static NSString *s_eightSpaces = @"        ";
             int loop;
             for (loop = 0; loop < 2; loop++) {
                 if (foundRanges[loop].length) {
-                    if (loop == 0) {
-                        int pos = foundRanges[0].location - 1;
+                    if (loop == 0 && foundRanges[0].location > 0) {
+                        NSUInteger pos = foundRanges[0].location - 1;
                         
                         while (pos && isalpha([searchString characterAtIndex:pos]))
                             pos--;
@@ -80,7 +71,7 @@ static NSString *s_eightSpaces = @"        ";
                 
                 endOfUrlRange = [searchString rangeOfCharacterFromSet:urlTerminatorSet options:0 range:searchRange];
                 if (endOfUrlRange.length == 0) 
-                    endOfUrlRange.location = [searchString length] - 1;
+                    endOfUrlRange.location = [searchString length];
                 
                 foundUrlRange.length = endOfUrlRange.location - foundUrlRange.location;
                 
@@ -108,8 +99,15 @@ static NSString *s_eightSpaces = @"        ";
                     }
                 }
                 
-                if (![realURL isEqualToString:@"http://www"] && ([realURL length] >= urllength)) {
-                    NSString *tinyURL = [self shrinkURL:realURL];
+                // Shorten only web addresses, so softcode and other text
+                // containing "://" is sent unchanged. A failed request also
+                // leaves the address as typed.
+                NSString *lowerURL = [realURL lowercaseString];
+                BOOL isWeb = [lowerURL hasPrefix:@"http://"] || [lowerURL hasPrefix:@"https://"];
+                NSString *tinyURL = nil;
+                if (isWeb && ![realURL isEqualToString:@"http://www"] && ([realURL length] >= urllength))
+                    tinyURL = RDShortenURL(realURL);
+                if (tinyURL) {
                     [finalString replaceCharactersInRange:foundUrlRange withString:tinyURL];
                     foundUrlRange.length = [tinyURL length];
                 }
@@ -180,7 +178,7 @@ static NSString *s_eightSpaces = @"        ";
                 
                 endOfUrlRange = [searchString rangeOfCharacterFromSet:urlTerminatorSet options:0 range:searchRange];
                 if (endOfUrlRange.length == 0) 
-                    endOfUrlRange.location = [searchString length] - 1;
+                    endOfUrlRange.location = [searchString length];
                 
                 foundUrlRange.length = endOfUrlRange.location - foundUrlRange.location;
                 
@@ -219,18 +217,16 @@ static NSString *s_eightSpaces = @"        ";
                 if (![realURL isEqualToString:@"http://www"])
                     newURL = [NSURL URLWithString:realURL];
                 
-                if (newURL) {
-                    NSURL *appUrl;
-                    
-                    OSStatus result = LSGetApplicationForURL((CFURLRef)newURL,kLSRolesAll,NULL,(CFURLRef *)&appUrl);
-                    
-                    if (result != kLSApplicationNotFoundErr) {
-                        [finalString addAttributes:[NSDictionary dictionaryWithObjectsAndKeys:
-                            newURL,NSLinkAttributeName,
-                            [NSCursor pointingHandCursor],NSCursorAttributeName,
-                            nil]
-                            range:foundUrlRange];                    
-                    }
+                // Server output links only web and mail addresses. Other
+                // schemes, such as telnet and file, stay plain text (#63).
+                NSString *scheme = [[newURL scheme] lowercaseString];
+                if ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"] ||
+                    [scheme isEqualToString:@"mailto"]) {
+                    [finalString addAttributes:[NSDictionary dictionaryWithObjectsAndKeys:
+                        newURL,NSLinkAttributeName,
+                        [NSCursor pointingHandCursor],NSCursorAttributeName,
+                        nil]
+                        range:foundUrlRange];
                 }
             }
             
@@ -241,7 +237,7 @@ static NSString *s_eightSpaces = @"        ";
         /* Do tab cleanup, argh */
         NSMutableString *finalTweak = [finalString mutableString];
         
-        unsigned int position = 0;
+        NSUInteger position = 0;
         NSString *tempString;
         NSRange tabRange = [finalTweak rangeOfString:@"\t" options:0 range:NSMakeRange(position,[finalTweak length] - position)];
         while (tabRange.length) {

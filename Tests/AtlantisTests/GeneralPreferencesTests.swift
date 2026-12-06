@@ -70,6 +70,7 @@ final class GeneralPreferencesTests: XCTestCase {
             defer { window.close() }
 
             let titles = ["Global UI Options", "Global Window Options", "Startup Options", "Experimental"]
+            @MainActor
             func layout(at height: CGFloat) throws -> [CGRect] {
                 window.setContentSize(CGSize(width: 433, height: height))
                 host.layoutSubtreeIfNeeded()
@@ -92,6 +93,7 @@ final class GeneralPreferencesTests: XCTestCase {
             XCTAssertEqual(short[0].minY, tall[0].minY, accuracy: 1)
             XCTAssertGreaterThan(try XCTUnwrap(short.last).maxY, host.bounds.height)
 
+            @MainActor
             func scrollView(in view: NSView) -> NSScrollView? {
                 (view as? NSScrollView) ?? view.subviews.lazy.compactMap { scrollView(in: $0) }.first
             }

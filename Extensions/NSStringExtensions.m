@@ -104,23 +104,27 @@
     return [options autorelease]; 
 }
 
-- (unsigned) lineCount
+// No known production callers in Atlantis or Lemuria. Only the warning-resolution test exercises this method.
+- (NSUInteger) lineCount
 {
-     int         retval = 1;
-     int         i, iLimit = [self length] - 1; // We don't want final newline counted.
-     for (i = 0; i < iLimit; i++)
-         if ([self characterAtIndex: i] == '\n')
-             retval++;
-     return retval;
+    NSUInteger count = 1;
+    NSUInteger length = [self length];
+    // Ignore a newline in the final position.
+    for (NSUInteger index = 1; index < length; index++) {
+        if ([self characterAtIndex:index - 1] == '\n')
+            count++;
+    }
+    return count;
 }
 
 - (NSString *) expandWithDataIn:(NSDictionary *) data
 {
     NSMutableString *workString = [[NSMutableString alloc] init];
+    NSDateFormatter *dateFormatter = nil;
     
     NSRange testMe;
-    unsigned pos = 0;
-    unsigned selfLength = [self length];
+    NSUInteger pos = 0;
+    NSUInteger selfLength = [self length];
     
     NSCharacterSet *endSet = [NSCharacterSet characterSetWithCharactersInString:@"}:"];
     
@@ -129,15 +133,22 @@
         if (testMe.length) {
             NSRange endMark = [self rangeOfCharacterFromSet:endSet options:0 range:NSMakeRange(testMe.location,selfLength - testMe.location)];
             if (endMark.location != NSNotFound) {
-                unsigned startPos = testMe.location + testMe.length;
-                unsigned endPoint = endMark.location + endMark.length;
+                NSUInteger startPos = testMe.location + testMe.length;
+                NSUInteger endPoint = endMark.location + endMark.length;
                 unsigned limitLength = 0;
+                NSString *varName = [self substringWithRange:NSMakeRange(startPos,endMark.location - startPos)];
             
                 if ([self characterAtIndex:endMark.location] == ':') {
                     NSRange realEnd = [self rangeOfString:@"}" options:0 range:NSMakeRange(endMark.location,selfLength - endMark.location)];
                     if (realEnd.length) {
                         NSString *lengthChar = [self substringWithRange:NSMakeRange(endPoint,realEnd.location - endPoint)];
-                        limitLength = [lengthChar intValue];
+                        int parsedLimit = [lengthChar intValue];
+                        if (parsedLimit < 0) {
+                            NSLog(@"Atlantis warning: Negative length limit '%@' for variable '%@'. Truncation is disabled.", lengthChar, varName);
+                        }
+                        else {
+                            limitLength = (unsigned)parsedLimit;
+                        }
                         endPoint = realEnd.location + realEnd.length;
                     }
                     else {
@@ -146,54 +157,33 @@
                     }
                 }
                 
-                NSString *varName = [self substringWithRange:NSMakeRange(startPos,endMark.location - startPos)];
-                
                 [workString appendString:[self substringWithRange:NSMakeRange(pos,testMe.location - pos)]];
                 
                 NSObject *keyResult = [data objectForKey:varName];
                 if (!keyResult) {
                     // On the fly
                     if (([varName length] > 9) && [[varName substringToIndex:9] isEqualToString:@"datetime."]) {
-                                            
                         NSString *restOfString = [varName substringFromIndex:9];
-                        NSCalendarDate *rightNow = [NSCalendarDate calendarDate];
-                        
-                        if ([restOfString isEqualToString:@"year"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%Y"];
+                        NSString *format = @{
+                            @"year": @"yyyy", @"month": @"MM", @"day": @"dd",
+                            @"hour": @"HH", @"minute": @"mm", @"second": @"ss",
+                            @"weekday": @"EEEE", @"weekdayshort": @"EEE",
+                            @"monthname": @"MMMM", @"monthnameshort": @"MMM",
+                            @"date": @"yyyy-MM-dd", @"time": @"HH.mm.ss"
+                        }[restOfString];
+
+                        if (format) {
+                            if (!dateFormatter) {
+                                // The template tokens use fixed English names and Gregorian dates.
+                                dateFormatter = [[[NSDateFormatter alloc] init] autorelease];
+                                [dateFormatter setLocale:[NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"]];
+                                [dateFormatter setCalendar:[[[NSCalendar alloc]
+                                    initWithCalendarIdentifier:NSCalendarIdentifierGregorian] autorelease]];
+                            }
+                            [dateFormatter setTimeZone:[NSTimeZone defaultTimeZone]];
+                            [dateFormatter setDateFormat:format];
+                            keyResult = [dateFormatter stringFromDate:[NSDate date]];
                         }
-                        else if ([restOfString isEqualToString:@"month"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%m"];
-                        }
-                        else if ([restOfString isEqualToString:@"day"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%d"];
-                        }
-                        else if ([restOfString isEqualToString:@"hour"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%H"];
-                        }
-                        else if ([restOfString isEqualToString:@"minute"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%M"];
-                        }
-                        else if ([restOfString isEqualToString:@"second"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%S"];
-                        }
-                        else if ([restOfString isEqualToString:@"weekday"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%A"];
-                        }
-                        else if ([restOfString isEqualToString:@"weekdayshort"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%a"];                        
-                        }
-                        else if ([restOfString isEqualToString:@"monthname"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%B"];                        
-                        }
-                        else if ([restOfString isEqualToString:@"monthnameshort"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%b"];                        
-                        }
-                        else if ([restOfString isEqualToString:@"date"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%Y-%m-%d"];                        
-                        }
-                        else if ([restOfString isEqualToString:@"time"]) {
-                            keyResult = [rightNow descriptionWithCalendarFormat:@"%H.%M.%S"];                        
-                        }                        
                     }
                     else if (([varName length] > 8) && [[varName substringToIndex:8] isEqualToString:@"command."]) {
                         NSDictionary *commandParams = [data objectForKey:@"RDCommandParams"];    
@@ -229,10 +219,16 @@
                         if (!keyResult)
                             keyResult = @"";
                     }
-                    else if ([[varName substringToIndex:5] isEqualToString:@"temp."]) {
+                    else if ([varName hasPrefix:@"temp."]) {
                         NSString *restOfString = [varName substringFromIndex:5];
                         
                         keyResult = [[RDAtlantisMainController controller] tempStateVarForKey:restOfString];
+                    }
+                    else if ([varName length] > 0 && [varName length] < 5) {
+                        keyResult = [[RDAtlantisMainController controller] tempStateVarForKey:varName];
+                        if (keyResult) {
+                            NSLog(@"Atlantis warning: Variable '%@' was not found in the supplied data. Using 'temp.%@'.", varName, varName);
+                        }
                     }
                 }
                 
@@ -240,8 +236,14 @@
                     NSString *endResult = [keyResult description];
                     
                     if (limitLength && ([endResult length] > limitLength)) {
-                        endResult = [endResult substringWithRange:NSMakeRange(0,limitLength)];
-                        endResult = [NSString stringWithFormat:@"%@...", endResult];
+                        // The template limit counts grapheme clusters, independent of display width.
+                        NSUInteger end = 0;
+                        for (NSUInteger count = 0; count < limitLength && end < [endResult length]; count++) {
+                            end = NSMaxRange([endResult rangeOfComposedCharacterSequenceAtIndex:end]);
+                        }
+                        if (end < [endResult length]) {
+                            endResult = [NSString stringWithFormat:@"%@...", [endResult substringToIndex:end]];
+                        }
                     }
                     [workString appendString:endResult];
                 }

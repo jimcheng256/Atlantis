@@ -8,9 +8,8 @@
 
 #import "RDBlockingOutlineView.h"
 
-@interface RDBlockingOutlineView (Private)
+@protocol RDBlockingOutlineViewDelegate <NSOutlineViewDelegate>
 - (BOOL) outlineView:(NSOutlineView *)outlineView clickedItem:(id) item inColumn:(NSTableColumn *)tableColumn;
-- (void) outlineView:(NSOutlineView *)outlineView cannotHandleEvent:(NSEvent *)event;
 @end
 
 @implementation RDBlockingOutlineView
@@ -48,22 +47,23 @@
 - (void) mouseDown:(NSEvent *)theEvent
 {
 	NSEvent *nextEvent = [NSApp
-		nextEventMatchingMask:NSLeftMouseDraggedMask|NSLeftMouseUpMask
+		nextEventMatchingMask:NSEventMaskLeftMouseDragged|NSEventMaskLeftMouseUp
 					untilDate:[NSDate distantFuture] // or perhaps some reasonable time-out
 					   inMode:NSEventTrackingRunLoopMode
 					  dequeue:NO];	// don't dequeue in case it's not a drag
 	
-	if ([nextEvent type] != NSLeftMouseDragged) {
+	if ([nextEvent type] != NSEventTypeLeftMouseDragged) {
         BOOL blockMe = NO;
         
-        if ([nextEvent type] == NSLeftMouseUp) {
+        if ([nextEvent type] == NSEventTypeLeftMouseUp) {
             NSPoint clickPoint = [self convertPoint:[theEvent locationInWindow] fromView:nil];
             
-            int row = [self rowAtPoint:clickPoint];
-            int col = [self columnAtPoint:clickPoint];
-            if (row != -1) {
-                if ([[self delegate] respondsToSelector:@selector(outlineView:clickedItem:inColumn:)])
-                    blockMe = [[self delegate] outlineView:self clickedItem:[self itemAtRow:row] inColumn:[[self tableColumns] objectAtIndex:col]];
+            NSInteger row = [self rowAtPoint:clickPoint];
+            NSInteger col = [self columnAtPoint:clickPoint];
+            if (row >= 0 && col >= 0) {
+                id<RDBlockingOutlineViewDelegate> delegate = (id<RDBlockingOutlineViewDelegate>)[self delegate];
+                if ([delegate respondsToSelector:@selector(outlineView:clickedItem:inColumn:)])
+                    blockMe = [delegate outlineView:self clickedItem:[self itemAtRow:row] inColumn:[[self tableColumns] objectAtIndex:col]];
             }
         }
         

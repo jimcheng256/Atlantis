@@ -12,6 +12,9 @@
 #import <Lemuria/Lemuria.h>
 #import "RDTextField.h"
 #import "ToolbarSearchController.h"
+#import <objc/runtime.h>
+
+static char SearchControllerKey;
 
 @implementation ToolbarSearch
 
@@ -21,15 +24,39 @@
     if (self) {
         _rdToolbarItem = nil;
         _rdToolbarItemDict = [[NSMutableDictionary alloc] init];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(windowWillClose:)
+                                                     name:NSWindowWillCloseNotification object:nil];
     }
     return self;
 }
 
 - (void) dealloc
 {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
     [_rdToolbarItemDict release];
     [_rdToolbarItem release];
     [super dealloc];
+}
+
+- (void) windowWillClose:(NSNotification *)notification
+{
+    NSWindow *window = [notification object];
+    if ([window isKindOfClass:[RDNestedViewWindow class]]) {
+        NSString *windowUID = [(RDNestedViewWindow *)window windowUID];
+        NSToolbarItem *item = [_rdToolbarItemDict objectForKey:windowUID];
+        if (item) {
+            NSToolbar *toolbar = [window toolbar];
+            NSUInteger index = [[toolbar items] indexOfObjectIdenticalTo:item];
+            if (toolbar && index != NSNotFound) {
+                // Teardown must not change the saved toolbar configuration.
+                [toolbar setAutosavesConfiguration:NO];
+                [toolbar removeItemAtIndex:index];
+            }
+            [item setView:nil];
+            objc_setAssociatedObject(item, &SearchControllerKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            [_rdToolbarItemDict removeObjectForKey:windowUID];
+        }
+    }
 }
 
 - (BOOL) validForState:(AtlantisState *) state
@@ -63,14 +90,13 @@
         item = _rdToolbarItem;
     }
     else {
-        NSString *windowUID = [state extraDataForKey:@"application.windowUID"];
+        NSString *windowUID = [state extraDataForKey:@"toolbar.windowUID"];
         if (windowUID) {
             item = [_rdToolbarItemDict objectForKey:windowUID];
             if (!item) {
-                item = [[NSToolbarItem alloc] initWithItemIdentifier:[self toolbarItemIdentifier]];
+                item = [[[NSToolbarItem alloc] initWithItemIdentifier:[self toolbarItemIdentifier]] autorelease];
                 needsInit = YES;
                 [_rdToolbarItemDict setObject:item forKey:windowUID];
-//                [item autorelease];
             }
         }
     }
@@ -80,10 +106,14 @@
     
         [item setLabel:@"Search"];
         [item setPaletteLabel:@"Search Current Spawn"];
-        [item setView:[controller contentView]];
-        
-        [item setMinSize:[[controller contentView] frame].size];
-        [item setMaxSize:[[controller contentView] frame].size];
+        NSView *view = [controller contentView];
+        NSSize size = [view frame].size;
+        [[[view widthAnchor] constraintEqualToConstant:size.width] setActive:YES];
+        // AppKit can use a shorter height for the toolbar's display mode.
+        [[[view heightAnchor] constraintLessThanOrEqualToConstant:size.height] setActive:YES];
+        [item setView:view];
+        objc_setAssociatedObject(item, &SearchControllerKey, controller, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [controller release];
     }
     
     return item;

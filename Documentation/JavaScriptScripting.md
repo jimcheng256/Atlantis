@@ -104,12 +104,47 @@ Use an empty character string to address world-level preferences.
 | `replaceEventLineInSession(aml, session)` | Replace the current event line. |
 | `setLineSpawnCopyInSession(spawn, copy, session)` | Route the current line to a spawn. Pass `"1"` to copy or `"0"` to move. |
 | `setPrefixForSpawnInSession(prefix, spawn, session)` | Set the input prefix for a spawn in the event world. |
-| `uploadTextfileToWorld(path, world)`, `uploadCodefileToWorld(path, world)` | Upload a local file with Atlantis's text or code uploader. |
+| `uploadTextfileToWorld(path, world)`, `uploadCodefileToWorld(path, world)` | Upload a local file with Atlantis's text or code uploader. The file must open successfully before the upload starts. Source files use Foundation's default C-string encoding. Atlantis applies the world's outgoing encoding when it sends the text. See [encoding follow-up #60](https://github.com/jimcheng256/Atlantis/issues/60). |
 
 The AML, line replacement, and status bar functions all parse
 [AML](Developers/AML.md). Pass `AtlantisState["event.uuid"]` for the
 session argument while the event is running. Line replacement and routing
 are intended for line events.
+
+#### Routing one line to multiple spawns
+
+Each call to `setLineSpawnCopyInSession` adds a destination to the current
+line. Atlantis stores one copy-or-move flag for that line. The last call
+sets the flag for delivery to the original spawn. Pass `"1"` to retain
+delivery to the original spawn or `"0"` to suppress it. All accumulated
+destinations receive the line in either case.
+
+To reproduce, connect to a test world with two distinct spawns named
+`Combat` and `Alerts`. Use spawns with no automatic match rules for the
+test lines, and disable other rules that would route or hide those lines.
+Save this script in the scripts directory and replace `Example MUD` with
+the connected world's name. Process input to reload the script, then have
+the server send each of the two test lines to the world.
+
+```javascript
+function routeProbe(firstFlag, secondFlag) {
+    const session = AtlantisState["event.uuid"];
+    ScriptBridge.setLineSpawnCopyInSession("Combat", firstFlag, session);
+    ScriptBridge.setLineSpawnCopyInSession("Alerts", secondFlag, session);
+}
+
+ScriptBridge.registerFunctionForLinePatternWithLanguageInWorld(
+    'routeProbe("0", "1")', "^routing probe move then copy", "JavaScript", "Example MUD"
+);
+ScriptBridge.registerFunctionForLinePatternWithLanguageInWorld(
+    'routeProbe("1", "0")', "^routing probe copy then move", "JavaScript", "Example MUD"
+);
+```
+
+| Incoming line | Calls in order | Additional spawns | Original spawn |
+| --- | --- | --- | --- |
+| `routing probe move then copy` | Move to Combat, then copy to Alerts | Combat and Alerts | Receives the line |
+| `routing probe copy then move` | Copy to Combat, then move to Alerts | Combat and Alerts | Does not receive the line |
 
 ### Variables, preferences, and connections
 
@@ -147,6 +182,41 @@ numeric arguments, including `"1"` and `"0"` for the global hotkey flag.
 | `registerAliasWithNameWithLanguageInWorld(script, alias, language, world)` | Input alias. |
 | `registerTimerWithLanguageInWorldWithIntervalRepeats(script, language, world, seconds, repeats)` | Timer interval and repeat count. Use `"-1"` to repeat indefinitely. |
 | `registerHotkeyFunctionWithKeyCodeModifiersGloballyWithLanguage(script, keyCode, modifiers, globally, language)` | Local or global shortcut using the native key code and modifier mask. |
+
+If macOS rejects a scripted global shortcut, Atlantis leaves the existing
+registration in place and does not install a local shortcut as a fallback.
+Unloading the script's events releases their global registrations.
+
+## Template expansion length limits
+
+In text templates that support variable expansion, `%{name:N}` keeps up
+to `N` extended grapheme clusters from the expanded value. A combining
+sequence such as `é` or a joined emoji such as `👩‍💻` counts as one.
+The limit counts characters independently of font and display width.
+Atlantis appends three dots when it omits text. The dots are additional
+to the limit. Zero leaves the value in full, and a negative limit logs a
+warning and behaves like zero.
+
+### Follow-up: Comprehensive text expansion reference
+
+- [ ] Trace `expandWithDataIn:` and its callers, then document every
+  supported expansion form, variable namespace, and template field.
+  Trace where each caller populates its lookup data so the reference can
+  explain which names are available in each context. Cover lookup
+  precedence, temporary-variable fallback, command arguments, regex
+  captures, date and time fields, missing or malformed expressions,
+  and grapheme-cluster limits. Verify examples against the current
+  implementation and reconcile them with the legacy Atlantis Guide.
+
+### Follow-up for user-facing Atlantis Markup Language documentation
+
+- [ ] Write a user-facing AML reference based on the
+  [parser and serializer](../Extensions/NSAttributedStringAdditions.m)
+  and the scripting APIs that accept AML. Document supported tags and
+  arguments, escaping, and how formatting starts and ends. Include
+  verified examples for colors, text styles, links, tooltips, line
+  classes, and gagging. Check the examples in spawn output, status bar
+  text, and event-line replacement, and document any differences.
 
 ## Hosted tests
 

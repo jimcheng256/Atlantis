@@ -11,6 +11,12 @@
 
 @class AtlantisState;
 
+typedef NS_ENUM(NSInteger, RDLogSaveMode) {
+    RDLogSaveModeCreate,
+    RDLogSaveModeAppend,
+    RDLogSaveModeReplace,
+};
+
 @interface RDLogType : NSObject {
 
     NSString                    *_rdFilename;
@@ -36,8 +42,19 @@
 - (id) initWithFilename:(NSString *)filename forSpawn:(NSString *)spawnPath inWorld:(RDAtlantisWorldInstance *)world withOptions:(NSDictionary *)dictionary;
 
 - (BOOL) openFile;
+- (BOOL)openFileForSavePanelWithMode:(RDLogSaveMode)mode
+                     existingFile:(NSDictionary *)existingFile
+                            error:(NSError **)error;
+- (BOOL)openFileForSavePanelWithMode:(RDLogSaveMode)mode
+                     existingFile:(NSDictionary *)existingFile
+                  exportScrollback:(BOOL (^)(void))exportScrollback
+                            error:(NSError **)error;
 - (BOOL) closeFile;
 - (BOOL) isOpen;
+
+// Format-specific preparation that must wait until a staged export succeeds.
+- (BOOL)isPreparingSavePanelFile;
+- (BOOL)prepareLogCompanionFiles;
 
 - (NSString *) filename;
 - (NSString *) spawnPath;
@@ -49,6 +66,7 @@
 
 - (BOOL) writeTimestamps;
 - (void) setWriteTimestamps:(BOOL) timestamps;
+- (NSString *)timeStringForLogTimestamp:(NSDate *)timestamp;
 
 - (void) writeStringToFile:(NSString *)string;
 

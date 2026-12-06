@@ -9,7 +9,9 @@
 #import "Condition-LineClass.h"
 #import "AtlantisState.h"
 
-@implementation Condition_LineClass
+@implementation Condition_LineClass {
+    NSArray *_configurationNibObjects;
+}
 
 #pragma Event System Protocol
 
@@ -55,6 +57,14 @@
     return self;
 }
 
+- (void) dealloc
+{
+    [_rdLineClassField setDelegate:nil];
+    [_configurationNibObjects release];
+    [_rdLineClass release];
+    [super dealloc];
+}
+
 - (void) encodeWithCoder:(NSCoder *) coder
 {
     [super encodeWithCoder:coder];
@@ -89,7 +99,10 @@
 - (NSView *) conditionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"CondConf_LineClass" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"CondConf_LineClass" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
 
     [_rdLineClassField setDelegate:self];

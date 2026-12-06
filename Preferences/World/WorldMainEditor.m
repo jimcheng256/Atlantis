@@ -15,7 +15,7 @@
 {
     self = [super initWithWorld:prefs forCharacter:character];
     if (self) {
-        [NSBundle loadNibNamed:@"WorldConf_Main" owner:self];
+        [self loadConfigurationNibNamed:@"WorldConf_Main"];
         [_rdHostName setDelegate:self];
         [_rdHostPort setDelegate:self];
         [_rdCharacterInternal setDelegate:self];
@@ -34,6 +34,17 @@
         [self worldWasUpdated:nil];
     }
     return self;
+}
+
+- (void) dealloc
+{
+    [_rdHostName setDelegate:nil];
+    [_rdHostPort setDelegate:nil];
+    [_rdCharacterInternal setDelegate:nil];
+    [_rdCharacterName setDelegate:nil];
+    [_rdCharacterPass setDelegate:nil];
+    [_rdWorldName setDelegate:nil];
+    [super dealloc];
 }
 
 - (NSString *) configTabName
@@ -128,27 +139,31 @@
     }
 }
 
+- (void) saveAutoconnectSelection
+{
+    BOOL enabled = [_rdAutoconnect state] == NSControlStateValueOn;
+    NSInteger selected = [_rdAutopicker indexOfSelectedItem];
+    if (enabled && selected != 0 && selected != 1)
+        return;
+
+    [[self preferences] setPreference:[NSNumber numberWithBool:(enabled && selected == 1)] forKey:@"atlantis.world.autoconnect" withCharacter:[self character]];
+    if (!enabled || selected == 0) {
+        [[self preferences] setPreference:@(enabled) forKey:@"atlantis.world.autoopen" withCharacter:[self character]];
+    }
+}
+
 - (void) autoconnectTypeChanged:(id) sender
 {
-    [[self preferences] beginBulk];
-    int numResult = [_rdAutoconnect state];
-    if (numResult == NSOnState) {
-        int selected = [_rdAutopicker indexOfItem:[_rdAutopicker selectedItem]];
-        
-        if (selected == 0) {
-            [[self preferences] setPreference:[NSNumber numberWithBool:NO] forKey:@"atlantis.world.autoconnect" withCharacter:[self character]];        
-            [[self preferences] setPreference:[NSNumber numberWithBool:YES] forKey:@"atlantis.world.autoopen" withCharacter:[self character]];        
-        }
-        else {
-            [[self preferences] setPreference:[NSNumber numberWithBool:YES] forKey:@"atlantis.world.autoconnect" withCharacter:[self character]];        
-        }
+    if ([_rdAutoconnect state] == NSControlStateValueOn) {
+        [[self preferences] beginBulk];
+        [self saveAutoconnectSelection];
+        [[self preferences] endBulk];
     }
-    [[self preferences] endBulk];
 }
 
 - (void) hostSSLChanged:(id) sender
 {
-    if ([_rdHostSSL state] == NSOnState) {
+    if ([_rdHostSSL state] == NSControlStateValueOn) {
         [[self preferences] setPreference:[NSNumber numberWithBool:YES] forKey:@"atlantis.world.ssl" withCharacter:[self character]];
     }
     else {
@@ -158,32 +173,31 @@
 
 - (void) keepaliveChanged:(id) sender
 {
-    int keepaliveType = [_rdKeepaliveLogic indexOfSelectedItem];
-    [[self preferences] setPreference:[NSNumber numberWithInt:keepaliveType] forKey:@"atlantis.network.keepalive" withCharacter:[self character]];
+    NSInteger keepaliveType = [_rdKeepaliveLogic indexOfSelectedItem];
+    if (keepaliveType >= 0 && keepaliveType < [_rdKeepaliveLogic numberOfItems]) {
+        [[self preferences] setPreference:@(keepaliveType) forKey:@"atlantis.network.keepalive" withCharacter:[self character]];
+    }
 }
 
 - (void) autoconnectChanged:(id) sender
 {
     [[self preferences] beginBulk];
-    int numResult = [_rdAutoconnect state];
-    if (numResult == NSOnState) {
-        [_rdAutopicker setEnabled:YES];
-        int selected = [_rdAutopicker indexOfItem:[_rdAutopicker selectedItem]];
-        
-        if (selected == 0) {
-            [[self preferences] setPreference:[NSNumber numberWithBool:NO] forKey:@"atlantis.world.autoconnect" withCharacter:[self character]];        
-            [[self preferences] setPreference:[NSNumber numberWithBool:YES] forKey:@"atlantis.world.autoopen" withCharacter:[self character]];        
-        }
-        else {
-            [[self preferences] setPreference:[NSNumber numberWithBool:YES] forKey:@"atlantis.world.autoconnect" withCharacter:[self character]];        
-        }
-    }
-    else {
-        [_rdAutopicker setEnabled:NO];
-        [[self preferences] setPreference:[NSNumber numberWithBool:NO] forKey:@"atlantis.world.autoconnect" withCharacter:[self character]];    
-        [[self preferences] setPreference:[NSNumber numberWithBool:NO] forKey:@"atlantis.world.autoopen" withCharacter:[self character]];    
-    }
+    [_rdAutopicker setEnabled:([_rdAutoconnect state] == NSControlStateValueOn)];
+    [self saveAutoconnectSelection];
     [[self preferences] endBulk];
+}
+
+- (NSInteger) saveServerTypeSelection
+{
+    if ([self character])
+        return -1;
+
+    NSInteger serverType = [_rdServerType indexOfItem:[_rdServerType selectedItem]];
+    if (serverType < 0 || serverType >= [_rdServerType numberOfItems])
+        return -1;
+
+    [[self preferences] setPreference:@(serverType) forKey:@"atlantis.world.codebase" withCharacter:nil];
+    return serverType;
 }
 
 - (void) finalCommit
@@ -210,21 +224,14 @@
         [[self preferences] setPreference:[NSNumber numberWithInt:numResult] forKey:@"atlantis.world.port" withCharacter:[self character]];
     }            
 
-    numResult = [_rdHostSSL state];
     if ([_rdHostSSL isEnabled]) {
-        if (numResult == NSOnState) {
-            [[self preferences] setPreference:[NSNumber numberWithBool:YES] forKey:@"atlantis.world.ssl" withCharacter:[self character]];
-        }
-        else {
-            [[self preferences] setPreference:[NSNumber numberWithBool:NO] forKey:@"atlantis.world.ssl" withCharacter:[self character]];    
-        }
+        [self hostSSLChanged:nil];
     }
     else {
         [[self preferences] removePreferenceForKey:@"atlantis.world.ssl" withCharacter:[self character]];
     }
 
-    int keepaliveType = [_rdKeepaliveLogic indexOfSelectedItem];
-    [[self preferences] setPreference:[NSNumber numberWithInt:keepaliveType] forKey:@"atlantis.network.keepalive" withCharacter:[self character]];
+    [self keepaliveChanged:nil];
         
     result = [_rdCharacterName stringValue];
     
@@ -238,42 +245,19 @@
         [[self preferences] setPreference:[NSString stringWithString:result] forKey:@"atlantis.world.password" withCharacter:[self character]];
     }            
 
-    numResult = [_rdAutoconnect state];
-    if (numResult == NSOnState) {
-        int selected = [_rdAutopicker indexOfItem:[_rdAutopicker selectedItem]];
-        
-        if (selected == 0) {
-            [[self preferences] setPreference:[NSNumber numberWithBool:NO] forKey:@"atlantis.world.autoconnect" withCharacter:[self character]];        
-            [[self preferences] setPreference:[NSNumber numberWithBool:YES] forKey:@"atlantis.world.autoopen" withCharacter:[self character]];        
-        }
-        else {
-            [[self preferences] setPreference:[NSNumber numberWithBool:YES] forKey:@"atlantis.world.autoconnect" withCharacter:[self character]];        
-        }
-    }
-    else {
-        [[self preferences] setPreference:[NSNumber numberWithBool:NO] forKey:@"atlantis.world.autoconnect" withCharacter:[self character]];    
-        [[self preferences] setPreference:[NSNumber numberWithBool:NO] forKey:@"atlantis.world.autoopen" withCharacter:[self character]];   
-    }
-    
-    if (![self character]) {
-        int serverType = [_rdServerType indexOfItem:[_rdServerType selectedItem]];
-        [[self preferences] setPreference:[NSNumber numberWithInt:serverType] forKey:@"atlantis.world.codebase" withCharacter:nil];
-    }
+    [self saveAutoconnectSelection];
+
+    [self saveServerTypeSelection];
 
     [[self preferences] endBulk];    
 }
 
 - (IBAction) serverTypeChanged:(id) sender
 {
-    if (![self character]) {
-        int serverType = [_rdServerType indexOfItem:[_rdServerType selectedItem]];
-        [[self preferences] setPreference:[NSNumber numberWithInt:serverType] forKey:@"atlantis.world.codebase" withCharacter:nil];
-        
-        if (serverType == 1) {
-            NSNumber *rootLines = [[self preferences] preferenceForKey:@"atlantis.mainview.lines" withCharacter:[self character] fallback:YES];
-            if (!rootLines) {
-                [[self preferences] setPreference:[NSNumber numberWithInt:500] forKey:@"atlantis.mainview.lines" withCharacter:[self character]];
-            }
+    if ([self saveServerTypeSelection] == 1) {
+        NSNumber *rootLines = [[self preferences] preferenceForKey:@"atlantis.mainview.lines" withCharacter:[self character] fallback:YES];
+        if (!rootLines) {
+            [[self preferences] setPreference:@500 forKey:@"atlantis.mainview.lines" withCharacter:nil];
         }
     }
 }
@@ -327,24 +311,25 @@
     if (numResult && [numResult boolValue]) {
         [_rdAutopicker setEnabled:YES];
         [_rdAutopicker selectItemAtIndex:1];
-        [_rdAutoconnect setState:NSOnState];
+        [_rdAutoconnect setState:NSControlStateValueOn];
     }
     else if (numResult2 && [numResult2 boolValue]) {
         [_rdAutopicker setEnabled:YES];
         [_rdAutopicker selectItemAtIndex:0];
-        [_rdAutoconnect setState:NSOnState];
+        [_rdAutoconnect setState:NSControlStateValueOn];
     }
     else {
-        [_rdAutoconnect setState:NSOffState];
+        [_rdAutoconnect setState:NSControlStateValueOff];
         [_rdAutopicker setEnabled:NO];
     }
     
     numResult = [[self preferences] preferenceForKey:@"atlantis.network.keepalive" withCharacter:nil fallback:NO];
-    if (numResult) {
-        [_rdKeepaliveLogic selectItemAtIndex:[numResult intValue]];
-    }
-    else {
-        [_rdKeepaliveLogic selectItemAtIndex:0];
+    NSInteger keepaliveType = [numResult integerValue];
+    NSInteger keepaliveCount = [_rdKeepaliveLogic numberOfItems];
+    if (keepaliveCount > 0) {
+        if (keepaliveType < 0 || keepaliveType >= keepaliveCount)
+            keepaliveType = 0;
+        [_rdKeepaliveLogic selectItemAtIndex:keepaliveType];
     }
 
 
@@ -386,10 +371,10 @@
 
         numResult = [[self preferences] preferenceForKey:@"atlantis.world.ssl" withCharacter:[self character] fallback:YES];
         if (numResult && [numResult boolValue]) {
-            [_rdHostSSL setState:NSOnState];
+            [_rdHostSSL setState:NSControlStateValueOn];
         }
         else {
-            [_rdHostSSL setState:NSOffState];
+            [_rdHostSSL setState:NSControlStateValueOff];
         }
     }
     else {
@@ -398,10 +383,10 @@
 
         numResult = [[self preferences] preferenceForKey:@"atlantis.world.ssl" withCharacter:nil fallback:NO];
         if (numResult && [numResult boolValue]) {
-            [_rdHostSSL setState:NSOnState];
+            [_rdHostSSL setState:NSControlStateValueOn];
         }
         else {
-            [_rdHostSSL setState:NSOffState];
+            [_rdHostSSL setState:NSControlStateValueOff];
         }
         
     }
@@ -421,8 +406,12 @@
         [_rdCharacterPass setStringValue:@""];
     
     numResult = [[self preferences] preferenceForKey:@"atlantis.world.codebase" withCharacter:nil fallback:NO];
-    if (numResult) {
-        [_rdServerType selectItemAtIndex:[numResult intValue]];
+    NSInteger serverType = [numResult integerValue];
+    NSInteger serverTypeCount = [_rdServerType numberOfItems];
+    if (serverTypeCount > 0) {
+        if (serverType < 0 || serverType >= serverTypeCount)
+            serverType = 0;
+        [_rdServerType selectItemAtIndex:serverType];
     }
 
     if ([self character]) {

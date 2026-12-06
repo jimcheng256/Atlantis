@@ -1,3 +1,4 @@
+#import "../Core/AtlantisProfile.h"
 //
 //  ToolbarUserEvent.m
 //  Atlantis
@@ -116,23 +117,29 @@ NSString *generateToolbarUUID()
         _rdDirty = YES;
         NSOpenPanel *panel = [NSOpenPanel openPanel];
         
-        NSString *imagePath = [[NSUserDefaults standardUserDefaults] objectForKey:@"atlantis.image.path"];
+        NSString *imagePath = [RDAtlantisDefaults() objectForKey:@"atlantis.image.path"];
         if (!imagePath) {
             imagePath = @"~/Pictures";
             imagePath = [imagePath stringByExpandingTildeInPath];
         }
         
         [panel setAllowsMultipleSelection:NO];
-        int result = [panel runModalForDirectory:imagePath file:nil];
-        if (result == NSOKButton) {
-            NSString *directory = [panel directory];
-            NSString *filename = [panel filename];
-            
-            [[NSUserDefaults standardUserDefaults] setObject:directory forKey:@"atlantis.image.path"];
-            NSImage *image = [[NSImage alloc] initByReferencingFile:filename];
-            if (image) {
+        [panel setDirectoryURL:[NSURL fileURLWithPath:imagePath isDirectory:YES]];
+        NSModalResponse result = [panel runModal];
+        if (result == NSModalResponseOK) {
+            NSURL *url = [panel URL];
+            NSImage *image = url ? [[NSImage alloc] initByReferencingURL:url] : nil;
+
+            // A referenced image is created for any file. Keep the current
+            // icon and directory unless the selection decodes as an image.
+            if (image && [image isValid]) {
+                [RDAtlantisDefaults() setObject:[[url URLByDeletingLastPathComponent] path] forKey:@"atlantis.image.path"];
                 [_rdToolbarIcon release];
                 _rdToolbarIcon = image;
+            }
+            else {
+                [image release];
+                NSBeep();
             }
         }
     }

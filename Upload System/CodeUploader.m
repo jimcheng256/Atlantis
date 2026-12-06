@@ -17,24 +17,11 @@
 }
 
 
-- (id) initWithFile:(NSString *) filename forWorld:(RDAtlantisWorldInstance *)world atInterval:(NSTimeInterval)timerLen withPrefix:(NSString *) prefix suffix:(NSString *) suffix;
-{
-    self = [super initWithFile:filename forWorld:world atInterval:timerLen withPrefix:prefix suffix:suffix];
-    if (self) {
-        // Custom initialization
-        _rdCodefileHandle = fopen([filename cString],"r");
-    }
-    return self;
-}
-
-- (void) dealloc
-{
-    // Custom deallocation
-    [super dealloc];
-}
-
 - (void) fireTimer
 {
+    if (!_rdFile)
+        return;
+
     char lineBuffer[16000];
     
     memset(lineBuffer,0,16000);
@@ -46,14 +33,13 @@
     
     
     while (!done) {
-        if (fgets(&lineBuffer[0],15999,_rdCodefileHandle)) {
-            if (strlen(lineBuffer)) {
-                while ((lineBuffer[strlen(lineBuffer) - 1] == '\n') || (lineBuffer[strlen(lineBuffer) - 1] == '\r')) {
-                    lineBuffer[strlen(lineBuffer) - 1] = 0;
-                }
+        if (fgets(&lineBuffer[0],15999,_rdFile)) {
+            size_t length = strlen(lineBuffer);
+            while (length > 0 && (lineBuffer[length - 1] == '\n' || lineBuffer[length - 1] == '\r')) {
+                lineBuffer[--length] = '\0';
             }
-            
-            if ((strlen(lineBuffer) == 1) && (lineBuffer[0] == '-')) {
+
+            if (length == 1 && lineBuffer[0] == '-') {
                 done = YES;
             }
             else if (lineBuffer[0] != '#') {
@@ -62,7 +48,7 @@
                 while (*ptr && isspace(*ptr))
                     ptr++;
                 
-                [outputString appendString:[NSString stringWithCString:ptr]];
+                [outputString appendString:[NSString stringWithCString:ptr encoding:[NSString defaultCStringEncoding]]];
             }
         }
         else {
@@ -78,12 +64,6 @@
     if (fileDone) {
         [self finishUpload];
     }
-}
-
-- (void) finishUpload
-{
-    [super finishUpload];
-    fclose(_rdCodefileHandle);
 }
 
 @end

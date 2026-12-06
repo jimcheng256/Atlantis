@@ -40,7 +40,7 @@
     }
     
     if (_rdSpeaker) {
-        [_rdSpeaker stopSpeaking];
+        [_rdSpeaker stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
         [_rdSpeaker release];
         _rdSpeaker = nil;
     }
@@ -517,8 +517,7 @@
         
     [workArray addObject:realPath];
 
-    unsigned stringLen = [[state stringData] length];
-    effRange = NSMakeRange(0,stringLen);
+    effRange = NSMakeRange(0, [[state stringData] length]);
     
     [[state stringData] addAttribute:@"RDExtraSpawns" value:[NSArray arrayWithArray:workArray] range:effRange];
     [[state stringData] addAttribute:@"RDExtraSpawnMove" value:[NSNumber numberWithBool:![copyMe intValue]] range:effRange];
@@ -556,7 +555,7 @@
 
 - (NSString *) webCode:(NSColor *)color
 {
-    NSColor *tempColor = [color colorUsingColorSpaceName:NSDeviceRGBColorSpace];
+    NSColor *tempColor = [color colorUsingColorSpace:[NSColorSpace deviceRGBColorSpace]];
 
     int red = [tempColor redComponent] * 255.0;
     int green = [tempColor greenComponent] * 255.0;
@@ -670,12 +669,15 @@
 {
     if (text && ![text isEqualToString:@""]) {
         if (_rdSpeaker) {
-            [_rdSpeaker stopSpeaking];
+            [_rdSpeaker stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
         }
         else {
-            _rdSpeaker = [[NSSpeechSynthesizer alloc] initWithVoice:nil];
+            _rdSpeaker = [[AVSpeechSynthesizer alloc] init];
         }
-        [_rdSpeaker startSpeakingString:text];
+        // Use the user's Spoken Content voice and rate.
+        AVSpeechUtterance *utterance = [AVSpeechUtterance speechUtteranceWithString:text];
+        utterance.prefersAssistiveTechnologySettings = YES;
+        [_rdSpeaker speakUtterance:utterance];
     }
 }
 

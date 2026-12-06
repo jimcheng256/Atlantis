@@ -4,18 +4,22 @@ import AppKit
 @objc(HotkeyPreferences)
 final class HotkeyPreferences: NSObject, @preconcurrency AtlantisPreferencePane {
     private let collection: HotkeyCollection
-    private let editor = EventEditor()
+    private let editor: EventEditor
+    private let editorDelegate: HotkeyEditorDelegate
     private let archiveURL: URL
 
     @objc(initForCollection:)
     convenience init(for collection: HotkeyCollection) {
         self.init(
             collection: collection,
-            archiveURL: URL(fileURLWithPath: ("~/Library/Application Support/Atlantis/hotkeys.akb" as NSString).expandingTildeInPath)
+            archiveURL: URL(fileURLWithPath: RDAtlantisStoragePath("hotkeys.akb"))
         )
     }
 
     init(collection: HotkeyCollection, archiveURL: URL) {
+        let editor = EventEditor()
+        self.editor = editor
+        editorDelegate = HotkeyEditorDelegate(editor: editor, collection: collection)
         self.collection = collection
         self.archiveURL = archiveURL
         super.init()
@@ -24,10 +28,13 @@ final class HotkeyPreferences: NSObject, @preconcurrency AtlantisPreferencePane 
         cell.setButtonType(.switch)
         cell.imagePosition = .imageOnly
         cell.type = .imageCellType
+        editor.confirmsEventRemoval = true
+        editor.confirmsConditionRemoval = true
+        editor.confirmsActionRemoval = true
         editor.setNameColumnTitle("Key")
         editor.addExtraDataColumn("eventGlobal", withTitle: "Global", andCell: cell, at: 1)
         editor.setDataRepresentation(collection)
-        editor.setDelegate(HotkeyEditorDelegate(editor: editor, collection: collection))
+        editor.setDelegate(editorDelegate)
         editor.setForEventType(HotkeyEvent())
         editor.editorView().frame = NSRect(x: 0, y: 0, width: 800, height: 500)
     }
@@ -43,7 +50,7 @@ final class HotkeyPreferences: NSObject, @preconcurrency AtlantisPreferencePane 
 }
 
 @MainActor
-final class HotkeyEditorDelegate: PreferenceEventEditorDelegate {
+final class HotkeyEditorDelegate: PreferenceEventEditorDelegate, EventEditorDelegate {
     private let collection: HotkeyCollection
 
     init(editor: EventEditor, collection: HotkeyCollection) {

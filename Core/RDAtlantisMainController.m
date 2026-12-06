@@ -1,6 +1,6 @@
+#import "AtlantisProfile.h"
 #import <Lemuria/Lemuria.h>
 //#import <DTCVersionManager/DTCVersionManager.h>
-#import <Sparkle/Sparkle.h>
 #import <SystemConfiguration/SystemConfiguration.h>
 //#import <CamelBones/CamelBones.h>
 #import <OgreKit/OgreKit.h>
@@ -142,7 +142,7 @@ static SCNetworkReachabilityRef s_reachabilityRef = nil;
 
 static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, SCNetworkConnectionFlags flags, void *info)
 {
-    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.network.drop"]) {
+    if ([RDAtlantisDefaults() boolForKey:@"atlantis.network.drop"]) {
         if ([RDAtlantisMainController networkAvailable]) {
             [[RDAtlantisMainController controller] reconnectAllNeeded];
         }
@@ -173,7 +173,12 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) applicationDidFinishLaunching:(NSNotification *)notification
 {
-    [[SUUpdater sharedUpdater] resetUpdateCycle];
+    for (NSString *path in _rdRejectedWorldArchivePaths) {
+        [self showRejectedWorldArchiveAtPath:path];
+    }
+    [_rdRejectedWorldArchivePaths release];
+    _rdRejectedWorldArchivePaths = nil;
+
     [_rdScriptSystem refreshEngines:nil];
     
 #ifndef _ATLANTIS_DEBUG
@@ -181,21 +186,48 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 #endif
     
     if (![_rdConnectedWorlds count]) {
-        BOOL openAddressBook = [[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.startup.openBook"];
+        BOOL openAddressBook = [RDAtlantisDefaults() boolForKey:@"atlantis.startup.openBook"];
         if (openAddressBook)
             [self addressBook:self];
     }
 }
 
-- (void) application:(NSApplication *)app openFile:(NSString *)filename
+- (BOOL) importWorldFile:(NSString *)filename
+{
+    NSError *storageError = nil;
+    RDAtlantisWorldPreferences *world = [_rdWorlds importWorldXML:filename storageError:&storageError];
+    if (world) {
+        [_rdAddressBook refreshWorldCollection];
+        [_rdAddressBook focusWorld:world forCharacter:nil];
+        return YES;
+    }
+
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setAlertStyle:NSAlertStyleInformational];
+    if (storageError) {
+        [alert setMessageText:@"Couldn’t Save Imported World"];
+        NSString *destination = [[storageError userInfo] objectForKey:NSFilePathErrorKey];
+        [alert setInformativeText:[NSString stringWithFormat:
+            @"“%@” could not be saved to %@. %@",
+            [filename lastPathComponent], destination ?: @"the world storage folder",
+            [storageError localizedDescription]]];
+    } else {
+        [alert setMessageText:@"Invalid World XML File"];
+        [alert setInformativeText:[NSString stringWithFormat:
+            @"“%@” could not be imported. Open a corrected file or create the world manually in the Address Book.",
+            [filename lastPathComponent]]];
+    }
+    [alert addButtonWithTitle:@"OK"];
+    [alert runModal];
+    [alert release];
+    return NO;
+}
+
+- (BOOL) application:(NSApplication *)app openFile:(NSString *)filename
 {
     
     if ([[[filename pathExtension] lowercaseString] isEqualToString:@"axworld"]) {    
-        RDAtlantisWorldPreferences *newPref = [_rdWorlds importWorldXML:filename];
-        if (newPref) {
-            [_rdAddressBook refreshWorldCollection];
-            [_rdAddressBook focusWorld:newPref forCharacter:nil];
-        }
+        return [self importWorldFile:filename];
     }
     else {
         NSDictionary *testMe = [NSDictionary dictionaryWithContentsOfXMLFile:filename];
@@ -206,6 +238,8 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
             NSString *testString = [[pieces objectAtIndex:0] lowercaseString];
             if ([testString isEqualToString:@"doctype"]) {
                 testMe = [testMe objectForKey:testKey];
+                if (![testMe isKindOfClass:[NSDictionary class]] || [testMe count] != 1)
+                    return NO;
                 keys = [testMe allKeys];
                 testKey = [keys objectAtIndex:0];
                 pieces = [testKey componentsSeparatedByString:@" "];
@@ -213,18 +247,17 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
             }
             
             if ([testString isEqualToString:@"world"]) {
-                RDAtlantisWorldPreferences *newPref = [_rdWorlds importWorldXML:filename];
-                if (newPref) {
-                    [_rdAddressBook refreshWorldCollection];
-                    [_rdAddressBook focusWorld:newPref forCharacter:nil];
-                }
+                return [self importWorldFile:filename];
             }
             else if ([testString isEqualToString:@"shortcut"]) {
                 NSDictionary *shortcut = [testMe objectForKey:testKey];
+                if (![shortcut isKindOfClass:[NSDictionary class]])
+                    return NO;
                 NSString *worldUUID = [shortcut objectForKey:@"world"];
                 NSString *charUUID = [shortcut objectForKey:@"character"];
                 
-                if (worldUUID) {
+                if ([worldUUID isKindOfClass:[NSString class]] &&
+                    (!charUUID || [charUUID isKindOfClass:[NSString class]])) {
                     RDAtlantisWorldPreferences *pref = [_rdWorlds worldForUUID:worldUUID];
                     if (pref) {
                         NSString *character = nil;
@@ -244,21 +277,23 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
                             [[RDAtlantisWorldInstance alloc] initWithWorld:pref forCharacter:character withBasePath:[pref basePathForCharacter:character]];
                             
                         [charInstance connect];
+                        return YES;
                     }
                 }
             }
         }
     }
+    return NO;
 }
 
-- (void) application:(NSApplication *)app openFiles:(NSArray *)filenames
+- (void) application:(NSApplication *)app openFiles:(NSArray<NSString *> *)filenames
 {
-    NSEnumerator *fileEnum = [filenames objectEnumerator];
-    NSString *filename;
-    
-    while (filename = [fileEnum nextObject]) {
-        [self application:app openFile:filename];
+    NSApplicationDelegateReply reply = NSApplicationDelegateReplySuccess;
+    for (NSString *filename in filenames) {
+        if (![self application:app openFile:filename])
+            reply = NSApplicationDelegateReplyFailure;
     }
+    [app replyToOpenOrPrint:reply];
 }
 
 - (void) applicationWillFinishLaunching:(NSNotification *)notification
@@ -267,31 +302,31 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(appBecameInactive:) name:@"NSApplicationDidResignActiveNotification" object:nil];
 
     NSString *bundleVersion = [[[NSBundle mainBundle] infoDictionary] objectForKey:@"CFBundleVersion"];
-    int lastVersion = [[NSUserDefaults standardUserDefaults] integerForKey:@"RDAtlantisVersion"];
-    if (lastVersion == 0) {
+    NSInteger lastVersion = [RDAtlantisDefaults() integerForKey:@"RDAtlantisVersion"];
+    if (lastVersion == 0 && !RDAtlantisHasProfile()) {
         NSString *atlantisPlistFile = @"~/Library/Preferences/net.riverdark.Atlantis.plist";
         [NSUserDefaults resetStandardUserDefaults];
-        [[NSFileManager defaultManager] removeFileAtPath:[atlantisPlistFile stringByExpandingTildeInPath] handler:NULL];
+        [[NSFileManager defaultManager] removeItemAtPath:[atlantisPlistFile stringByExpandingTildeInPath] error:NULL];
     }
     
     if (lastVersion < 65) {
-        [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"atlantis.network.drop"];
+        [RDAtlantisDefaults() setBool:YES forKey:@"atlantis.network.drop"];
     }
     if (lastVersion < 71) {
-        [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"atlantis.network.compress"];
+        [RDAtlantisDefaults() setBool:YES forKey:@"atlantis.network.compress"];
     }
     if (lastVersion < 78) {
-        [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"atlantis.startup.openBook"];
+        [RDAtlantisDefaults() setBool:YES forKey:@"atlantis.startup.openBook"];
     }
-    if (lastVersion < 86) {
+    if (lastVersion < 86 && !RDAtlantisHasProfile()) {
         NSString *lemuriaStyle = [[NSUserDefaults standardUserDefaults] objectForKey:@"lemuria.display.style"];
         if (lemuriaStyle && [lemuriaStyle isEqualToString:@"outline"])
             [[NSUserDefaults standardUserDefaults] setObject:@"source" forKey:@"lemuria.display.style"];
     }
     
-    [[NSUserDefaults standardUserDefaults] setInteger:[bundleVersion intValue] forKey:@"RDAtlantisVersion"];
+    [RDAtlantisDefaults() setInteger:[bundleVersion intValue] forKey:@"RDAtlantisVersion"];
     
-    _rdStatusBarBottom = [[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.statusbar.bottom"];
+    _rdStatusBarBottom = [RDAtlantisDefaults() boolForKey:@"atlantis.statusbar.bottom"];
 
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(windowBecameKey:) name:@"NSWindowDidBecomeKeyNotification" object:nil];
     _rdNestedViewSelected = NO;
@@ -344,7 +379,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
     [self addScriptingEngine:[[PerlScriptingEngine alloc] init]];
     [self addScriptingEngine:[[LuaScriptingEngine alloc] init]];
-    if (![[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.scripting.disableJavaScript"]) {
+    if (![RDAtlantisDefaults() boolForKey:@"atlantis.scripting.disableJavaScript"]) {
         [self addScriptingEngine:[[JSScriptingEngine alloc] init]];
     }
     
@@ -584,15 +619,16 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
                            
     _rdEventTimer = [[NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(eventsTimerFired:) userInfo:nil repeats:YES] retain];    
     
-    _rdAboutBox = [[[AtlantisAboutBox alloc] init] retain];
+    _rdAboutBox = [[AtlantisAboutBox alloc] init];
     
     _rdTextEditor = [[MUSHTextEditor alloc] init];
     
-    [(RDAtlantisApplication *)NSApp shortcutSpawns:[[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.shortcut.spawns"]];
+    [(RDAtlantisApplication *)NSApp shortcutSpawns:[RDAtlantisDefaults() boolForKey:@"atlantis.shortcut.spawns"]];
 }
 
 - (void) dealloc
 {
+    [_rdRejectedWorldArchivePaths release];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [self saveAllData];
 
@@ -779,15 +815,13 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     NSMutableArray *array = [[[_rdToolbarOptions allKeys] mutableCopy] autorelease];
     [array addObjectsFromArray:[_rdToolbarEvents identifiers]];
     [array addObject:NSToolbarFlexibleSpaceItemIdentifier];
-    [array addObject:NSToolbarCustomizeToolbarItemIdentifier];
-    [array addObject:NSToolbarSeparatorItemIdentifier];
     [array addObject:NSToolbarSpaceItemIdentifier];
     return array;
 }
 
 - (NSArray *) toolbarDefaultItemIdentifiers:(NSToolbar *) toolbar
 {
-    return [NSArray arrayWithObjects:@"addressBook",NSToolbarSeparatorItemIdentifier,@"worldConnection",NSToolbarFlexibleSpaceItemIdentifier,@"spawnSearch",nil];
+    return [NSArray arrayWithObjects:@"addressBook",@"worldConnection",NSToolbarFlexibleSpaceItemIdentifier,@"spawnSearch",nil];
 }
 
 - (id <ToolbarOption>) toolbarOptionForIdentifier:(NSString *) identifier
@@ -872,7 +906,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     testRange = [string rangeOfString:@":"];
     if (testRange.length) {
         worldPart = [string substringWithRange:NSMakeRange(0,testRange.location)];
-        int spawnStart = testRange.location + testRange.length;
+        NSUInteger spawnStart = testRange.location + testRange.length;
         spawnPart = [string substringWithRange:NSMakeRange(spawnStart,[string length] - spawnStart)];
     }
     else {
@@ -1091,7 +1125,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     [self saveToolbarEvents];
     [self saveGlobals];
     [self saveWorlds];
-    [[NSUserDefaults standardUserDefaults] synchronize];
+    [RDAtlantisDefaults() synchronize];
 }
 
 - (void) eventsTimerFired:(NSTimer *) timer
@@ -1156,7 +1190,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
                 return NO;
         }
         else {
-            if (![fileman createDirectoryAtPath:currentPath attributes:nil])
+            if (![fileman createDirectoryAtPath:currentPath withIntermediateDirectories:NO attributes:nil error:NULL])
                 return NO;
         }
     } while (pathFragment = [pathEnum nextObject]);
@@ -1275,10 +1309,10 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) loadKeyBindings
 {
-    NSString *hotkeyFile = @"~/Library/Application Support/Atlantis/hotkeys.akb";
+    NSString *hotkeyFile = RDAtlantisStoragePath(@"hotkeys.akb");
 
     [_rdHotkeys release];
-    _rdHotkeys = [[NSKeyedUnarchiver unarchiveObjectWithFile:[hotkeyFile stringByExpandingTildeInPath]] retain];
+    _rdHotkeys = [RDAtlantisReadArchive([hotkeyFile stringByExpandingTildeInPath], [HotkeyCollection class]) retain];
     
     if (!_rdHotkeys) {
         _rdHotkeys = [[[HotkeyCollection alloc] init] retain];
@@ -1291,19 +1325,19 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) saveKeyBindings
 {
-    NSString *hotkeyFile = @"~/Library/Application Support/Atlantis/hotkeys.akb";
+    NSString *hotkeyFile = RDAtlantisStoragePath(@"hotkeys.akb");
 
     if ([self createDirectoriesToFile:hotkeyFile]) {
-        [NSKeyedArchiver archiveRootObject:_rdHotkeys toFile:[hotkeyFile stringByExpandingTildeInPath]];
+        RDAtlantisWriteArchive(_rdHotkeys, [hotkeyFile stringByExpandingTildeInPath]);
     }
 }
 
 - (void) loadToolbarEvents
 {
-    NSString *toolbarFile = @"~/Library/Application Support/Atlantis/toolbarEvents.atb";
+    NSString *toolbarFile = RDAtlantisStoragePath(@"toolbarEvents.atb");
 
     [_rdToolbarEvents release];
-    _rdToolbarEvents = [[NSKeyedUnarchiver unarchiveObjectWithFile:[toolbarFile stringByExpandingTildeInPath]] retain];
+    _rdToolbarEvents = [RDAtlantisReadArchive([toolbarFile stringByExpandingTildeInPath], [ToolbarCollection class]) retain];
     
     if (!_rdToolbarEvents) {
         _rdToolbarEvents = [[ToolbarCollection alloc] init];
@@ -1312,19 +1346,19 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) saveToolbarEvents
 {
-    NSString *toolbarFile = @"~/Library/Application Support/Atlantis/toolbarEvents.atb";
+    NSString *toolbarFile = RDAtlantisStoragePath(@"toolbarEvents.atb");
 
     if ([self createDirectoriesToFile:toolbarFile]) {
-        [NSKeyedArchiver archiveRootObject:_rdToolbarEvents toFile:[toolbarFile stringByExpandingTildeInPath]];
+        RDAtlantisWriteArchive(_rdToolbarEvents, [toolbarFile stringByExpandingTildeInPath]);
     }
 }
 
 
 - (void) loadGlobals
 {
-    NSString *globalsFile = @"~/Library/Application Support/Atlantis/globals.awd";
+    NSString *globalsFile = RDAtlantisStoragePath(@"globals.awd");
 
-    _rdGlobalWorld = [[NSKeyedUnarchiver unarchiveObjectWithFile:[globalsFile stringByExpandingTildeInPath]] retain];
+    _rdGlobalWorld = [RDAtlantisReadArchive([globalsFile stringByExpandingTildeInPath], [RDAtlantisWorldPreferences class]) retain];
     
     if (!_rdGlobalWorld) {
         _rdGlobalWorld = [[[RDAtlantisWorldPreferences alloc] init] retain];
@@ -1369,18 +1403,29 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) saveGlobals
 {
-    NSString *globalsFile = @"~/Library/Application Support/Atlantis/globals.awd";
+    NSString *globalsFile = RDAtlantisStoragePath(@"globals.awd");
 
     if ([self createDirectoriesToFile:globalsFile]) {
-        [NSKeyedArchiver archiveRootObject:_rdGlobalWorld toFile:[globalsFile stringByExpandingTildeInPath]];
+        RDAtlantisWriteArchive(_rdGlobalWorld, [globalsFile stringByExpandingTildeInPath]);
     }
 }
 
 - (void) loadWorlds
 {
-    [_rdWorlds loadAllWorlds];
+    [_rdRejectedWorldArchivePaths release];
+    _rdRejectedWorldArchivePaths = [[_rdWorlds loadWorldsReturningRejectedArchivePaths] copy];
     _rdAddressBook = [[AddressBook alloc] init];
     [_rdAddressBook setWorldCollection:_rdWorlds];    
+}
+
+- (void)showRejectedWorldArchiveAtPath:(NSString *)path
+{
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setMessageText:@"World archive could not be loaded"];
+    [alert setInformativeText:[NSString stringWithFormat:@"Atlantis skipped this world archive:\n%@", path]];
+    [alert addButtonWithTitle:@"OK"];
+    [alert runModal];
+    [alert release];
 }
 
 - (void) saveWorlds
@@ -1414,16 +1459,16 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     
     if (hasOpen) {
         // TODO: Localize
-        NSAlert *alert =
-            [NSAlert alertWithMessageText:@"Really Quit?" defaultButton:@"Quit" alternateButton:@"Don't Quit" otherButton:nil informativeTextWithFormat:@"There are still connected worlds.  Are you sure you want to quit?"];
-            
-        NSArray *buttons = [alert buttons];
-        NSButton *noButton = [buttons objectAtIndex:1];
+        NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+        [alert setMessageText:@"Really Quit?"];
+        [alert setInformativeText:@"There are still connected worlds.  Are you sure you want to quit?"];
+        [alert addButtonWithTitle:@"Quit"];
+        NSButton *noButton = [alert addButtonWithTitle:@"Don't Quit"];
         [noButton setKeyEquivalent:@"\e"];        
             
-        int result = [alert runModal];
-        
-        if (result == NSAlertAlternateReturn)
+        NSModalResponse result = [alert runModal];
+
+        if (result != NSAlertFirstButtonReturn)
             return NSTerminateCancel;
         else {
             [[RDAtlantisMainController controller] disconnectAllWorlds];
@@ -1636,7 +1681,10 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     ScriptEventAction *newAction;
     
     newAction = [[ScriptEventAction alloc] initForHotkey:combo globally:registerGlobally withLanguage:language inWorld:world withFunction:function withInterval:0];
-    [_rdScriptedEvents addObject:newAction];
+    [combo release];
+    if (newAction) {
+        [_rdScriptedEvents addObject:newAction];
+    }
     [newAction release];
 }
 
@@ -1669,10 +1717,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 {
     NSWindow *window = [NSApp keyWindow];
     if (window && [window isKindOfClass:[RDNestedViewWindow class]]) {
-        RenameWindowPanel *panel = [RenameWindowPanel sharedPanel];
-        if (panel) {
-            [panel renameForWindow:(RDNestedViewWindow *)window];
-        }
+        [RenameWindowPanel presentForWindow:(RDNestedViewWindow *)window];
     }
 }
 
@@ -1796,10 +1841,10 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 {
     BOOL shouldDisplay = YES;
     
-    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.badge.inactive"] == YES)
+    if ([RDAtlantisDefaults() boolForKey:@"atlantis.badge.inactive"] == YES)
         shouldDisplay = ![NSApp isActive];
     
-    if (shouldDisplay && [[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.badge.visible"] == YES) {
+    if (shouldDisplay && [RDAtlantisDefaults() boolForKey:@"atlantis.badge.visible"] == YES) {
         BOOL isVisible = NO;
         
         NSArray *windows = [NSApp windows];
@@ -1814,10 +1859,11 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
         shouldDisplay = isVisible;
     }
 
-    int activeCount = [[[RDNestedViewManager manager] activeViews] count];
+    NSUInteger activeCount = [[[RDNestedViewManager manager] activeViews] count];
 
     if (shouldDisplay && (activeCount > 0)) {
-        [[NSApp dockTile] setBadgeLabel:[NSString stringWithFormat:@"%d", activeCount]];
+        NSString *label = activeCount > 99 ? @"99+" : [NSString stringWithFormat:@"%lu", (unsigned long)activeCount];
+        [[NSApp dockTile] setBadgeLabel:label];
     }
     else {
         [[NSApp dockTile] setBadgeLabel:nil];
@@ -1867,9 +1913,20 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     return _rdMcpDispatch;
 }
 
+// This fork has no update feed (issue #65), so Sparkle is never started.
+- (NSAlert *) updatesUnavailableAlert
+{
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setAlertStyle:NSAlertStyleInformational];
+    [alert setMessageText:@"Updates Are Not Available"];
+    [alert setInformativeText:@"This is a pre-production fork of Atlantis. There is currently no pre-packaged distribution apart from building the project from source."];
+    [alert addButtonWithTitle:@"OK"];
+    return alert;
+}
+
 - (IBAction) checkForUpdates:(id) sender
 {
-    [[SUUpdater sharedUpdater] checkForUpdates:self];
+    [[self updatesUnavailableAlert] runModal];
 }
 
 - (IBAction) launchDocWiki:(id) sender

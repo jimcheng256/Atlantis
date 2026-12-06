@@ -13,12 +13,14 @@
     
     RDAtlantisWorldPreferences              *_rdPrefs;
     NSString                                *_rdCharacter;
+    BOOL                                      _rdEditingFinished;
     
 }
 
 + (BOOL) globalTab;
 
 - (id) initWithWorld:(RDAtlantisWorldPreferences *)preferences forCharacter:(NSString *) characterName;
+- (void) loadConfigurationNibNamed:(NSString *)name;
 
 - (NSString *) configTabName;
 - (NSView *) configTabView;
@@ -33,6 +35,8 @@
 - (void) characterWasUpdated:(NSNotification *)notification;
 
 - (void) finalCommit;
+- (void) finishEditing;
+- (void) commitOnTeardown;
 - (void) noteUpdate;
 
 @end

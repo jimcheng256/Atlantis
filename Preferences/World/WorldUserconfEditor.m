@@ -23,7 +23,8 @@
     if (self) {
         _rdUserConf = [[NSDictionary dictionary] mutableCopy];
         _rdUserConfKeys = [[NSArray array] mutableCopy];
-        [NSBundle loadNibNamed:@"WorldConf_UserConf" owner:self];
+        _rdUserConfStored = NO;
+        [self loadConfigurationNibNamed:@"WorldConf_UserConf"];
         [_rdUserConfTable setDelegate:self];
         [_rdUserConfTable setDataSource:self];
         [self worldWasUpdated:nil];
@@ -33,11 +34,14 @@
 
 - (void) dealloc
 {
-    // The superclass calls finalCommit during teardown.
-    NSMutableDictionary *userConf = _rdUserConf;
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [self commitOnTeardown];
+    [self finishEditing];
+    [_rdUserConfTable setDelegate:nil];
+    [_rdUserConfTable setDataSource:nil];
+    [_rdUserConf release];
     [_rdUserConfKeys release];
     [super dealloc];
-    [userConf release];
 }
 
 - (NSString *) configTabName
@@ -68,18 +72,30 @@
             [_rdUserConfKeys removeAllObjects];
             [_rdUserConfKeys addObjectsFromArray:[_rdUserConf keysSortedByValueUsingSelector:@selector(compare:)]];
             [_rdUserConfTable reloadData];
-        }        
+            _rdUserConfStored = YES;
+        }
+        else if (_rdUserConfStored) {
+            // Another writer removed the variables this tab loaded. Adopt the
+            // removal rather than saving the old dictionary back at commit.
+            // A world that never had variables keeps the variables being added.
+            [[_rdConfigView window] makeFirstResponder:[_rdConfigView window]];
+            [_rdUserConf release];
+            _rdUserConf = [[NSMutableDictionary alloc] init];
+            [_rdUserConfKeys removeAllObjects];
+            [_rdUserConfTable reloadData];
+            _rdUserConfStored = NO;
+        }
     }
 }
 
 #pragma mark Table Datasource
 
-- (int)numberOfRowsInTableView:(NSTableView *)aTableView
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)aTableView
 {
-    return [_rdUserConfKeys count];
+    return (NSInteger)[_rdUserConfKeys count];
 }
 
-- (id)tableView:(NSTableView *)aTableView objectValueForTableColumn:(NSTableColumn *)aTableColumn row:(int)rowIndex
+- (id)tableView:(NSTableView *)aTableView objectValueForTableColumn:(NSTableColumn *)aTableColumn row:(NSInteger)rowIndex
 {
     NSString *curKey = [_rdUserConfKeys objectAtIndex:rowIndex];
     NSString *curValue = [_rdUserConf objectForKey:curKey];
@@ -94,7 +110,7 @@
     return nil;
 }
 
-- (void)tableView:(NSTableView *)aTableView setObjectValue:(id)anObject forTableColumn:(NSTableColumn *)aTableColumn row:(int)rowIndex
+- (void)tableView:(NSTableView *)aTableView setObjectValue:(id)anObject forTableColumn:(NSTableColumn *)aTableColumn row:(NSInteger)rowIndex
 {
     NSString *curKey = [_rdUserConfKeys objectAtIndex:rowIndex];
     NSString *curValue = [_rdUserConf objectForKey:curKey];
@@ -145,9 +161,9 @@
 
     [_rdUserConfTable reloadData];
     
-    int selectedRow = [_rdUserConfKeys count] - 1;
-    [_rdUserConfTable selectRow:selectedRow byExtendingSelection:NO];
-    [_rdUserConfTable editColumn:0 row:selectedRow withEvent:nil select:YES];
+    NSUInteger selectedRow = [_rdUserConfKeys count] - 1;
+    [_rdUserConfTable selectRowIndexes:[NSIndexSet indexSetWithIndex:selectedRow] byExtendingSelection:NO];
+    [_rdUserConfTable editColumn:0 row:(NSInteger)selectedRow withEvent:nil select:YES];
 }
 
 - (void) deleteButton:(id) sender

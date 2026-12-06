@@ -8,7 +8,9 @@
 
 #import "WorldConfigurationTab.h"
 
-@implementation WorldConfigurationTab
+@implementation WorldConfigurationTab {
+    NSArray *_configurationNibObjects;
+}
 
 +(BOOL) globalTab
 {
@@ -33,14 +35,41 @@
     return self;
 }
 
+- (void) loadConfigurationNibNamed:(NSString *)name
+{
+    NSArray *objects = nil;
+    if ([[NSBundle mainBundle] loadNibNamed:name owner:self topLevelObjects:&objects]) {
+        [objects retain];
+        [_configurationNibObjects release];
+        _configurationNibObjects = objects;
+    }
+}
+
 - (void) dealloc
 {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
-    [self finalCommit];
+    [self commitOnTeardown];
 
+    [_configurationNibObjects release];
     [_rdPrefs release];
     [_rdCharacter release];
     [super dealloc];
+}
+
+// The configuration editor has already committed the page.
+- (void) finishEditing
+{
+    _rdEditingFinished = YES;
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [_rdPrefs release];
+    _rdPrefs = nil;
+}
+
+- (void) commitOnTeardown
+{
+    if (!_rdEditingFinished) {
+        [self finalCommit];
+    }
 }
 
 - (void) characterWasUpdated:(NSNotification *)notification

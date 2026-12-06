@@ -34,8 +34,8 @@
     
     BOOL                                     _rdIsBackground;
 
-    int                                      _rdForegroundColor;
-    int                                      _rdBackgroundColor;
+    NSInteger                                _rdForegroundColor;
+    NSInteger                                _rdBackgroundColor;
 
 }
 

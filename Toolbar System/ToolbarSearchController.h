@@ -16,7 +16,6 @@
 
 }
 
-- (void) controlTextDidCommitText:(NSNotification *) notification;
 - (void) cancelButtonClicked:(id) sender;
 
 - (NSView *) contentView;

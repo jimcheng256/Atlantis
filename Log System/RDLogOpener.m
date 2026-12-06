@@ -1,3 +1,4 @@
+#import "../Core/AtlantisProfile.h"
 //
 //  RDLogOpener.m
 //  Atlantis
@@ -11,10 +12,11 @@
 #import "RDLogType.h"
 #import "RDAtlantisSpawn.h"
 #import "AtlantisProgressSheet.h"
-#import <objc/runtime.h>
 #import <objc/message.h>
 
-@implementation RDLogOpener
+@implementation RDLogOpener {
+    NSArray *_optionNibObjects;
+}
 
 - (id) initWithState:(AtlantisState *) state
 {
@@ -35,6 +37,8 @@
 - (void) dealloc
 {
     [_rdSavePanel release];
+    [_rdCurrentOptions release];
+    [_optionNibObjects release];
     [_rdState release];
     [super dealloc];
 }
@@ -68,141 +72,177 @@ NSInteger scrollbackSort(id obj1, id obj2, void * __nullable context)
     }    
 }
 
-- (void)savePanelDidEnd:(NSSavePanel *)sheet returnCode:(int)returnCode  contextInfo:(void  *)contextInfo
+static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, RDLogSaveMode *mode)
 {
-    if (returnCode == NSOKButton) {
-        [NSApp endSheet:sheet];
-        [sheet orderOut:self];
-        NSArray *logtypes = [[RDAtlantisMainController controller] logTypes];
+    switch (response) {
+        case NSAlertFirstButtonReturn:
+            *mode = RDLogSaveModeReplace;
+            return YES;
+        case NSAlertThirdButtonReturn:
+            if (canAppend) {
+                *mode = RDLogSaveModeAppend;
+                return YES;
+            }
+            return NO;
+        default:
+            return NO;
+    }
+}
 
-        NSString *filename = [sheet filename];
-        Class logClass = [logtypes objectAtIndex:[_rdLogTypes indexOfSelectedItem]];
+- (void)showLogOpenError:(NSError *)error
+{
+    if (!error)
+        error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileWriteUnknownError userInfo:nil];
+    NSAlert *alert = [NSAlert alertWithError:error];
+    if ([NSApp keyWindow])
+        [alert beginSheetModalForWindow:[NSApp keyWindow] completionHandler:nil];
+    else
+        [alert runModal];
+}
+
+- (void)savePanelDidEnd:(NSSavePanel *)sheet response:(NSModalResponse)response forWindow:(NSWindow *)window
+{
+    if (response == NSModalResponseOK) {
+        NSArray *logtypes = [[RDAtlantisMainController controller] logTypes];
+        NSString *filename = [[sheet URL] path];
+        NSInteger selected = [_rdLogTypes indexOfSelectedItem];
+        if (!filename || selected < 0 || (NSUInteger)selected >= [logtypes count])
+            return;
+        Class logClass = [logtypes objectAtIndex:(NSUInteger)selected];
+
+        NSError *fileError = nil;
+        NSDictionary *existingFile = [[NSFileManager defaultManager] attributesOfItemAtPath:filename
+                                                                                       error:&fileError];
+        RDLogSaveMode mode = RDLogSaveModeCreate;
+        if (existingFile) {
+            if (![existingFile[NSFileType] isEqual:NSFileTypeRegular]) {
+                [self showLogOpenError:[NSError errorWithDomain:NSCocoaErrorDomain
+                                                          code:NSFileWriteInvalidFileNameError
+                                                      userInfo:@{NSFilePathErrorKey: filename}]];
+                return;
+            }
+            BOOL canAppend = [logClass canAppendToLog];
+            NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+            [alert setMessageText:@"A log file already exists"];
+            [alert setInformativeText:[NSString stringWithFormat:@"Choose how to open %@.",
+                                                                     [filename lastPathComponent]]];
+            [alert addButtonWithTitle:@"Replace"];
+            NSButton *cancelButton = [alert addButtonWithTitle:@"Cancel"];
+            if (canAppend)
+                [alert addButtonWithTitle:@"Append"];
+            // Keep the destructive action on an explicit button click.
+            [[[alert buttons] objectAtIndex:0] setKeyEquivalent:@""];
+            [cancelButton setKeyEquivalent:@"\r"];
+            if (!RDLogModeForAlertResponse([alert runModal], canAppend, &mode))
+                return;
+        }
+        else if (![[fileError domain] isEqualToString:NSCocoaErrorDomain] ||
+                 ([fileError code] != NSFileReadNoSuchFileError && [fileError code] != NSFileNoSuchFileError)) {
+            [self showLogOpenError:fileError];
+            return;
+        }
 
         NSString* (*SendReturningString)(id, SEL) = (NSString* (*)(id, SEL))objc_msgSend;
         
         NSString *logtype = SendReturningString(logClass,@selector(logtypeName));
         
         if (logtype) {
-            [[NSUserDefaults standardUserDefaults] setObject:logtype forKey:@"atlantis.logsave.type"];
+            [RDAtlantisDefaults() setObject:logtype forKey:@"atlantis.logsave.type"];
         }
-        [[NSUserDefaults standardUserDefaults] setObject:[sheet directory] forKey:@"atlantis.logsave.directory"];
+        [RDAtlantisDefaults() setObject:[filename stringByDeletingLastPathComponent] forKey:@"atlantis.logsave.directory"];
 
-        if (_rdTempFilename) {
-            [[NSFileManager defaultManager] movePath:_rdTempFilename toPath:filename handler:NULL];
-            [_rdTempFilename release];
-            _rdTempFilename = nil;
-        }
-        
         NSString *spawnPath = nil;
-        if ([_rdSpawnOnlyButton state] == NSOnState) {
+        if ([_rdSpawnOnlyButton state] == NSControlStateValueOn) {
             spawnPath = [[_rdState spawn] internalPath];
         }
 
         BOOL showTimestamps = NO;
-        if ([_rdTimestampButton state] == NSOnState) {
+        if ([_rdTimestampButton state] == NSControlStateValueOn) {
             showTimestamps = YES;
         }
-        [[NSUserDefaults standardUserDefaults] setBool:([_rdTimestampButton state] == NSOnState) forKey:@"atlantis.logsave.timestamps"];
+        [RDAtlantisDefaults() setBool:([_rdTimestampButton state] == NSControlStateValueOn) forKey:@"atlantis.logsave.timestamps"];
         
-        RDLogType *logger = (RDLogType *)class_createInstance(logClass,0);
-        [logger initWithFilename:filename forSpawn:spawnPath inWorld:[_rdState world] withOptions:_rdCurrentOptions];
+        RDLogType *logger = [[[logClass alloc] initWithFilename:filename forSpawn:spawnPath
+                                                       inWorld:[_rdState world] withOptions:_rdCurrentOptions] autorelease];
         [logger setWriteTimestamps:showTimestamps];
-        if ([logger openFile]) {
-            [[_rdState world] addLogfile:logger];
-            
-            if ([_rdScrollbackButton state] == NSOnState) {
-                
-                NSMutableArray *scrollbackData = nil; 
-                AtlantisProgressSheet *progressSheet = [[AtlantisProgressSheet alloc] init];
-                
-                [progressSheet openPanel:@"Preparing log..." withMaxValue:-1];
-                BOOL cancelled = NO;                
-                
-                if (([[_rdState world] countOpenSpawns] != 1) && ([_rdSpawnOnlyButton state] == NSOffState)) {
-                    // Generate combined scrollback
-                    scrollbackData = [[NSMutableArray alloc] init];
+        NSError *openError = nil;
+        BOOL (^exportScrollback)(void) = nil;
+        if ([_rdScrollbackButton state] == NSControlStateValueOn) {
+            exportScrollback = [[^{
+                return [self exportScrollbackToLogger:logger forWindow:window];
+            } copy] autorelease];
+        }
 
-                    NSEnumerator *spawnEnum = [[_rdState world] spawnEnumerator];
-                    RDAtlantisSpawn *spawnWalk;
-                    
-                    while (spawnWalk = [spawnEnum nextObject]) {
-                        [progressSheet setLabel:[NSString stringWithFormat:@"Adding %@ to scrollback...", [spawnWalk viewName]]];
-                        cancelled = [progressSheet modalRun];
-                        if (cancelled) {
-                            [logger closeFile];
-                            [[_rdState world] removeLogfile:logger];
-                            [scrollbackData release];
-                            [progressSheet closePanel];
-                            [progressSheet release];                
-                            [_rdCurrentOptions release];
-                            _rdCurrentOptions = nil;
-                            return;                        
-                        }
-                        [scrollbackData addObjectsFromArray:[spawnWalk scrollbackData]];
-                    }
-                    
-                    [progressSheet setLabel:@"Sorting combined scrollback..."];
-                    [scrollbackData sortUsingFunction:scrollbackSort context:nil];
-                }
-                else {
-                    scrollbackData = [[[_rdState spawn] scrollbackData] mutableCopy];                
-                }
-                
-                // Write out lines
-                if (scrollbackData) {
-                    NSEnumerator *scrollbackEnum = [scrollbackData objectEnumerator];
-                    NSAttributedString *stringWalk;
-                    
-                    unsigned int totalLines = [scrollbackData count];
-                    
-                    [progressSheet setLabel:[NSString stringWithFormat:@"Writing %d lines...", totalLines]];
-                    [progressSheet setMaxValue:(double)totalLines];
-                    
-                    double progress = 0;
-                    [progressSheet setProgress:0];
-                    
-                    while (stringWalk = [scrollbackEnum nextObject]) {
-                        NSRange effRange;
-                        NSDictionary *attrs = nil;
-                        
-                        if ([stringWalk length])
-                            attrs = [stringWalk attributesAtIndex:0 effectiveRange:&effRange];
-                        
-                        progress++;
-                        NSString *lineClass = [attrs objectForKey:@"RDLineClass"];
-                        [progressSheet setProgress:progress];
-                        cancelled = [progressSheet modalRun];
-                        if (cancelled) {
-                            [logger closeFile];
-                            [[_rdState world] removeLogfile:logger];
-                            [scrollbackData release];
-                            [progressSheet closePanel];
-                            [progressSheet autorelease];                
-                            [_rdCurrentOptions release];
-                            _rdCurrentOptions = nil;
-                            return;
-                        }
-                        
-                        if (!(lineClass && [lineClass isEqualToString:@"console"])) {
-                            if ([attrs objectForKey:@"RDOmitSpan"]) {
-                                [logger writeString:[stringWalk attributedSubstringFromRange:NSMakeRange(effRange.length,[stringWalk length] - effRange.length)] withState:_rdState];
-                            }
-                            else
-                                [logger writeString:stringWalk withState:_rdState];
-                        }
-                    }
-                    [scrollbackData release];
-                }
-                [progressSheet closePanel];
-                [progressSheet autorelease];                
-            }            
+        if ([logger openFileForSavePanelWithMode:mode existingFile:existingFile
+                               exportScrollback:exportScrollback error:&openError]) {
+            [[_rdState world] addLogfile:logger];
+        }
+        else if (![[openError domain] isEqualToString:NSPOSIXErrorDomain] ||
+                 [openError code] != ECANCELED) {
+            [self showLogOpenError:openError];
+        }
+    }
+}
+
+- (BOOL)exportScrollbackToLogger:(RDLogType *)logger forWindow:(NSWindow *)window
+{
+    RDAtlantisWorldInstance *world = [_rdState world];
+    NSArray *spawns = nil;
+    if ([world countOpenSpawns] != 1 && [_rdSpawnOnlyButton state] == NSControlStateValueOff)
+        spawns = [[world spawnEnumerator] allObjects];
+
+    NSMutableArray *scrollbackData = nil;
+    AtlantisProgressSheet *progressSheet = [[AtlantisProgressSheet alloc] init];
+    if (!progressSheet) {
+        NSLog(@"Cannot open the scrollback export progress sheet.");
+        return NO;
+    }
+    [progressSheet openPanel:@"Preparing log..." withMaxValue:-1 forWindow:window];
+
+    @try {
+        if (spawns) {
+            scrollbackData = [[NSMutableArray alloc] init];
+            for (RDAtlantisSpawn *spawn in spawns) {
+                [progressSheet setLabel:[NSString stringWithFormat:@"Adding %@ to scrollback...", [spawn viewName]]];
+                if ([progressSheet modalRun])
+                    return NO;
+                [scrollbackData addObjectsFromArray:[spawn scrollbackData]];
+            }
+            [progressSheet setLabel:@"Sorting combined scrollback..."];
+            [scrollbackData sortUsingFunction:scrollbackSort context:nil];
         }
         else {
-            // TODO: Uhm... error handling of some sort.
+            scrollbackData = [[[_rdState spawn] scrollbackData] mutableCopy];
         }
-        
-        [_rdCurrentOptions release];
-        _rdCurrentOptions = nil;
+
+        NSUInteger totalLines = [scrollbackData count];
+        [progressSheet setLabel:[NSString stringWithFormat:@"Writing %lu lines...", (unsigned long)totalLines]];
+        [progressSheet setMaxValue:(double)totalLines];
+        [progressSheet setProgress:0];
+
+        double progress = 0;
+        for (NSAttributedString *line in scrollbackData) {
+            [progressSheet setProgress:++progress];
+            if ([progressSheet modalRun])
+                return NO;
+
+            NSRange effectiveRange;
+            NSDictionary *attributes = nil;
+            if ([line length])
+                attributes = [line attributesAtIndex:0 effectiveRange:&effectiveRange];
+            if ([attributes[@"RDLineClass"] isEqualToString:@"console"])
+                continue;
+            if (attributes[@"RDOmitSpan"])
+                line = [line attributedSubstringFromRange:NSMakeRange(effectiveRange.length,
+                                                                      [line length] - effectiveRange.length)];
+            [logger writeString:line withState:_rdState];
+        }
+        return YES;
+    }
+    @finally {
+        [scrollbackData release];
+        [progressSheet closePanel];
+        [progressSheet release];
     }
 }
 
@@ -233,24 +273,43 @@ NSInteger scrollbackSort(id obj1, id obj2, void * __nullable context)
     NSArray *logtypes = [[RDAtlantisMainController controller] logTypes];
     Class logClass = [logtypes objectAtIndex:[_rdLogTypes indexOfSelectedItem]];
 
-    RDLogType *tempLog = (RDLogType *)class_createInstance(logClass,0);
-    [tempLog init];
+    RDLogType *tempLog = [[logClass alloc] init];
 
     NSDictionary *newOptions = [tempLog configureOptions:_rdCurrentOptions];
     
     if (newOptions != _rdCurrentOptions) {
         [_rdCurrentOptions release];
         _rdCurrentOptions = [newOptions retain];
-    }        
+    }
+    [tempLog release];
 }
 
 - (BOOL) openPanel
 {
-    if ([NSBundle loadNibNamed:@"LogOptionPanel" owner:self])
+    if (_rdSavePanel)
+        return NO;
+
+    RDAtlantisWorldInstance *world = [_rdState world];
+    NSWindow *window = [NSApp keyWindow];
+    if (!world || ![window isKindOfClass:[RDNestedViewWindow class]]) {
+        NSLog(@"Cannot open the log save dialog without an active world window.");
+        return NO;
+    }
+    id selectedView = [[(RDNestedViewWindow *)window displayView] selectedView];
+    if (![selectedView isKindOfClass:[RDAtlantisSpawn class]] ||
+        [(RDAtlantisSpawn *)selectedView world] != world) {
+        NSLog(@"Cannot open the log save dialog because the key window does not show the active world.");
+        return NO;
+    }
+
+    NSArray *topLevelObjects = nil;
+    if ([[NSBundle mainBundle] loadNibNamed:@"LogOptionPanel" owner:self topLevelObjects:&topLevelObjects])
     {
-        [_rdSpawnOnlyButton setState:NSOffState];
-        [_rdScrollbackButton setState:NSOffState];
-        [_rdTimestampButton setState:NSOffState];
+        [_optionNibObjects release];
+        _optionNibObjects = [topLevelObjects retain];
+        [_rdSpawnOnlyButton setState:NSControlStateValueOff];
+        [_rdScrollbackButton setState:NSControlStateValueOff];
+        [_rdTimestampButton setState:NSControlStateValueOff];
         [_rdLogTypes removeAllItems];
         _rdCurrentOptions = nil;
         
@@ -258,7 +317,7 @@ NSInteger scrollbackSort(id obj1, id obj2, void * __nullable context)
         Class logWalk;
         
         NSString *lastType = 
-            [[NSUserDefaults standardUserDefaults] objectForKey:@"atlantis.logsave.type"];
+            [RDAtlantisDefaults() objectForKey:@"atlantis.logsave.type"];
 
         NSString* (*SendReturningString)(id, SEL) = (NSString* (*)(id, SEL))objc_msgSend;
         
@@ -279,80 +338,32 @@ NSInteger scrollbackSort(id obj1, id obj2, void * __nullable context)
         }
         [self resyncButton];        
         
-        BOOL lastTimestamp = [[NSUserDefaults standardUserDefaults] boolForKey:@"atlantis.logsave.timestamps"];
+        BOOL lastTimestamp = [RDAtlantisDefaults() boolForKey:@"atlantis.logsave.timestamps"];
         if (lastTimestamp) {
-            [_rdTimestampButton setState:NSOnState];
+            [_rdTimestampButton setState:NSControlStateValueOn];
         }
         
-        NSWindow *window = [NSApp keyWindow];
-        
-        _rdTempFilename = nil;
         _rdSavePanel = [[NSSavePanel savePanel] retain];
         [_rdSavePanel setAccessoryView:_rdOptionsView];
-        [_rdSavePanel setDelegate:self];
-        NSString *lastDirectory = [[NSUserDefaults standardUserDefaults] objectForKey:@"atlantis.logsave.directory"];
+        NSString *lastDirectory = [RDAtlantisDefaults() objectForKey:@"atlantis.logsave.directory"];
         if (!lastDirectory)
-            lastDirectory = @"~/Documents";
-        [_rdSavePanel beginSheetForDirectory:lastDirectory file:nil modalForWindow:window modalDelegate:self didEndSelector:@selector(savePanelDidEnd:returnCode:contextInfo:) contextInfo:nil];
+            lastDirectory = RDAtlantisDefaultLogDirectory();
+        [_rdSavePanel setDirectoryURL:[NSURL fileURLWithPath:lastDirectory isDirectory:YES]];
+        void (^completion)(NSModalResponse) = ^(NSModalResponse result) {
+            [_rdSavePanel orderOut:self];
+            [self savePanelDidEnd:_rdSavePanel response:result forWindow:window];
+            [_rdSavePanel setAccessoryView:nil];
+            [_rdSavePanel release];
+            _rdSavePanel = nil;
+            [_rdCurrentOptions release];
+            _rdCurrentOptions = nil;
+        };
+        [_rdSavePanel beginSheetModalForWindow:window completionHandler:completion];
         return YES;
     }
     else
         return NO;
     
-}
-
-- (NSString *)panel:(id)sender userEnteredFilename:(NSString *)filename confirmed:(BOOL)okFlag
-{
-    if (okFlag) {
-        
-        NSFileManager *manager = [NSFileManager defaultManager];
-        NSString *savePanelPath = [_rdSavePanel directory];
-        NSString *realFilename = [NSString stringWithFormat:@"%@/%@", savePanelPath, filename];
-        
-        if ([manager fileExistsAtPath:realFilename]) {
-            NSArray *logtypes = [[RDAtlantisMainController controller] logTypes];
-            Class logClass = [logtypes objectAtIndex:[_rdLogTypes indexOfSelectedItem]];
-            
-            BOOL (*SendReturningBool)(id, SEL) = (BOOL (*)(id, SEL))objc_msgSend;
-            
-            if (SendReturningBool(logClass,@selector(canAppendToLog))) {                
-                // Lookie, lookie; we need to ask if we should append, or replace!
-                
-                NSAlert *alert = 
-                [NSAlert alertWithMessageText:@"File already Exists!" 
-                                 defaultButton:@"Replace" 
-                               alternateButton:@"Cancel" 
-                                   otherButton:@"Append" 
-                     informativeTextWithFormat:@"A file named %@ already exists, but this logfile format can append to existing logs.  Would you like to append to the existing file, or replace it?", filename];
-                    
-                    int result = [alert runModal];
-                    
-                    if (result == NSAlertAlternateReturn) {
-                        // Cancel button
-                        return nil;
-                    }
-                    else if (result == NSAlertDefaultReturn) {
-                        // Replace button
-                        [manager removeFileAtPath:realFilename handler:NULL];
-                    }
-                    else if (result == NSAlertOtherReturn) {
-                        // Append button
-                        _rdTempFilename = 
-                            [[NSString stringWithFormat:@"%@/.temp-%@", savePanelPath, filename] retain];
-                            
-                        [manager movePath:realFilename toPath:_rdTempFilename handler:NULL];
-                        return filename;
-                    }
-            }
-            else {
-                return filename;
-            }
-        }
-        else
-            return filename;        
-    }
-    
-    return filename;
 }
 
 @end

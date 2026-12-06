@@ -74,7 +74,7 @@ CFTypeRef	UKReadSubXMLData( CFStringRef padStr, CFIndex *x, CFMutableStringRef i
 	CFMutableStringRef		startToken = NULL;
 	CFMutableStringRef		currToken = CFStringCreateMutable( kCFAllocatorDefault, 0 );
 	CFMutableStringRef		currData = NULL;
-	int						slashIndex = -1;
+	CFIndex						slashIndex = -1;
 	
 	UK_XML_SHOWSTR( inStartToken );
 	
@@ -255,6 +255,9 @@ CFTypeRef	UKReadSubXMLData( CFStringRef padStr, CFIndex *x, CFMutableStringRef i
 
 CFDictionaryRef	UKCreateDictionaryFromXML( CFStringRef padStr, unsigned int flags )
 {
+	if( !padStr )
+		return NULL;
+
 	CFIndex					x = 0,
 							len = CFStringGetLength( padStr );
 	int						state = UK_XML_TOKEN_UNKNOWN;
@@ -263,7 +266,6 @@ CFDictionaryRef	UKCreateDictionaryFromXML( CFStringRef padStr, unsigned int flag
 																&kCFTypeDictionaryValueCallBacks );
 	CFMutableStringRef		currToken = NULL;
 	UniChar					ch;
-	int						slashIndex = -1;
 	
 	for( x = 0; x < len; x++ )
 	{
@@ -283,6 +285,13 @@ CFDictionaryRef	UKCreateDictionaryFromXML( CFStringRef padStr, unsigned int flag
 				if( state == UK_XML_TOKEN_START_TAG )
 				{
 					UK_XML_SHOWSTR( currToken );
+					CFStringTrimWhitespace( currToken );
+					if( CFStringGetLength( currToken ) == 0 )
+					{
+						CFRelease( currToken );
+						CFRelease( dict );
+						return NULL;
+					}
 					if( CFStringGetCharacterAtIndex( currToken, 0 ) == '?'
 						&& CFStringGetCharacterAtIndex( currToken, CFStringGetLength(currToken) -1 ) == '?' )
 					{

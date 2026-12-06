@@ -11,7 +11,9 @@
 #import "AtlantisState.h"
 
 
-@implementation Action_TextSpeak
+@implementation Action_TextSpeak {
+    NSArray *_configurationNibObjects;
+}
 
 
 - (id) init
@@ -19,7 +21,7 @@
     self = [super init];
     if (self) {
         _rdString = nil;        
-        _rdSpeaker = [[NSSpeechSynthesizer alloc] initWithVoice:nil];
+        _rdSpeaker = [[AVSpeechSynthesizer alloc] init];
     }
     return self;
 }
@@ -29,13 +31,15 @@
     self = [self init];
     if (self) {
         _rdString = [[string copyWithZone:nil] retain];
-        _rdSpeaker = [[NSSpeechSynthesizer alloc] initWithVoice:nil];
     }
     return self;
 }
 
 - (void) dealloc
 {
+    [_rdActualText setDelegate:nil];
+    [_configurationNibObjects release];
+    [_rdSpeaker stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
     [_rdSpeaker release];
     [_rdString release];
     [super dealloc];
@@ -46,7 +50,7 @@
     self = [super initWithCoder:coder];
     if (self) {
         _rdString = [[coder decodeObjectForKey:@"action.speechString"] retain];
-        _rdSpeaker = [[NSSpeechSynthesizer alloc] initWithVoice:nil];
+        _rdSpeaker = [[AVSpeechSynthesizer alloc] init];
     }
     return self;
 }
@@ -93,12 +97,16 @@
 {
     NSString *newString = [_rdString expandWithDataIn:[state data]];
 
-    [_rdSpeaker stopSpeaking];
-    [_rdSpeaker release];
-    _rdSpeaker = [[NSSpeechSynthesizer alloc] initWithVoice:nil];
+    if (!newString)
+        return NO;
 
-    [_rdSpeaker startSpeakingString:newString];
-    
+    // The synthesizer stays alive while it speaks. Stop the previous
+    // request, then speak with the user's Spoken Content voice and rate.
+    [_rdSpeaker stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
+    AVSpeechUtterance *utterance = [AVSpeechUtterance speechUtteranceWithString:newString];
+    utterance.prefersAssistiveTechnologySettings = YES;
+    [_rdSpeaker speakUtterance:utterance];
+
     return NO;
 }
 
@@ -107,7 +115,10 @@
 - (NSView *) actionConfigurationView
 {
     if (!_rdInternalConfigurationView) {
-        [NSBundle loadNibNamed:@"ActionConf_TextSpeak" owner:self];
+        NSArray *objects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"ActionConf_TextSpeak" owner:self topLevelObjects:&objects])
+            return nil;
+        _configurationNibObjects = [objects retain];
     }
     
     [_rdActualText setDelegate:self];

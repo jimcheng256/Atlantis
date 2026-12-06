@@ -66,7 +66,7 @@
 {
     self = [super init];
     if (self) {
-        _rdType = [[NSString stringWithString:@"command"] retain];
+        _rdType = [@"command" retain];
         _rdPattern = nil;
         _rdLanguage = [eventLanguage copy];
         _rdWorld = [world copy];
@@ -85,7 +85,7 @@
 {
     self = [super init];
     if (self) {
-        _rdType = [[NSString stringWithString:@"hotkey"] retain];
+        _rdType = [@"hotkey" retain];
         _rdPattern = nil;
         _rdLanguage = [eventLanguage copy];
         _rdWorld = [world copy];
@@ -94,13 +94,21 @@
         _rdGlobal = globalKey;
         _rdAlias = nil;
         if (_rdGlobal) {
-            _rdKeyRegistration = [[PTHotKey alloc] initWithIdentifier:self keyCombo:_rdKeys];
-            [_rdKeyRegistration setTarget:self];
-            [_rdKeyRegistration setAction:@selector(execute:)];
-            [[PTHotKeyCenter sharedCenter] registerHotKey:_rdKeyRegistration];
-        }
-        else {
-            _rdKeyRegistration = nil;
+            if (![_rdKeys isValidHotKeyCombo]) {
+                [self release];
+                return nil;
+            }
+            PTHotKey *registration = [[PTHotKey alloc] init];
+            [registration setName:[NSString stringWithFormat:@"scripted-hotkey-%@", [[NSUUID UUID] UUIDString]]];
+            [registration setKeyCombo:_rdKeys];
+            [registration setTarget:self];
+            [registration setAction:@selector(execute:)];
+            if (![[PTHotKeyCenter sharedCenter] registerHotKey:registration]) {
+                [registration release];
+                [self release];
+                return nil;
+            }
+            _rdKeyRegistration = registration;
         }
         _rdSeconds = seconds;
         _rdLastFired = [[NSMutableDictionary alloc] init];
@@ -155,6 +163,7 @@
 
 - (void) dealloc
 {
+    [self disable];
     [_rdLastFired release];
 
     [_rdKeys release];

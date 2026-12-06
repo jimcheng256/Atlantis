@@ -9,7 +9,6 @@
 #import "WorldConfigurationEditor.h"
 #import "RDAtlantisMainController.h"
 #import "WorldConfigurationTab.h"
-#import <objc/runtime.h>
 #import <objc/message.h>
 
 @implementation WorldConfigurationEditor
@@ -18,7 +17,7 @@
 {
     self = [super init];
     if (self) {
-        _rdPrefs = [[RDAtlantisMainController controller] globalWorld];
+        _rdPrefs = [[[RDAtlantisMainController controller] globalWorld] retain];
         _rdCharacter = nil;
             
         _rdConfigTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0,0,300,400)];
@@ -39,10 +38,9 @@
         while (tabWalk = [tabEnum nextObject]) {
             int result = SendReturningInt(tabWalk, @selector(globalTab));
             if (result) {        
-                WorldConfigurationTab *tab = (WorldConfigurationTab *)class_createInstance(tabWalk,0);
-                
-                [tab initWithWorld:_rdPrefs forCharacter:nil];
+                WorldConfigurationTab *tab = [[tabWalk alloc] initWithWorld:_rdPrefs forCharacter:nil];
                 [_rdConfigPages addObject:tab];
+                [tab release];
                 
                 NSString *tabName = [tab configTabName];
                 NSView *tabView = [tab configTabView];
@@ -82,11 +80,9 @@
         Class tabWalk;
         
         while (tabWalk = [tabEnum nextObject]) {
-            WorldConfigurationTab *tab = (WorldConfigurationTab *)class_createInstance(tabWalk,0);
-            
-            [tab initWithWorld:world forCharacter:character];
-            [tab retain];
+            WorldConfigurationTab *tab = [[tabWalk alloc] initWithWorld:world forCharacter:character];
             [_rdConfigPages addObject:tab];
+            [tab release];
             
             NSString *tabName = [tab configTabName];
             NSView *tabView = [tab configTabView];
@@ -95,6 +91,7 @@
             [item setLabel:tabName];
             [item setView:tabView];
             [_rdConfigTabView addTabViewItem:item];
+            [item release];
         }
     }
     return self;
@@ -102,19 +99,33 @@
 
 - (void) dealloc
 {
-    [self commitAll];
-    [_rdConfigPages release];
+    [self finishEditing];
     [super dealloc];
+}
+
+- (void) finishEditing
+{
+    [_rdConfigTabView setDelegate:nil];
+    [self commitAll];
+    for (WorldConfigurationTab *tab in _rdConfigPages) {
+        [tab finishEditing];
+    }
+    [_rdConfigPages removeAllObjects];
+    [_rdConfigPages release];
+    _rdConfigPages = nil;
+    [_rdConfigTabView release];
+    _rdConfigTabView = nil;
+    [_rdCharacter release];
+    _rdCharacter = nil;
+    [_rdPrefs release];
+    _rdPrefs = nil;
 }
 
 - (void) commitAll
 {
-    NSEnumerator *tabEnum = [_rdConfigPages objectEnumerator];
-    WorldConfigurationTab *tabWalk;
-
     [_rdPrefs beginSyncUpdate];
-    while (tabWalk = [tabEnum nextObject]) {
-        [tabWalk finalCommit];
+    for (WorldConfigurationTab *tab in _rdConfigPages) {
+        [tab finalCommit];
     }
     [_rdPrefs endSyncUpdate];
 }
@@ -126,13 +137,20 @@
 
 - (BOOL)tabView:(NSTabView *)tabView shouldSelectTabViewItem:(NSTabViewItem *)tabViewItem
 {
-    WorldConfigurationTab *tab;
-    int position = [_rdConfigTabView indexOfTabViewItem:[_rdConfigTabView selectedTabViewItem]];
-    
-    if ((position >= 0) && (position < [_rdConfigPages count])) {
-        tab = [_rdConfigPages objectAtIndex:position];
+    NSTabViewItem *selected = [_rdConfigTabView selectedTabViewItem];
+    if (!selected) {
+        return YES;
+    }
+
+    NSInteger position = [_rdConfigTabView indexOfTabViewItem:selected];
+    if (position >= 0 && (NSUInteger)position < [_rdConfigPages count]) {
+        WorldConfigurationTab *tab = [_rdConfigPages objectAtIndex:position];
         if (tab) {
+            // Defer updates until the tab has saved every field, as commitAll
+            // does, so its own saves cannot reload fields it has yet to save.
+            [_rdPrefs beginSyncUpdate];
             [tab finalCommit];
+            [_rdPrefs endSyncUpdate];
         }
     }
     

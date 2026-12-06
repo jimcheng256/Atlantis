@@ -1,4 +1,5 @@
 import AppKit
+import ObjectiveC.runtime
 import SwiftUI
 import XCTest
 @testable import Atlantis
@@ -110,6 +111,266 @@ final class RDAtlantisSpawnTests: XCTestCase {
     }
 
     @MainActor
+    func testToolbarSearchFindsOneMatchPerReturnInFocusedSpawn() throws {
+        try withSpawn { spawn, _ in
+            let toolbarType = try XCTUnwrap(NSClassFromString("ToolbarSearch") as? NSObject.Type)
+            let toolbar = toolbarType.init()
+            let item = try XCTUnwrap(toolbar.perform(NSSelectorFromString("toolbarItemForState:"), with: nil)?
+                .takeUnretainedValue() as? NSToolbarItem)
+            let searchView = try XCTUnwrap(item.view)
+            let field = try XCTUnwrap(searchView.subviews.compactMap { $0 as? NSSearchField }.first)
+            let window = try XCTUnwrap(spawn.view().window)
+            let content = try XCTUnwrap(window.contentView)
+            content.addSubview(searchView)
+            defer { searchView.removeFromSuperview() }
+
+            let output = spawn.controller.outputView
+            spawn.appendStringNoTimestamp(NSAttributedString(string: "needle separator needle\n"))
+            _ = output.commit()
+            let text = output.string as NSString
+            let first = text.range(of: "needle")
+            let second = text.range(of: "needle", options: .backwards)
+            XCTAssertNotEqual(first, second)
+            output.setSelectedRange(NSRange(location: 0, length: 0))
+
+            XCTAssertTrue(window.makeFirstResponder(field))
+            let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            editor.insertText("needle", replacementRange: editor.selectedRange())
+            editor.doCommand(by: #selector(NSResponder.moveLeft(_:)))
+            XCTAssertEqual(editor.selectedRange(), NSRange(location: 5, length: 0))
+            XCTAssertEqual(output.selectedRange().length, 0)
+
+            editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+            XCTAssertEqual(output.selectedRange(), first)
+            XCTAssertTrue(field.currentEditor() === window.firstResponder)
+
+            let nextEditor = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            nextEditor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+            XCTAssertEqual(output.selectedRange(), second)
+            XCTAssertTrue(field.currentEditor() === window.firstResponder)
+        }
+    }
+
+    @MainActor
+    func testSearchAndWorldStatusToolbarItemsKeepTheirNibWidths() throws {
+        try withSeparateSearchWindows { spawn, _ in
+            let window = try XCTUnwrap(spawn.view().window)
+            let toolbar = try XCTUnwrap(window.toolbar)
+            let search = NSToolbarItem.Identifier("spawnSearch")
+            let status = NSToolbarItem.Identifier("worldStatus")
+            for index in toolbar.items.indices.reversed() {
+                toolbar.removeItem(at: index)
+            }
+            toolbar.insertItem(withItemIdentifier: search, at: 0)
+            toolbar.insertItem(withItemIdentifier: status, at: 1)
+            toolbar.displayMode = .iconOnly
+
+            let searchView = try XCTUnwrap(toolbar.items.first { $0.itemIdentifier == search }?.view)
+            let statusView = try XCTUnwrap(toolbar.items.first { $0.itemIdentifier == status }?.view)
+            for width: CGFloat in [850, 550] {
+                window.setContentSize(NSSize(width: width, height: 420))
+                window.displayIfNeeded()
+                XCTAssertTrue(searchView.window === window)
+                XCTAssertTrue(statusView.window === window)
+                XCTAssertEqual(searchView.frame.width, 139)
+                XCTAssertEqual(statusView.frame.width, 140)
+            }
+        }
+    }
+
+    @MainActor
+    func testClosedWindowReleasesSearchAndWorldStatusViews() throws {
+        weak var searchView: NSView?
+        weak var statusView: NSView?
+        var windowUID: String!
+        try autoreleasepool {
+            try withSeparateSearchWindows { spawn, _ in
+                let window = try XCTUnwrap(spawn.view().window as? RDNestedViewWindow)
+                windowUID = try XCTUnwrap(window.windowUID())
+                let toolbar = try XCTUnwrap(window.toolbar)
+                let search = NSToolbarItem.Identifier("spawnSearch")
+                let status = NSToolbarItem.Identifier("worldStatus")
+                if !toolbar.items.contains(where: { $0.itemIdentifier == search }) {
+                    toolbar.insertItem(withItemIdentifier: search, at: toolbar.items.count)
+                }
+                toolbar.insertItem(withItemIdentifier: status, at: toolbar.items.count)
+                searchView = try XCTUnwrap(toolbar.items.first { $0.itemIdentifier == search }?.view)
+                statusView = try XCTUnwrap(toolbar.items.first { $0.itemIdentifier == status }?.view)
+            }
+            let manager = RDSpawnViewManager()
+            if let window = manager.window(forUID: windowUID) {
+                manager.remove(window)
+            }
+        }
+        XCTAssertNil(RDSpawnViewManager().window(forUID: windowUID))
+        let controller = try XCTUnwrap(RDPreferenceMainController())
+        let lookup = NSSelectorFromString("toolbarOptionForIdentifier:")
+        for identifier in ["spawnSearch", "worldStatus"] {
+            let option = try XCTUnwrap(controller.perform(lookup, with: identifier)?.takeUnretainedValue() as? NSObject)
+            let items = try XCTUnwrap(option.value(forKey: "rdToolbarItemDict") as? [String: NSToolbarItem])
+            XCTAssertNil(items[windowUID], "Closed window item still cached for \(identifier)")
+        }
+        // AppKit may finish removing toolbar item viewers on the next run loop turn.
+        let deadline = Date().addingTimeInterval(1)
+        while (searchView != nil || statusView != nil) && Date() < deadline {
+            autoreleasepool {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            }
+        }
+        XCTAssertNil(searchView)
+        XCTAssertNil(statusView)
+    }
+
+    @MainActor
+    func testRenameSheetsKeepIndependentDraftsAndEndWithTheirWindow() throws {
+        let panelClass: AnyClass = try XCTUnwrap(NSClassFromString("RenameWindowPanel"))
+        let selector = NSSelectorFromString("presentForWindow:")
+        let method = try XCTUnwrap(class_getClassMethod(panelClass, selector))
+        typealias Present = @convention(c) (AnyClass, Selector, NSWindow) -> Void
+        let present = unsafeBitCast(method_getImplementation(method), to: Present.self)
+        let manager = RDSpawnViewManager()
+        let windowByName = NSSelectorFromString("windowByName:")
+        let names = (0..<2).map { _ in "Rename Tests \(UUID())" }
+        let keys = names.map { "lemuria.windowName.\($0)" }
+        defer { keys.forEach { UserDefaults.standard.removeObject(forKey: $0) } }
+        let windows = try names.map { name in
+            try XCTUnwrap(manager.perform(windowByName, with: name)?.takeUnretainedValue() as? RDNestedViewWindow)
+        }
+        defer {
+            for (window, name) in zip(windows, names) where manager.window(forUID: name) === window {
+                manager.remove(window)
+            }
+        }
+        let first = windows[0]
+        let second = windows[1]
+
+        func edit(_ sheet: NSWindow, _ name: String) throws {
+            let field = try XCTUnwrap(sheet.contentView?.subviews.compactMap { $0 as? NSTextField }
+                .first(where: { $0.isEditable }))
+            sheet.makeFirstResponder(nil)
+            field.stringValue = name
+        }
+
+        func click(_ title: String, in sheet: NSWindow) throws {
+            let button = try XCTUnwrap(sheet.contentView?.subviews.compactMap { $0 as? NSButton }
+                .first(where: { $0.title == title }))
+            button.performClick(nil)
+        }
+
+        present(panelClass, selector, first)
+        let firstSheet = try XCTUnwrap(first.attachedSheet)
+        try edit(firstSheet, "First draft")
+        present(panelClass, selector, first)
+        present(panelClass, selector, second)
+        let secondSheet = try XCTUnwrap(second.attachedSheet)
+        XCTAssertTrue(first.attachedSheet === firstSheet)
+        XCTAssertTrue(firstSheet.sheetParent === first)
+        XCTAssertTrue(secondSheet.sheetParent === second)
+        XCTAssertFalse(firstSheet === secondSheet)
+        XCTAssertFalse(firstSheet.isMovable)
+        XCTAssertFalse(secondSheet.isMovable)
+
+        try edit(secondSheet, "Discard this")
+        try click("Cancel", in: secondSheet)
+        try click("Rename", in: firstSheet)
+        XCTAssertNil(first.attachedSheet)
+        XCTAssertNil(second.attachedSheet)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: keys[0]), "First draft")
+        XCTAssertNil(UserDefaults.standard.string(forKey: keys[1]))
+
+        weak var closingController: NSObject?
+        autoreleasepool {
+            present(panelClass, selector, second)
+            closingController = second.attachedSheet?.delegate as? NSObject
+            XCTAssertNotNil(closingController)
+            manager.remove(second)
+        }
+        for _ in 0..<40 where closingController != nil {
+            autoreleasepool { RunLoop.main.run(until: Date().addingTimeInterval(0.025)) }
+        }
+        XCTAssertNil(second.attachedSheet)
+        XCTAssertNil(closingController)
+        XCTAssertNil(manager.window(forUID: names[1]))
+        XCTAssertNil(UserDefaults.standard.string(forKey: keys[1]))
+    }
+
+    @MainActor
+    func testToolbarSearchCreatesSeparateItemsForRequestingWindows() throws {
+        try withSeparateSearchWindows { first, second in
+            let manager = RDSpawnViewManager()
+            manager.selectView(first)
+            let firstToolbar = try XCTUnwrap(first.view().window?.toolbar)
+            let secondToolbar = try XCTUnwrap(second.view().window?.toolbar)
+            let identifier = NSToolbarItem.Identifier("spawnSearch")
+            let firstItem = try XCTUnwrap(firstToolbar.delegate?.toolbar?(
+                firstToolbar, itemForItemIdentifier: identifier, willBeInsertedIntoToolbar: true))
+            let secondItem = try XCTUnwrap(secondToolbar.delegate?.toolbar?(
+                secondToolbar, itemForItemIdentifier: identifier, willBeInsertedIntoToolbar: true))
+            XCTAssertFalse(firstItem === secondItem)
+            let firstView = try XCTUnwrap(firstItem.view)
+            let secondView = try XCTUnwrap(secondItem.view)
+            XCTAssertFalse(firstView === secondView)
+        }
+    }
+
+    @MainActor
+    func testToolbarSearchAndClearOnlyAffectTheirOwnWindow() throws {
+        try withSeparateSearchWindows { first, second in
+            let toolbarType = try XCTUnwrap(NSClassFromString("ToolbarSearch") as? NSObject.Type)
+            let owners = [toolbarType.init(), toolbarType.init()]
+            let fields = try zip(owners, [first, second]).map { owner, spawn in
+                let item = try XCTUnwrap(owner.perform(NSSelectorFromString("toolbarItemForState:"), with: nil)?
+                    .takeUnretainedValue() as? NSToolbarItem)
+                let view = try XCTUnwrap(item.view)
+                let field = try XCTUnwrap(view.subviews.compactMap { $0 as? NSSearchField }.first)
+                let content = try XCTUnwrap(spawn.view().window?.contentView)
+                content.addSubview(view)
+                spawn.appendStringNoTimestamp(NSAttributedString(string: "needle separator needle\n"))
+                spawn.controller.outputView.commit()
+                spawn.controller.outputView.setSelectedRange(NSRange(location: 0, length: 0))
+                field.stringValue = "needle"
+                return field
+            }
+            defer { fields.forEach { $0.superview?.removeFromSuperview() } }
+
+            let manager = RDSpawnViewManager()
+            let firstOutput = first.controller.outputView
+            let secondOutput = second.controller.outputView
+            let firstMatch = (firstOutput.string as NSString).range(of: "needle")
+            let secondMatch = (secondOutput.string as NSString).range(of: "needle", options: .backwards)
+            let editor = NSTextView()
+            let submit = #selector(NSResponder.insertNewline(_:))
+            let firstDelegate = try XCTUnwrap(fields[0].delegate)
+            let secondDelegate = try XCTUnwrap(fields[1].delegate)
+
+            manager.selectView(second)
+            XCTAssertTrue(manager.currentFocusedView() as AnyObject? === second)
+            XCTAssertEqual(firstDelegate.control?(fields[0], textView: editor, doCommandBy: submit), true)
+            XCTAssertEqual(firstOutput.selectedRange(), firstMatch)
+            XCTAssertEqual(secondOutput.selectedRange().length, 0)
+
+            manager.selectView(first)
+            XCTAssertTrue(manager.currentFocusedView() as AnyObject? === first)
+            XCTAssertEqual(secondDelegate.control?(fields[1], textView: editor, doCommandBy: submit), true)
+            XCTAssertEqual(secondOutput.selectedRange(), (secondOutput.string as NSString).range(of: "needle"))
+
+            manager.selectView(second)
+            let cell = try XCTUnwrap(fields[0].cell as? NSSearchFieldCell)
+            let cancel = try XCTUnwrap(cell.cancelButtonCell)
+            let action = try XCTUnwrap(cancel.action)
+            XCTAssertTrue(NSApp.sendAction(action, to: cancel.target, from: cancel))
+            XCTAssertEqual(fields[0].stringValue, "")
+            XCTAssertEqual(fields[1].stringValue, "needle")
+
+            fields[0].stringValue = "needle"
+            XCTAssertEqual(firstDelegate.control?(fields[0], textView: editor, doCommandBy: submit), true)
+            XCTAssertEqual(firstOutput.selectedRange(), firstMatch)
+            XCTAssertEqual(secondDelegate.control?(fields[1], textView: editor, doCommandBy: submit), true)
+            XCTAssertEqual(secondOutput.selectedRange(), secondMatch)
+        }
+    }
+
+    @MainActor
     func testEditorsRouteTypingAndScrolling() throws {
         try withSpawn { spawn, _ in
             let input = spawn.controller.inputView
@@ -204,13 +465,66 @@ final class RDAtlantisSpawnTests: XCTestCase {
             let input = spawn.controller.inputView
             spawn.setPrefix("radio")
             spawn.stringIntoInput("hello")
+            let firstContext = inputCommitContext(input)
             input.insertNewline(nil)
-            XCTAssertEqual(world.committedInput, "radio hello")
+            XCTAssertEqual(world.committedInput, "radio hello", firstContext)
 
             spawn.stringIntoInput("radio already prefixed")
+            let secondContext = inputCommitContext(input)
             input.insertNewline(nil)
-            XCTAssertEqual(world.committedInput, "radio already prefixed")
+            XCTAssertEqual(world.committedInput, "radio already prefixed", secondContext)
         }
+    }
+
+    @MainActor
+    func testEnterSubmissionDependsOnCurrentEventAndDelegate() throws {
+        for (flags, removeDelegate, shouldSubmit) in [
+            (NSEvent.ModifierFlags(), false, true),
+            (.shift, false, false),
+            ([], true, false),
+        ] {
+            try withSpawn { spawn, world in
+                let input = spawn.controller.inputView
+                let delegate = try XCTUnwrap(input.delegate)
+                XCTAssertTrue(delegate === spawn)
+                if removeDelegate {
+                    input.delegate = nil
+                }
+                defer { input.delegate = delegate }
+
+                let event = try XCTUnwrap(NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                    windowNumber: input.window?.windowNumber ?? 0,
+                    context: nil, characters: "x", charactersIgnoringModifiers: "x",
+                    isARepeat: false, keyCode: 7))
+                let getter = try XCTUnwrap(class_getInstanceMethod(
+                    type(of: NSApp!), #selector(getter: NSApplication.currentEvent)))
+                let currentEvent: @convention(block) (NSApplication) -> NSEvent = { _ in event }
+                let replacement = imp_implementationWithBlock(currentEvent)
+                let original = method_setImplementation(getter, replacement)
+                defer {
+                    method_setImplementation(getter, original)
+                    imp_removeBlock(replacement)
+                }
+
+                spawn.setPrefix("radio")
+                spawn.stringIntoInput("hello")
+                input.insertNewline(nil)
+                XCTAssertEqual(world.committedInput, shouldSubmit ? "radio hello" : nil)
+                if !shouldSubmit {
+                    XCTAssertEqual(input.string.filter { $0 == "\n" }.count, 1)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func inputCommitContext(_ input: NSTextView) -> String {
+        let event = NSApp.currentEvent
+        let type = event.map { String($0.type.rawValue) } ?? "none"
+        let modifiers = event.map { String($0.modifierFlags.rawValue, radix: 16) } ?? "none"
+        let delegate = input.delegate.map { String(describing: Swift.type(of: $0)) } ?? "none"
+        return "Current event type \(type), modifier flags 0x\(modifiers), input delegate \(delegate)"
     }
 
     @MainActor
@@ -314,6 +628,29 @@ final class RDAtlantisSpawnTests: XCTestCase {
             RunLoop.main.run(until: Date().addingTimeInterval(0.01))
         } while Date() < deadline
         return false
+    }
+
+    @MainActor
+    private func withSeparateSearchWindows(
+        _ body: (RDAtlantisSpawn, RDAtlantisSpawn) throws -> Void
+    ) throws {
+        let paths = (0..<2).map { _ in "Toolbar Search Tests \(UUID())" }
+        let keys = paths.map { "lemuria.viewWindow.\($0)" }
+        for (path, key) in zip(paths, keys) { UserDefaults.standard.set(path, forKey: key) }
+        defer {
+            for (path, key) in zip(paths, keys) {
+                UserDefaults.standard.removeObject(forKey: key)
+                UserDefaults.standard.removeObject(forKey: "RBSplitView H \(path)")
+            }
+        }
+        try withSpawn(path: paths[0]) { first, _ in
+            try withSpawn(path: paths[1]) { second, _ in
+                let firstWindow = try XCTUnwrap(first.view().window as? RDNestedViewWindow)
+                let secondWindow = try XCTUnwrap(second.view().window as? RDNestedViewWindow)
+                XCTAssertFalse(firstWindow === secondWindow)
+                try body(first, second)
+            }
+        }
     }
 
     @MainActor

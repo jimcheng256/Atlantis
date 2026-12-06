@@ -1,3 +1,4 @@
+#import "../Core/AtlantisProfile.h"
 //
 //  RDFormattedText.m
 //  Atlantis
@@ -10,7 +11,9 @@
 #import "RDAtlantisWorldInstance.h"
 #import "AtlantisState.h"
 
-@implementation RDFormattedText
+@implementation RDFormattedText {
+    NSArray *_rdConfigNibObjects;
+}
 
 + (NSString *) logtypeName
 {
@@ -39,6 +42,7 @@
 
 - (void) dealloc
 {
+    [_rdConfigNibObjects release];
     [super dealloc];
 }
 
@@ -52,7 +56,7 @@
 {
     NSDictionary *myDict;
     
-    myDict = [[NSUserDefaults standardUserDefaults] objectForKey:@"log.formatted.defaults"];
+    myDict = [RDAtlantisDefaults() objectForKey:@"log.formatted.defaults"];
     
     if (!myDict) {
         myDict = [NSDictionary dictionaryWithObjectsAndKeys:
@@ -69,7 +73,10 @@
 - (NSDictionary *) configureOptions:(NSDictionary *)oldOptions
 {
     if (!_rdConfigWindow) {
-        [NSBundle loadNibNamed:@"LogConf_Formatted" owner:self];
+        NSArray *topLevelObjects = nil;
+        if (![[NSBundle mainBundle] loadNibNamed:@"LogConf_Formatted" owner:self topLevelObjects:&topLevelObjects])
+            return oldOptions;
+        _rdConfigNibObjects = [topLevelObjects retain];
     }
     
     NSDictionary *realOptions = oldOptions;
@@ -101,26 +108,26 @@
         condenseLines = [NSNumber numberWithBool:NO];
         
     if ([skipLines boolValue]) {
-        [_rdSkipLines setState:NSOnState];
+        [_rdSkipLines setState:NSControlStateValueOn];
         [_rdCondenseLines setEnabled:YES];
     } 
     else {
-        [_rdSkipLines setState:NSOffState];
+        [_rdSkipLines setState:NSControlStateValueOff];
         [_rdCondenseLines setEnabled:NO];
     }
 
     if ([condenseLines boolValue])
-        [_rdCondenseLines setState:NSOnState];
+        [_rdCondenseLines setState:NSControlStateValueOn];
     else
-        [_rdCondenseLines setState:NSOffState];
+        [_rdCondenseLines setState:NSControlStateValueOff];
         
     if ([wordWrap boolValue]) {
-        [_rdWordWrap setState:NSOnState];
+        [_rdWordWrap setState:NSControlStateValueOn];
         [_rdIndentField setEnabled:YES];
         [_rdCharactersField setEnabled:YES];
     }
     else {
-        [_rdWordWrap setState:NSOffState];
+        [_rdWordWrap setState:NSControlStateValueOff];
         [_rdIndentField setEnabled:NO];
         [_rdCharactersField setEnabled:NO];
     }
@@ -128,7 +135,7 @@
     [_rdIndentField setIntValue:[indentBy intValue]];
     [_rdCharactersField setIntValue:[wrapAt intValue]];
     
-    int result = [NSApp runModalForWindow:_rdConfigWindow];
+    NSModalResponse result = [NSApp runModalForWindow:_rdConfigWindow];
     
     NSDictionary *results = oldOptions;
     
@@ -136,9 +143,9 @@
         
         indentBy = [NSNumber numberWithInt:[_rdIndentField intValue]];
         wrapAt = [NSNumber numberWithInt:[_rdCharactersField intValue]];
-        wordWrap = [NSNumber numberWithBool:([_rdWordWrap state] == NSOnState)];
-        skipLines = [NSNumber numberWithBool:([_rdSkipLines state] == NSOnState)];
-        condenseLines = [NSNumber numberWithBool:([_rdCondenseLines state] == NSOnState)];
+        wordWrap = [NSNumber numberWithBool:([_rdWordWrap state] == NSControlStateValueOn)];
+        skipLines = [NSNumber numberWithBool:([_rdSkipLines state] == NSControlStateValueOn)];
+        condenseLines = [NSNumber numberWithBool:([_rdCondenseLines state] == NSControlStateValueOn)];
 
         results = 
             [NSDictionary dictionaryWithObjectsAndKeys:
@@ -157,7 +164,7 @@
 
 - (void) wrapToggled:(id) sender
 {
-    if ([_rdWordWrap state] == NSOnState) {
+    if ([_rdWordWrap state] == NSControlStateValueOn) {
         [_rdIndentField setEnabled:YES];
         [_rdCharactersField setEnabled:YES];    
     }
@@ -169,7 +176,7 @@
 
 - (void) skipToggled:(id) sender
 {
-    if ([_rdSkipLines state] == NSOnState) {
+    if ([_rdSkipLines state] == NSControlStateValueOn) {
         [_rdCondenseLines setEnabled:YES];
     }
     else {
@@ -189,9 +196,9 @@
 
     indentBy = [NSNumber numberWithInt:[_rdIndentField intValue]];
     wrapAt = [NSNumber numberWithInt:[_rdCharactersField intValue]];
-    wordWrap = [NSNumber numberWithBool:([_rdWordWrap state] == NSOnState)];
-    skipLines = [NSNumber numberWithBool:([_rdSkipLines state] == NSOnState)];
-    condenseLines = [NSNumber numberWithBool:([_rdCondenseLines state] == NSOnState)];
+    wordWrap = [NSNumber numberWithBool:([_rdWordWrap state] == NSControlStateValueOn)];
+    skipLines = [NSNumber numberWithBool:([_rdSkipLines state] == NSControlStateValueOn)];
+    condenseLines = [NSNumber numberWithBool:([_rdCondenseLines state] == NSControlStateValueOn)];
     
     NSDictionary *result = 
         [NSDictionary dictionaryWithObjectsAndKeys:
@@ -202,7 +209,7 @@
             condenseLines,@"condenselines",
             nil];
             
-    [[NSUserDefaults standardUserDefaults] setObject:result forKey:@"log.formatted.defaults"];
+    [RDAtlantisDefaults() setObject:result forKey:@"log.formatted.defaults"];
 }
 
 - (void) okButton:(id) sender
@@ -275,8 +282,8 @@
     }
 
     NSMutableString *newString = [[NSMutableString alloc] init];
-    unsigned indent = 2;
-    unsigned margin = 79;
+    NSInteger indent = 2;
+    NSInteger margin = 79;
     BOOL wordWrap = YES;
     BOOL skipLines = YES;
     BOOL condenseLines = NO;
@@ -292,7 +299,7 @@
     if ([self writeTimestamps]) {
         NSDate *timestamp = [attrs objectForKey:@"RDTimeStamp"];
         if (timestamp) {
-            [newString appendString:[timestamp descriptionWithCalendarFormat:@"[%H:%M:%S] " timeZone:nil locale:nil]];
+            [newString appendFormat:@"[%@] ", [self timeStringForLogTimestamp:timestamp]];
         }
     }
     
@@ -301,7 +308,7 @@
     if (![realString length])
         blankLine = YES;
     else {
-        int pos = 0;
+        NSUInteger pos = 0;
         BOOL allBlank = YES;
         NSCharacterSet *charSet = [NSCharacterSet whitespaceCharacterSet];
         while (allBlank && (pos < [realString length])) {
@@ -325,57 +332,61 @@
     }
 
     if (wordWrap) {
-        unsigned pos = 0;    
-        unsigned firstline = 0;
-        
-        if ([self writeTimestamps]) {
-            firstline = 11;
-        }
-        while (pos < [realString length]) {
-            if ((pos + (pos ? (margin - indent) : (margin - firstline))) >= [realString length]) {
-                NSString *tempString = [realString substringFromIndex:pos];
-                if (pos) {
-                    int loop;
-                    for (loop = 0; loop < indent; loop++)
-                        [newString appendString:@" "];
-                }
-                [newString appendString:tempString];
+        NSUInteger length = [realString length];
+        NSUInteger pos = 0;
+        NSInteger firstLinePrefix = [self writeTimestamps] ? 11 : 0;
+        while (pos < length) {
+            NSInteger prefix = pos == 0 ? firstLinePrefix : indent;
+            if (prefix < 0 || margin <= prefix) {
+                [newString appendString:[realString substringFromIndex:pos]];
                 [newString appendString:@"\n"];
-                pos = [realString length];
+                break;
             }
-            else {
-                unsigned nextMark = pos + (pos ? (margin - indent) : (margin - firstline));
-                unsigned resumeAt;
-                
-                while ((nextMark != pos) && (nextMark < [realString length]) && !isspace([realString characterAtIndex:nextMark]))
-                    nextMark--;
-                
-                BOOL hyphenate = NO;
-                
-                if (nextMark == pos) {
-                    // Just give up and hyphenate.
-                    nextMark = pos + (pos ? ((margin - 1) - indent) : ((margin - 1) - firstline));
-                    hyphenate = YES;
-                    resumeAt = pos + (pos ? (margin - indent) : (margin - firstline));
+
+            NSUInteger width = (NSUInteger)(margin - prefix);
+            NSUInteger end = length;
+            NSUInteger resumeAt = length;
+            BOOL hyphenate = NO;
+            if (width < length - pos) {
+                NSUInteger limit = pos + width;
+                end = [realString rangeOfComposedCharacterSequenceAtIndex:limit].location;
+                while (end > pos) {
+                    NSRange cluster = [realString rangeOfComposedCharacterSequenceAtIndex:end];
+                    unichar character = [realString characterAtIndex:end];
+                    if (cluster.length == 1 && character < 128 && isspace(character))
+                        break;
+                    end = [realString rangeOfComposedCharacterSequenceAtIndex:end - 1].location;
+                }
+
+                if (end > pos) {
+                    resumeAt = end;
+                    while (resumeAt < length) {
+                        NSRange cluster = [realString rangeOfComposedCharacterSequenceAtIndex:resumeAt];
+                        unichar character = [realString characterAtIndex:resumeAt];
+                        if (cluster.length != 1 || character >= 128 || !isspace(character))
+                            break;
+                        resumeAt = NSMaxRange(cluster);
+                    }
                 }
                 else {
-                    resumeAt = nextMark;
-                    while ((resumeAt < [realString length]) && isspace([realString characterAtIndex:resumeAt]))
-                        resumeAt++;                
+                    // Reserve a unit for the hyphen, or emit one whole cluster by itself.
+                    end = [realString rangeOfComposedCharacterSequenceAtIndex:limit - 1].location;
+                    hyphenate = end > pos;
+                    if (!hyphenate)
+                        end = NSMaxRange([realString rangeOfComposedCharacterSequenceAtIndex:pos]);
+                    resumeAt = end;
                 }
-                
-                NSString *tempString = [realString substringWithRange:NSMakeRange(pos,nextMark - pos)];
-                if (pos) {
-                    int loop;
-                    for (loop = 0; loop < indent; loop++)
-                        [newString appendString:@" "];
-                }
-                [newString appendString:tempString];
-                if (hyphenate)
-                    [newString appendString:@"-"];
-                [newString appendString:@"\n"];
-                pos = resumeAt;
             }
+
+            if (pos > 0) {
+                for (NSInteger space = 0; space < indent; space++)
+                    [newString appendString:@" "];
+            }
+            [newString appendString:[realString substringWithRange:NSMakeRange(pos, end - pos)]];
+            if (hyphenate)
+                [newString appendString:@"-"];
+            [newString appendString:@"\n"];
+            pos = resumeAt;
         }
     }
     else {

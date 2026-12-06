@@ -13,7 +13,6 @@
 
     NSToolbarItem   *               _rdToolbarItem;
     NSMutableDictionary *           _rdToolbarItemDict;
-    NSMutableDictionary *           _rdToolbarControllerDict;
     
     NSTimer             *           _rdUpdateTimer;
 
