@@ -1554,6 +1554,30 @@ final class ApplicationSmokeTests: XCTestCase {
         }
     }
 
+    /// This fork ships no update feed. Check for Updates explains that
+    /// instead of starting Sparkle.
+    @MainActor
+    func testUpdateFeedIsDisabledAndCheckForUpdatesExplainsWhy() throws {
+        let info = try XCTUnwrap(Bundle.main.infoDictionary)
+        XCTAssertNil(info["SUFeedURL"])
+        XCTAssertNil(info["SUPublicEDKey"])
+
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let item = try XCTUnwrap(NSApp.mainMenu?.items.lazy.compactMap { $0.submenu }
+            .flatMap(\.items).first { $0.action == NSSelectorFromString("checkForUpdates:") })
+        XCTAssertTrue(item.target === controller)
+
+        let selector = NSSelectorFromString("updatesUnavailableAlert")
+        XCTAssertTrue(controller.responds(to: selector))
+        guard controller.responds(to: selector) else { return }
+        let alert = try XCTUnwrap(controller.perform(selector)?.takeUnretainedValue() as? NSAlert)
+        XCTAssertEqual(alert.alertStyle, .informational)
+        XCTAssertEqual(alert.messageText, "Updates Are Not Available")
+        XCTAssertTrue(alert.informativeText.contains("pre-production fork"))
+        XCTAssertTrue(alert.informativeText.contains("building the project from source"))
+        XCTAssertEqual(alert.buttons.map(\.title), ["OK"])
+    }
+
     private enum SmokeError: LocalizedError {
         case timeout(String)
 

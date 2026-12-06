@@ -2,17 +2,19 @@
 
 ## Resume here
 
-- [Batch 170](WarningResolutionArchive.md#batch-170-toolbar-icon-picker)
-  moves the toolbar icon picker to `directoryURL`, `runModal` and `URL`
-  and fixes [#57](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid).
-  The baseline was Atlantis `6a0b39f` and Lemuria `67a9eba`. The new
-  hosted test stubs the open panel. On the old code, the valid image
-  passed and the non-image file replaced the icon and the saved
-  directory, the two expected failures. After the change, all 195
-  hosted tests passed on Intel. Compared with batch 169, the fresh
-  universal Debug test build removed the six `ToolbarUserEvent.m`
-  lines. It left 173 Atlantis, 692 Lemuria and nine other warning
-  lines. Captures are under `/tmp/atlantis-batch170.Y7nEIL`.
+- [Batch 171](WarningResolutionArchive.md#batch-171-sparkle-update-feed)
+  disables the update feed. It removes both `SUUpdater` calls and the
+  `SUFeedURL` and `SUPublicEDKey` keys, and Check for Updates now shows
+  an informational alert. The baseline was Atlantis `efd9468` and
+  Lemuria `67a9eba`. On the old code, the new hosted test failed on both
+  keys and the missing alert, the three expected failures, and the
+  binary referenced `SUUpdater`. After the change, all 196 hosted tests
+  passed on Intel. Neither architecture of the binary references a
+  Sparkle updater class, and the built `Info.plist` has neither key.
+  `Sparkle.framework` is still embedded and linked. Compared with batch
+  170, the fresh universal Debug test build removed the four `SUUpdater`
+  lines. It left 169 Atlantis, 692 Lemuria and nine other warning lines.
+  Captures are under `/tmp/atlantis-batch171.qUC3yc`.
 - Next: the remaining decided increment 5 groups in the workplan's
   pending table.
 
@@ -25,6 +27,20 @@ and is not counted as resolved.
 | Site | Warning | Reason and removal condition |
 | --- | --- | --- |
 | `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
+
+## Batch 170 checkpoint
+
+- [Batch 170](WarningResolutionArchive.md#batch-170-toolbar-icon-picker)
+  moves the toolbar icon picker to `directoryURL`, `runModal` and `URL`
+  and fixes [#57](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid).
+  The baseline was Atlantis `6a0b39f` and Lemuria `67a9eba`. The new
+  hosted test stubs the open panel. On the old code, the valid image
+  passed and the non-image file replaced the icon and the saved
+  directory, the two expected failures. After the change, all 195
+  hosted tests passed on Intel. Compared with batch 169, the fresh
+  universal Debug test build removed the six `ToolbarUserEvent.m`
+  lines. It left 173 Atlantis, 692 Lemuria and nine other warning
+  lines. Captures are under `/tmp/atlantis-batch170.Y7nEIL`.
 
 ## Batch 169 checkpoint
 

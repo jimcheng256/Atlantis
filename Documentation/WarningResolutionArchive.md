@@ -3234,4 +3234,24 @@ fixes [#57](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-
 panel calls. It selects a generated PNG and then a text file named
 `notes.png`. It runs only under `Tests/Smoke/run.py` with a disposable
 profile, and it restores the saved image directory afterward. See the
+[handoff](WarningResolutionHandoff.md#batch-170-checkpoint).
+
+### Batch 171, Sparkle update feed
+
+This fork has no update feed, so the app no longer starts Sparkle.
+`applicationDidFinishLaunching:` no longer calls `resetUpdateCycle`, and
+`Info.plist` no longer has `SUFeedURL` or `SUPublicEDKey`. Builds can't
+check the original Atlantis feed or install an upstream release. Check
+for Updates stays in the Atlantis menu. It now runs the alert from
+`updatesUnavailableAlert`, which says the fork is pre-production and can
+only be built from source. `Sparkle.framework` stays embedded and linked
+until removing it is reviewed as a packaging change. A fork feed is
+tracked in [#65](https://github.com/jimcheng256/Atlantis/issues/65).
+
+`testUpdateFeedIsDisabledAndCheckForUpdatesExplainsWhy` checks the
+bundle's feed keys, the menu item's target, and the alert's style, text
+and button. It doesn't run the modal alert. The verification also lists
+the binary's undefined symbols and the built `Info.plist`. With no
+updater class referenced and no nib creating one, launch has no path
+that contacts a feed, with or without `--profile-directory`. See the
 [handoff](WarningResolutionHandoff.md#resume-here).

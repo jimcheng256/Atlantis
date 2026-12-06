@@ -4,10 +4,6 @@
 <dict>
 	<key>NSRequiresAquaSystemAppearance</key>
 	<true/>
-	<key>SUFeedURL</key>
-	<string>https://www.riverdark.net/atlantis/appcast.xml</string>
-	<key>SUPublicEDKey</key>
-	<string>U+MzBFnM8coedcBz4ZzjNdxJZdok1dB394TnQLzA1cs=</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>English</string>
 	<key>CFBundleDocumentTypes</key>

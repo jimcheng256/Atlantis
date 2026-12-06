@@ -1,7 +1,6 @@
 #import "AtlantisProfile.h"
 #import <Lemuria/Lemuria.h>
 //#import <DTCVersionManager/DTCVersionManager.h>
-#import <Sparkle/Sparkle.h>
 #import <SystemConfiguration/SystemConfiguration.h>
 //#import <CamelBones/CamelBones.h>
 #import <OgreKit/OgreKit.h>
@@ -180,7 +179,6 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     [_rdRejectedWorldArchivePaths release];
     _rdRejectedWorldArchivePaths = nil;
 
-    if (!RDAtlantisHasProfile()) [[SUUpdater sharedUpdater] resetUpdateCycle];
     [_rdScriptSystem refreshEngines:nil];
     
 #ifndef _ATLANTIS_DEBUG
@@ -1915,9 +1913,20 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     return _rdMcpDispatch;
 }
 
+// This fork has no update feed (issue #65), so Sparkle is never started.
+- (NSAlert *) updatesUnavailableAlert
+{
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setAlertStyle:NSAlertStyleInformational];
+    [alert setMessageText:@"Updates Are Not Available"];
+    [alert setInformativeText:@"This is a pre-production fork of Atlantis. There is currently no pre-packaged distribution apart from building the project from source."];
+    [alert addButtonWithTitle:@"OK"];
+    return alert;
+}
+
 - (IBAction) checkForUpdates:(id) sender
 {
-    [[SUUpdater sharedUpdater] checkForUpdates:self];
+    [[self updatesUnavailableAlert] runModal];
 }
 
 - (IBAction) launchDocWiki:(id) sender

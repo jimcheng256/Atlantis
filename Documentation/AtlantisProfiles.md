@@ -27,7 +27,6 @@ Atlantis uses its normal defaults and Application Support directory.
 
 Lemuria and AppKit continue using the application preference domain for
 framework settings such as window grouping and view state. The Preferences
-window disables frame autosave in profile mode, and Sparkle skips its
-automatic update cycle. The hosted smoke runner stages a separate app
+window disables frame autosave in profile mode. The hosted smoke runner stages a separate app
 identity in the current user context, so framework settings use a
 disposable application domain.
