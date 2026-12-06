@@ -2,6 +2,18 @@
 
 ## Resume here
 
+- [Batch 180](WarningResolutionArchive.md#batch-180-log-options) moves
+  the log save options panel and the formatted log options XIBs to the
+  macOS 13.0 target. The baseline was Atlantis `352b6b7` and Lemuria
+  `67a9eba`. The fresh universal Debug test build removed exactly the 11
+  warning lines from these files and added none, leaving 78 Atlantis,
+  692 Lemuria and five other warning lines. The XIB test and all 198
+  hosted smoke tests passed on Intel. Captures are under
+  `/tmp/atlantis-batch180.2R8BVC`.
+- Next: batch 181, the world preference pane XIBs.
+
+## Batch 179 checkpoint
+
 - [Batch 179](WarningResolutionArchive.md#batch-179-event-condition-configuration-views)
   moves the seven event condition configuration XIBs to the macOS 13.0
   target. The baseline was Atlantis `ec39a76` and Lemuria `67a9eba`.
@@ -10,7 +22,6 @@
   Lemuria and five other warning lines. The XIB test and all 198 hosted
   smoke tests passed on Intel. Captures are under
   `/tmp/atlantis-batch179.U6XSDc`.
-- Next: batch 180, the log option and formatted log XIBs.
 
 ## Batch 178 checkpoint
 

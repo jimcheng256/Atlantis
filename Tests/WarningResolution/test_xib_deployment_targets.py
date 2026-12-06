@@ -50,6 +50,9 @@ MIGRATED = {
     "Event System/Conditions/CondConf_Timer.xib": {"deployment": "1070"},
     "Event System/Conditions/CondConf_VariableMatch.xib": {"deployment": "1070"},
     "Event System/Conditions/CondConf_ViewName.xib": {"deployment": "1070"},
+    # Batch 180, log save options and formatted log options.
+    "English.lproj/LogOptionPanel.xib": {"deployment": "1070"},
+    "Log System/LogConf_Formatted.xib": {"deployment": "1070"},
 }
 
 PROBE = r'''

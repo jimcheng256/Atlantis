@@ -3453,4 +3453,13 @@ target macOS 13.0: `CondConf_Collection`, `CondConf_LineClass`,
 Before the edit, both XIB test assertions failed for all seven files.
 Afterward, all seven compiled without warnings to nibs byte-identical
 to the 10.13 variants the app loaded before. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-179-checkpoint).
+
+### Batch 180, log options
+
+The log save options panel, `English.lproj/LogOptionPanel.xib`, and the
+formatted log options, `Log System/LogConf_Formatted.xib`, now target
+macOS 13.0 instead of 10.7. Before the edit, both XIB test assertions
+failed for both files. Afterward, both compiled without warnings to
+nibs byte-identical to the 10.13 variants the app loaded before. See
+the [handoff](WarningResolutionHandoff.md#resume-here).
