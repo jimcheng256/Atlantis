@@ -196,6 +196,7 @@ for one pending send, several, and none, where no message appears.
 
 ## Verification
 
+Follow the steps in [Testing Atlantis](Testing.md#before-each-commit).
 For each batch:
 
 - Write the focused hosted tests first and confirm that they fail or
