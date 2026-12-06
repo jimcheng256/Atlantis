@@ -3601,4 +3601,23 @@ happened once in the batch 187 smoke run. The wait now also requires the
 fixture's count, as the other loopback tests already do. This is a
 test-only change. A fresh build ran the smoke suite three times, and all
 198 tests passed each time. See the
+[handoff](WarningResolutionHandoff.md#batch-188-checkpoint).
+
+### Batch 189, version check removal
+
+The owner approved removing the version check leftovers that batch 187
+kept. The app target's Run Script phase, which linked
+`Atlantis-SystemVersionCheck` to the executable, is gone. So are the
+project's file reference to `Package/Atlantis-SystemVersionCheck` and
+that 2007 PowerPC and i386 binary. No build phase copied the binary, and
+the compiled DMG script in `Package` does not name it. `Changelog.txt`
+keeps its 2007 entry as history.
+
+Fresh builds before and after the change used the same source and
+Derived Data paths. The app bundles had 475 and 474 entries. The only
+difference was the missing `Contents/MacOS/Atlantis-SystemVersionCheck`
+symlink. The other 474 entries, including the executable and the
+embedded test bundle, were byte-identical. Anything outside the
+repository that launched Atlantis by that path would now fail. Launch
+Services uses `CFBundleExecutable`, which names `Atlantis`. See the
 [handoff](WarningResolutionHandoff.md#resume-here).

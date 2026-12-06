@@ -776,7 +776,6 @@
 		FF6451B209E384F900D207A9 /* BaseCommand.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = BaseCommand.m; path = "Command System/BaseCommand.m"; sourceTree = "<group>"; };
 		FF64540209E39DBB00D207A9 /* GrabCommand.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = GrabCommand.h; path = "Command System/GrabCommand.h"; sourceTree = "<group>"; };
 		FF64540309E39DBB00D207A9 /* GrabCommand.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = GrabCommand.m; path = "Command System/GrabCommand.m"; sourceTree = "<group>"; };
-		FF646EEE0C022602001EA4D2 /* Atlantis-SystemVersionCheck */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.executable"; name = "Atlantis-SystemVersionCheck"; path = "Package/Atlantis-SystemVersionCheck"; sourceTree = "<group>"; };
 		FF68AD1A0A7AA220001FD942 /* Condition-WorldHasLogs.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = "Condition-WorldHasLogs.h"; path = "Event System/Conditions/Condition-WorldHasLogs.h"; sourceTree = "<group>"; };
 		FF68AD1B0A7AA220001FD942 /* Condition-WorldHasLogs.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = "Condition-WorldHasLogs.m"; path = "Event System/Conditions/Condition-WorldHasLogs.m"; sourceTree = "<group>"; };
 		FF68AD340A7AA36D001FD942 /* Action-CloseFocused.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = "Action-CloseFocused.h"; path = "Event System/Actions/Action-CloseFocused.h"; sourceTree = "<group>"; };
@@ -1134,7 +1133,6 @@
 				FFC101B00C2CEA83003F2E00 /* StatusSep.png */,
 				FFA1BEB60C05552A00335957 /* connect.png */,
 				FFA1BEB80C05552A00335957 /* stop.png */,
-				FF646EEE0C022602001EA4D2 /* Atlantis-SystemVersionCheck */,
 				FF36AECC0C016E1000531F6C /* spawn-dimple.tiff */,
 				FF36AECD0C016E1000531F6C /* spawn-splitter.tiff */,
 				FF25A4C90BFFA3510005E24A /* downarrow.png */,
@@ -2016,7 +2014,6 @@
 				FFFF6C290999DFDC00E56390 /* Copy Frameworks */,
 				8D11072C0486CEB800E47090 /* Sources */,
 				8D11072E0486CEB800E47090 /* Frameworks */,
-				FF86703C0C9E092E00BD7A72 /* ShellScript */,
 			);
 			buildRules = (
 			);
@@ -2206,20 +2203,6 @@
 			runOnlyForDeploymentPostprocessing = 1;
 			shellPath = /bin/sh;
 			shellScript = "# shell script goes here\n\nif test \"${BUILD_STYLE}\" != \"Release\"\nthen\n   exit 1\nfi\n\nosascript ${PROJECT_DIR}/Package/build_dmg.scpt ${PROJECT_DISPLAY_VERSION}\n\nsleep 10\n\nscp ~/Documents/Atlantis-${PROJECT_DISPLAY_VERSION}.dmg sparks@noderunner.net:~/atlantis/downloads/\nscp ${PROJECT_DIR}/atlantis_versions.plist ${PROJECT_DIR}/TODO.txt ${PROJECT_DIR}/Variables.txt sparks@noderunner.net:~/atlantis/\n";
-		};
-		FF86703C0C9E092E00BD7A72 /* ShellScript */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "cd ${BUILT_PRODUCTS_DIR}/Atlantis.app/Contents/MacOS\nrm -f Atlantis-SystemVersionCheck\nln -s Atlantis Atlantis-SystemVersionCheck\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

@@ -2,6 +2,21 @@
 
 ## Resume here
 
+- [Batch 189](WarningResolutionArchive.md#batch-189-version-check-removal)
+  removes the version check link script and the 2007 binary, as the
+  owner approved. The baseline was Atlantis `dbd7e4b` and Lemuria
+  `67a9eba`. Fresh builds before and after at the same paths differ
+  only by the removed `Contents/MacOS/Atlantis-SystemVersionCheck`
+  symlink. The other 474 bundle entries are byte-identical. The warnings
+  match batch 188: no Atlantis, 692 Lemuria and three other lines. All
+  198 hosted smoke tests passed on Intel. Captures are under
+  `/tmp/atlantis-versioncheck.sIWCdL`.
+- Increment 7 has no remaining Atlantis warnings or Atlantis project
+  diagnostics. Next: the end-of-increment check-in and the increment 7
+  review gate.
+
+## Batch 188 checkpoint
+
 - [Batch 188](WarningResolutionArchive.md#batch-188-reconnect-test-wait)
   makes `testLiveReconnectDiscardsWorldInfoDraft` wait for the loopback
   fixture to record the second connection. The baseline was Atlantis
@@ -9,10 +24,6 @@
   three times, and all 198 tests passed each time. The warnings match
   batch 187: no Atlantis, 692 Lemuria and three other lines. Captures
   are under `/tmp/atlantis-reconnect-wait.QmThXA`.
-- Increment 7 has no remaining Atlantis warnings or Atlantis project
-  diagnostics. Next: the increment 7 review gate. Whether to remove the
-  version check link and its 2007 binary is a packaging question for the
-  owner.
 
 ## Batch 187 checkpoint
 
