@@ -121,6 +121,13 @@ increment's review gate. Each is a small, separate commit.
    the original code before the edit, with a URL at the very end of a
    command, a URL followed by a delimiter, and trailing punctuation.
    Then run it again after the edit.
+2. Main actor isolation in `Tests/AtlantisTests/SpawnListSidebarTests.swift`
+   (12 lines, 6 sites). Decided 2026-12-05 to bring them into this effort
+   as one test-only commit. Mark the nested `color(at:)` helper in
+   `testSidebarDrawsAboveContentPane` and `assertContentsFill(_:_:line:)`
+   `@MainActor`, plus any callers the compiler requires. Verify that a
+   fresh build drops all 12 lines without adding new ones, and that the
+   sidebar tests pass in the hosted suite.
 
 [Batch 95](WarningResolutionArchive.md#batch-95-plain-text-pasteboard-types)
 completed the plain-text pasteboard migration deferred in increment 2.
