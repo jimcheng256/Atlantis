@@ -922,7 +922,7 @@ paths now share an explicit conversion to the existing unsigned
 32-bit preference. The same probe passed before and after for
 autodetect, UTF-8, UTF-16BE, a synthetic wide tag, a negative tag,
 no selection, and removal when using inherited defaults. The
-[codepage restore bug](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids)
+[codepage restore bug](FixedBugs.md#restore-saved-codepages-with-high-bit-ids)
 and the linefeed settings are outside this save conversion.
 
 ```sh
@@ -1080,7 +1080,7 @@ At `79af4f0`, a synthetic count of 2³² wrapped to zero and entered the
 default-world seeding path. The focused probe verifies the method's
 return width, ordinary counts, and the actual startup emptiness check
 with synthetic wide counts. Archive validation is a
-[separate follow-up](DiscoveredBugs.md#validate-world-archive-roots-before-startup-sorting).
+[separate follow-up](FixedBugs.md#validate-world-archive-roots-before-startup-sorting).
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
@@ -1787,7 +1787,7 @@ own their delegates directly. A forwarding target breaks the retained
 link from the Lemuria chain views to the editor, and the editor owns
 its nib's top-level objects explicitly. The World Events and Aliases
 tabs commit their collections while those collections are still alive.
-See the [bug record](DiscoveredBugs.md#event-editor-delegate-retain-cycle)
+See the [bug record](FixedBugs.md#event-editor-delegate-retain-cycle)
 for the ownership and teardown details.
 
 ```sh
@@ -1800,7 +1800,7 @@ verifies zeroing and menu setup. The baseline hosted tests reproduced
 the retained world tabs, editors, and Swift delegates. The final hosted
 tests release the world tabs directly and verify final commits, and
 exercise the Swift panes' picker actions and delegate teardown.
-The separate [configuration container leak](DiscoveredBugs.md#world-configuration-retains-its-tabs-after-teardown)
+The separate [configuration container leak](FixedBugs.md#world-configuration-retains-its-tabs-after-teardown)
 remains open.
 
 The clean arm64 and x86_64 Debug build removed the picker argument
@@ -1898,7 +1898,7 @@ no source diagnostics. It captured 529 Atlantis warning lines,
 the numeric alias check, and 88 Intel hosted smoke tests passed.
 
 Review paused before batch 84 after a probe confirmed the
-[scripted global hotkey initializer failure](DiscoveredBugs.md#registering-a-scripted-global-hotkey-calls-a-missing-initializer).
+[scripted global hotkey initializer failure](FixedBugs.md#registering-a-scripted-global-hotkey-calls-a-missing-initializer).
 Artifacts are in `/tmp/atlantis-batch83.Qp7Jil`.
 
 ### Batch 84, scripted global hotkey registration
@@ -2478,7 +2478,7 @@ XIB warning, which was rejoined for the comparison. See the
 
 ### Batch 112, toolbar nib loading
 
-The [toolbar lifecycle fix](DiscoveredBugs.md#closed-windows-leave-toolbar-views-cached)
+The [toolbar lifecycle fix](FixedBugs.md#closed-windows-leave-toolbar-views-cached)
 landed separately in `95eb9de`. It established that each controller
 releases the legacy nib view when the window closes.
 
@@ -2525,7 +2525,7 @@ and Lemuria stayed at 694. See the
 
 ### Batch 114, spawn removal sheet
 
-The [record identity fix](DiscoveredBugs.md#keep-spawn-removal-bound-to-the-confirmed-record)
+The [record identity fix](FixedBugs.md#keep-spawn-removal-bound-to-the-confirmed-record)
 landed separately in `db8db8a`. The sheet now uses the AppKit completion
 handler and captures the selected record until the sheet finishes. Only
 the exact first-button response removes it. The heading, message, Yes
@@ -2629,7 +2629,7 @@ lines and Lemuria stayed at 694. See the
 
 ### Batch 119, formatted uploader text
 
-The [upload startup fix](DiscoveredBugs.md#open-an-upload-file-before-starting-its-timer)
+The [upload startup fix](FixedBugs.md#open-an-upload-file-before-starting-its-timer)
 landed separately in `5eb1094`. Its fresh build removed both deprecated
 filename conversions, leaving 341 Atlantis warning lines.
 
@@ -3234,7 +3234,7 @@ still references the selected file with `initByReferencingURL:`, so
 archived icons keep their old form. It accepts the selection only if
 the image is valid, then saves the selected file's directory. Otherwise
 it keeps the current icon and the last saved directory and beeps. This
-fixes [#57](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid).
+fixes [#57](FixedBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid).
 
 `testIconPickerKeepsTheIconWhenTheFileIsNotAnImage` in
 `ToolbarEventPreferencesTests` stubs both the current and the deprecated
@@ -3303,7 +3303,7 @@ other scheme stay plain text. The fixed allowlist replaces the
 deprecated `LSGetApplicationForURL` lookup, along with the application
 URL it leaked. Finding where a link starts and ends, and trimming its
 trailing punctuation, are unchanged. This resolves
-[#32](DiscoveredBugs.md#limit-clickable-schemes-in-incoming-links). The
+[#32](FixedBugs.md#limit-clickable-schemes-in-incoming-links). The
 broader link policy remains in
 [#63](https://github.com/jimcheng256/Atlantis/issues/63).
 
@@ -3386,7 +3386,7 @@ skipped. See the [handoff](WarningResolutionHandoff.md#batch-175-checkpoint).
 command at `[searchString length]`, matching the incoming fix in
 `f767a42`. Before, it used `length - 1`, so it shortened the URL without
 its last character and left that character after the replacement. This
-resolves [#64](DiscoveredBugs.md#outgoing-urls-lose-their-last-character-at-the-end-of-a-command).
+resolves [#64](FixedBugs.md#outgoing-urls-lose-their-last-character-at-the-end-of-a-command).
 
 `test_url_shortening.py` passes its cases to the `filterOutput:` probe
 as arguments and adds `test_filter_keeps_the_last_character_at_the_end_of_a_command`.

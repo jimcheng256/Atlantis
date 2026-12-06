@@ -48,10 +48,10 @@ Confirmed preference cases include:
   and copy inherited values into characters.
 
 The same pattern appears outside preferences in
-[spawn removal](DiscoveredBugs.md#keep-spawn-removal-bound-to-the-confirmed-record),
-[Toolbar Search](DiscoveredBugs.md#toolbar-search-can-act-on-a-different-window),
+[spawn removal](FixedBugs.md#keep-spawn-removal-bound-to-the-confirmed-record),
+[Toolbar Search](FixedBugs.md#toolbar-search-can-act-on-a-different-window),
 [the MCP Local Editor](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes),
-[replaced event collections](DiscoveredBugs.md#events-and-aliases-can-keep-editing-a-replaced-collection)
+[replaced event collections](FixedBugs.md#events-and-aliases-can-keep-editing-a-replaced-collection)
 and the Address Book confirmation sheets described in the
 [warning workplan](WarningResolutionWorkplan.md#pending-fixes-that-overlap-warning-batches).
 

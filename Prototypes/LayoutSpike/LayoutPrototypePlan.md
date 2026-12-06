@@ -319,7 +319,7 @@ work on Atlantis's side.
   opener, now use the window's `displayView` and its `selectedView`
   instead of `currentFocusedView`, so each window acts on its own spawn.
   See [Toolbar Search can act on a different
-  window](../../Documentation/DiscoveredBugs.md#toolbar-search-can-act-on-a-different-window)
+  window](../../Documentation/FixedBugs.md#toolbar-search-can-act-on-a-different-window)
   and [batch 125](../../Documentation/WarningResolutionArchive.md#batch-125-log-save-dialog-nib-ownership). The
   stand-in client's `selectedSpawnInWindow:` ports this through
   `displayForWindow:`, and a bridge test checks it.

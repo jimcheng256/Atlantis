@@ -544,6 +544,7 @@
 		A71A5D000000000000000002 /* Documentation/AtlantisNotifications.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/AtlantisNotifications.md; sourceTree = "<group>"; };
 		A71A5D000000000000000003 /* Documentation/AtlantisProfiles.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/AtlantisProfiles.md; sourceTree = "<group>"; };
 		A71A5D000000000000000004 /* Documentation/DiscoveredBugs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/DiscoveredBugs.md; sourceTree = "<group>"; };
+		A71A5D00000000000000000F /* Documentation/FixedBugs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/FixedBugs.md; sourceTree = "<group>"; };
 		A71A5D000000000000000005 /* Documentation/EngineeringLearnings.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/EngineeringLearnings.md; sourceTree = "<group>"; };
 		A71A5D000000000000000006 /* Documentation/JavaScriptScripting.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/JavaScriptScripting.md; sourceTree = "<group>"; };
 		A71A5D000000000000000007 /* Documentation/TruecolorWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/TruecolorWorkplan.md; sourceTree = "<group>"; };
@@ -1968,6 +1969,7 @@
 				A71A5D000000000000000002 /* Documentation/AtlantisNotifications.md */,
 				A71A5D000000000000000003 /* Documentation/AtlantisProfiles.md */,
 				A71A5D000000000000000004 /* Documentation/DiscoveredBugs.md */,
+				A71A5D00000000000000000F /* Documentation/FixedBugs.md */,
 				A71A5D000000000000000005 /* Documentation/EngineeringLearnings.md */,
 				A71A5D000000000000000006 /* Documentation/JavaScriptScripting.md */,
 				A71A5D000000000000000007 /* Documentation/TruecolorWorkplan.md */,

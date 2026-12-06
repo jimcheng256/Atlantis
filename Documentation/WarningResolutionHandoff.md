@@ -339,7 +339,7 @@
 
 - [Batch 176](WarningResolutionArchive.md#batch-176-outgoing-url-end-offset)
   fixes the outgoing URL off-by-one
-  ([#64](DiscoveredBugs.md#outgoing-urls-lose-their-last-character-at-the-end-of-a-command)),
+  ([#64](FixedBugs.md#outgoing-urls-lose-their-last-character-at-the-end-of-a-command)),
   the first item queued at the end of increment 5. The baseline was
   Atlantis `2976313` and Lemuria `67a9eba`. On the old code, the new
   end-of-command test failed as expected. After the change, all four URL
@@ -389,7 +389,7 @@
 - [Batch 173](WarningResolutionArchive.md#batch-173-incoming-link-schemes)
   links only `http`, `https` and `mailto` in world output and removes
   `LSGetApplicationForURL`, which resolves
-  [#32](DiscoveredBugs.md#limit-clickable-schemes-in-incoming-links).
+  [#32](FixedBugs.md#limit-clickable-schemes-in-incoming-links).
   The baseline was Atlantis `2da0ef2` and Lemuria `67a9eba`. On the old
   code, the new standalone scheme test linked the allowed cases and
   also linked `telnet`, `file` and custom schemes, the expected failure.
@@ -438,7 +438,7 @@
 
 - [Batch 170](WarningResolutionArchive.md#batch-170-toolbar-icon-picker)
   moves the toolbar icon picker to `directoryURL`, `runModal` and `URL`
-  and fixes [#57](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid).
+  and fixes [#57](FixedBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid).
   The baseline was Atlantis `6a0b39f` and Lemuria `67a9eba`. The new
   hosted test stubs the open panel. On the old code, the valid image
   passed and the non-image file replaced the icon and the saved
@@ -631,8 +631,8 @@
 - [Batch 160](WarningResolutionArchive.md#batch-160-adopt-external-removals)
   makes World Variables, Events and Aliases adopt an external removal of
   a value they loaded, instead of
-  [restoring removed variables](DiscoveredBugs.md#world-variables-can-restore-removed-preferences)
-  or [collections](DiscoveredBugs.md#events-and-aliases-can-restore-removed-collections).
+  [restoring removed variables](FixedBugs.md#world-variables-can-restore-removed-preferences)
+  or [collections](FixedBugs.md#events-and-aliases-can-restore-removed-collections).
   A world that never had the value keeps its first draft. The baseline
   was Atlantis `6fc441c` and Lemuria `67a9eba`. The two removal tests
   failed before the change, and the two first-draft tests passed before
@@ -646,7 +646,7 @@
 - [Batch 159](WarningResolutionArchive.md#batch-159-tab-switch-commits)
   commits the outgoing configuration tab inside a sync update, and the
   Info tab reads every field before saving any, so a
-  [tab switch](DiscoveredBugs.md#info-tab-switch-can-save-the-old-description)
+  [tab switch](FixedBugs.md#info-tab-switch-can-save-the-old-description)
   no longer saves the old description or icon. The baseline was
   Atlantis `b45b7b4` and Lemuria `67a9eba`. The two new tests failed
   before the change. All 177 hosted tests passed on Intel afterward.
@@ -659,7 +659,7 @@
 - [Batch 158](WarningResolutionArchive.md#batch-158-address-book-rebuild)
   reloads the Address Book outline as soon as `setWorldCollection:`
   releases its records, fixing the
-  [rebuild crash](DiscoveredBugs.md#rebuilding-the-address-book-can-crash-on-a-world-without-a-uuid).
+  [rebuild crash](FixedBugs.md#rebuilding-the-address-book-can-crash-on-a-world-without-a-uuid).
   The baseline was Atlantis `0297137` and Lemuria `67a9eba`. The new
   test crashed the host before the change with the original stack. All
   176 hosted tests passed on Intel afterward. The fresh universal Debug
@@ -674,10 +674,10 @@
   line limit and status bar without requiring a spawn dictionary, and
   copy each child's status bar. Untouched and focus-loss commits no
   longer reset
-  [status bars](DiscoveredBugs.md#opening-spawn-preferences-can-reset-status-bar-visibility)
-  or [main view settings](DiscoveredBugs.md#spawns-loses-main-view-settings-without-a-spawn-dictionary),
+  [status bars](FixedBugs.md#opening-spawn-preferences-can-reset-status-bar-visibility)
+  or [main view settings](FixedBugs.md#spawns-loses-main-view-settings-without-a-spawn-dictionary),
   and open editors keep
-  [runtime toggles](DiscoveredBugs.md#spawns-can-undo-runtime-status-bar-toggles).
+  [runtime toggles](FixedBugs.md#spawns-can-undo-runtime-status-bar-toggles).
   The baseline was Atlantis `0059fa0` and Lemuria `67a9eba`. The seven
   updated tests failed before the change. All 175 hosted tests passed
   on Intel afterward. The fresh universal Debug build had 209 Atlantis,
@@ -691,7 +691,7 @@
   restores the World Formatting codepage menu with `unsignedIntValue`
   and saves nothing when no menu item is selected. Untouched commits,
   including the Address Book and World Defaults commits, now keep
-  [high-bit codepages](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids)
+  [high-bit codepages](FixedBugs.md#restore-saved-codepages-with-high-bit-ids)
   and IDs missing from the menu. The baseline was Atlantis `31b54aa`
   and Lemuria `67a9eba`. The four updated tests failed before the
   change. All 175 hosted tests passed on Intel afterward. The fresh
@@ -707,7 +707,7 @@
   signed read sign-extended Core Foundation encodings. Sent and received
   bytes were unaffected, but telnet CHARSET negotiation no longer
   preferred the world's encoding. The
-  [codepage entry](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids)
+  [codepage entry](FixedBugs.md#restore-saved-codepages-with-high-bit-ids)
   records the probe, and a separate entry records
   [charset names that map to other identifiers](DiscoveredBugs.md#match-negotiated-charset-names-to-foundation-encodings).
   The baseline was Atlantis `538a1ad` and Lemuria `67a9eba`. The new
@@ -726,7 +726,7 @@
   [untouched commit rewrites](DiscoveredBugs.md#untouched-commits-rewrite-other-saved-preferences),
   including the [RhostMUSH setting](DiscoveredBugs.md#world-formatting-never-restores-the-rhostmush-setting),
   [implied spawn folders](DiscoveredBugs.md#spawns-saves-implied-parent-folders-as-spawn-records),
-  [character main view settings](DiscoveredBugs.md#spawns-loses-main-view-settings-without-a-spawn-dictionary)
+  [character main view settings](FixedBugs.md#spawns-loses-main-view-settings-without-a-spawn-dictionary)
   and [character keepalive](DiscoveredBugs.md#character-editors-copy-inherited-keepalive-into-the-character).
   The baseline was Atlantis `cf9f281` and Lemuria `67a9eba`. All 173
   hosted tests passed on Intel. The universal Debug `build` compiles no
@@ -740,7 +740,7 @@
 
 - [Batch 152](WarningResolutionArchive.md#batch-152-world-formatting-configuration)
   migrates the World Formatting loader. Commit `54fe2c7` records the
-  [high-bit codepage overwrite](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids)
+  [high-bit codepage overwrite](FixedBugs.md#restore-saved-codepages-with-high-bit-ids)
   and leaves the behavior deferred. All 160 hosted baseline tests
   passed. The loader baseline was Atlantis `54fe2c7` and Lemuria
   `67a9eba`. The standalone codepage save test passed. Captures are
@@ -756,7 +756,7 @@
 - [Batch 151](WarningResolutionArchive.md#batch-151-world-spawn-configuration)
   migrates the World Spawn loader. Commit `da1f071` records the hosted
   test showing that opening and closing the editor can
-  [overwrite saved status bar visibility](DiscoveredBugs.md#opening-spawn-preferences-can-reset-status-bar-visibility).
+  [overwrite saved status bar visibility](FixedBugs.md#opening-spawn-preferences-can-reset-status-bar-visibility).
   All 158 hosted tests in the probe passed. The probe patch and smoke
   capture are under `/tmp/atlantis-batch151-spawn-status-probe.QzFa9B`.
 - The loader baseline was Atlantis `da1f071` and Lemuria `67a9eba`.
@@ -787,7 +787,7 @@
 - [Batch 149](WarningResolutionArchive.md#batch-149-world-variables-and-highlights-configuration)
   migrates the World Variables and Highlights nibs.
   Commit `6c1bb17` records the hosted test showing that World Variables
-  [writes back a removed preference](DiscoveredBugs.md#world-variables-can-restore-removed-preferences).
+  [writes back a removed preference](FixedBugs.md#world-variables-can-restore-removed-preferences).
   The behavior fix remains deferred. All 155 hosted baseline tests
   passed. The probe patch and smoke
   capture are under `/tmp/atlantis-batch149-variable-probe.EbAgmj`.
@@ -866,7 +866,7 @@
   Atlantis `743b2a0` and Lemuria `67a9eba`. Four standalone picker
   index tests passed before and after the migration, and the Event
   Editor delegate ownership test passed. The legacy Action Picker probe
-  confirmed a [stale sheet callback](DiscoveredBugs.md#action-picker-can-update-an-event-removed-while-its-sheet-is-open).
+  confirmed a [stale sheet callback](FixedBugs.md#action-picker-can-update-an-event-removed-while-its-sheet-is-open).
   Current Event Editor controls use direct menus.
   [Batch 163](WarningResolutionArchive.md#batch-163-legacy-picker-sheets)
   removed the legacy sheets. The probe patch and capture are under
@@ -910,7 +910,7 @@
 ## Batch 141 checkpoint
 
 - Increment 5 is through [batch 141](WarningResolutionArchive.md#batch-141-string-match-and-variable-match-configuration).
-  Batch 141 first [corrected the Variable Match menu order](DiscoveredBugs.md#align-variable-match-menu-labels-with-their-match-types)
+  Batch 141 first [corrected the Variable Match menu order](FixedBugs.md#align-variable-match-menu-labels-with-their-match-types)
   in a separate commit. The hosted test reproduced four incorrect labels
   on baseline `d16667e` and confirmed that the corrected menu and reopened
   archives agree with the stored exact or substring behavior.
@@ -963,7 +963,7 @@
 
 - Increment 5 is through [batch 138](WarningResolutionArchive.md#batch-138-copy-or-move-to-spawn-configuration).
   The baseline was Atlantis `77d4241` and Lemuria `67a9eba`.
-  [Missing destinations](DiscoveredBugs.md#handle-missing-copy-or-move-to-spawn-destinations)
+  [Missing destinations](FixedBugs.md#handle-missing-copy-or-move-to-spawn-destinations)
   now skip routing and present a modal alert at most once per launch.
   Explicit destinations, including a saved empty string, retain their
   behavior. The standalone destination test reproduced the baseline
@@ -1254,7 +1254,7 @@ as well as the Lemuria change. The workplan still defers those repairs.
 
 - Increment 5 is through [batch 123](WarningResolutionArchive.md#batch-123-canceling-scrollback-exports).
   The baseline was Atlantis `7825cfe` with Lemuria `67a9eba`. The
-  [scrollback export fix](DiscoveredBugs.md#preserve-the-destination-when-canceling-scrollback-log-export)
+  [scrollback export fix](FixedBugs.md#preserve-the-destination-when-canceling-scrollback-log-export)
   stages log output and defers HTML stylesheet creation until scrollback
   writing succeeds. The fresh Debug build compiled arm64 and x86_64 with
   317 Atlantis, 692 Lemuria, and nine other warning lines.
@@ -1361,7 +1361,7 @@ python3 Tests/Smoke/run.py \
 Choose a new output directory for each run. GUI execution requires the
 current macOS user session. The selected test checks retained detached
 objects, text conversion, and three reopen cycles. It provides no runtime
-coverage of the destructor. The [bug log](DiscoveredBugs.md#mush-text-editor-loses-startup-objects-and-reads-ivars-after-deallocation)
+coverage of the destructor. The [bug log](FixedBugs.md#mush-text-editor-loses-startup-objects-and-reads-ivars-after-deallocation)
 tracks that remaining gap and the separate cursor image leak.
 
 ### Proposed MUSH editor repair plan
@@ -1606,7 +1606,7 @@ released once the sheet closes.
   All 17 numeric alias checks and 115 Intel hosted smoke tests passed.
   Smoke results under `/tmp/atlantis-batch114.DCrmhJ/smoke` record the
   pre-commit revision `db8db8a`.
-- The [toolbar icon picker migration](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid)
+- The [toolbar icon picker migration](FixedBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid)
   is deferred pending image validation.
 - Check current usage before choosing the next deprecated API batch.
 
@@ -1624,7 +1624,7 @@ released once the sheet closes.
   hosted smoke tests passed.
   Smoke results are under `/tmp/atlantis-batch113.kjEMHL/smoke` and
   record the pre-commit revision `7959305`.
-- The [toolbar icon picker migration](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid)
+- The [toolbar icon picker migration](FixedBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid)
   is deferred pending image validation.
 - Check current usage before choosing the next deprecated API batch.
 
@@ -1642,7 +1642,7 @@ released once the sheet closes.
   checks and 114 Intel hosted smoke tests passed. Smoke results are under
   `/tmp/atlantis-batch112.XzAZ4v/smoke` and record the pre-commit revision
   `95eb9de`.
-- The [toolbar icon picker migration](DiscoveredBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid)
+- The [toolbar icon picker migration](FixedBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid)
   is deferred pending image validation.
 - Check current usage before choosing the next deprecated API batch.
 
@@ -2037,7 +2037,7 @@ released once the sheet closes.
   hosted smoke tests passed. The capture, log, and XCTest result
   bundle are under `/tmp/atlantis-batch89-after.ntRHwT/smoke`.
 - The
-  [relative log path bug](DiscoveredBugs.md#relative-log-paths-create-directories-at-the-filesystem-root)
+  [relative log path bug](FixedBugs.md#relative-log-paths-create-directories-at-the-filesystem-root)
   found while tracing the directory creation diagnostics was fixed
   separately in `097ee3c`.
 
@@ -2069,7 +2069,7 @@ released once the sheet closes.
   lines, and 1,227 total. All 153 standalone tests, the numeric alias
   check, and 88 Intel hosted smoke tests passed.
 - Review paused before batch 88 when hosted tests showed that
-  [removing the last Address Book world left its editor visible](DiscoveredBugs.md#removing-an-address-book-world-leaves-its-editor-visible).
+  [removing the last Address Book world left its editor visible](FixedBugs.md#removing-an-address-book-world-leaves-its-editor-visible).
 
 ## Batch 86 checkpoint
 
@@ -2117,7 +2117,7 @@ released once the sheet closes.
   698 Lemuria lines, and 1,237 total. All 149 standalone tests,
   the numeric alias check, and 88 Intel hosted smoke tests passed.
 - Paused before batch 84 for review of the
-  [scripted global hotkey registration failure](DiscoveredBugs.md#registering-a-scripted-global-hotkey-calls-a-missing-initializer).
+  [scripted global hotkey registration failure](FixedBugs.md#registering-a-scripted-global-hotkey-calls-a-missing-initializer).
   Remaining contract diagnostics include nil arguments to nonnull
   APIs and Objective-C selector contracts. Check current usage
   before selecting the next batch.
@@ -2145,7 +2145,7 @@ released once the sheet closes.
   Lemuria lines, and 1,245 total. All 149 standalone tests, the
   numeric alias check, and 87 Intel hosted smoke tests passed.
 - Paused before batch 82 for review of the
-  [Toolbar Search command callback](DiscoveredBugs.md#toolbar-search-uses-an-incompatible-appkit-command-callback).
+  [Toolbar Search command callback](FixedBugs.md#toolbar-search-uses-an-incompatible-appkit-command-callback).
   Remaining contract diagnostics include nil arguments to nonnull
   APIs, ambiguous Objective-C selectors, and legacy symbol visibility.
   Check current usage before resuming.
@@ -2186,7 +2186,7 @@ released once the sheet closes.
   selectors, and the legacy symbol visibility declaration. Check the
   saved diagnostics by site and choose a batch that shares one contract.
 - The Event Editor delegate cycle is resolved. The
-  [configuration container leak](DiscoveredBugs.md#world-configuration-retains-its-tabs-after-teardown)
+  [configuration container leak](FixedBugs.md#world-configuration-retains-its-tabs-after-teardown)
   requires a separate teardown audit. Hosted tests verify the real
   Events and Aliases tabs in isolation and exercise picker callbacks
   through the Swift panes. The editor owns its event collection and nib
@@ -2284,10 +2284,10 @@ released once the sheet closes.
 - Follow-ups include [Grab and FugueEdit read boundaries](DiscoveredBugs.md#review-newline-and-read-boundaries-in-grab-and-fugueedit),
   [unterminated AML tags](DiscoveredBugs.md#handle-unterminated-aml-tags-without-throwing),
   [status-text AML contract](DiscoveredBugs.md#clarify-whether-the-spawn-status-text-api-accepts-aml),
-  [world archive validation](DiscoveredBugs.md#validate-world-archive-roots-before-startup-sorting),
+  [world archive validation](FixedBugs.md#validate-world-archive-roots-before-startup-sorting),
   [stacked-command execution and documentation](DiscoveredBugs.md#evaluate-stacked-command-send-limits-and-partial-execution),
   [MUSH ANSI function export and palette lookup](DiscoveredBugs.md#preserve-color-across-mush-ansi-function-export-runs),
-  [codepage restoration and stream decoding](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids),
+  [codepage restoration and stream decoding](FixedBugs.md#restore-saved-codepages-with-high-bit-ids),
   [saved view weights](DiscoveredBugs.md#investigate-the-unreachable-saved-view-weight-fallback),
   [zero-version migration](DiscoveredBugs.md#investigate-the-zero-version-startup-preferences-reset),
   [direct TLS certificate trust](DiscoveredBugs.md#review-certificate-trust-for-direct-tls-connections),
@@ -3486,7 +3486,7 @@ At `324c476`, three save paths narrowed an AppKit item tag to 32 bits.
 The original and revised code passed the same focused preference probe,
 including UTF-16BE, explicit autodetect, missing selection, and
 inherited defaults. The save conversion remains unsigned 32-bit and
-the [restore defect and streaming decoder investigation](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids)
+the [restore defect and streaming decoder investigation](FixedBugs.md#restore-saved-codepages-with-high-bit-ids)
 are deferred.
 
 The Xcode 26.6 (17F113) Debug build removed all three sites on arm64
@@ -3623,7 +3623,7 @@ At `79af4f0`, `WorldCollection.count` narrowed the backing array's
 count and a synthetic count of 2³² entered the default-world seeding
 path. The `Tests/WarningResolution/test_world_collection_count.py`
 probe passes after the method and declaration adopt `NSUInteger`.
-The [archive validation follow-up](DiscoveredBugs.md#validate-world-archive-roots-before-startup-sorting)
+The [archive validation follow-up](FixedBugs.md#validate-world-archive-roots-before-startup-sorting)
 records the separate loader reproduction.
 
 The Xcode 26.6 (17F113) Debug build with the macOS 26.5 SDK removed

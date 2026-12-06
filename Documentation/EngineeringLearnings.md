@@ -138,7 +138,7 @@ for detailed design and test instructions.
   trip with real high-bit IDs such as UTF-16BE as well as synthetic tags,
   and distinguish an explicit zero from a missing item. The restoration
   and stream-decoding paths are tracked in the
-  [codepage follow-up](DiscoveredBugs.md#restore-saved-codepages-with-high-bit-ids).
+  [codepage follow-up](FixedBugs.md#restore-saved-codepages-with-high-bit-ids).
 - A thrown exception in a file-open delegate can abort the import while
   AppKit keeps the process running. Verify both the user-visible outcome
   and persistence, then open a valid file in the same disposable

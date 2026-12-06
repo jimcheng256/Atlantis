@@ -74,7 +74,7 @@ named in parentheses.
 - **Toolbar Search** keys each item by its window. Search and Clear act
   on the selected spawn of the search field's own window, through
   `displayView` and `selectedView`, instead of the globally focused view.
-  See [Toolbar Search can act on a different window](DiscoveredBugs.md#toolbar-search-can-act-on-a-different-window)
+  See [Toolbar Search can act on a different window](FixedBugs.md#toolbar-search-can-act-on-a-different-window)
   (`testToolbarSearchCreatesSeparateItemsForRequestingWindows`,
   `testToolbarSearchAndClearOnlyAffectTheirOwnWindow`).
 - **Toolbar items** for Search and World Status are released when
@@ -83,7 +83,7 @@ named in parentheses.
   (`testClosedWindowReleasesSearchAndWorldStatusViews`).
 - **The log opener** requires a key Lemuria window whose selected spawn
   belongs to the active world, and parents its sheets there. See
-  [Scrollback progress requires a key window](DiscoveredBugs.md#scrollback-progress-requires-a-key-window)
+  [Scrollback progress requires a key window](FixedBugs.md#scrollback-progress-requires-a-key-window)
   and [batch 125](WarningResolutionArchive.md#batch-125-log-save-dialog-nib-ownership)
   (`testOpenLogRequiresTheActiveWorldsKeyWindow`).
 - **Rename Window** opens one sheet per window and still saves through
@@ -97,7 +97,7 @@ named in parentheses.
 - **The chained list** retains its selection delegate. The Event Editor
   therefore passes a weak forwarding target for selection and for the
   up and down buttons. See
-  [Event Editor delegate retain cycle](DiscoveredBugs.md#event-editor-delegate-retain-cycle)
+  [Event Editor delegate retain cycle](FixedBugs.md#event-editor-delegate-retain-cycle)
   and [batch 79](WarningResolutionArchive.md#batch-79-event-editor-delegate-ownership). A
   replacement with a weak delegate can drop the forwarding target. The
   collected and negated conditions create `RDAtlantisConditionItem` rows
