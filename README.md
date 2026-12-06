@@ -14,6 +14,10 @@ testing and development, and is intended for developers. If you are looking
 for a stable release of Atlantis for gameplay, download the latest release
 from the [Atlantis downloads page](https://riverdark.net/atlantis/downloads/).
 
+Automatic updates are disabled in this fork. Builds do not check the original
+Atlantis update feed, and there is no packaged release to update to. To get
+changes, pull and build from source.
+
 ## Major changes in this fork
 
 - **Platform:** The app targets macOS 13.5 (Ventura) or later and has been
