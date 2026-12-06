@@ -1407,6 +1407,11 @@ Atlantis away from the coded archive format, so securing the current
 format is out of scope for the warning effort. The warning batches
 replace the deprecated calls with secure coding off and keep the format
 unchanged. Decoding stays unrestricted, so this issue remains open.
+The MUSH editor's paste path also decodes clipboard data without
+restricting classes. Any application can write data under its private
+types, so the clipboard is more exposed than profile archives. The
+approved clipboard migration rejects data that fails to decode or that
+isn't an attributed string, but it does not restrict the decoded classes.
 See the [workplan non-goal](WarningResolutionWorkplan.md#non-goal-secure-coding-for-archives).
 
 ## Tie delayed login sends to the connection
