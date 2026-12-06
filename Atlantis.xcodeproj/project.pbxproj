@@ -2209,6 +2209,7 @@
 		};
 		FF86703C0C9E092E00BD7A72 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);

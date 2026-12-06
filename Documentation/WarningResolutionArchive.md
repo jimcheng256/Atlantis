@@ -3571,4 +3571,22 @@ framework, Lemuria or OgreKit, and no two project headers share a file
 name. The fresh build compiled all 426 objects. Their dependency files
 list the same headers as in batch 185, covering 3,672 project-header
 references. Lemuria's own headermap warning stays with Lemuria's
-settings. See the [handoff](WarningResolutionHandoff.md#resume-here).
+settings. See the [handoff](WarningResolutionHandoff.md#batch-186-checkpoint).
+
+### Batch 187, version check link script
+
+The app target's Run Script phase replaces the `Atlantis-SystemVersionCheck`
+symlink in `Contents/MacOS` with a link to `Atlantis`. It declares no
+outputs, so it ran on every build, and Xcode warned about that. The
+phase is now marked `alwaysOutOfDate`, which is Xcode's "Based on
+dependency analysis" option unchecked. It keeps running on every build
+and reports a note instead of a warning, like the `GenerateVersionInfo`
+script. A fresh build created the link, and an incremental rebuild ran
+the phase again.
+
+The link dates from 2007, when Atlantis checked for Mac OS X 10.3.9.
+`Package/Atlantis-SystemVersionCheck` is a PowerPC and i386 binary that
+no build phase copies, and nothing in `Info.plist` or the source names
+the link. Removing them is a packaging change for the owner to decide,
+so this batch keeps them. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

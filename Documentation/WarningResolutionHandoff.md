@@ -2,6 +2,25 @@
 
 ## Resume here
 
+- [Batch 187](WarningResolutionArchive.md#batch-187-version-check-link-script)
+  marks the version check link script to run on every build, as it
+  already did. The baseline was Atlantis `e039562` and Lemuria
+  `67a9eba`. The fresh build created the link, and an incremental
+  rebuild ran the phase again. The build has no Atlantis warnings. It
+  leaves 692 Lemuria lines and three other lines: Lemuria's headermap
+  warning and two `appintentsmetadataprocessor` lines from Xcode.
+  Captures are under `/tmp/atlantis-batch187.FcF1ta`.
+- The first smoke run had one failure,
+  `testLiveReconnectDiscardsWorldInfoDraft` at line 284. The app had
+  counted its second connection before the loopback fixture's main-queue
+  handler recorded it. Two reruns on the same products passed all 198
+  tests, in `smoke-rerun1` and `smoke-rerun2`.
+- Next: make that test wait for the fixture's second connection, then
+  run the increment 7 review gate. Whether to remove the version check
+  link and its 2007 binary is a packaging question for the owner.
+
+## Batch 186 checkpoint
+
 - [Batch 186](WarningResolutionArchive.md#batch-186-header-search-mode)
   sets the app target's `ALWAYS_SEARCH_USER_PATHS` to NO. The baseline
   was Atlantis `168de8b` and Lemuria `67a9eba`. All 426 objects kept
@@ -10,10 +29,6 @@
   leaving no Atlantis, 692 Lemuria and four other warning lines. All 198
   hosted smoke tests passed on Intel. Captures are under
   `/tmp/atlantis-batch186.jPEGfo`.
-- Next: batch 187 marks the `Atlantis-SystemVersionCheck` symlink script
-  to run on every build, as it already does, which keeps the link.
-  Whether to remove that link and its 2007 PowerPC and i386 binary is a
-  packaging question for the owner.
 
 ## Batch 185 checkpoint
 
