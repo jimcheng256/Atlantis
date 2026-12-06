@@ -17,7 +17,8 @@ EXCLUDED_TESTS = {
     "RDAtlantisSpawnTests/testBackgroundSpawnActivityUpdatesApplicationDockBadge": "uses the macOS Dock",
 }
 
-# Slow checks for one area, skipped unless --only-testing names them.
+# Slow checks for one area. They run only when --test names the test itself,
+# or with --include-opt-in.
 OPT_IN_TESTS = {
     "ConnectionCharacterizationTests/testLiveCompressedSessionsSoak":
         "50 compressed sessions, about 30 seconds; run when changing MCCP",
@@ -31,16 +32,29 @@ def main():
     parser.add_argument("--build-log", required=True, type=Path, help="Log from build-for-testing")
     parser.add_argument("--revision", required=True, help="Git revision of the app sources under test")
     parser.add_argument(
-        "--only-testing", action="append", default=[], metavar="CLASS[/TEST]",
-        help="Run only this class or test, including opt-in tests. Repeat for several.",
+        "--test", action="append", default=[], metavar="CLASS[/TEST]",
+        help="Run only this class or test. Repeat for several. Naming an opt-in test runs it.",
+    )
+    parser.add_argument(
+        "--include-opt-in", action="store_true",
+        help="Also run the opt-in tests in the selected classes, or in the full suite without --test.",
     )
     args = parser.parse_args()
+    tests = []
+    for test in args.test:
+        # Accept the xcodebuild form too.
+        test = test.removeprefix("AtlantisTests/")
+        if not test or test.count("/") > 1 or "" in test.split("/"):
+            parser.error(f"--test expects CLASS or CLASS/TEST, not {test!r}")
+        tests.append(test)
 
     config = args.xctestrun.resolve()
     output = args.output.resolve()
     checkout = Path(__file__).resolve().parents[2]
     if output == checkout or checkout in output.parents:
         parser.error("output must be outside the checkout")
+    if output.exists():
+        parser.error(f"{output} already exists; give each run a new results directory")
     settings = plistlib.loads(config.read_bytes())
     target = settings["AtlantisTests"]
     expected_host = "__TESTROOT__/Debug/Atlantis.app"
@@ -67,10 +81,10 @@ def main():
     staged_config = output / config.name
     staged_config.write_bytes(plistlib.dumps(settings))
 
-    requested = set(args.only_testing)
+    # An opt-in test runs when named itself, or with --include-opt-in.
     skipped = {**EXCLUDED_TESTS, **{
         test: reason for test, reason in OPT_IN_TESTS.items()
-        if test not in requested and test.split("/")[0] not in requested
+        if test not in tests and not args.include_opt_in
     }}
 
     log = output / "test.log"
@@ -78,7 +92,7 @@ def main():
     command = [
         "xcodebuild", "-xctestrun", str(staged_config), "-destination", "platform=macOS",
         "-parallel-testing-enabled", "NO", "-resultBundlePath", str(result),
-        *[f"-only-testing:AtlantisTests/{test}" for test in args.only_testing],
+        *[f"-only-testing:AtlantisTests/{test}" for test in tests],
         *[f"-skip-testing:AtlantisTests/{test}" for test in skipped],
         "test-without-building",
     ]
@@ -110,7 +124,8 @@ def main():
         "profile_directory": str(profile),
         "profile_suite": profile_suite,
         "excluded_tests": EXCLUDED_TESTS,
-        "only_testing": args.only_testing,
+        "tests": tests,
+        "include_opt_in": args.include_opt_in,
         "skipped_opt_in_tests": sorted(set(skipped) - set(EXCLUDED_TESTS)),
         "xcodebuild_exit_code": completed.returncode,
         "result_bundle": str(result),

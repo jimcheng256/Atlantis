@@ -115,7 +115,8 @@ of the Debug build:
    the tests that depend on this Mac's own state. These are listed in
    `EXCLUDED_TESTS` in the script: normal launch mode, live
    notification delivery, the Dock, and saved window frames. It also
-   skips the slow opt-in checks in `OPT_IN_TESTS`.
+   skips the slow opt-in checks in `OPT_IN_TESTS` unless they are
+   [requested](#choosing-tests).
 4. It checks that the app reported starting with the disposable profile,
    then deletes only the preference domains it created.
 5. It writes `capture.json`, with the revision, Xcode version,
@@ -135,15 +136,42 @@ python3 Tests/Smoke/run.py "$smoke_dir"/DerivedData/Build/Products/*.xctestrun \
   "$smoke_dir/results" --build-log "$smoke_dir/build.log" --revision "$(git rev-parse HEAD)"
 ```
 
-To run only some tests in the disposable profile, add `--only-testing`
-with a class or `Class/test`, and repeat it for several. This is also
-the only way to run an opt-in test, which has to be named explicitly:
+### Choosing tests
+
+Two options change which tests the runner runs. Both work with the
+same build, so build once and give each run its own results directory.
+
+- `--test CLASS` or `--test CLASS/TEST` runs only that class or test.
+  Repeat it to run several. Write the class without the target, as in
+  `--test EventSystemTests`. The xcodebuild form,
+  `AtlantisTests/EventSystemTests`, is also accepted. Naming an opt-in
+  test with `--test` runs it. Naming its class doesn't.
+- `--include-opt-in` also runs the opt-in tests: all of them in a full
+  run, or those in the classes chosen with `--test`.
+
+`capture.json` records the `--test` values, whether `--include-opt-in`
+was given, and which opt-in tests were skipped.
+
+| Use case | Options |
+| --- | --- |
+| Verify a change before committing | None. Runs the full suite without the opt-in tests. |
+| Rerun a failing live fixture test, or check a test while writing it, in the disposable profile | `--test ConnectionCharacterizationTests/testLiveProxyRejectionShowsItsStatusLine` |
+| Run the live tests for one area | `--test ConnectionCharacterizationTests --test NetworkPreferencesTests` |
+| Check the old behavior with only the new tests, before applying a fix | `--test` for each new test, on a build of the old code |
+| Run an opt-in test on its own after the full suite has passed | `--test ConnectionCharacterizationTests/testLiveCompressedSessionsSoak` |
+| Verify a change that needs an opt-in test, in one pass | `--include-opt-in` |
+| Run one area including its opt-in tests | `--test ConnectionCharacterizationTests --include-opt-in` |
+
+For example, to verify a compression change in one run:
 
 ```sh
 python3 Tests/Smoke/run.py "$smoke_dir"/DerivedData/Build/Products/*.xctestrun \
   "$smoke_dir/results" --build-log "$smoke_dir/build.log" --revision "$(git rev-parse HEAD)" \
-  --only-testing ConnectionCharacterizationTests/testLiveCompressedSessionsSoak
+  --include-opt-in
 ```
+
+When running the same build again, use a new results directory, such
+as `"$smoke_dir/soak"`. The runner refuses to reuse one.
 
 #### MCCP soak test
 
@@ -153,8 +181,10 @@ every zlib allocation is freed. It takes about 30 seconds. The full
 suite runs the same check with 5 sessions in
 `testLiveCompressedSessionsEndTheirStreamsOnDisconnect`.
 
-Run the soak test, in addition to the full suite, before committing a
-change to any of these:
+Run the soak test before committing a change to any of the following.
+Either run the full suite with `--include-opt-in`, or run the full suite
+and then the soak test alone with
+`--test ConnectionCharacterizationTests/testLiveCompressedSessionsSoak`.
 
 - `Filter System/RDCompressionFilter.m` or `.h`: stream setup and
   teardown, the inflate loop, the holdover buffer, the catch-up timer,
@@ -263,8 +293,9 @@ For each bug fix or workplan batch:
    depends on where a read splits, test every split position by calling
    the filter directly, and at least one split through the loopback
    fixture.
-   Run any [opt-in test](#mccp-soak-test) that covers the change, with
-   `--only-testing`.
+   If an [opt-in test](#mccp-soak-test) covers the change, run it too,
+   with `--include-opt-in` or `--test`, as in
+   [choosing tests](#choosing-tests).
 5. **Update the documentation in the same commit:** the workplan's
    status, any characterization tests the fix changes, and any
    architecture document whose behavior, integration points or test

@@ -306,7 +306,7 @@ final class ConnectionCharacterizationTests: XCTestCase {
     }
 
     func testLiveCompressedSessionsSoak() async throws {
-        // Opt-in: Tests/Smoke/run.py skips this unless --only-testing names it.
+        // Opt-in: Tests/Smoke/run.py runs this only with --test naming it, or --include-opt-in.
         // Run it when changing MCCP or the compression filter.
         try await checkCompressedSessions(50)
     }
