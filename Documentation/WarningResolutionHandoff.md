@@ -871,7 +871,25 @@ tracks that remaining gap and the separate cursor image leak.
 
 ### Proposed MUSH editor repair plan
 
-This plan awaits implementation approval.
+**Decision (2026-12-05): the owner approved a reduced plan instead of the
+six steps below.** The steps remain as reference. Implement it as one
+batch:
+
+- Add hosted tests with weak references, following the Address Book
+  (batch 161) and MCP Local Editor (batch 153) loader migrations. Cover
+  first open, close and reopen, text conversion, and release of a
+  disposable controller after its autorelease pool drains.
+- Remove the nil assignments in `init` that discard the objects
+  `awakeFromNib` creates. Move `[super dealloc]` to the end of
+  `dealloc`. Release the copied cursor image in `recolorCursor`.
+- Migrate the deprecated nib loader with balanced top-level object
+  ownership.
+- Confirm with Clang's static analyzer that the destructor read and the
+  cursor image leak are gone. Run AddressSanitizer only if the release
+  test shows a problem. Skip the separate Instruments tracing.
+- Log any further ownership findings in `DiscoveredBugs.md` rather than
+  expanding the batch, under the
+  [triage rule](WarningResolutionWorkplan.md#review-and-verification-rules).
 
 1. Preserve reproducible baseline probes in hosted XCTest coverage. Use a
    disposable controller, temporary world preferences, and autorelease pools.
