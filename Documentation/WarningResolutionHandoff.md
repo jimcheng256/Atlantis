@@ -2,16 +2,56 @@
 
 ## Resume here
 
-- [Batch 177](WarningResolutionArchive.md#batch-177-sidebar-test-main-actor-isolation)
-  marks two `SpawnListSidebarTests` helpers `@MainActor`, the last item
-  queued at the end of increment 5. The baseline was Atlantis `49ef96d`
-  and Lemuria `67a9eba`. The fresh universal Debug test build removed
-  exactly the 12 sidebar test lines and added none. It left 131
-  Atlantis, 692 Lemuria and five other warning lines. All eight sidebar
-  tests and all 198 hosted tests passed on Intel. Captures are under
-  `/tmp/atlantis-batch177.Ub8x7S`.
-- Increment 5 is complete through batch 177. Next: the end-of-increment
-  check-in with the owner, then increment 6 (XIBs).
+- The [increment 5 review gate](#increment-5-review-gate) ran at
+  Atlantis `1d8f54f` and Lemuria `67a9eba`. The build and the hosted
+  smoke suite passed. Five standalone tests fail because they are stale,
+  not because of app regressions. They await the owner's decision.
+- Next: the owner's sign-off on increment 5, then increment 6 (XIBs).
+
+## Increment 5 review gate
+
+- The gate ran at Atlantis `1d8f54f`, after
+  [batch 177](WarningResolutionArchive.md#batch-177-sidebar-test-main-actor-isolation)
+  and the increment 1–5 correctness reviews, with Lemuria `67a9eba`.
+  It used a fresh Debug `build-for-testing` with Xcode 26.6 (17F113)
+  and the macOS 26.5 SDK, compiled for arm64 and x86_64 and run on
+  Intel. Captures are under `/tmp/atlantis-gate5.9Z0dXc`.
+- The build matched batch 177 by site, message and repeat count: 131
+  Atlantis, 692 Lemuria and five other warning lines. Of the 131
+  Atlantis lines, 126 are XIB warnings for increment 6. The other five,
+  one bundle identifier and four hosted-test linker warnings, belong to
+  increment 7. No increment 5 deprecation warnings remain. The
+  suppressed legacy paste reader is listed under
+  [warning suppressions](#warning-suppressions).
+- For the increment as a whole, the gate also built the increment 4
+  end, `77271dc`, from an exported copy against the same Lemuria. That
+  build had 495 Atlantis warning lines. Increment 5 removed 364 of them
+  and added none. Lemuria was unchanged. The other lines lost four
+  `NSSpeechSynthesizer` echoes. The comparison is
+  `/tmp/atlantis-gate5.9Z0dXc/increment5-delta.txt`, with the baseline
+  build under `/tmp/atlantis-gate5-inc4`.
+- All 198 hosted smoke tests passed through `Tests/Smoke/run.py`. They
+  cover every subsystem increment 5 changed: log save and scrollback
+  export, upload, rename and sound sheets, hotkey sheets, Address Book
+  confirmations, profile and world archives, styled paste, codepages,
+  Speak Text, the update alert, the notepad and the MUSH Text Editor.
+- 180 of 185 standalone tests passed. The five failures come from tests
+  that later increment 5 batches made stale. In each case the app
+  behaves as intended:
+  - `test_address_book_action_indexes` and `test_editor_indexes` no
+    longer compile their probes. The instance variable blocks added by
+    `ba70ead` and `2ba2144` changed the source these tests extract.
+  - `test_toolbar_icon_response` stubs an open panel that lacks
+    `setDirectoryURL:`, which `efd9468` now calls. The hosted
+    `testIconPickerKeepsTheIconWhenTheFileIsNotAnImage` covers the
+    current behavior.
+  - `test_codepage_saves` still expects a codepage with no menu
+    selection to save as autodetect. Since `5f89c5c`, the saved value
+    is kept, by design.
+  - `test_monospace_ruler_drawing` samples fixed pixels that assume a
+    1x display. On this Retina display the bitmap is 2x. At the
+    matching 2x positions, the tick and background differ in both
+    appearances.
 
 ## Warning suppressions
 
