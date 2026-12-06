@@ -1344,6 +1344,15 @@ before opening. Replace the lookup with
 `NSWorkspace URLForApplicationToOpenURL:`. Keep the existing
 end-of-string truncation coverage.
 
+**Decided 2026-12-05 (interim).** The warning branch links only `http`,
+`https` and `mailto`, and leaves every other scheme as plain text. This
+includes `telnet:`, which the filter linked before. The fixed allowlist
+replaces the application lookup instead of migrating it, and it removes
+the leaked application URL. The broader policy is tracked for later
+review in [#63](https://github.com/jimcheng256/Atlantis/issues/63):
+MUD-native `telnet` and `ssh` links, confirmation for other schemes,
+user control, and showing hidden link targets.
+
 ## Fix small leaks in URL shortening and the script action
 
 GitHub issue: [#33](https://github.com/jimcheng256/Atlantis/issues/33)
