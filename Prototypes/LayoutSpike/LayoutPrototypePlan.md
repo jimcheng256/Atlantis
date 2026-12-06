@@ -33,7 +33,11 @@ Read this section first when picking up the spike in a new session.
    which answer the question at the top of this plan, and their decisions
    and recommendation for the [Lemuria migration
    plan](../../Documentation/LemuriaMigrationPlan.md). Exact fidelity to Atlantis's placement
-   and saved state is out of scope (see [Scope](#scope)).
+   and saved state is out of scope (see [Scope](#scope)). Since the
+   stages, Atlantis finished its warning resolution effort and changed
+   some of the call sites the port must handle. Read
+   [Atlantis changes since the spike](#atlantis-changes-since-the-spike)
+   before porting.
 2. **Toolchain.** This machine's active developer directory is the
    Command Line Tools, where Swift Testing does not load. Prefix every
    `swift` command, or export it once:
@@ -107,6 +111,14 @@ Read this section first when picking up the spike in a new session.
 
 The agent updates this table at the end of each stage.
 
+On 2026-12-05, after the stages, the stand-in client gained the two
+Atlantis call sites that the warning work changed, each with a bridge
+test. See
+[Atlantis changes since the spike](#atlantis-changes-since-the-spike).
+A clean build had no warnings, and five full runs each passed 298 tests
+in 44 suites, against 296 before. Breaking either call site failed its
+test.
+
 ## Findings
 
 Compiled in stage 10 on 2026-11-30 from the [stage notes](#stage-notes).
@@ -176,8 +188,9 @@ What remains unproven:
 
 - **Atlantis itself.** Nothing was changed in Atlantis. A real
   `RDAtlantisSpawn`, with its output view, input view, split view, and
-  tooltips, was not moved between windows, and Atlantis's 11 source files
-  that use Lemuria's window class were not changed. The stand-ins show
+  tooltips, was not moved between windows, and Atlantis's source files
+  that use Lemuria's window class were not changed. There were 11 at the
+  end of the stages and 13 after the warning work. The stand-ins show
   the shapes work, not that every call site ports cleanly.
 - **Scale.** Performance with many views and heavy traffic was not
   measured. Lookups scan every window.
@@ -275,11 +288,81 @@ From stage 8's inventory:
   adopt them without `@preconcurrency`.
 - **Dropped:** `isLeopard`, the display class methods, and eleven
   methods Atlantis never calls.
-- **What Atlantis would still change:** the 11 source files and one test
-  that use `RDNestedViewWindow`, `WindowingPreferences.swift`'s mapping
-  from style to display class, and `EventEditor.m`'s `isLeopard` check.
+- **What Atlantis would still change:** the 13 source files and three
+  tests that use `RDNestedViewWindow`, `WindowingPreferences.swift`'s
+  mapping from style to display class, and `EventEditor.m`'s `isLeopard`
+  check. At the end of the stages there were 11 source files and one
+  test. See [Atlantis changes since the spike](#atlantis-changes-since-the-spike).
   Scripting, events, toolbars, and `RDAtlantisSpawn` otherwise call
   kept selectors.
+
+### Atlantis changes since the spike
+
+Atlantis's [warning resolution](../../Documentation/WarningResolutionWorkplan.md)
+finished on 2026-12-05 on the `warning-resolution` branch. It did not
+change Lemuria, the `RDNestedViewDescriptor` methods, or
+`RDAtlantisSpawn`'s interface. It did change some of the Atlantis call
+sites that reach Lemuria. The [Lemuria migration plan's
+summary](../../Documentation/LemuriaMigrationPlan.md#warning-resolution-status) covers
+all of them. These affect this spike's port. The spike's API and
+persisted defaults differ from Lemuria's on purpose, so each item is
+work on Atlantis's side.
+
+- **Files that use `RDNestedViewWindow`.** 13 source files and three
+  tests, against 11 and one when the stages ended. The warning work
+  added `Log System/RDLogOpener.m`, `Toolbar System/ToolbarSearch.m`
+  and `Toolbar System/ToolbarSearchController.m`, and the toolbar tests
+  in `RDAtlantisSpawnTests.swift`. Separately, `c783e6b` moved
+  `Action-ToggleSpawnList.m`'s logic into `RDAtlantisMainController`'s
+  `toggleSpawnListInWindow:` and added `SpawnListSidebarTests.swift`.
+- **A window's own selected view.** Toolbar Search and Clear, and the log
+  opener, now use the window's `displayView` and its `selectedView`
+  instead of `currentFocusedView`, so each window acts on its own spawn.
+  See [Toolbar Search can act on a different
+  window](../../Documentation/DiscoveredBugs.md#toolbar-search-can-act-on-a-different-window)
+  and [batch 125](../../Documentation/WarningResolutionArchive.md#batch-125-log-save-dialog-nib-ownership). The
+  stand-in client's `selectedSpawnInWindow:` ports this through
+  `displayForWindow:`, and a bridge test checks it.
+- **Per-window rename sheets.** Since
+  [batch 127](../../Documentation/WarningResolutionArchive.md#batch-127-per-window-rename-window-sheets), each
+  window has its own Rename Window sheet, which renames only while
+  `windowForUID:` still returns that window. The stand-in client's
+  `renameWindow:to:` ports the check, and a bridge test covers a window
+  that closes first. The sheet also reads its initial title straight
+  from `lemuria.windowName.<uid>` in the standard defaults. The spike
+  keeps titles in its own store, so the port must get the title from
+  the manager instead.
+- **Toolbar items released on close.** Since
+  [batch 112](../../Documentation/WarningResolutionArchive.md#batch-112-toolbar-nib-loading), the Search and World
+  Status items release a window's item on `NSWindowWillCloseNotification`,
+  keyed by the window's ID. In the spike, `WindowCoordinator` drops a
+  window's controller before closing it, so `windowUIDForWindow:`
+  returns nil during that notification. Decided on 2026-12-05 to keep the
+  spike as it is and record the item: the port must key or release these
+  items another way.
+- **World Notepads.** Since
+  [batch 128](../../Documentation/WarningResolutionArchive.md#batch-128-save-and-close-world-notepads), closing a
+  world saves its notepad and removes the notepad's view with
+  `removeView:`, wherever it is placed. That is the same call as the
+  stand-in client's `removeSpawnWithUID:`.
+- **Lemuria's preferences.** With the profile directory added in
+  `fdd5a2d`, Atlantis's own settings can live in a profile, but the
+  `lemuria.*` keys stay in the application domain, where Lemuria reads
+  them. See [Atlantis profiles](../../Documentation/AtlantisProfiles.md). The one-time
+  read of Lemuria's keys must use the application domain.
+- **macOS version.** The hosted test target moved to macOS 14.0 in
+  [batch 184](../../Documentation/WarningResolutionArchive.md#batch-184-hosted-test-deployment-target). The app and
+  the project stay at 13.5, and raising them is tracked in
+  [#67](https://github.com/jimcheng256/Atlantis/issues/67). This
+  package's `platforms` is still macOS 13.
+- **Hosted tests to keep passing.** These Atlantis tests now cover seam
+  behavior the port must keep:
+  `testToolbarSearchCreatesSeparateItemsForRequestingWindows`,
+  `testToolbarSearchAndClearOnlyAffectTheirOwnWindow`,
+  `testClosedWindowReleasesSearchAndWorldStatusViews`,
+  `testOpenLogRequiresTheActiveWorldsKeyWindow`,
+  `testRenameSheetsKeepIndependentDraftsAndEndWithTheirWindow` and
+  `testWorldCloseSavesAndRemovesItsNotepadInEitherPlacement`.
 
 ### Open questions
 
@@ -314,7 +397,10 @@ From stage 8's inventory:
   compatibility. It removes the frictions the spike hit at macOS 13:
   `@Observable`, `NSViewController.loadViewIfNeeded()`, and SwiftUI's
   `.selection` shape style were unavailable, and Swift Testing built the
-  tests for macOS 14 while the package targeted 13. Advancing it further
+  tests for macOS 14 while the package targeted 13. Atlantis's hosted
+  test target moved to 14.0 on 2026-12-05, and raising the app and the
+  project is tracked in
+  [#67](https://github.com/jimcheng256/Atlantis/issues/67). Advancing it further
   is acceptable when that avoids development complications, such as
   APIs the redesigned output view needs. macOS 26 is the last release
   for Intel Macs, so a baseline above it cannot be built and tested on
@@ -389,18 +475,20 @@ it in the port rather than in the spike.
   world's main view. The spike refuses it (H4), and through the bridge
   the descriptor is neither shown nor closed, and the caller is not told.
   Close it, report the refusal, or give it its own window.
-- [ ] Update the [Lemuria migration plan](../../Documentation/LemuriaMigrationPlan.md):
+- [x] Update the [Lemuria migration plan](../../Documentation/LemuriaMigrationPlan.md):
   combine increments 4 and 5, and replace `NSTabViewController` and
-  frame autosave names.
+  frame autosave names. Done on 2026-12-05.
 
 **Engineering**
 
 - [ ] Make the coordinator update windows in a fixed order, so a moved
   view always reparents the same way.
-- [ ] Raise the deployment target to macOS 14: the app and test targets
-  in `Atlantis.xcodeproj`, the macOS 13.5 line in `AGENTS.md` and the
-  README's setup notes, the spike package's `platforms`, and Lemuria's
-  project while it is still built.
+- [ ] Raise the deployment target to macOS 14: the app target and
+  project settings in `Atlantis.xcodeproj`, the macOS 13.5 lines in
+  `AGENTS.md` and the README's setup notes, the spike package's
+  `platforms`, and Lemuria's project while it is still built. Tracked
+  in [#67](https://github.com/jimcheng256/Atlantis/issues/67). The test
+  target moved to 14.0 in batch 184.
 - [ ] Give every world instance a unique base path, chosen in one place
   when the instance is created. Atlantis builds base paths in five
   places, and only the address book's second copy, the World menu's
@@ -419,7 +507,8 @@ it in the port rather than in the spike.
   does the same when the open world is not connected.
 - [ ] Wire `RDAtlantisSpawn` and `WorldNotesView` to the kept protocols.
   Move a real spawn between windows and switch styles, and check its
-  output, input, split view, scroll position, and tooltips.
+  output, input, split view, scroll position, and tooltips. Keep the
+  notepad's save and `removeView:` when its world closes.
 - [ ] Keep a spawn's output at the end through resizes, such as style
   switches and collapsing the view list, which shift its scroll position
   by a few points.
@@ -428,11 +517,19 @@ it in the port rather than in the spike.
   styles and the tabbed style changes its width, and hiding the tab bar
   changes its height. Both reflow the output and can resend NAWS, as
   they do in Lemuria.
-- [ ] Replace `RDNestedViewWindow` uses in Atlantis's 11 source files and
-  one test, the display classes in `WindowingPreferences.swift`, and
-  `EventEditor.m`'s `isLeopard` check.
+- [ ] Replace `RDNestedViewWindow` uses in Atlantis's 13 source files and
+  three tests, the display classes in `WindowingPreferences.swift`, and
+  `EventEditor.m`'s `isLeopard` check. Port the window-scoped lookups in
+  Toolbar Search and the log opener to `displayForWindow:`.
+- [ ] Release the Search and World Status toolbar items when a window
+  closes without asking the manager for the closing window's ID, which
+  it no longer knows during `NSWindowWillCloseNotification`.
+- [ ] Have the Rename Window sheet get its initial title from the
+  manager, not from `lemuria.windowName.<uid>` in the standard defaults.
 - [ ] Read Lemuria's preferences, remembered windows, frames, sidebar
-  widths, and expansion once, from Atlantis's own defaults.
+  widths, and expansion once, from Atlantis's own defaults. Use the
+  application domain, which holds the `lemuria.*` keys even when Atlantis
+  runs with a profile directory.
 - [ ] Apply the small icons and traffic icon preferences at once, as
   Lemuria does for small icons.
 - [ ] Cover W4 with a test, by giving the coordinator an injected check
@@ -445,6 +542,8 @@ it in the port rather than in the spike.
 - [ ] Keep the practices the spike needed: temporary defaults suites,
   checking each run's summary line, no nested event loops, and waiting
   with deadlines.
+- [ ] Keep Atlantis's hosted seam tests passing, listed in
+  [Atlantis changes since the spike](#atlantis-changes-since-the-spike).
 - [ ] Clean up each test's own windows only. `CoordinatorFixture` still
   closes every fixture's windows after each test.
 - [ ] Look into main-actor tasks waiting tens of seconds to resume in
