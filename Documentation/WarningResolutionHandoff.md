@@ -2,17 +2,16 @@
 
 ## Resume here
 
-- [Batch 176](WarningResolutionArchive.md#batch-176-outgoing-url-end-offset)
-  fixes the outgoing URL off-by-one
-  ([#64](DiscoveredBugs.md#outgoing-urls-lose-their-last-character-at-the-end-of-a-command)),
-  the first item queued at the end of increment 5. The baseline was
-  Atlantis `2976313` and Lemuria `67a9eba`. On the old code, the new
-  end-of-command test failed as expected. After the change, all four URL
-  standalone tests passed, and all 198 hosted tests passed on Intel. The
-  fresh universal Debug test build matched batch 175: 143 Atlantis, 692
-  Lemuria and five other warning lines. Captures are under `/tmp/atlantis-batch176.8B1IAa`.
-- Next: the main actor fixes in `SpawnListSidebarTests`, then the
-  end-of-increment check-in.
+- [Batch 177](WarningResolutionArchive.md#batch-177-sidebar-test-main-actor-isolation)
+  marks two `SpawnListSidebarTests` helpers `@MainActor`, the last item
+  queued at the end of increment 5. The baseline was Atlantis `49ef96d`
+  and Lemuria `67a9eba`. The fresh universal Debug test build removed
+  exactly the 12 sidebar test lines and added none. It left 131
+  Atlantis, 692 Lemuria and five other warning lines. All eight sidebar
+  tests and all 198 hosted tests passed on Intel. Captures are under
+  `/tmp/atlantis-batch177.Ub8x7S`.
+- Increment 5 is complete through batch 177. Next: the end-of-increment
+  check-in with the owner, then increment 6 (XIBs).
 
 ## Warning suppressions
 
@@ -23,6 +22,18 @@ and is not counted as resolved.
 | Site | Warning | Reason and removal condition |
 | --- | --- | --- |
 | `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
+
+## Batch 176 checkpoint
+
+- [Batch 176](WarningResolutionArchive.md#batch-176-outgoing-url-end-offset)
+  fixes the outgoing URL off-by-one
+  ([#64](DiscoveredBugs.md#outgoing-urls-lose-their-last-character-at-the-end-of-a-command)),
+  the first item queued at the end of increment 5. The baseline was
+  Atlantis `2976313` and Lemuria `67a9eba`. On the old code, the new
+  end-of-command test failed as expected. After the change, all four URL
+  standalone tests passed, and all 198 hosted tests passed on Intel. The
+  fresh universal Debug test build matched batch 175: 143 Atlantis, 692
+  Lemuria and five other warning lines. Captures are under `/tmp/atlantis-batch176.8B1IAa`.
 
 ## Batch 175 checkpoint
 

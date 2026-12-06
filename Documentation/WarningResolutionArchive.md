@@ -3385,4 +3385,13 @@ resolves [#64](DiscoveredBugs.md#outgoing-urls-lose-their-last-character-at-the-
 as arguments and adds `test_filter_keeps_the_last_character_at_the_end_of_a_command`.
 It covers a URL at the very end of the command, a URL followed by a
 delimiter, trailing punctuation, and a failed request at the end. See
-the [handoff](WarningResolutionHandoff.md#resume-here).
+the [handoff](WarningResolutionHandoff.md#batch-176-checkpoint).
+
+### Batch 177, sidebar test main actor isolation
+
+This change is test-only. In `Tests/AtlantisTests/SpawnListSidebarTests.swift`,
+the nested `color(at:)` helper in `testSidebarDrawsAboveContentPane` and
+the private `assertContentsFill(_:_:line:)` helper are now `@MainActor`.
+All their callers were already main-actor tests, so no caller changed.
+This removes the 12 warning lines from main-actor view properties used
+in nonisolated contexts. See the [handoff](WarningResolutionHandoff.md#resume-here).

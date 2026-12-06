@@ -102,7 +102,7 @@ final class SpawnListSidebarTests: XCTestCase {
                 let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
                 view.cacheDisplay(in: view.bounds, to: rep)
                 let scale = CGFloat(rep.pixelsWide) / view.bounds.width
-                func color(at point: NSPoint) throws -> NSColor {
+                @MainActor func color(at point: NSPoint) throws -> NSColor {
                     // Bitmap rows run from the top.
                     let y = view.isFlipped ? point.y : view.bounds.height - point.y
                     let pixel = rep.colorAt(x: Int(point.x * scale), y: Int(y * scale))
@@ -174,6 +174,7 @@ final class SpawnListSidebarTests: XCTestCase {
 
     /// The list and its bottom bar must span the sidebar and stay inside it.
     /// A width check alone passed while the list was laid out off-screen.
+    @MainActor
     private func assertContentsFill(_ sidebar: RBSplitSubview, _ message: String, line: UInt = #line) {
         let bounds = sidebar.bounds
         XCTAssertFalse(sidebar.subviews.isEmpty, message, line: line)

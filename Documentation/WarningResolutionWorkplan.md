@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-05 is **increment 5 through batch 176**, outgoing URL end offset.
+Status as of 2026-12-05 is **increment 5 complete through batch 177**, awaiting the end-of-increment check-in.
 Batch 153, the MCP Local Editor loader, was completed after batch 160.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
@@ -123,7 +123,8 @@ increment's review gate. Each is a small, separate commit.
    command, a URL followed by a delimiter, and trailing punctuation.
    Then run it again after the edit.
 2. Main actor isolation in `Tests/AtlantisTests/SpawnListSidebarTests.swift`
-   (12 lines, 6 sites). Decided 2026-12-05 to bring them into this effort
+   (12 lines, 6 sites). Completed in
+   [batch 177](WarningResolutionArchive.md#batch-177-sidebar-test-main-actor-isolation). Decided 2026-12-05 to bring them into this effort
    as one test-only commit. Mark the nested `color(at:)` helper in
    `testSidebarDrawsAboveContentPane` and `assertContentsFill(_:_:line:)`
    `@MainActor`, plus any callers the compiler requires. Verify that a
