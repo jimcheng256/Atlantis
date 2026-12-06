@@ -28,13 +28,18 @@ static void checkAppearance(NSAppearanceName name) {
         DrawingRuler *ruler = [[DrawingRuler alloc] initWithScrollView:scrollView
             orientation:NSHorizontalRuler];
         [ruler configureMarks];
-        NSImage *image = [[NSImage alloc] initWithSize:ruler.bounds.size];
-        [image lockFocus];
+        // Draw into a 1x bitmap, so pixel coordinates equal points on any
+        // display. The samples below assume one pixel per point.
+        NSBitmapImageRep *bitmap = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL
+            pixelsWide:(NSInteger)ruler.bounds.size.width pixelsHigh:(NSInteger)ruler.bounds.size.height
+            bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO
+            colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+        [NSGraphicsContext saveGraphicsState];
+        [NSGraphicsContext setCurrentContext:[NSGraphicsContext graphicsContextWithBitmapImageRep:bitmap]];
         [[NSColor blackColor] setFill];
         NSRectFill(ruler.bounds);
         [ruler drawHashMarksAndLabelsInRect:ruler.bounds];
-        NSBitmapImageRep *bitmap = [[NSBitmapImageRep alloc] initWithFocusedViewRect:ruler.bounds];
-        [image unlockFocus];
+        [NSGraphicsContext restoreGraphicsState];
 
         NSColorSpace *space = NSColorSpace.sRGBColorSpace;
         NSColor *background = [[bitmap colorAtX:20 y:8] colorUsingColorSpace:space];
@@ -43,7 +48,6 @@ static void checkAppearance(NSAppearanceName name) {
         NSCAssert(fabs(background.redComponent - mark.redComponent) > 0.04, @"Visible tick");
         printf("%s %.4f\n", name.UTF8String, background.redComponent);
         [bitmap release];
-        [image release];
         [ruler release];
         [scrollView release];
     }];
