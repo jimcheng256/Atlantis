@@ -18,7 +18,7 @@ by comparing exact bytes.
 | 2. Telnet state across reads | [#26](https://github.com/jimcheng256/Atlantis/issues/26) | Complete, not merged |
 | 3. MCCP teardown | [#27](https://github.com/jimcheng256/Atlantis/issues/27) | Complete, not merged |
 | 4. HTTP CONNECT request and response | [#29](https://github.com/jimcheng256/Atlantis/issues/29), [#9](https://github.com/jimcheng256/Atlantis/issues/9) | Complete, not merged |
-| 5. SSL worlds behind an HTTP proxy | [#25](https://github.com/jimcheng256/Atlantis/issues/25) | Not started |
+| 5. SSL worlds behind an HTTP proxy | [#25](https://github.com/jimcheng256/Atlantis/issues/25) | Complete, not merged |
 | 6. Login sends bound to their connection | [#37](https://github.com/jimcheng256/Atlantis/issues/37) | Not started |
 | 7. `/wait` sends that come due together | [#53](https://github.com/jimcheng256/Atlantis/issues/53) | Not started |
 
@@ -273,6 +273,22 @@ CONNECT request, and tell the user why in the world's status output.
 Verify with the proxy fixture that nothing after the refusal reaches
 the proxy, and that SSL worlds without a proxy and plaintext worlds
 behind one still connect.
+
+Done. `connect` now refuses an SSL world while the HTTP proxy is
+selected, before it opens any connection, and shows a status line
+saying why and how to connect: choose no proxy or a SOCKS proxy, or
+turn off SSL for the world. SOCKS proxies still apply SSL to the stream.
+`testSSLWorldBehindHTTPProxyIsRefused` replaces the characterization of
+the plaintext login and checks that the proxy fixture receives no
+connection. `testSSLWorldWithoutProxyStartsTLS` checks that an SSL world
+without a proxy sends a TLS ClientHello, and
+`testLiveProxyResponseSplitAcrossReadsConnects` covers a plaintext world
+behind the proxy.
+
+Verified on 2026-12-06 with Xcode 26.6. The fresh Debug build compiled
+for arm64 and x86_64 with no Atlantis compiler warnings. The disposable
+hosted smoke run on Intel ran 236 tests with one expected failure and
+no unexpected failures.
 
 ### 6. Login sends bound to their connection
 

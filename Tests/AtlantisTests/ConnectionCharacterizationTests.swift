@@ -353,11 +353,11 @@ final class ConnectionCharacterizationTests: XCTestCase {
         return Array(stream.prefix(Int(length)))
     }
 
-    func testSSLWorldSendsPlaintextLoginThroughHTTPProxy() async throws {
+    func testSSLWorldBehindHTTPProxyIsRefused() async throws {
         try requireDisposableProfile()
-        // #25: a configured SSL world sends a synthetic password over plaintext.
+        // #25: the world would otherwise send its password over plaintext.
         let response = Data("HTTP/1.1 200 OK\r\n\r\nworld banner\r\n".utf8)
-        let fixture = try LoopbackFixture(proxyResponse: .init(writes: [response], initialDelay: .milliseconds(50)))
+        let fixture = try LoopbackFixture(proxyResponse: .init(writes: [response]))
         defer { fixture.stop() }
         let world = try await makeWorld(for: fixture, configure: { preferences in
             preferences.setPreference(true, forKey: "atlantis.world.ssl", withCharacter: nil)
@@ -367,12 +367,33 @@ final class ConnectionCharacterizationTests: XCTestCase {
         defer { closeWorld(world) }
         let restoreProxy = try useHTTPProxy(fixture)
         defer { restoreProxy() }
+        let output = try XCTUnwrap(world.mainSpawn()).controller.outputView
 
-        try await connect(world, to: fixture, at: 0)
-        let port = try XCTUnwrap(fixture.listener.port).rawValue
-        let expected = Data("CONNECT 127.0.0.1:\(port) HTTP/1.1\r\nHost: 127.0.0.1:\(port)\r\n\r\nconnect fixture-user fixture-password\r\n".utf8)
-        try await waitFor("plaintext CONNECT and login") { fixture.received[0].count >= expected.count }
-        XCTAssertEqual(fixture.received[0], expected)
+        world.connect()
+        try await waitFor("refusal") {
+            _ = output.commit()
+            return output.string.contains("Not connecting: this world uses SSL")
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertFalse(world.isConnected() || world.isConnecting())
+        XCTAssertEqual(fixture.connections.count, 0)
+        XCTAssertEqual(fixture.received, [])
+    }
+
+    func testSSLWorldWithoutProxyStartsTLS() async throws {
+        try requireDisposableProfile()
+        // #25: the refusal applies only behind an HTTP proxy.
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture, configure: { preferences in
+            preferences.setPreference(true, forKey: "atlantis.world.ssl", withCharacter: nil)
+        })
+        defer { closeWorld(world) }
+
+        world.connect()
+        // The fixture doesn't speak TLS, so check for the ClientHello's handshake record header.
+        try await waitFor("TLS ClientHello") { fixture.received.first.map { $0.count >= 3 } ?? false }
+        XCTAssertEqual(Array(fixture.received[0].prefix(2)), [0x16, 0x03])
     }
 
     func testProxyConnectRequestBytes() {

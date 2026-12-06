@@ -1760,6 +1760,16 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     
     UInt16 port = [hostPort intValue];
 
+    // #25: Atlantis can't start SSL inside an HTTP CONNECT tunnel, so an SSL
+    // world behind an HTTP proxy would send its login in plaintext. Refuse
+    // before opening any connection.
+    NSInteger configuredProxyType = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyType"];
+    if ([[self preferenceForKey:@"atlantis.world.ssl"] boolValue] &&
+        ((configuredProxyType == 3) || (configuredProxyType == 4))) {
+        [self handleStatusOutput:@"Not connecting: this world uses SSL, which Atlantis can't send through an HTTP proxy. Connecting would send your login unencrypted. To connect, choose no proxy or a SOCKS proxy in Network preferences, or turn off SSL for this world.\n"];
+        return;
+    }
+
     // TODO: Localization
     [self handleStatusOutput:[NSString stringWithFormat:@"Connecting to %@ %d...\n", hostName, port]];
     if (_rdInputStream) {
