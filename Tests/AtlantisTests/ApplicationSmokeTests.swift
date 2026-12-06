@@ -278,8 +278,11 @@ final class ApplicationSmokeTests: XCTestCase {
         let reconnectType = try XCTUnwrap(NSClassFromString("Action_WorldReconnect") as? BaseAction.Type)
         let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: world.mainSpawn()))
         _ = reconnectType.init().execute(for: state)
+        // The fixture records connections on the main queue, so its count
+        // can trail the world's connection statistic.
         try await waitFor("second connection") {
             (preferences.preference(forKey: "atlantis.stats.totalConnections", withCharacter: nil, fallback: false) as? NSNumber)?.intValue == 2
+                && fixture.connections.count == 2
         }
         XCTAssertEqual(fixture.connections.count, 2)
         XCTAssertEqual(website.stringValue, "https://saved.example")

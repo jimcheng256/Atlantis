@@ -2,6 +2,20 @@
 
 ## Resume here
 
+- [Batch 188](WarningResolutionArchive.md#batch-188-reconnect-test-wait)
+  makes `testLiveReconnectDiscardsWorldInfoDraft` wait for the loopback
+  fixture to record the second connection. The baseline was Atlantis
+  `9d36f35` and Lemuria `67a9eba`. A fresh build ran the smoke suite
+  three times, and all 198 tests passed each time. The warnings match
+  batch 187: no Atlantis, 692 Lemuria and three other lines. Captures
+  are under `/tmp/atlantis-reconnect-wait.QmThXA`.
+- Increment 7 has no remaining Atlantis warnings or Atlantis project
+  diagnostics. Next: the increment 7 review gate. Whether to remove the
+  version check link and its 2007 binary is a packaging question for the
+  owner.
+
+## Batch 187 checkpoint
+
 - [Batch 187](WarningResolutionArchive.md#batch-187-version-check-link-script)
   marks the version check link script to run on every build, as it
   already did. The baseline was Atlantis `e039562` and Lemuria
@@ -15,9 +29,6 @@
   counted its second connection before the loopback fixture's main-queue
   handler recorded it. Two reruns on the same products passed all 198
   tests, in `smoke-rerun1` and `smoke-rerun2`.
-- Next: make that test wait for the fixture's second connection, then
-  run the increment 7 review gate. Whether to remove the version check
-  link and its 2007 binary is a packaging question for the owner.
 
 ## Batch 186 checkpoint
 

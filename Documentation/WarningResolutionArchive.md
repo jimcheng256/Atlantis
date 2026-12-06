@@ -3589,4 +3589,16 @@ The link dates from 2007, when Atlantis checked for Mac OS X 10.3.9.
 no build phase copies, and nothing in `Info.plist` or the source names
 the link. Removing them is a packaging change for the owner to decide,
 so this batch keeps them. See the
+[handoff](WarningResolutionHandoff.md#batch-187-checkpoint).
+
+### Batch 188, reconnect test wait
+
+`testLiveReconnectDiscardsWorldInfoDraft` waited for the world's
+connection statistic to reach two and then asserted that the loopback
+fixture had recorded two connections. The fixture records connections in
+a handler on the main queue, so its count can trail the statistic. That
+happened once in the batch 187 smoke run. The wait now also requires the
+fixture's count, as the other loopback tests already do. This is a
+test-only change. A fresh build ran the smoke suite three times, and all
+198 tests passed each time. See the
 [handoff](WarningResolutionHandoff.md#resume-here).
