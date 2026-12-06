@@ -146,7 +146,7 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
             filename = [filename stringByExpandingTildeInPath];
             [self createDirectoriesToFile:filename];
 
-            [NSKeyedArchiver archiveRootObject:prefWalk toFile:filename];
+            RDAtlantisWriteArchive(prefWalk, filename);
         }
     }
 }
@@ -170,7 +170,7 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
             filename = [filename stringByExpandingTildeInPath];
             [self createDirectoriesToFile:filename];
 
-            [NSKeyedArchiver archiveRootObject:prefWalk toFile:filename];
+            RDAtlantisWriteArchive(prefWalk, filename);
         }
     }
 }
@@ -191,7 +191,7 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
         filename = [filename stringByExpandingTildeInPath];
         [self createDirectoriesToFile:filename];
         
-        [NSKeyedArchiver archiveRootObject:world toFile:filename];
+        RDAtlantisWriteArchive(world, filename);
     }
 }
 

@@ -3174,4 +3174,22 @@ the helpers with them in the same run. Run it with
 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Tests/WarningResolution/test_profile_archives.py -v`.
 A hosted smoke test saves all three archives through the controller in
 the disposable profile and decodes them independently of the app's
-reader. See the [handoff](WarningResolutionHandoff.md#resume-here).
+reader. See the [handoff](WarningResolutionHandoff.md#batch-167-checkpoint).
+
+### Batch 168, world archive writers
+
+`saveAllWorlds`, `saveDirtyWorlds` and `saveWorld:` in
+`Worlds/WorldCollection.m` write through `RDAtlantisWriteArchive`. Which
+worlds each writer selects is unchanged. The archive bytes match
+`archiveRootObject:toFile:`. A failed write is logged and keeps the
+existing file. As before, a world clears its dirty flag while it is
+encoded, so a failed write still clears the flag. Saving all worlds at
+quit writes it again. The ANSI color test decodes its world fixture with
+`NSKeyedUnarchiver` directly.
+
+The standalone test extracts the three writers from the source and runs
+them against stub worlds before and after the change. Run it with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Tests/WarningResolution/test_world_archive_saving.py -v`.
+The world loading test has no `__main__` block. Run it with
+`python3 -m unittest -v Tests/WarningResolution/test_world_archive_loading.py`.
+See the [handoff](WarningResolutionHandoff.md#resume-here).

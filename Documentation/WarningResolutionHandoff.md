@@ -2,6 +2,23 @@
 
 ## Resume here
 
+- [Batch 168](WarningResolutionArchive.md#batch-168-world-archive-writers)
+  moves the three world archive writers to `RDAtlantisWriteArchive`,
+  which completes the keyed-archive group. The baseline was Atlantis
+  `773e1b8` and Lemuria `67a9eba`. The standalone writer test gave
+  identical results before and after the change: the same worlds
+  selected, identical bytes, dirty flags cleared, and an existing file
+  kept when a write fails. The world loading and profile archive tests
+  also passed. All 194 hosted tests passed on Intel. Compared with batch
+  167, the fresh universal Debug test build removed exactly eight
+  Atlantis lines: six from `WorldCollection.m` and two from the ANSI
+  color test fixture. It left 183 Atlantis, 692 Lemuria and nine other
+  warning lines. Captures are under `/tmp/atlantis-batch168.ykmC5l`.
+- Next: the MUSH clipboard migration, then the other decided increment 5
+  groups in the workplan's pending table.
+
+## Batch 167 checkpoint
+
 - [Batch 167](WarningResolutionArchive.md#batch-167-profile-archives)
   moves the main controller's hotkey, toolbar event and global settings
   archives to shared reader and writer helpers in `Core/AtlantisProfile.m`,
@@ -16,8 +33,6 @@
   from the controller and 6 from the hotkey and toolbar test fixtures. It
   left 191 Atlantis, 692 Lemuria and nine other warning lines. Captures
   are under `/tmp/atlantis-batch167.a8FujT`.
-- Next in the archive group: the three world writers in
-  `Worlds/WorldCollection.m`, using `RDAtlantisWriteArchive`.
 
 ## Batch 166 checkpoint
 

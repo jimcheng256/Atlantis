@@ -184,7 +184,10 @@ final class ANSIColorTests: XCTestCase {
 
             let expected = save ? String.Encoding.utf8.rawValue : String.Encoding.isoLatin1.rawValue
             let archive = try NSKeyedArchiver.archivedData(withRootObject: preferences, requiringSecureCoding: false)
-            let reloaded = try XCTUnwrap(NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(archive) as? RDAtlantisWorldPreferences)
+            let decoder = try NSKeyedUnarchiver(forReadingFrom: archive)
+            decoder.requiresSecureCoding = false
+            let reloaded = try XCTUnwrap(decoder.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? RDAtlantisWorldPreferences)
+            decoder.finishDecoding()
             XCTAssertEqual(reloaded.preference(forKey: "atlantis.encoding", withCharacter: nil, fallback: false) as? UInt, expected)
             XCTAssertEqual(reloaded.preference(forKey: "atlantis.encoding.negotiationPrompted",
                                               withCharacter: nil, fallback: false) as? Bool, true)
