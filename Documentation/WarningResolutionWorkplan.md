@@ -138,7 +138,8 @@ completed the [MCP editor cleanup](WarningResolutionArchive.md#deferred-mcp-edit
 without changing the editor's lifetime. The rebased baseline also includes 12 main actor isolation
 warning lines from main's hosted sidebar tests.
 
-Lemuria lifecycle hardening is deferred to a separate future work item.
+Lemuria lifecycle hardening is deferred to a separate future work item,
+tracked in [#66](https://github.com/jimcheng256/Atlantis/issues/66).
 Use Lemuria `main` at `67a9eba` for the next Atlantis warning baseline.
 The lifecycle research and hosted regression probes are recorded in
 `Documentation/LifecycleHardening.md` on Atlantis `fix/mush-editor-lifetime`

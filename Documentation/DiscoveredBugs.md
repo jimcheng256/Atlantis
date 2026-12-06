@@ -45,7 +45,8 @@ remaining text system leak is logged
 
 ## MUSH editor text system outlives a disposable editor
 
-No GitHub issue yet.
+GitHub issue: [#66](https://github.com/jimcheng256/Atlantis/issues/66),
+the lifecycle hardening umbrella
 
 `MUSHTextEditor setupForWorld:` replaces the nib's layout manager with an
 `RDMonospaceLayoutManager` through `replaceLayoutManager:`. After

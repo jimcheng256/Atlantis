@@ -48,7 +48,9 @@ and is not counted as resolved.
   leak are gone. One finding is deferred: the editor's text system still
   outlives a disposable editor, logged as
   [a new bug](DiscoveredBugs.md#mush-editor-text-system-outlives-a-disposable-editor)
-  and marked as a strict expected failure. Compared with batch 174, the
+  under the lifecycle hardening umbrella
+  ([#66](https://github.com/jimcheng256/Atlantis/issues/66)) and marked
+  as a strict expected failure. Compared with batch 174, the
   fresh universal Debug test build removed the two `MUSHTextEditor.m`
   loader lines. It left 143 Atlantis, 692 Lemuria and five other warning
   lines. Captures are under `/tmp/atlantis-batch175.DFM6li`.
