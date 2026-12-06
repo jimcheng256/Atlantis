@@ -672,6 +672,14 @@ end-of-string truncation has focused regression coverage.
 The end-of-command off-by-one is tracked separately in
 [outgoing URLs lose their last character](#outgoing-urls-lose-their-last-character-at-the-end-of-a-command).
 
+**Decided 2026-12-05 for the warning branch.** One shared HTTPS helper
+replaces the three shortening copies and leaves the original text unchanged
+on any failure or unexpected response. A probe confirmed that a failed
+request currently yields an empty string, which removes the URL from the
+command. Outgoing detection is limited to `http://`, `https://` and bare
+`www.` text. Blocking
+submission and how users see and control rewriting remain open here.
+
 ## Event creation skips initialization and loses the World Idle default
 
 GitHub issue: [#12](https://github.com/jimcheng256/Atlantis/issues/12)
