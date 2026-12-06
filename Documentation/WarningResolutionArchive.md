@@ -84,9 +84,15 @@ on arm64 and x86_64.
 See the [handoff](WarningResolutionHandoff.md#first-increment-results) for
 the verification record.
 
-Run the seven standalone format tests with full Xcode selected. They
-compile the production format expressions and MCP encoder into a
-temporary process. The alert cases use AppKit in the current user session.
+Run the standalone format tests with full Xcode selected. They compile
+the production format expressions and MCP encoder into a temporary
+process. The original seven tests included two confirmation alert cases.
+`e3d4574` removed the Spawn editor case when it replaced that sheet.
+Batch 166 (`b99e752`) replaced the Address Book's
+`alertWithMessageText:` call, which left the remaining alert case with
+no call to read, so it was removed later. Five tests remain. The current
+confirmation sheets set their informative text directly, without a
+format string.
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \

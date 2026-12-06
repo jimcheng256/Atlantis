@@ -34,15 +34,12 @@ def probe_source():
         "Utility Classes/RDStringPattern.m",
         r'(NSLog\([^;\n]*Ignoring invalid regexp:[^;\n]+\);)',
     )
-    alert_pattern = r'(\[NSAlert alertWithMessageText:question[^\n]+\])'
-    address_alert = expression("Worlds/AddressBook.m", alert_pattern)
     return (
         '#import <Cocoa/Cocoa.h>\n#import "MCP System/MCPMessage.m"\n'
         f"static NSString *connected(double secs) {{ return {connected}; }}\n"
         f"static NSString *idle(double _rdInterval) {{ return {idle}; }}\n"
         f"static NSString *session(double seconds) {{ return {session}; }}\n"
         f"static void logRegex(NSString *_rdPattern) {{ {regex_log} }}\n"
-        f"static NSAlert *addressAlert(NSString *question, NSString *info) {{ return {address_alert}; }}\n"
         + r'''
 static void printLine(NSString *value) {
     puts(value.UTF8String);
@@ -65,10 +62,6 @@ int main(int argc, char **argv) {
         } else if ([test isEqualToString:@"regex"]) {
             logRegex(@"[abc");
             logRegex(@"[%@ 100%%");
-        } else if ([test isEqualToString:@"address-alert"]) {
-            [NSApplication sharedApplication];
-            printLine([addressAlert(@"Confirm?", [NSString stringWithFormat:@"Remove %@?", @"sample"]) informativeText]);
-            printLine([addressAlert(@"Confirm?", [NSString stringWithFormat:@"Remove %@ at 100%%?", @"sample"]) informativeText]);
         } else if ([test isEqualToString:@"mcp"]) {
             s_dataCounter = strtoul(argv[2], NULL, 16);
             MCPMessage *message = [[MCPMessage alloc] initWithNamespace:@"test" command:@"probe"];
@@ -126,9 +119,6 @@ class WarningFormatTests(unittest.TestCase):
             if b"Ignoring invalid regexp: " in line
         ]
         self.assertEqual(payloads, [b"[abc", b"[%@ 100%%"])
-
-    def test_address_book_alert_preserves_plain_and_percent_text(self):
-        self.assertEqual(self.probe("address-alert").stdout, b"Remove sample?\nRemove sample at 100%?\n")
 
     def test_mcp_multiline_wire_bytes_across_hex_width_boundaries(self):
         for counter, tag in (
