@@ -22,6 +22,93 @@ are removed at the end.
 This assessment is based on source inspection of both repositories. No
 prototype has been built yet.
 
+## Warning resolution status
+
+As of 2026-12-05, the Atlantis
+[warning resolution workplan](WarningResolutionWorkplan.md) is complete
+on the `warning-resolution` branch. It finished with
+[batch 189](WarningResolutionArchive.md#batch-189-version-check-removal), and the owner signed
+off after the increment 7 review gate at `70d415b`. The
+[handoff](WarningResolutionHandoff.md#resume-here) has the evidence.
+Atlantis now builds with no warnings or project diagnostics of its own.
+Lemuria was outside that scope. Its 692 warning lines and its
+traditional headermap warning remain, and its source is unchanged at
+`67a9eba`. No increment of this plan has started.
+
+The app still targets macOS 13.5. The hosted test target moved to 14.0
+to match Xcode's XCTest libraries. Raising the whole project to macOS 14
+is tracked in [#67](https://github.com/jimcheng256/Atlantis/issues/67).
+If that lands first, the replacement can use macOS 14 APIs.
+
+The [compatibility constraints](#compatibility-constraints) still hold.
+No warning batch changed `RDAtlantisSpawn.h` or `RDAtlantisSpawn.m`, or
+any `RDNestedViewDescriptor` selector. The `lemuria.*` keys are
+unchanged. They stay in the application preference domain even when
+Atlantis runs with a profile directory, because Lemuria reads them
+there. See [Atlantis profiles](AtlantisProfiles.md). Decide whether the
+replacement moves them into the profile.
+
+The warning work changed how Atlantis calls Lemuria in these places.
+It added no Lemuria API that Atlantis did not already use. The
+replacement must keep each behavior. Hosted tests that cover it are
+named in parentheses.
+
+- **Toolbar Search** keys each item by its window. Search and Clear act
+  on the selected spawn of the search field's own window, through
+  `displayView` and `selectedView`, instead of the globally focused view.
+  See [Toolbar Search can act on a different window](DiscoveredBugs.md#toolbar-search-can-act-on-a-different-window)
+  (`testToolbarSearchCreatesSeparateItemsForRequestingWindows`,
+  `testToolbarSearchAndClearOnlyAffectTheirOwnWindow`).
+- **Toolbar items** for Search and World Status are released when
+  Lemuria closes their window, as in
+  [batch 112](WarningResolutionArchive.md#batch-112-toolbar-nib-loading)
+  (`testClosedWindowReleasesSearchAndWorldStatusViews`).
+- **The log opener** requires a key Lemuria window whose selected spawn
+  belongs to the active world, and parents its sheets there. See
+  [Scrollback progress requires a key window](DiscoveredBugs.md#scrollback-progress-requires-a-key-window)
+  and [batch 125](WarningResolutionArchive.md#batch-125-log-save-dialog-nib-ownership)
+  (`testOpenLogRequiresTheActiveWorldsKeyWindow`).
+- **Rename Window** opens one sheet per window and still saves through
+  `renameWindow:withTitle:` and `lemuria.windowName.<uid>`, as in
+  [batch 127](WarningResolutionArchive.md#batch-127-per-window-rename-window-sheets)
+  (`testRenameSheetsKeepIndependentDraftsAndEndWithTheirWindow`).
+- **World Notepads** save and remove their view from the manager when
+  the world closes, as in
+  [batch 128](WarningResolutionArchive.md#batch-128-save-and-close-world-notepads)
+  (`testWorldCloseSavesAndRemovesItsNotepadInEitherPlacement`).
+- **The chained list** retains its selection delegate. The Event Editor
+  therefore passes a weak forwarding target for selection and for the
+  up and down buttons. See
+  [Event Editor delegate retain cycle](DiscoveredBugs.md#event-editor-delegate-retain-cycle)
+  and [batch 79](WarningResolutionArchive.md#batch-79-event-editor-delegate-ownership). A
+  replacement with a weak delegate can drop the forwarding target. The
+  collected and negated conditions create `RDAtlantisConditionItem` rows
+  and own their nested nibs, as in
+  [batch 142](WarningResolutionArchive.md#batch-142-complex-and-negated-condition-configuration)
+  (`testNestedConditionEditorsReleaseTheirViews`,
+  `testNewComplexConditionDisplaysChildWithoutStoringIt`,
+  `testEventAndAliasTabsEditTheReplacementCollection`).
+- **The spawn divider** passes its unflipped background image to
+  `RBSplitView`'s `setDividerBackground:`, which copies and flips it, as
+  in [batch 115](WarningResolutionArchive.md#batch-115-spawn-divider-background). Increment 1
+  must draw the divider in the same orientation.
+- **The MUSH Text Editor** copies styled text under
+  `net.riverdark.atlantis.attributed-text`. It still reads the legacy
+  `RDTextType` format, because Lemuria's `RDTextView` writes it, as in
+  [batch 169](WarningResolutionArchive.md#batch-169-mush-clipboard-format). When increment 2
+  replaces `RDTextView`, decide what the output view copies. The legacy
+  reader and its [warning suppression](WarningResolutionHandoff.md#warning-suppressions)
+  can then be removed.
+
+The tests above cover part of the
+[characterization baseline](#0-characterization-baseline): two-window
+toolbar behavior, rename sheets, notepad placement, and nested chain
+release. They do not cover window assignment, activity, display-style
+switching, output buffering or chained list moves. The open question in
+[the saved view-weight fallback](DiscoveredBugs.md#investigate-the-unreachable-saved-view-weight-fallback)
+([#15](https://github.com/jimcheng256/Atlantis/issues/15)) also involves
+Lemuria's placeholder views.
+
 ## Current dependency
 
 Lemuria is about 11,000 lines of Objective-C, not counting the vendored
