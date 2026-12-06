@@ -13,8 +13,9 @@
   passed on Intel. Captures are under `/tmp/atlantis-batch183.kufOnZ`.
 - Increment 6 is complete through batch 183. No XIB warnings remain.
   The five remaining Atlantis lines, one bundle identifier and four
-  hosted-test linker warnings, belong to increment 7. Next: the
-  end-of-increment check-in with the owner.
+  hosted-test linker warnings, belong to increment 7.
+- The [increment 6 review gate](#increment-6-review-gate) passed at
+  `a68ae7e`. Next: owner sign-off on increment 6.
 
 ## Batch 182 checkpoint
 
@@ -77,6 +78,42 @@
   lines from these files and added none, leaving 105 Atlantis, 692
   Lemuria and five other warning lines. All 198 hosted smoke tests
   passed on Intel. Captures are under `/tmp/atlantis-batch178.25qq80`.
+
+## Increment 6 review gate
+
+- The gate ran at Atlantis `a68ae7e`, after
+  [batch 183](WarningResolutionArchive.md#batch-183-remaining-windows-and-the-main-menu),
+  with Lemuria `67a9eba`. It used a fresh Debug `build-for-testing` with
+  Xcode 26.6 (17F113) and the macOS 26.5 SDK, compiled for arm64 and
+  x86_64 and run on Intel. Captures are under
+  `/tmp/atlantis-gate6.LDFAp1`.
+- The build matched batch 183 by site, message and repeat count: 5
+  Atlantis, 692 Lemuria and five other warning lines. For the increment
+  as a whole, the gate compared it with the
+  [increment 5 gate](#increment-5-review-gate) build at `1d8f54f`. Only
+  documentation and standalone tests changed between that build and
+  the increment 5 end, `0a7f40f`. Increment 6 removed 126 Atlantis
+  lines from 30 XIBs and added none: 30 old-target warnings, 67
+  automatic preferred width warnings and 29 image position warnings.
+  Lemuria and the other lines were unchanged. The comparison is
+  `increment6-delta.txt`.
+- The app diff changes 31 lines in 30 XIBs: each deployment version
+  and the event editor's box type. No source file changed. No outlet,
+  binding or code refers to that box, and it declares no colors.
+- The gate compared every nib in the built app with the gate 5 app,
+  using the variant AppKit loads. No old package held a variant newer
+  than macOS 13.5, so systems from 13.5 to 26 loaded the same file. Of
+  48 nibs, 44 were byte-identical, including the 18 this increment did
+  not change. The four that differ are the Highlights, Spawns and
+  UserConf panes and the event editor. Hosted from the two app bundles,
+  each matched in view tree, key view links and rendered pixels at its
+  own size and 150 points larger, in both the light and dark
+  appearances. A dark run of the XIB test's comparison for the same
+  four files also passed, and each dark dump differed from its light
+  dump, which confirmed the appearance applied. The results are in
+  `bundle-nibs.txt`.
+- All 198 hosted smoke tests passed through `Tests/Smoke/run.py`, and
+  all 194 standalone tests passed, logged in `standalone.log`.
 
 ## Increment 6 plan
 
