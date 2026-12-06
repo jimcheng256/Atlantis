@@ -13,7 +13,8 @@ SOURCE = Path(__file__).resolve().parents[2] / "Worlds/AddressBook.m"
 def probe_source():
     methods = re.findall(
         r"^- \([^)]+\)\s*(?:addWorld|addCharacter|focusWorld):[^\n]*\n\{.*?^\}",
-        SOURCE.read_text().split("@implementation AddressBook\n", 1)[1], re.M | re.S,
+        re.split(r"^@implementation AddressBook\b", SOURCE.read_text(), maxsplit=1, flags=re.M)[1],
+        re.M | re.S,
     )
     if len(methods) != 3:
         raise ValueError(f"Expected three Address Book actions in {SOURCE}")
