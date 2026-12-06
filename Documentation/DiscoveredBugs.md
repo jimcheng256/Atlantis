@@ -681,6 +681,11 @@ small separate fix at the
 [end of increment 5](WarningResolutionWorkplan.md#queued-at-the-end-of-increment-5).
 Related: [autoshrink review](#review-outgoing-url-autoshrink-and-command-rewriting).
 
+**Fixed in [batch 176](WarningResolutionArchive.md#batch-176-outgoing-url-end-offset).**
+The standalone filter test reproduced the bug on the old code: it
+shortened `…/pat` and left a stray `h` after the TinyURL. The test
+passes after the fix.
+
 ## Review outgoing URL autoshrink and command rewriting
 
 GitHub issue: [#11](https://github.com/jimcheng256/Atlantis/issues/11)

@@ -97,20 +97,16 @@ static NSString *RDShortenURL(NSString *url) {
 METHOD
 @end
 
-int main(void) {
+int main(int argc, const char *argv[]) {
     @autoreleasepool {
         s_defaults = [[NSUserDefaults alloc] initWithSuiteName:@"atlantis-url-shortening-probe"];
         [s_defaults setBool:YES forKey:@"atlantis.input.urlAutoshrink"];
         [s_defaults setObject:@20 forKey:@"atlantis.input.urlMaxLen"];
         s_requests = [NSMutableArray array];
         Probe *probe = [[Probe new] autorelease];
-        NSArray *cases = @[
-            @[@"ok", @"say see https://example.org/a/long/path now"],
-            @[@"fail", @"say see https://example.org/a/long/path now"],
-            @[@"ok", @"&cmd me=$foo://bar/baz/qux/long/enough *"],
-            @[@"ok", @"go www.example.org/long/path/here ok"],
-            @[@"ok", @"say http://a.example/x short"],
-        ];
+        NSMutableArray *cases = [NSMutableArray array];
+        for (int index = 1; index + 1 < argc; index += 2)
+            [cases addObject:@[@(argv[index]), @(argv[index + 1])]];
         for (NSArray *entry in cases) {
             s_result = [entry[0] isEqualToString:@"ok"] ? @"https://tinyurl.com/abc123" : nil;
             [s_requests removeAllObjects];
@@ -126,13 +122,21 @@ int main(void) {
 '''
 
 
-def build_and_run(source, extra, directory):
+def build_and_run(source, extra, directory, arguments=()):
     probe = Path(directory) / "probe.m"
     binary = probe.with_suffix("")
     probe.write_text(source)
     subprocess.run(["xcrun", "clang", "-Wno-deprecated-declarations", "-framework", "Foundation",
                     *extra, str(probe), "-o", str(binary)], check=True)
-    return subprocess.check_output([binary], text=True, timeout=60).splitlines()
+    return subprocess.check_output([binary, *arguments], text=True, timeout=60).splitlines()
+
+
+def run_filter(*cases):
+    source = Path(os.environ.get("ATLANTIS_URL_FILTER_TEST_SOURCE", FILTER)).read_text()
+    method = re.search(r"^- \(void\) filterOutput:.*?^}", source, re.M | re.S)[0]
+    arguments = [part for case in cases for part in case]
+    with tempfile.TemporaryDirectory(prefix="atlantis-url-filter.") as temp:
+        return build_and_run(FILTER_PROBE.replace("METHOD", method), [], temp, arguments)
 
 
 class URLShorteningTests(unittest.TestCase):
@@ -152,16 +156,35 @@ class URLShorteningTests(unittest.TestCase):
         self.assertEqual(lines[8], "legacy-escaping 1")
 
     def test_filter_shortens_only_web_addresses_and_keeps_text_on_failure(self):
-        source = Path(os.environ.get("ATLANTIS_URL_FILTER_TEST_SOURCE", FILTER)).read_text()
-        method = re.search(r"^- \(void\) filterOutput:.*?^}", source, re.M | re.S)[0]
-        with tempfile.TemporaryDirectory(prefix="atlantis-url-filter.") as temp:
-            lines = build_and_run(FILTER_PROBE.replace("METHOD", method), [], temp)
+        lines = run_filter(
+            ("ok", "say see https://example.org/a/long/path now"),
+            ("fail", "say see https://example.org/a/long/path now"),
+            ("ok", "&cmd me=$foo://bar/baz/qux/long/enough *"),
+            ("ok", "go www.example.org/long/path/here ok"),
+            ("ok", "say http://a.example/x short"),
+        )
         self.assertEqual(lines, [
             "say see https://tinyurl.com/abc123 now | https://example.org/a/long/path",
             "say see https://example.org/a/long/path now | https://example.org/a/long/path",
             "&cmd me=$foo://bar/baz/qux/long/enough * | -",
             "go https://tinyurl.com/abc123 ok | http://www.example.org/long/path/here",
             "say http://a.example/x short | -",
+        ])
+
+    def test_filter_keeps_the_last_character_at_the_end_of_a_command(self):
+        lines = run_filter(
+            ("ok", "say see https://example.org/a/long/path"),
+            ("ok", "say https://example.org/a/long/path)"),
+            ("ok", "say https://example.org/a/long/path."),
+            ("ok", "say https://example.org/a/long/path!?"),
+            ("fail", "say see https://example.org/a/long/path"),
+        )
+        self.assertEqual(lines, [
+            "say see https://tinyurl.com/abc123 | https://example.org/a/long/path",
+            "say https://tinyurl.com/abc123) | https://example.org/a/long/path",
+            "say https://tinyurl.com/abc123. | https://example.org/a/long/path",
+            "say https://tinyurl.com/abc123!? | https://example.org/a/long/path",
+            "say see https://example.org/a/long/path | https://example.org/a/long/path",
         ])
 
 

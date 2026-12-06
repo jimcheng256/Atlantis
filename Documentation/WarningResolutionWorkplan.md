@@ -1,6 +1,6 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-05 is **increment 5 through batch 175**, MUSH Text Editor ownership.
+Status as of 2026-12-05 is **increment 5 through batch 176**, outgoing URL end offset.
 Batch 153, the MCP Local Editor loader, was completed after batch 160.
 Increment 4 passed its review gate at
 `69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
@@ -113,7 +113,8 @@ Work these after the remaining increment 5 warning batches and before the
 increment's review gate. Each is a small, separate commit.
 
 1. [Outgoing URLs lose their last character at the end of a command](DiscoveredBugs.md#outgoing-urls-lose-their-last-character-at-the-end-of-a-command)
-   ([#64](https://github.com/jimcheng256/Atlantis/issues/64)).
+   ([#64](https://github.com/jimcheng256/Atlantis/issues/64)). Completed in
+   [batch 176](WarningResolutionArchive.md#batch-176-outgoing-url-end-offset).
    In `filterOutput:`, change the exclusive end from
    `[searchString length] - 1` to `[searchString length]`, as commit
    `f767a42` did in `filterInput:`. Add an outgoing case beside

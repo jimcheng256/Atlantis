@@ -2,6 +2,30 @@
 
 ## Resume here
 
+- [Batch 176](WarningResolutionArchive.md#batch-176-outgoing-url-end-offset)
+  fixes the outgoing URL off-by-one
+  ([#64](DiscoveredBugs.md#outgoing-urls-lose-their-last-character-at-the-end-of-a-command)),
+  the first item queued at the end of increment 5. The baseline was
+  Atlantis `2976313` and Lemuria `67a9eba`. On the old code, the new
+  end-of-command test failed as expected. After the change, all four URL
+  standalone tests passed, and all 198 hosted tests passed on Intel. The
+  fresh universal Debug test build matched batch 175: 143 Atlantis, 692
+  Lemuria and five other warning lines. Captures are under `/tmp/atlantis-batch176.8B1IAa`.
+- Next: the main actor fixes in `SpawnListSidebarTests`, then the
+  end-of-increment check-in.
+
+## Warning suppressions
+
+Each suppression follows the
+[suppression rule](WarningResolutionWorkplan.md#review-and-verification-rules)
+and is not counted as resolved.
+
+| Site | Warning | Reason and removal condition |
+| --- | --- | --- |
+| `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
+
+## Batch 175 checkpoint
+
 - [Batch 175](WarningResolutionArchive.md#batch-175-mush-text-editor-ownership)
   implements the reduced MUSH Text Editor plan: the `init`, `dealloc`
   and cursor fixes and the nib loader migration. The baseline was
@@ -17,18 +41,6 @@
   fresh universal Debug test build removed the two `MUSHTextEditor.m`
   loader lines. It left 143 Atlantis, 692 Lemuria and five other warning
   lines. Captures are under `/tmp/atlantis-batch175.DFM6li`.
-- Next: the two items [queued at the end of increment 5](WarningResolutionWorkplan.md#queued-at-the-end-of-increment-5),
-  then the end-of-increment check-in.
-
-## Warning suppressions
-
-Each suppression follows the
-[suppression rule](WarningResolutionWorkplan.md#review-and-verification-rules)
-and is not counted as resolved.
-
-| Site | Warning | Reason and removal condition |
-| --- | --- | --- |
-| `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
 
 ## Batch 174 checkpoint
 

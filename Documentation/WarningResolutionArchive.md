@@ -3371,4 +3371,18 @@ An x86_64 analyzer run before and after the change confirmed that the
 `_rdWorld` read after deallocation and the `iBeamImg` leak are gone.
 Only the existing dead-store reports remain in these files. As the
 reduced plan allows, AddressSanitizer and Instruments tracing were
-skipped. See the [handoff](WarningResolutionHandoff.md#resume-here).
+skipped. See the [handoff](WarningResolutionHandoff.md#batch-175-checkpoint).
+
+### Batch 176, outgoing URL end offset
+
+`RDURLFilter filterOutput:` now ends a URL that reaches the end of the
+command at `[searchString length]`, matching the incoming fix in
+`f767a42`. Before, it used `length - 1`, so it shortened the URL without
+its last character and left that character after the replacement. This
+resolves [#64](DiscoveredBugs.md#outgoing-urls-lose-their-last-character-at-the-end-of-a-command).
+
+`test_url_shortening.py` passes its cases to the `filterOutput:` probe
+as arguments and adds `test_filter_keeps_the_last_character_at_the_end_of_a_command`.
+It covers a URL at the very end of the command, a URL followed by a
+delimiter, trailing punctuation, and a failed request at the end. See
+the [handoff](WarningResolutionHandoff.md#resume-here).
