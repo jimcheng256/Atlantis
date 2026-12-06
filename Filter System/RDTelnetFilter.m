@@ -59,7 +59,17 @@
 
 enum ScanStates { scanNormal, scanIAC, scanWILL, scanWONT, scanDO, scanDONT, scanSB, scanSBdata, scanSBIAC };
 
+// #26: a command or subnegotiation can span reads, so the parser keeps
+// its position here until the sequence ends or the connection changes.
+@interface RDTelnetFilter () {
+    int                 _rdParseState;
+    unsigned char       _rdSubnegOption;
+    NSMutableData *     _rdSubnegData;
+}
+@end
+
 @interface RDTelnetFilter (Private)
+- (void) resetParser;
 - (void) resendNaws;
 - (void) screenUpdated:(NSNotification *) notification;
 - (void) worldConnected:(NSNotification *) notification;
@@ -79,6 +89,8 @@ enum ScanStates { scanNormal, scanIAC, scanWILL, scanWONT, scanDO, scanDONT, sca
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(worldDisconnected:) name:@"RDAtlantisConnectionDidDisconnectNotification" object:[self world]];
         _rdNopTimer = nil;
         mudPrompted = NO;
+        _rdSubnegData = [[NSMutableData alloc] init];
+        _rdParseState = scanNormal;
     }    
     return self;
 }
@@ -91,6 +103,7 @@ enum ScanStates { scanNormal, scanIAC, scanWILL, scanWONT, scanDO, scanDONT, sca
         [_rdNopTimer release];
     }
     [telnetSessionData release];
+    [_rdSubnegData release];
     [super dealloc];
 }
 
@@ -182,8 +195,16 @@ enum ScanStates { scanNormal, scanIAC, scanWILL, scanWONT, scanDO, scanDONT, sca
     }
 }
 
+- (void) resetParser
+{
+    _rdParseState = scanNormal;
+    _rdSubnegOption = 0;
+    [_rdSubnegData setLength:0];
+}
+
 - (void) worldConnected:(NSNotification *) notification
 {
+    [self resetParser];
     ttypeCycle = 0;
     [telnetSessionData clear];
     int keepalive = [[[self world] preferenceForKey:@"atlantis.network.keepalive"] intValue];
@@ -199,6 +220,7 @@ enum ScanStates { scanNormal, scanIAC, scanWILL, scanWONT, scanDO, scanDONT, sca
 
 - (void) worldDisconnected:(NSNotification *) notification
 {
+    [self resetParser];
     if (_rdNopTimer) {
         [_rdNopTimer invalidate];
         [_rdNopTimer release];
@@ -427,32 +449,25 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
         const unsigned char *scandata = [object bytes];
         unsigned long length = [(NSData *)object length];
         
-        const unsigned char *ptr = findCharInBlock(IAC,scandata,length);
+        const unsigned char *ptr = NULL;
         
-        if (!ptr) {
-            ptr = scandata;
-        }
-        else {          
+        // A read without IAC is plain text unless it continues a sequence.
+        if ((_rdParseState != scanNormal) || findCharInBlock(IAC,scandata,length)) {
             NSMutableData *final = [NSMutableData dataWithCapacity:length + 4];
             
             const unsigned char *endmark = scandata + length;
             const unsigned char *lastMarker = NULL;
-            
-            unsigned char subnegNumber = 0;
-            int state = scanNormal;
-            
-            NSMutableData *subnegData = [NSMutableData data];
             ptr = scandata;
             
             while (ptr && (ptr < endmark)) {
                 
-                switch (state) {
+                switch (_rdParseState) {
                     case scanNormal:
                     {
                         lastMarker = ptr;
                         ptr = findCharInBlock(IAC,ptr,endmark - ptr);
                         if (ptr) {
-                            state = scanIAC;
+                            _rdParseState = scanIAC;
                             if (ptr != lastMarker) {
                                 [final appendBytes:lastMarker length:(ptr - lastMarker)];
                             }
@@ -469,16 +484,16 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                     case scanIAC:
                     {                        
                         switch(*ptr) {
-                            case IAC: [final appendBytes:ptr length:1]; state = scanNormal; break;
-                            case DONT: state = scanDONT; break;
-                            case DO: state = scanDO; [self beginFiringNops]; break;
-                            case WILL: state = scanWILL; break;
-                            case WONT: state = scanWONT; break;
-                            case NOP: state = scanNormal; break; // Yay, we support MUX keepalive
-                            case DM: break;
-                            case SB: state = scanSB; break;
-                            case GA: [final appendBytes:&promptMark length:5]; state = scanNormal; break; // Longer term, fix this!
-                            case EOR: [final appendBytes:&promptMark length:5]; state = scanNormal; break; // No newline here.
+                            case IAC: [final appendBytes:ptr length:1]; _rdParseState = scanNormal; break;
+                            case DONT: _rdParseState = scanDONT; break;
+                            case DO: _rdParseState = scanDO; [self beginFiringNops]; break;
+                            case WILL: _rdParseState = scanWILL; break;
+                            case WONT: _rdParseState = scanWONT; break;
+                            case NOP: _rdParseState = scanNormal; break; // Yay, we support MUX keepalive
+                            case SB: _rdParseState = scanSB; break;
+                            case GA: [final appendBytes:&promptMark length:5]; _rdParseState = scanNormal; break; // Longer term, fix this!
+                            case EOR: [final appendBytes:&promptMark length:5]; _rdParseState = scanNormal; break; // No newline here.
+                            default: _rdParseState = scanNormal; break; // Ignore DM and other commands without an option.
                         }
                     }
                         break;
@@ -497,12 +512,12 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                                 else {
                                     [self sendState:DONT forOption:*ptr];
                                 }
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                 break;
                                 
                             case TQ_YES: 
                                 [self sendState:DO forOption:*ptr];
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                 break; // We... already told them yes.  But what the heck
                                 
                             case TQ_WANTNO:
@@ -511,7 +526,7 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                                     telnetSessionData->remote[*ptr] = TQ_NO;
                                 else
                                     telnetSessionData->remote[*ptr] = TQ_YES;
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                 break;
                                 
                             case TQ_WANTYES:
@@ -521,7 +536,7 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                                     telnetSessionData->remote[*ptr] = TQ_WANTNO;
                                     telnetSessionData->remoteQ[*ptr] = TQ_EMPTY;
                                 }
-                                    state = scanNormal;
+                                    _rdParseState = scanNormal;
                                     break;
                         }
                     }
@@ -532,13 +547,13 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                         switch (telnetSessionData->remote[*ptr]) {
                             case TQ_NO:
                                 //[self sendState:DONT forOption:*ptr];                            
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                 break;
                                 
                             case TQ_YES:
                                 telnetSessionData->remote[*ptr] = TQ_NO;
                                 [self sendState:DO forOption:*ptr];
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                 break;
                                 
                             case TQ_WANTNO:
@@ -549,7 +564,7 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                                     telnetSessionData->remoteQ[*ptr] = TQ_EMPTY;
                                     [self sendState:DO forOption:*ptr];
                                 }
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                     break;
                                 
                             case TQ_WANTYES:
@@ -559,7 +574,7 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                                     telnetSessionData->remote[*ptr] = TQ_NO;
                                     telnetSessionData->remoteQ[*ptr] = TQ_EMPTY;
                                 }
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                     break;
                         }
 
@@ -580,12 +595,12 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                                 else {
                                     [self sendState:WONT forOption:*ptr];
                                 }
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                 break;
                                 
                             case TQ_YES:
                                 [self sendState:WILL forOption:*ptr];
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                 break;
                                 
                             case TQ_WANTNO:
@@ -594,7 +609,7 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                                     telnetSessionData->local[*ptr] = TQ_NO;
                                 else
                                     telnetSessionData->local[*ptr] = TQ_YES;
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                 break;
                                 
                             case TQ_WANTYES:
@@ -605,7 +620,7 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                                     telnetSessionData->localQ[*ptr] = TQ_EMPTY;
                                     [self sendState:WONT forOption:*ptr];
                                 }
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                     
                         }
                     }
@@ -620,12 +635,12 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                                 // For the sake of mutant implementations, we
                                 // do not send in this case.
                                 // [self sendState:WONT forOption:*ptr];
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                 break;
                             case TQ_YES:
                                 telnetSessionData->local[*ptr] = TQ_NO;
                                 [self sendState:WONT forOption:*ptr];
-                                state = scanNormal;
+                                _rdParseState = scanNormal;
                                 break;
                                 
                             case TQ_WANTNO:
@@ -636,7 +651,7 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                                     telnetSessionData->localQ[*ptr] = TQ_EMPTY;
                                     [self sendState:WILL forOption:*ptr];
                                 }
-                                    state = scanNormal;
+                                    _rdParseState = scanNormal;
                                     break;
                                 
                             case TQ_WANTYES:
@@ -646,7 +661,7 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                                     telnetSessionData->local[*ptr] = TQ_NO;
                                     telnetSessionData->localQ[*ptr] = TQ_EMPTY;
                                 }
-                                    state = scanNormal;
+                                    _rdParseState = scanNormal;
                                     break;
                                 
                         }
@@ -655,28 +670,28 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                         
                     case scanSB:
                     {
-                        state = scanSBdata;
-                        subnegNumber = *ptr;
-                        [subnegData setLength:0];
+                        _rdParseState = scanSBdata;
+                        _rdSubnegOption = *ptr;
+                        [_rdSubnegData setLength:0];
                     }
                         break;
                         
                     case scanSBdata:
                     {
                         if (*ptr == IAC)
-                            state = scanSBIAC;
+                            _rdParseState = scanSBIAC;
                         else
-                            [subnegData appendBytes:ptr length:1];
+                            [_rdSubnegData appendBytes:ptr length:1];
                     }
                         break;
                         
                     case scanSBIAC:
                     {
                         if (*ptr == IAC) {
-                            [subnegData appendBytes:ptr length:1];
+                            [_rdSubnegData appendBytes:ptr length:1];
                         }
                         else if (*ptr == SE) {
-                            if (subnegNumber == TELOPT_COMPRESS2) {
+                            if (_rdSubnegOption == TELOPT_COMPRESS2) {
                                 NSMutableData *compressHolderData = [NSMutableData data];
                                 
                                 [compressHolderData appendBytes:(ptr + 1) length:(endmark - (ptr + 1))];
@@ -685,8 +700,15 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
                                 [(NSMutableData *)object appendData:final];
                                 ptr = endmark;
                             }
-                            [self processSuboption:subnegNumber withData:subnegData];
-                            state = scanNormal;
+                            [self processSuboption:_rdSubnegOption withData:_rdSubnegData];
+                            _rdParseState = scanNormal;
+                        }
+                        else {
+                            // A command other than SE ends the malformed
+                            // subnegotiation. Discard it and handle the command.
+                            [_rdSubnegData setLength:0];
+                            _rdParseState = scanIAC;
+                            continue;
                         }
                     }
                         

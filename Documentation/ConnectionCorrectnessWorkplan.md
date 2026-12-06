@@ -15,7 +15,7 @@ by comparing exact bytes.
 | --- | --- | --- |
 | 0. Fixture server and characterization | | Complete |
 | 1. Outgoing IAC escaping | [#23](https://github.com/jimcheng256/Atlantis/issues/23) | Complete, not merged |
-| 2. Telnet state across reads | [#26](https://github.com/jimcheng256/Atlantis/issues/26) | Not started |
+| 2. Telnet state across reads | [#26](https://github.com/jimcheng256/Atlantis/issues/26) | Complete, not merged |
 | 3. MCCP teardown | [#27](https://github.com/jimcheng256/Atlantis/issues/27) | Not started |
 | 4. HTTP CONNECT request and response | [#29](https://github.com/jimcheng256/Atlantis/issues/29), [#9](https://github.com/jimcheng256/Atlantis/issues/9) | Not started |
 | 5. SSL worlds behind an HTTP proxy | [#25](https://github.com/jimcheng256/Atlantis/issues/25) | Not started |
@@ -126,6 +126,39 @@ Check how compression starts when the read that completes `IAC SB
 COMPRESS2 IAC SE` also carries compressed bytes. Those bytes must
 reach the decompressor, not the display. If they don't, record it in a
 GitHub issue and ask whether it belongs in this batch or batch 3.
+
+Done. The parse state, subnegotiation option and buffer are now instance
+state, reset on connect and disconnect, and a read without 0xFF is still
+parsed while a sequence is incomplete.
+`testTelnetSequencesSplitAtEveryByteMatchUnsplitInput` splits
+`IAC WILL COMPRESS2`, a terminal type request, a NAWS request, a CHARSET
+request, an escaped IAC and `IAC WILL SGA IAC GA` at every byte and
+compares displayed bytes, replies and negotiated encodings with the
+unsplit input. Two adjacent defects would have swallowed text across
+reads once state persisted, so they are fixed here too: a command
+without an option byte, such as DM or AYT, left the parser waiting for
+another command, and `IAC` followed by anything but `IAC` or `SE` inside a
+subnegotiation did the same. A malformed subnegotiation is now discarded
+and the command after it handled.
+
+Compression start-up already hands the bytes after `IAC SE` to the
+compression filter's holdover through `addBytesToCompress:`, so they
+reach the decompressor rather than the display. The compression filter
+runs before the telnet filter, so those bytes wait for the next read or
+its 0.5-second catch-up timer.
+`testCompressionStartSplitAtEveryByteHandsTrailingBytesToDecompressor`
+checks every split before `SE`, and
+`testLiveSplitCompressionStartDecodesTrailingBytes` decodes a banner
+whose compressed bytes arrive with the split `IAC SE`.
+`testLiveSplitTelnetNegotiationGetsReply` replaces the characterization
+of the lost reply and checks the exact replies to a split `WILL SGA` and
+a split terminal type request.
+
+Verified on 2026-12-06 with Xcode 26.6. The fresh Debug build compiled
+for arm64 and x86_64 with no Atlantis compiler warnings. The new direct
+tests failed against the old parser, apart from the reset test, which
+guards the new state. The disposable hosted smoke run on Intel ran 225
+tests with one expected failure and no unexpected failures.
 
 ### 3. MCCP teardown
 

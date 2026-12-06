@@ -45,26 +45,109 @@ final class ConnectionCharacterizationTests: XCTestCase {
         return data as Data
     }
 
-    func testTelnetDropsPartialNegotiationAndDisplaysItsContinuation() throws {
-        // #26: the parser forgets that the next byte is an option number.
-        let world = NegotiationWorld()
-        let filter = try XCTUnwrap(RDTelnetFilter(world: world))
-        let request: [UInt8] = [255, 251, 3] // WILL SGA
-        let firstRead = NSMutableData(data: Data(request.prefix(2)))
-        let secondRead = NSMutableData(data: Data(request.suffix(1)) + Data("world".utf8))
-        filter.filterInput(firstRead)
-        filter.filterInput(secondRead)
-        XCTAssertEqual(firstRead as Data, Data())
-        XCTAssertEqual(secondRead as Data, Data([3]) + Data("world".utf8))
-        XCTAssertEqual(world.replies, [])
+    func testTelnetSequencesSplitAtEveryByteMatchUnsplitInput() throws {
+        // #26: commands and subnegotiations can arrive split across reads.
+        let sequences: [(name: String, bytes: [UInt8])] = [
+            ("WILL COMPRESS2", [255, 251, 86]),
+            ("terminal type request", [255, 253, 24, 255, 250, 24, 1, 255, 240]),
+            ("NAWS request", [255, 253, 31]),
+            ("CHARSET request", [255, 250, 42, 1] + Array(";UTF-8;US-ASCII".utf8) + [255, 240]),
+            ("escaped IAC", [97, 255, 255, 98]),
+            ("WILL SGA and GA", [255, 251, 3, 255, 249]),
+        ]
+        for (name, sequence) in sequences {
+            let input = Array("before".utf8) + sequence + Array("after".utf8)
+            let unsplit = try telnetInput([input])
+            for split in 1..<input.count {
+                let result = try telnetInput([Array(input[..<split]), Array(input[split...])])
+                XCTAssertEqual(result.displayed, unsplit.displayed, "\(name) split at \(split)")
+                XCTAssertEqual(result.replies, unsplit.replies, "\(name) split at \(split)")
+                XCTAssertEqual(result.charsets, unsplit.charsets, "\(name) split at \(split)")
+            }
+        }
 
-        let wholeRead = NSMutableData(data: Data(request) + Data("world".utf8))
-        filter.filterInput(wholeRead)
-        XCTAssertEqual(wholeRead as Data, Data("world".utf8))
-        XCTAssertEqual(world.replies, [Data([255, 253, 3])])
+        // The unsplit results themselves.
+        func expect(_ bytes: [UInt8], displayed: [UInt8], replies: [[UInt8]]) throws {
+            let result = try telnetInput([Array("before".utf8) + bytes + Array("after".utf8)])
+            XCTAssertEqual(result.displayed, Data(Array("before".utf8) + displayed + Array("after".utf8)))
+            XCTAssertEqual(result.replies, replies.map { Data($0) })
+        }
+        try expect(sequences[0].bytes, displayed: [], replies: [
+            [255, RDAtlantisDefaults().bool(forKey: "atlantis.network.compress") ? 253 : 254, 86],
+        ])
+        try expect(sequences[1].bytes, displayed: [], replies: [
+            [255, 251, 24], [255, 250, 24, 0] + Array("Atlantis".utf8) + [255, 240],
+        ])
+        try expect(sequences[2].bytes, displayed: [], replies: [
+            [255, 251, 31], [255, 250, 31, 0, 80, 0, 24, 255, 240],
+        ])
+        try expect(sequences[3].bytes, displayed: [], replies: [
+            [255, 250, 42, 2] + Array("UTF-8".utf8) + [255, 240],
+        ])
+        try expect(sequences[4].bytes, displayed: [97, 255, 98], replies: [])
+        try expect(sequences[5].bytes, displayed: Array("\u{1B}[1a\n".utf8), replies: [[255, 253, 3]])
     }
 
-    func testLiveSplitTelnetNegotiationGetsNoReply() async throws {
+    func testCompressionStartSplitAtEveryByteHandsTrailingBytesToDecompressor() throws {
+        // #26: bytes after IAC SE COMPRESS2 must reach the decompressor, not the display.
+        let start: [UInt8] = [255, 250, 86, 255, 240]
+        let compressed: [UInt8] = [120, 156, 74, 206]
+        let input = Array("before".utf8) + start + compressed
+        let end = 6 + start.count
+        // After IAC SE the compression filter decodes later reads before the telnet filter sees them.
+        for split in 1..<end {
+            let world = NegotiationWorld()
+            let filter = try XCTUnwrap(RDTelnetFilter(world: world))
+            var displayed = Data()
+            for read in [Array(input[..<split]), Array(input[split...])] {
+                let data = NSMutableData(data: Data(read))
+                filter.filterInput(data)
+                displayed += data as Data
+            }
+            XCTAssertEqual(displayed, Data("before".utf8), "split at \(split)")
+            XCTAssertEqual(world.compressCalls, [true], "split at \(split)")
+            XCTAssertEqual(world.bytesToCompress, Data(compressed), "split at \(split)")
+        }
+    }
+
+    func testTelnetIgnoresUnknownCommandsAndMalformedSubnegotiationEnds() throws {
+        // Unknown commands such as AYT and DM take no option byte.
+        XCTAssertEqual(try telnetInput([[97, 255, 246, 98], [255, 242, 99]]).displayed, Data("abc".utf8))
+        // IAC followed by a command other than SE ends a malformed subnegotiation.
+        let malformed = try telnetInput([[255, 250, 24, 1, 255, 251, 3] + Array("text".utf8)])
+        XCTAssertEqual(malformed.displayed, Data("text".utf8))
+        XCTAssertEqual(malformed.replies, [Data([255, 253, 3])])
+    }
+
+    func testTelnetParserResetsWithTheConnection() throws {
+        let world = NegotiationWorld()
+        let filter = try XCTUnwrap(RDTelnetFilter(world: world))
+        let connected = Notification.Name("RDAtlantisConnectionDidConnectNotification")
+        let disconnected = Notification.Name("RDAtlantisConnectionDidDisconnectNotification")
+        for notification in [disconnected, connected] {
+            // An unfinished subnegotiation from the old connection must not swallow new text.
+            filter.filterInput(NSMutableData(data: Data([255, 250, 24, 1])))
+            NotificationCenter.default.post(name: notification, object: world)
+            let data = NSMutableData(data: Data("fresh".utf8))
+            filter.filterInput(data)
+            XCTAssertEqual(data as Data, Data("fresh".utf8), notification.rawValue)
+        }
+        XCTAssertEqual(world.replies, [])
+    }
+
+    private func telnetInput(_ reads: [[UInt8]]) throws -> (displayed: Data, replies: [Data], charsets: [UInt]) {
+        let world = NegotiationWorld()
+        let filter = try XCTUnwrap(RDTelnetFilter(world: world))
+        var displayed = Data()
+        for read in reads {
+            let data = NSMutableData(data: Data(read))
+            filter.filterInput(data)
+            displayed += data as Data
+        }
+        return (displayed, world.replies, world.negotiatedEncodings)
+    }
+
+    func testLiveSplitTelnetNegotiationGetsReply() async throws {
         try requireDisposableProfile()
         let fixture = try LoopbackFixture()
         defer { fixture.stop() }
@@ -73,21 +156,52 @@ final class ConnectionCharacterizationTests: XCTestCase {
         let output = try XCTUnwrap(world.mainSpawn()).controller.outputView
         try await connect(world, to: fixture, at: 0)
 
-        // #26: wait until Atlantis processes the first fragment before sending the option.
-        fixture.send(Data("before split\r\n".utf8) + Data([255, 251]), to: 0)
-        try await waitFor("first telnet fragment") {
-            _ = output.commit()
-            return output.string.contains("before split")
+        // #26: wait until Atlantis processes each fragment before sending the next.
+        let fragments: [(Data, String)] = [
+            (Data("before split\r\n".utf8) + Data([255, 251]), "before split"),
+            (Data([3]) + Data("between splits\r\n".utf8) + Data([255, 250, 24]), "between splits"),
+            (Data([1, 255, 240]) + Data("after split\r\n".utf8), "after split"),
+        ]
+        for (fragment, text) in fragments {
+            fixture.send(fragment, to: 0)
+            try await waitFor(text) {
+                _ = output.commit()
+                return output.string.contains(text)
+            }
         }
-        fixture.send(Data([3]) + Data("after split\r\n".utf8), to: 0)
-        try await waitFor("second telnet fragment") {
-            _ = output.commit()
-            return output.string.contains("after split")
-        }
+        XCTAssertFalse(output.string.contains("\u{3}between"))
         world.send("marker")
-        let marker = Data("marker\r\n".utf8)
-        try await waitFor("marker bytes") { fixture.received[0].count >= marker.count }
-        XCTAssertEqual(fixture.received[0], marker)
+        let expected = Data([255, 253, 3, 255, 250, 24, 0]) + Data("Atlantis".utf8)
+            + Data([255, 240]) + Data("marker\r\n".utf8)
+        try await waitFor("marker bytes") { fixture.received[0].count >= expected.count }
+        XCTAssertEqual(fixture.received[0], expected)
+    }
+
+    func testLiveSplitCompressionStartDecodesTrailingBytes() async throws {
+        try requireDisposableProfile()
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+        let output = try XCTUnwrap(world.mainSpawn()).controller.outputView
+        try await connect(world, to: fixture, at: 0)
+
+        // #26: IAC SE arrives with the start of the compressed stream, which encodes
+        // "compressed banner\r\n" with a sync flush and no end marker.
+        let compressed: [UInt8] = [
+            120, 156, 74, 206, 207, 45, 40, 74, 45, 46, 78, 77, 81, 72,
+            74, 204, 203, 75, 45, 226, 229, 2, 0, 0, 0, 255, 255
+        ]
+        try await fixture.send([
+            Data("plain\r\n".utf8) + Data([255, 250, 86, 255]),
+            Data([240] + compressed),
+        ], to: 0)
+        try await waitFor("decompressed banner") {
+            _ = output.commit()
+            return output.string.contains("compressed banner")
+        }
+        XCTAssertTrue(world.isCompressing())
+        XCTAssertFalse(output.string.contains("x\u{9C}"))
     }
 
     func testMCCPDecodesSplitStreamAndResetsOnDisconnect() async throws {
@@ -272,9 +386,23 @@ final class ConnectionCharacterizationTests: XCTestCase {
 
 private final class NegotiationWorld: RDAtlantisWorldInstance {
     var replies: [Data] = []
+    var negotiatedEncodings: [UInt] = []
+    var compressCalls: [Bool] = []
+    var bytesToCompress = Data()
 
     override func sendDataRaw(_ data: Data!) {
         replies.append(data)
+    }
+
+    override func mainScreenWidth() -> Int32 { 80 }
+    override func mainScreenHeight() -> Int32 { 24 }
+    override func stringEncoding() -> UInt { String.Encoding.isoLatin1.rawValue }
+    override func applyNegotiatedStringEncoding(_ encoding: UInt) { negotiatedEncodings.append(encoding) }
+    override func compress(_ compress: Bool) { compressCalls.append(compress) }
+    override func addBytes(toCompress dataBytes: Data!) { bytesToCompress += dataBytes }
+    override func preference(forKey key: String!) -> Any! {
+        // Keepalive 3 is off, so a DO doesn't schedule a NOP timer that retains the filter.
+        key == "atlantis.network.keepalive" ? 3 : nil
     }
 
     override func closeAndRemove() {}
