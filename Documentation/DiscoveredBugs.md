@@ -1756,6 +1756,10 @@ Keep the existing icon and last successful directory when a selected file
 cannot be decoded. The open-panel deprecation is deferred until the
 picker's validation behavior is addressed.
 
+**Decided 2026-12-05.** The fix will ship in the same warning batch as the
+open-panel migration. It rejects files that do not decode as a valid
+image, keeps the current icon and directory, and beeps.
+
 ## Keep spawn removal bound to the confirmed record
 
 At `341a417`, the Spawns editor stored the selected outline row when it
