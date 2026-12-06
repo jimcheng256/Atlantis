@@ -3401,3 +3401,45 @@ the private `assertContentsFill(_:_:line:)` helper are now `@MainActor`.
 All their callers were already main-actor tests, so no caller changed.
 This removes the 12 warning lines from main-actor view properties used
 in nonisolated contexts. See the [handoff](WarningResolutionHandoff.md#resume-here).
+
+## Sixth-increment batches
+
+The XIB warnings come from deployment versions older than the app's
+macOS 13.5 minimum, most of them 10.7. ibtool reports each such file,
+and two other warnings follow from the old target: automatic preferred
+width for wrapping text before 10.11, and leading or trailing image
+positions before 10.12. Raising a XIB's deployment version to 13.0
+(`130000`, as [batch 134](#batch-134-active-spawn-configuration) did for
+`CondConf_ViewActive.xib`) clears all three.
+
+With an old target, ibtool writes a nib package that holds a legacy
+`keyedobjects.nib` and versioned variants such as
+`keyedobjects-101300.nib`. AppKit loads the newest variant the system
+supports. A probe confirmed this on macOS 26: a package whose legacy
+file was corrupt still loaded, and a package whose 10.13 variant was
+corrupt did not. With the 13.0 target, ibtool writes one flat nib. For
+most XIBs that nib is byte-identical to the variant the app loaded
+before, so the change has no runtime effect.
+
+`Tests/WarningResolution/test_xib_deployment_targets.py` verifies each
+migrated XIB. It compiles the XIB with the build's ibtool flags and
+asserts that no warnings remain. It then rebuilds the original nib from
+the same XIB with its recorded deployment version and edits restored,
+and compares the original's 13.5 runtime variant with the new nib. If
+the bytes differ, it hosts both nibs in windows, lays them out at their
+own size and 150 points larger, and compares the view tree, the key view
+links and a digest of the rendered pixels. Each batch adds its XIBs to
+the test's `MIGRATED` table. Run it with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 -m unittest -v Tests/WarningResolution/test_xib_deployment_targets.py`.
+
+### Batch 178, event action configuration views
+
+The nine action configuration XIBs in `Event System/Actions` now target
+macOS 13.0: `ActionConf_ClearSpawn`, `ActionConf_FocusSpawn`,
+`ActionConf_HighlightText`, `ActionConf_LogOpen`,
+`ActionConf_Notification`, `ActionConf_SendStatus`, `ActionConf_SendText`
+(previously 10.8), `ActionConf_SpawnPrefix` and `ActionConf_TextSpawn`
+(previously 10.7). Before the edit, both XIB test assertions failed for
+all nine files. Afterward, all nine compiled without warnings to nibs
+byte-identical to the 10.13 variants the app loaded before. See the
+[handoff](WarningResolutionHandoff.md#batch-178-checkpoint).

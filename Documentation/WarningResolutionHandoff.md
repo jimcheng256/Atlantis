@@ -2,13 +2,39 @@
 
 ## Resume here
 
+- [Batch 178](WarningResolutionArchive.md#batch-178-event-action-configuration-views)
+  starts increment 6. It moves the nine event action configuration XIBs
+  to the macOS 13.0 target. The new
+  [XIB verification test](WarningResolutionArchive.md#sixth-increment-batches)
+  checks warnings and compares each nib with the one the app loaded
+  before. The baseline was Atlantis `0a7f40f` and Lemuria `67a9eba`.
+  The fresh universal Debug test build removed exactly the 26 warning
+  lines from these files and added none, leaving 105 Atlantis, 692
+  Lemuria and five other warning lines. All 198 hosted smoke tests
+  passed on Intel. Captures are under `/tmp/atlantis-batch178.25qq80`.
+- Next: batch 179, the event condition configuration XIBs.
+
+## Batch 178 checkpoint
+
+- Planned increment 6 batches: event actions (178), event conditions,
+  log options and formatting, world preference panes, the event editor,
+  and the remaining windows (main menu, About box, MUSH Text Editor,
+  rename picker, MCP editor and Address Book). Raising the deployment
+  version clears every warning except in `EventEditor.xib`. There it
+  reveals an old-style box deprecation. A scratch check replaced that
+  invisible box with a borderless custom box without changing layout
+  or pixels. Three world preference panes compile to nibs that differ
+  only in the initial frame of a private table header view, and match
+  after layout.
+
+## Increment 5 sign-off
+
 - The [increment 5 review gate](#increment-5-review-gate) ran at
   Atlantis `1d8f54f` and Lemuria `67a9eba`. The build and the hosted
   smoke suite passed. The five stale standalone tests it found are fixed
   in `d6f5a13`, `6e12d47`, `33fcf84`, `6296516` and `e8281ee`, and all
   192 standalone tests now pass.
-- The owner signed off on increment 5 on 2026-12-05. Next: increment 6
-  (XIBs).
+- The owner signed off on increment 5 on 2026-12-05.
 
 ## Increment 5 review gate
 
