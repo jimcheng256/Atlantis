@@ -2,6 +2,22 @@
 
 ## Resume here
 
+- [Batch 182](WarningResolutionArchive.md#batch-182-event-editor) moves
+  `EventEditor.xib` to the macOS 13.0 target and replaces its invisible
+  old-style box, deprecated at that target, with a borderless custom
+  box. The baseline was Atlantis `2655e97` and Lemuria `67a9eba`. The
+  XIB test matched the view tree, key view links and pixels after hosted
+  layout at two sizes, apart from the box type and AppKit's private
+  custom box view. The fresh universal Debug test build removed exactly
+  the three warning lines for this file and added none, leaving 14
+  Atlantis, 692 Lemuria and five other warning lines. All 198 hosted
+  smoke tests passed on Intel, 29 of them in the event editors.
+  Captures are under `/tmp/atlantis-batch182.mwirZY`.
+- Next: batch 183, the remaining windows: main menu, About box, MUSH
+  Text Editor, rename picker, MCP editor and Address Book.
+
+## Batch 181 checkpoint
+
 - [Batch 181](WarningResolutionArchive.md#batch-181-world-preference-panes)
   moves the five world preference pane XIBs to the macOS 13.0 target.
   The baseline was Atlantis `8a84bb0` and Lemuria `67a9eba`. The XIB
@@ -12,7 +28,6 @@
   none, leaving 17 Atlantis, 692 Lemuria and five other warning lines.
   All 198 hosted smoke tests passed on Intel, 39 of them in the world
   preference panes. Captures are under `/tmp/atlantis-batch181.b8FJTo`.
-- Next: batch 182, the event editor XIB and its old-style box.
 
 ## Batch 180 checkpoint
 

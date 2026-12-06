@@ -3482,4 +3482,24 @@ own sizes and 150 points larger, the view trees, key view links and
 rendered pixels match. A one-point change to a frame in the original
 Highlights pane failed the same comparison, which confirmed that the
 comparison detects layout changes. See the
+[handoff](WarningResolutionHandoff.md#batch-181-checkpoint).
+
+### Batch 182, event editor
+
+`Event Configuration Kit/EventEditor.xib` now targets macOS 13.0
+instead of 10.7. With the 10.7 target, ibtool reported three warnings.
+Raising the target cleared them but reported that the old-style box
+type is deprecated since macOS 10.15. That box has no border or title.
+It only groups the New Event and Remove Event buttons and the condition
+and action tabs, so a borderless custom box replaces it. ibtool then
+reported no warnings.
+
+The new nib is not byte-identical to the variant the app loaded before.
+The XIB test records the box edit and rebuilds the original nib with
+the old-style box. It ignores the box type value and the private
+`_NSBoxCustomView` that AppKit adds inside custom boxes. After hosted
+layout at the editor's own size and 150 points larger, the view trees,
+key view links and rendered pixels match. Before the edit, the test
+could not rebuild the original because the recorded custom box was not
+yet in the XIB. See the
 [handoff](WarningResolutionHandoff.md#resume-here).

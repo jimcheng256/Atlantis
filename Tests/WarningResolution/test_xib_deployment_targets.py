@@ -62,6 +62,17 @@ MIGRATED = {
     "Preferences/World/WorldConf_Main.xib": {"deployment": "1070"},
     "Preferences/World/WorldConf_Spawns.xib": {"deployment": "1070"},
     "Preferences/World/WorldConf_UserConf.xib": {"deployment": "1070"},
+    # Batch 182, the event editor. The 13.0 target deprecates its
+    # borderless, untitled old-style box, which only groups the event
+    # buttons and the condition and action tabs. A borderless custom box
+    # replaces it. The box type changes and
+    # AppKit adds a private drawing view inside it, but frames, key view
+    # links and rendered pixels must match.
+    "Event Configuration Kit/EventEditor.xib": {
+        "deployment": "1070",
+        "edits": [('boxType="custom" borderType="none"', 'boxType="oldStyle" borderType="none"')],
+        "normalize": [(r"^ *_NSBoxCustomView .*\n", ""), (r" boxType=\d+", "")],
+    },
 }
 
 PROBE = r'''
