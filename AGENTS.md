@@ -88,24 +88,27 @@ switching accounts, creating a test user, or asking someone to sign into
 another desktop. Focus smoke coverage on Atlantis functionality and
 correctness. Omit macOS settings and saved window positioning.
 
-For the warning-resolution effort, follow the
-[warning workplan](Documentation/WarningResolutionWorkplan.md) one batch at
-a time. When resuming, read the handoff's **Resume here** section and check
-its baseline against `HEAD` and the working tree before choosing a batch.
-Limit changes to Atlantis and keep Lemuria in the integration build.
-Group sites that share a contract and verify and commit each batch before
-starting the next. If a noteworthy bug needs more than a small mechanical
-fix, stop before committing and consult the user. Keep agreed deferrals in
-`Documentation/DiscoveredBugs.md` or the relevant workplan section, and
-link them from the handoff when they affect the remaining sites.
+The [warning resolution workplan](Documentation/WarningResolutionWorkplan.md)
+is complete. Its [archive](Documentation/WarningResolutionArchive.md)
+describes each batch, and its
+[handoff](Documentation/WarningResolutionHandoff.md) records the evidence
+that verified it. Consult them when tracing a regression from that work.
+Record any new warning suppression in the
+[warning suppressions](Documentation/DiscoveredBugs.md#warning-suppressions)
+register.
+
+When working through a multi-batch workplan, verify and commit each batch
+before starting the next, and check in with the user at the end of each
+increment. If a noteworthy bug needs more than a small mechanical fix,
+stop before committing and consult the user. Keep agreed deferrals in
+`Documentation/DiscoveredBugs.md` or the relevant workplan section.
 Codex only: check usage before choosing another batch, and stop when the
 five-hour window has 8% or less remaining or the weekly window has less
 than 5% remaining. Claude does not monitor usage, so it should not ask the
 user for usage figures before a batch.
-Check in with the user at the end of each increment.
-Compare fresh build diagnostics between batches. Run
-[`Tests/Smoke/run.py`](Tests/Smoke/run.py) on the Debug
-`build-for-testing` products as described in the workplan. Keep the
+
+Run [`Tests/Smoke/run.py`](Tests/Smoke/run.py) on the Debug
+`build-for-testing` products as described in the warning workplan. Keep the
 smoke capture, test log, and XCTest result bundle outside the checkout.
 For live file-open verification, launch a disposable copy with its own
 bundle identifier and `--profile-directory`, then send the document to
@@ -129,9 +132,9 @@ that instance through Launch Services.
 ## Repository references
 
 - [Durable engineering learnings](Documentation/EngineeringLearnings.md)
-- [Warning resolution handoff](Documentation/WarningResolutionHandoff.md#resume-here)
-  records the latest verified revision, test evidence, and remaining
-  warning groups.
+- [Warning resolution archive](Documentation/WarningResolutionArchive.md)
+  and [handoff](Documentation/WarningResolutionHandoff.md) record the
+  completed warning work and its verification evidence.
 - [Preferences architecture](Documentation/AtlantisPreferences.md) and
   [pane migration record](Documentation/PreferencePaneWorkplan.md)
 - [Preference and editor state plan](Documentation/PreferenceStatePlan.md)
