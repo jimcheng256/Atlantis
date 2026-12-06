@@ -22,7 +22,8 @@ changes, pull and build from source.
 
 - **Platform:** The app targets macOS 13.5 (Ventura) or later and has been
   modernized to build as a Universal Binary supporting both Intel and Apple
-  Silicon.
+  Silicon. The hosted tests require macOS 14, and the minimum required version
+  is planned to migrate to macOS 14 (Sonoma).
 
 - **Notifications:** Notification Center replaces the deprecated Growl
   integration. Existing Growl event actions are converted when loaded.
@@ -39,16 +40,18 @@ changes, pull and build from source.
 
 - **Interface:**
   - Spawn views and preference panes now use Swift and SwiftUI.
-  - Atlantis asks for confirmation before removing events, conditions,
+  - Atlantis now asks for confirmation before removing events, conditions,
     actions, highlights, and variables to reduce accidental data loss.
   - Dock badges use native handling instead of third-party libraries.
 
 - **Profiles:** A `--profile-directory` launch flag allows worlds, logs, and
   preferences to be loaded from a specified directory rather than the default.
 
-- **Modernization:** Many compiler warnings and incidental bugs have been fixed.
+- **Modernization:** Atlantis now builds with zero compiler warnings of its
+  own. The original version had over 600 when built with current Xcode.
+  Lemuria still reports its own warnings, and is planned for replacement.
 
-- **Cleanup:** Unused source files, nibs, and assets have been removed.
+- **Cleanup:** Unused source, nibs, and assets have been removed.
 
 See `Changelog.txt` for the original release history and `git log` for a more
 detailed change history of this fork.
@@ -68,13 +71,16 @@ both repositories must sit side by side.
 
 ## Building
 
-You need macOS with a full Xcode installation that has the macOS 13.5 SDK or
-later. Open `Atlantis.xcodeproj` and build the shared **Atlantis** scheme.
-This project is currently built on Xcode 26.6, but newer versions should work.
+You need macOS with a full Xcode installation. The Command Line Tools alone
+are not enough. Open `Atlantis.xcodeproj` and build the shared **Atlantis**
+scheme. This project is currently built with Xcode 26.6, but newer versions
+should work.
 
 The project doesn't currently set a development team. Builds are signed ad hoc
 for local use. To distribute a build, choose your own team. Code signing can be
-disabled for command-line builds with the following command:
+disabled for command-line builds with the following command. If
+`xcode-select -p` shows the Command Line Tools, run
+`export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` first.
 
 ```sh
 xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
@@ -85,8 +91,8 @@ xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
 
 To run the hosted XCTest suite in `Tests/AtlantisTests`, replace `build` with
 `test` in the command above. The `Tests/` directory also has a smoke-test
-runner and focused regression tests written during the migration to modern
-macOS conventions and the Xcode 26 SDK.
+runner and standalone regression tests for the changes made while resolving
+compiler warnings.
 
 ## Contributing
 
@@ -111,5 +117,10 @@ Instructions for AI coding agents are in [AGENTS.md](AGENTS.md).
 - [Profile directories](Documentation/AtlantisProfiles.md)
 - [Preferences](Documentation/AtlantisPreferences.md)
 - [Spawn views](Documentation/RDAtlantisSpawn.md)
-- [Warning resolution plan](Documentation/WarningResolutionWorkplan.md)
-  and [Discovered bugs](Documentation/DiscoveredBugs.md)
+- [AML markup reference](Documentation/Developers/AML.md)
+- [Lemuria migration plan](Documentation/LemuriaMigrationPlan.md) and the
+  [layout prototype](Prototypes/LayoutSpike/LayoutPrototypePlan.md)
+- [Warning resolution workplan](Documentation/WarningResolutionWorkplan.md)
+  (complete) and its [archive](Documentation/WarningResolutionArchive.md)
+- [Discovered bugs](Documentation/DiscoveredBugs.md)
+- [Engineering learnings](Documentation/EngineeringLearnings.md)
