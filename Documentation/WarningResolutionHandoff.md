@@ -7,7 +7,8 @@
   smoke suite passed. The five stale standalone tests it found are fixed
   in `d6f5a13`, `6e12d47`, `33fcf84`, `6296516` and `e8281ee`, and all
   192 standalone tests now pass.
-- Next: the owner's sign-off on increment 5, then increment 6 (XIBs).
+- The owner signed off on increment 5 on 2026-12-05. Next: increment 6
+  (XIBs).
 
 ## Increment 5 review gate
 
