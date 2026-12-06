@@ -17,6 +17,12 @@ EXCLUDED_TESTS = {
     "RDAtlantisSpawnTests/testBackgroundSpawnActivityUpdatesApplicationDockBadge": "uses the macOS Dock",
 }
 
+# Slow checks for one area, skipped unless --only-testing names them.
+OPT_IN_TESTS = {
+    "ConnectionCharacterizationTests/testLiveCompressedSessionsSoak":
+        "50 compressed sessions, about 30 seconds; run when changing MCCP",
+}
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -24,6 +30,10 @@ def main():
     parser.add_argument("output", type=Path, help="New artifact directory outside the checkout")
     parser.add_argument("--build-log", required=True, type=Path, help="Log from build-for-testing")
     parser.add_argument("--revision", required=True, help="Git revision of the app sources under test")
+    parser.add_argument(
+        "--only-testing", action="append", default=[], metavar="CLASS[/TEST]",
+        help="Run only this class or test, including opt-in tests. Repeat for several.",
+    )
     args = parser.parse_args()
 
     config = args.xctestrun.resolve()
@@ -57,12 +67,19 @@ def main():
     staged_config = output / config.name
     staged_config.write_bytes(plistlib.dumps(settings))
 
+    requested = set(args.only_testing)
+    skipped = {**EXCLUDED_TESTS, **{
+        test: reason for test, reason in OPT_IN_TESTS.items()
+        if test not in requested and test.split("/")[0] not in requested
+    }}
+
     log = output / "test.log"
     result = output / "Smoke.xcresult"
     command = [
         "xcodebuild", "-xctestrun", str(staged_config), "-destination", "platform=macOS",
         "-parallel-testing-enabled", "NO", "-resultBundlePath", str(result),
-        *[f"-skip-testing:AtlantisTests/{test}" for test in EXCLUDED_TESTS],
+        *[f"-only-testing:AtlantisTests/{test}" for test in args.only_testing],
+        *[f"-skip-testing:AtlantisTests/{test}" for test in skipped],
         "test-without-building",
     ]
     print(f"Running hosted Atlantis smoke tests. Log: {log}", flush=True)
@@ -93,6 +110,8 @@ def main():
         "profile_directory": str(profile),
         "profile_suite": profile_suite,
         "excluded_tests": EXCLUDED_TESTS,
+        "only_testing": args.only_testing,
+        "skipped_opt_in_tests": sorted(set(skipped) - set(EXCLUDED_TESTS)),
         "xcodebuild_exit_code": completed.returncode,
         "result_bundle": str(result),
     }

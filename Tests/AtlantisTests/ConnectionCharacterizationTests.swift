@@ -302,6 +302,16 @@ final class ConnectionCharacterizationTests: XCTestCase {
     }
 
     func testLiveCompressedSessionsEndTheirStreamsOnDisconnect() async throws {
+        try await checkCompressedSessions(5)
+    }
+
+    func testLiveCompressedSessionsSoak() async throws {
+        // Opt-in: Tests/Smoke/run.py skips this unless --only-testing names it.
+        // Run it when changing MCCP or the compression filter.
+        try await checkCompressedSessions(50)
+    }
+
+    private func checkCompressedSessions(_ count: Int) async throws {
         try requireDisposableProfile()
         let fixture = try LoopbackFixture()
         defer { fixture.stop() }
@@ -311,7 +321,7 @@ final class ConnectionCharacterizationTests: XCTestCase {
         let baseline = RDCompressionFilterLiveZlibAllocations()
 
         // #27: each session ends while inflate still owns an unfinished stream.
-        for session in 0..<50 {
+        for session in 0..<count {
             try await connect(world, to: fixture, at: session)
             let text = "compressed session <\(session)>\r\n"
             let unended = Array(zlibStream(Array(text.utf8)).dropLast(4))

@@ -194,8 +194,9 @@ for every split of a stream followed by plain text.
 turns compression off mid-stream 50 times, and
 `testCompressionErrorDisconnectsAndEndsTheStream` checks a decode
 error. `testLiveCompressedSessionsEndTheirStreamsOnDisconnect` connects
-and disconnects 50 compressed fixture sessions; it takes about 28
-seconds. Each test checks that the allocation count returns to where it
+and disconnects 5 compressed fixture sessions in the full suite, and the
+opt-in `testLiveCompressedSessionsSoak` runs 50, in about 28 seconds,
+when `Tests/Smoke/run.py --only-testing` names it. Each test checks that the allocation count returns to where it
 started. Against the old filter, with only the counter added, a read
 returned 311,000 of the 1,050,000 bytes, each teardown leaked two
 allocations, and a decode error displayed its input.

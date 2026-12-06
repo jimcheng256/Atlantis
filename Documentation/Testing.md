@@ -114,7 +114,8 @@ of the Debug build:
 3. It runs `test-without-building` with parallel testing off, skipping
    the tests that depend on this Mac's own state. These are listed in
    `EXCLUDED_TESTS` in the script: normal launch mode, live
-   notification delivery, the Dock, and saved window frames.
+   notification delivery, the Dock, and saved window frames. It also
+   skips the slow opt-in checks in `OPT_IN_TESTS`.
 4. It checks that the app reported starting with the disposable profile,
    then deletes only the preference domains it created.
 5. It writes `capture.json`, with the revision, Xcode version,
@@ -133,6 +134,46 @@ xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
 python3 Tests/Smoke/run.py "$smoke_dir"/DerivedData/Build/Products/*.xctestrun \
   "$smoke_dir/results" --build-log "$smoke_dir/build.log" --revision "$(git rev-parse HEAD)"
 ```
+
+To run only some tests in the disposable profile, add `--only-testing`
+with a class or `Class/test`, and repeat it for several. This is also
+the only way to run an opt-in test, which has to be named explicitly:
+
+```sh
+python3 Tests/Smoke/run.py "$smoke_dir"/DerivedData/Build/Products/*.xctestrun \
+  "$smoke_dir/results" --build-log "$smoke_dir/build.log" --revision "$(git rev-parse HEAD)" \
+  --only-testing ConnectionCharacterizationTests/testLiveCompressedSessionsSoak
+```
+
+#### MCCP soak test
+
+`ConnectionCharacterizationTests/testLiveCompressedSessionsSoak`
+connects and disconnects 50 compressed fixture sessions and checks that
+every zlib allocation is freed. It takes about 30 seconds. The full
+suite runs the same check with 5 sessions in
+`testLiveCompressedSessionsEndTheirStreamsOnDisconnect`.
+
+Run the soak test, in addition to the full suite, before committing a
+change to any of these:
+
+- `Filter System/RDCompressionFilter.m` or `.h`: stream setup and
+  teardown, the inflate loop, the holdover buffer, the catch-up timer,
+  or the zlib allocation hooks and their counter.
+- COMPRESS2 handling in `Filter System/RDTelnetFilter.m`: its
+  negotiation, `processSuboption:withData:`, or the handoff of bytes
+  after `IAC SE` through `addBytesToCompress:`.
+- Compression state in `Worlds/RDAtlantisWorldInstance.m`:
+  `compress:`, `addBytesToCompress:` and `isCompressing`, and any
+  disconnect or close path that ends a session, such as
+  `handleDisconnect:`.
+- How filters are installed or refreshed: the input filter order in
+  `RDAtlantisMainController`, `handleData:afterFilter:`, or
+  `worldWasRefreshed`.
+- How Atlantis links or calls zlib.
+
+Other changes don't need it. If the soak test fails while the 5-session
+test passes, treat it as a leak or teardown bug. Don't lower the session
+count to make it pass.
 
 The suite covers these areas:
 
@@ -222,6 +263,8 @@ For each bug fix or workplan batch:
    depends on where a read splits, test every split position by calling
    the filter directly, and at least one split through the loopback
    fixture.
+   Run any [opt-in test](#mccp-soak-test) that covers the change, with
+   `--only-testing`.
 5. **Update the documentation in the same commit:** a one- or
    two-line entry in [Fixed bugs](FixedBugs.md) that links the issue,
    the workplan's status, any characterization
