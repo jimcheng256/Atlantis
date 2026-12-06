@@ -151,6 +151,61 @@ symlink (the link survives and the target holds the new content), a
 dangling link, a link repointed between the snapshot and the rename,
 and the resulting file modes for Create and Replace.
 
+## Investigate unchecked indexes in editors and edit-grab
+
+**To revisit.** Reviewing increments 1–3 found these accesses without a
+full range check. All of them predate the warning branch, and no
+crash from them has been seen. For each one, first find out whether a
+user-reachable path in the running app can produce the failing state.
+Fix the ones that can, and record why the others cannot.
+
+Table data sources and selection handlers:
+
+- [WorldHighlightEditor](../Preferences/World/WorldHighlightEditor.m)
+  reads `_rdHighlights` by row in its data source
+  (`tableView:objectValueForTableColumn:row:` and
+  `tableView:setObjectValue:forTableColumn:row:`). Its selection
+  handlers (`tableViewSelectionDidChange:`, `controlTextDidEndEditing:`,
+  `toggleForeground:`, `toggleBackground:`, `changePatternType:`, and
+  `changeColor:`) check only `row != -1`. `removeHighlight:` is fully
+  guarded.
+- [WorldUserconfEditor](../Preferences/World/WorldUserconfEditor.m)
+  reads `_rdUserConfKeys` by row in the same two data source methods.
+  The add and delete buttons are safe.
+- [RDLogCloser](../Log%20System/RDLogCloser.m) reads `_rdLogfiles` by
+  row in its log list data source.
+
+These fail only if the backing array changes without a `reloadData`,
+or if a stale selection survives a refresh. Check whether editor
+refresh, world or character replacement, preference reloads, or
+another window can replace or shorten these arrays while the table
+is visible. Also check whether a log can close while the Close Log
+sheet is open, for example from a disconnect, an event action, or a
+script. Related refresh entries in this file: World Info, World
+Variables, and Spawns refresh.
+
+Nib lookup:
+
+- [EventEditor](../Event%20Configuration%20Kit/EventEditor.m)
+  `awakeFromNib` passes the result of
+  `indexOfTabViewItemWithIdentifier:@"eventConds"` straight to
+  `tabViewItemAtIndex:`. A nib without that tab would make it
+  `NSNotFound` and raise an exception. Confirm that every nib which
+  loads `EventEditor` has the tab, and decide whether a guard is
+  needed.
+
+Server input:
+
+- [RDAtlantisWorldInstance](../Worlds/RDAtlantisWorldInstance.m)
+  edit-grab and fugue-edit build
+  `NSMakeRange(patternLength, [compareString length] - patternLength - 1)`.
+  A line exactly as long as the grab prefix, without a trailing newline,
+  underflows the length, and `substringWithRange:` raises an exception.
+  This is the only item reachable from the server. Check whether these
+  patterns ever see a line without its newline, for example a prompt
+  fragment, a holdover block, or MCP-filtered input. Check whether the
+  begins-with match can succeed on a line no longer than the prefix.
+
 ## Events and Aliases can keep editing a replaced collection
 
 When preferences supplied a replacement collection to an open tab,
