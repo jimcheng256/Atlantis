@@ -20,19 +20,23 @@ static NSMutableDictionary *RDAtlantisDefaults(void) { return settings; }
 @implementation Panel
 + (instancetype)openPanel { return [[[self alloc] init] autorelease]; }
 - (void)setAllowsMultipleSelection:(BOOL)allowsMultiple {}
-- (NSInteger)runModalForDirectory:(NSString *)path file:(NSString *)name { return response; }
-- (NSString *)directory { return @"/selected"; }
-- (NSString *)filename { return @"/selected/icon.png"; }
+- (void)setDirectoryURL:(NSURL *)url {
+    NSCAssert([url.path isEqualToString:@"/previous"], @"starts in the last directory");
+}
+- (NSModalResponse)runModal { return response; }
+- (NSURL *)URL { return [NSURL fileURLWithPath:@"/selected/icon.png"]; }
 @end
 
 @interface Image : NSObject
-- (instancetype)initByReferencingFile:(NSString *)filename;
+- (instancetype)initByReferencingURL:(NSURL *)url;
+- (BOOL)isValid;
 @end
 @implementation Image
-- (instancetype)initByReferencingFile:(NSString *)filename {
-    NSCAssert([filename isEqualToString:@"/selected/icon.png"], @"selected path");
+- (instancetype)initByReferencingURL:(NSURL *)url {
+    NSCAssert([url.path isEqualToString:@"/selected/icon.png"], @"selected path");
     return [super init];
 }
+- (BOOL)isValid { return YES; }
 @end
 
 #define NSOpenPanel Panel
