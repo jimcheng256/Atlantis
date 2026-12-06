@@ -3254,4 +3254,35 @@ and button. It doesn't run the modal alert. The verification also lists
 the binary's undefined symbols and the built `Info.plist`. With no
 updater class referenced and no nib creating one, launch has no path
 that contacts a feed, with or without `--profile-directory`. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-171-checkpoint).
+
+### Batch 172, speech synthesis
+
+The Speak Text action (`Event System/Actions/Action-TextSpeak.m`) and
+`ScriptBridge speakText:` now use `AVSpeechSynthesizer`. Each keeps one
+synthesizer alive for its lifetime. A new request stops the current
+speech at `AVSpeechBoundaryImmediate`, then speaks an
+`AVSpeechUtterance` with `prefersAssistiveTechnologySettings` set, so
+the Spoken Content voice and rate apply. The action no longer speaks
+when the expanded text is nil, and its `initWithString:` no longer
+creates a second synthesizer over the one from `init`. Saved Speak Text
+actions encode only their text, so the archive format is unchanged.
+
+The planned voice probe rendered the same sentence with the setting on,
+with no voice set, and with Samantha set explicitly. All three gave
+identical audio, but Samantha is both the Spoken Content voice and the
+en-US default on the test Mac, so the probe couldn't tell the cases
+apart. On 2026-12-05 the user accepted the change without that proof.
+Checking with a non-default Spoken Content voice remains a manual
+listening check.
+
+`testSpeakTextActionAndScriptBridgeSpeakAndInterrupt` plays brief
+audio. On either implementation, it checks that both paths start
+speaking. With `AVSpeechSynthesizer`, it also checks that each path
+keeps one synthesizer, and that the long first request ends before the
+second starts, within two seconds. Utterances queue, so the second
+request can start that soon only if the first was stopped. macOS
+reports the stopped utterance through `didFinish` rather than
+`didCancel`, so the test treats either as the end. The existing
+`testSpeakTextEditorKeepsItsConfiguredText` still round-trips a saved
+action. See the [handoff](WarningResolutionHandoff.md#resume-here).

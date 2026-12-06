@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import Network
 import XCTest
 @testable import Atlantis
@@ -1002,6 +1003,72 @@ final class ApplicationSmokeTests: XCTestCase {
             XCTAssertNotNil(releasedView)
         }
         XCTAssertNil(releasedView)
+    }
+
+    /// Both speech paths start speaking, and a second request stops the
+    /// first. This plays brief audio. The delegate checks apply once the
+    /// paths use AVSpeechSynthesizer. Utterances queue, so the second
+    /// request can start within two seconds only if the first, which takes
+    /// several seconds, was stopped. macOS reports the stopped utterance
+    /// through didFinish rather than didCancel.
+    @MainActor
+    func testSpeakTextActionAndScriptBridgeSpeakAndInterrupt() async throws {
+        let first = "Atlantis speech test one. This request keeps going for several seconds, " +
+            "long enough that it can only end early if the next request interrupts it."
+        let second = "Two."
+        let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: nil, for: nil))
+        let type = try XCTUnwrap(NSClassFromString("Action_TextSpeak") as? BaseAction.Type)
+        let action = type.init()
+        let bridge = ScriptBridge()
+        let speakers: [(String, (String) -> Void, () -> AnyObject?)] = [
+            ("action", { text in
+                action.setValue(text, forKey: "rdString")
+                _ = action.execute(for: state)
+            }, { action.value(forKey: "rdSpeaker") as AnyObject? }),
+            ("bridge", { text in bridge.speakText(text) }, { bridge.value(forKey: "rdSpeaker") as AnyObject? }),
+        ]
+        for (name, speak, speaker) in speakers {
+            speak(first)
+            let synthesizer = try XCTUnwrap(speaker(), name)
+            let recorder = SpeechRecorder()
+            (synthesizer as? AVSpeechSynthesizer)?.delegate = recorder
+            for _ in 0..<80 where !(synthesizer.value(forKey: "speaking") as? Bool ?? false) {
+                try await Task.sleep(for: .milliseconds(25))
+            }
+            XCTAssertEqual(synthesizer.value(forKey: "speaking") as? Bool, true, name)
+
+            speak(second)
+            let current = try XCTUnwrap(speaker(), name)
+            if let av = current as? AVSpeechSynthesizer {
+                XCTAssertTrue(av === synthesizer, "\(name) keeps one synthesizer")
+                for _ in 0..<80 where !recorder.events.contains("start: \(second)") {
+                    try await Task.sleep(for: .milliseconds(25))
+                }
+                XCTAssertEqual(Array(recorder.events.prefix(2)), ["end: \(first)", "start: \(second)"],
+                               "\(name) stops the first request and starts the second promptly")
+                av.stopSpeaking(at: .immediate)
+                av.delegate = nil
+            } else {
+                _ = current.perform(NSSelectorFromString("stopSpeaking"))
+            }
+        }
+    }
+
+    private final class SpeechRecorder: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
+        private let lock = NSLock()
+        private var recorded: [String] = []
+        var events: [String] { lock.withLock { recorded } }
+
+        private func record(_ event: String) { lock.withLock { recorded.append(event) } }
+        func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+            record("start: \(utterance.speechString)")
+        }
+        func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+            record("end: \(utterance.speechString)")
+        }
+        func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+            record("end: \(utterance.speechString)")
+        }
     }
 
     func testSpeakTextEditorKeepsItsConfiguredText() throws {

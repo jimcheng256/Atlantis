@@ -40,7 +40,7 @@
     }
     
     if (_rdSpeaker) {
-        [_rdSpeaker stopSpeaking];
+        [_rdSpeaker stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
         [_rdSpeaker release];
         _rdSpeaker = nil;
     }
@@ -669,12 +669,15 @@
 {
     if (text && ![text isEqualToString:@""]) {
         if (_rdSpeaker) {
-            [_rdSpeaker stopSpeaking];
+            [_rdSpeaker stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
         }
         else {
-            _rdSpeaker = [[NSSpeechSynthesizer alloc] initWithVoice:nil];
+            _rdSpeaker = [[AVSpeechSynthesizer alloc] init];
         }
-        [_rdSpeaker startSpeakingString:text];
+        // Use the user's Spoken Content voice and rate.
+        AVSpeechUtterance *utterance = [AVSpeechUtterance speechUtteranceWithString:text];
+        utterance.prefersAssistiveTechnologySettings = YES;
+        [_rdSpeaker speakUtterance:utterance];
     }
 }
 

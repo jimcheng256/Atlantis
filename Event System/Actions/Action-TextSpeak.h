@@ -7,6 +7,7 @@
 //
 
 #import <Cocoa/Cocoa.h>
+#import <AVFoundation/AVFoundation.h>
 #import "BaseAction.h"
 
 @interface Action_TextSpeak : BaseAction <NSTextFieldDelegate> {
@@ -15,7 +16,7 @@
     IBOutlet NSTextField    *_rdActualText;
     
     NSString                *_rdString;
-    NSSpeechSynthesizer     *_rdSpeaker;
+    AVSpeechSynthesizer     *_rdSpeaker;
 
 }
 
