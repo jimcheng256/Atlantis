@@ -183,7 +183,8 @@ these keys, with a few new ones for 256-color and exact-color origins.
 
 Swift's `AttributedString` with a custom `AttributeScope` is a good way
 to give those keys types. It's available on macOS 12 and later, within
-the 13.5 deployment target. Custom keys can use the existing names, so
+the app's macOS 13.5 deployment target and the macOS 14 minimum planned
+in [#67](https://github.com/jimcheng256/Atlantis/issues/67). Custom keys can use the existing names, so
 conversion to and from `NSAttributedString` keeps working with the log
 writers, event conditions, and Lemuria.
 

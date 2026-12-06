@@ -210,6 +210,27 @@ for detailed design and test instructions.
   XIB. After removing the unreferenced legacy nib packages, a clean build
   contained all 47 replacement nibs compiled from the XIBs in the Resources
   build phase.
+- A XIB with an old deployment version compiles to a nib package with a
+  legacy `keyedobjects.nib` and versioned variants, and AppKit loads the
+  newest variant the system supports. Raising the version to 13.0 makes
+  ibtool write one flat nib. To show the change is safe, compare the new
+  nib with the variant the app loaded before. When the bytes differ, host
+  both nibs and compare the view tree, key view links and rendered pixels
+  at two sizes, in the light and dark appearances. See the
+  [sixth-increment batches](WarningResolutionArchive.md#sixth-increment-batches).
+- Prove a build setting change with the build's own outputs. For
+  `ALWAYS_SEARCH_USER_PATHS`, every object's dependency (`.d`) file listed
+  the same headers before and after. To compare app bundles byte for byte,
+  build both revisions from fresh Derived Data at the same checkout path,
+  because build paths are embedded in the products.
+- Scripts that call `xcodebuild` or `xcrun`, including the smoke runner,
+  need `DEVELOPER_DIR` exported to full Xcode when the selected developer
+  directory is the Command Line Tools. Otherwise they fail before
+  building or testing anything.
+- A test fixture that records events in a main-queue handler can trail
+  the app's own counters. Wait for both values before asserting, as the
+  loopback reconnect test does since
+  [batch 188](WarningResolutionArchive.md#batch-188-reconnect-test-wait).
 - Xcode group membership, target membership, and on-disk location are
   independent. `LogsCommand` and `RDMultibyteFilter` were already in their
   respective Xcode groups. Moving the files into those directories required
