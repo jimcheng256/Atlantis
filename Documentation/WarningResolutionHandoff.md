@@ -2,6 +2,28 @@
 
 ## Resume here
 
+- The warning workplan is complete. Increment 7 finished with
+  [batch 189](WarningResolutionArchive.md#batch-189-version-check-removal).
+  Its [review gate](#increment-7-review-gate) passed at `70d415b`, and
+  the owner signed off on 2026-12-05.
+- The build has no Atlantis warnings and no Atlantis project
+  diagnostics. Outside this workplan, it still reports Lemuria's 692
+  warning lines and Lemuria's headermap warning, plus two
+  `appintentsmetadataprocessor` lines from Xcode.
+- Follow-up work is tracked outside the workplan: open findings in
+  [DiscoveredBugs.md](DiscoveredBugs.md), the
+  [warning suppressions](#warning-suppressions), and raising the
+  minimum macOS version in
+  [#67](https://github.com/jimcheng256/Atlantis/issues/67).
+
+## Increment 7 sign-off
+
+- The [increment 7 review gate](#increment-7-review-gate) ran at
+  Atlantis `70d415b` and Lemuria `67a9eba` and found no issues.
+- The owner signed off on increment 7 on 2026-12-05.
+
+## Batch 189 checkpoint
+
 - [Batch 189](WarningResolutionArchive.md#batch-189-version-check-removal)
   removes the version check link script and the 2007 binary, as the
   owner approved. The baseline was Atlantis `dbd7e4b` and Lemuria
@@ -11,9 +33,6 @@
   match batch 188: no Atlantis, 692 Lemuria and three other lines. All
   198 hosted smoke tests passed on Intel. Captures are under
   `/tmp/atlantis-versioncheck.sIWCdL`.
-- Increment 7 has no remaining Atlantis warnings or Atlantis project
-  diagnostics. The [increment 7 review gate](#increment-7-review-gate)
-  passed at `70d415b`. Next: owner sign-off on increment 7.
 
 ## Batch 188 checkpoint
 

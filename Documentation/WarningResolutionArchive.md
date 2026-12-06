@@ -3620,4 +3620,4 @@ symlink. The other 474 entries, including the executable and the
 embedded test bundle, were byte-identical. Anything outside the
 repository that launched Atlantis by that path would now fail. Launch
 Services uses `CFBundleExecutable`, which names `Atlantis`. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-189-checkpoint).

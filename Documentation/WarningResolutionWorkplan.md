@@ -1,9 +1,9 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-05 is **increment 7 in progress**. Increment 6 is
-complete through batch 183 and signed off by the owner. Increments 5
-and 6 passed their review gates at
-`1d8f54f` and `a68ae7e`. The [handoff](WarningResolutionHandoff.md#resume-here)
+Status as of 2026-12-05 is **complete**. Increment 7 finished with
+batch 189, and the owner signed off on it after its review gate.
+Increments 5, 6 and 7 passed their review gates at `1d8f54f`,
+`a68ae7e` and `70d415b`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline
 and the remaining diagnostic groups. Consult the
 [archive](WarningResolutionArchive.md) when reviewing completed increments
