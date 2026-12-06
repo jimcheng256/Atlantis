@@ -95,7 +95,7 @@ final class LoopbackFixture {
     private func respondToConnect(at index: Int) {
         guard let proxyResponse, proxyReplies[index] == nil else { return }
         let request = received[index]
-        // The legacy client ends its CONNECT request with bare LF.
+        // Accept bare LF too, so a malformed request still gets a response to check.
         guard request.starts(with: Data("CONNECT ".utf8)),
               request.range(of: Data("\r\n\r\n".utf8)) != nil || request.range(of: Data("\n\n".utf8)) != nil
         else { return }

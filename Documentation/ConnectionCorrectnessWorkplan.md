@@ -17,7 +17,7 @@ by comparing exact bytes.
 | 1. Outgoing IAC escaping | [#23](https://github.com/jimcheng256/Atlantis/issues/23) | Complete, not merged |
 | 2. Telnet state across reads | [#26](https://github.com/jimcheng256/Atlantis/issues/26) | Complete, not merged |
 | 3. MCCP teardown | [#27](https://github.com/jimcheng256/Atlantis/issues/27) | Complete, not merged |
-| 4. HTTP CONNECT request and response | [#29](https://github.com/jimcheng256/Atlantis/issues/29), [#9](https://github.com/jimcheng256/Atlantis/issues/9) | Not started |
+| 4. HTTP CONNECT request and response | [#29](https://github.com/jimcheng256/Atlantis/issues/29), [#9](https://github.com/jimcheng256/Atlantis/issues/9) | Complete, not merged |
 | 5. SSL worlds behind an HTTP proxy | [#25](https://github.com/jimcheng256/Atlantis/issues/25) | Not started |
 | 6. Login sends bound to their connection | [#37](https://github.com/jimcheng256/Atlantis/issues/37) | Not started |
 | 7. `/wait` sends that come due together | [#53](https://github.com/jimcheng256/Atlantis/issues/53) | Not started |
@@ -226,6 +226,37 @@ IPv6 literal. Check the response split at each byte position of the
 status line and headers, a 200 response followed by world data in the
 same read, a 407 and a malformed response. Handle stored proxy type 4
 as [decided](#decisions).
+
+Done. `RDProxyConnectRequest` builds `CONNECT host:port HTTP/1.1` with a
+`Host` header, CRLF line endings and bracketed IPv6 literals, and the
+world sends it with `sendDataRaw:`. `RDParseProxyResponse` waits for the
+blank line that ends the headers, accepting bare LF too, accepts any 2xx
+status and rejects a malformed status line or more than 16 KiB of
+headers. The world passes the bytes after the headers to `handleData:`
+and reports a rejection with its status line. Loading the Network
+preferences rewrites a stored proxy type 4 to 3. As with a direct
+connection, the automatic login now waits for the first world data
+rather than going out with the proxy's 200 response.
+
+`testProxyConnectRequestBytes` compares the exact request for a host
+name, an IPv4 address and IPv6 literals.
+`testProxyResponseSplitAtEveryByteWaitsForTheEndOfTheHeaders` feeds every
+prefix of a CRLF and a bare-LF response followed by world data, and
+`testProxyResponseStatuses` covers other 2xx statuses, 3xx and 407
+rejections, malformed lines, the partial status lines that threw
+`NSRangeException`, and oversized headers.
+`testLiveProxyResponseSplitAcrossReadsConnects` sends the status line and
+headers in three writes followed by world data, and
+`testLiveProxyRejectionShowsItsStatusLine` checks a 407. The request
+bytes in `testSSLWorldSendsPlaintextLoginThroughHTTPProxy` and the type 4
+assertions in `NetworkPreferencesTests` changed from the recorded old
+behavior. The parser and request functions are new, so the
+characterization tests from batch 0 serve as the failing baseline.
+
+Verified on 2026-12-06 with Xcode 26.6. The fresh Debug build compiled
+for arm64 and x86_64 with no Atlantis compiler warnings. The disposable
+hosted smoke run on Intel ran 235 tests with one expected failure and
+no unexpected failures.
 
 ### 5. SSL worlds behind an HTTP proxy
 

@@ -18,6 +18,23 @@ typedef enum {
 } AtlantisWorldType;
 
 
+typedef NS_ENUM(NSInteger, RDProxyResponseStatus) {
+    RDProxyResponseIncomplete,
+    RDProxyResponseAccepted,
+    RDProxyResponseRejected,
+    RDProxyResponseMalformed,
+    RDProxyResponseTooLong
+};
+
+// #29: the CONNECT request for a world, with CRLF line endings, a Host
+// header and IPv6 literals bracketed.
+NSData *RDProxyConnectRequest(NSString *host, int port);
+
+// #9: reads the start of a CONNECT response. Once the headers are
+// complete, sets headerLength to the bytes they take and statusLine to
+// the first line, and accepts any 2xx status.
+RDProxyResponseStatus RDParseProxyResponse(NSData *response, NSUInteger *headerLength, NSString **statusLine);
+
 @class RDAtlantisSpawn;
 @class RDAtlantisFilter;
 @class RDLogType;
@@ -74,6 +91,7 @@ typedef enum {
     
     BOOL                         _rdNetSync;
     BOOL                         _rdHttpProxyConnected;
+    NSMutableData *              _rdProxyResponse;
     
     BOOL                         _rdTempWorld;
     BOOL                         _rdMudPrompted;

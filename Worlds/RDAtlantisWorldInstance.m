@@ -424,6 +424,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     [_rdMcpPackets release];
     [_rdOutputTimer release];
     [_rdOutputBuffer release];
+    [_rdProxyResponse release];
     [_rdLastUserActivity release];
     [_rdLastNetActivity release];
     [_rdDefaultColor release];
@@ -1898,6 +1899,8 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     _rdOutputStream = nil;
     [_rdOutputBuffer release];
     _rdOutputBuffer = nil;
+    [_rdProxyResponse release];
+    _rdProxyResponse = nil;
     [_rdMcpSessionKey release];
     _rdMcpSessionKey = nil;
     _rdDataReceived = NO;
@@ -2137,6 +2140,103 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 }
 
 
+static NSString *RDProxyConnectAuthority(NSString *host, int port)
+{
+    if (([host rangeOfString:@":"].location != NSNotFound) && ![host hasPrefix:@"["])
+        host = [NSString stringWithFormat:@"[%@]", host];
+    return [NSString stringWithFormat:@"%@:%d", host, port];
+}
+
+NSData *RDProxyConnectRequest(NSString *host, int port)
+{
+    NSString *authority = RDProxyConnectAuthority(host, port);
+    NSString *request = [NSString stringWithFormat:@"CONNECT %@ HTTP/1.1\r\nHost: %@\r\n\r\n", authority, authority];
+    return [request dataUsingEncoding:NSUTF8StringEncoding];
+}
+
+#define RD_PROXY_MAX_HEADER_LENGTH (16 * 1024)
+
+RDProxyResponseStatus RDParseProxyResponse(NSData *response, NSUInteger *headerLength, NSString **statusLine)
+{
+    const unsigned char *bytes = [response bytes];
+    NSUInteger length = [response length];
+
+    // The headers end at a blank line. Accept bare LF as well as CRLF.
+    NSUInteger headerEnd = NSNotFound;
+    for (NSUInteger index = 0; (index + 1 < length) && (headerEnd == NSNotFound); index++) {
+        if (bytes[index] != '\n')
+            continue;
+        if (bytes[index + 1] == '\n')
+            headerEnd = index + 2;
+        else if ((index + 2 < length) && (bytes[index + 1] == '\r') && (bytes[index + 2] == '\n'))
+            headerEnd = index + 3;
+    }
+    if (headerEnd == NSNotFound)
+        return (length > RD_PROXY_MAX_HEADER_LENGTH) ? RDProxyResponseTooLong : RDProxyResponseIncomplete;
+
+    NSUInteger lineLength = 0;
+    while (bytes[lineLength] != '\n')
+        lineLength++;
+    if (lineLength && (bytes[lineLength - 1] == '\r'))
+        lineLength--;
+    if (headerLength)
+        *headerLength = headerEnd;
+    if (statusLine)
+        *statusLine = [[[NSString alloc] initWithBytes:bytes length:MIN(lineLength, (NSUInteger)200) encoding:NSISOLatin1StringEncoding] autorelease];
+
+    // HTTP/x.y followed by a three-digit status and an optional reason.
+    BOOL wellFormed = (lineLength >= 12) && !memcmp(bytes, "HTTP/", 5) &&
+        isdigit(bytes[5]) && (bytes[6] == '.') && isdigit(bytes[7]) && (bytes[8] == ' ') &&
+        isdigit(bytes[9]) && isdigit(bytes[10]) && isdigit(bytes[11]) &&
+        ((lineLength == 12) || (bytes[12] == ' '));
+    if (!wellFormed)
+        return RDProxyResponseMalformed;
+    return (bytes[9] == '2') ? RDProxyResponseAccepted : RDProxyResponseRejected;
+}
+
+- (void) sendProxyConnectRequest
+{
+    NSString *hostName = [self preferenceForKey:@"atlantis.world.host"];
+    NSNumber *hostPort = [self preferenceForKey:@"atlantis.world.port"];
+    // Send the request as is: the output filters and line ending are for world text.
+    [self sendDataRaw:RDProxyConnectRequest(hostName, [hostPort intValue])];
+}
+
+// Collects the proxy's response until its headers end. Returns the bytes
+// after the headers once a 2xx response arrives, and nil while the
+// headers are incomplete or after the response is rejected.
+- (NSData *) worldDataFromProxyResponse:(NSData *)data
+{
+    if (!_rdProxyResponse)
+        _rdProxyResponse = [[NSMutableData alloc] init];
+    [_rdProxyResponse appendData:data];
+
+    NSUInteger headerLength = 0;
+    NSString *statusLine = nil;
+    switch (RDParseProxyResponse(_rdProxyResponse, &headerLength, &statusLine)) {
+        case RDProxyResponseIncomplete:
+            return nil;
+        case RDProxyResponseTooLong:
+            [self disconnectWithMessage:@"Unable to connect through proxy: the response headers are too long."];
+            return nil;
+        case RDProxyResponseMalformed:
+            [self disconnectWithMessage:[NSString stringWithFormat:@"Unable to connect through proxy: malformed response \"%@\".", statusLine]];
+            return nil;
+        case RDProxyResponseRejected:
+            [self disconnectWithMessage:[NSString stringWithFormat:@"Unable to connect through proxy: %@", statusLine]];
+            return nil;
+        case RDProxyResponseAccepted:
+            break;
+    }
+
+    NSData *worldData = [_rdProxyResponse subdataWithRange:NSMakeRange(headerLength, [_rdProxyResponse length] - headerLength)];
+    [_rdProxyResponse release];
+    _rdProxyResponse = nil;
+    _rdHttpProxyConnected = YES;
+    [self connectionEstablished];
+    return worldData;
+}
+
 - (void) handleBytesOnStream:(NSInputStream *)stream
 {
     uint8_t buffer[5000];
@@ -2147,29 +2247,13 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
         NSMutableData *tempData = [[NSData dataWithBytes:&buffer[0] length:buflen] mutableCopy];
         
         if (!_rdHttpProxyConnected) {
-            NSString *tempString = [[NSString alloc] initWithData:tempData encoding:NSASCIIStringEncoding];
-            NSArray *tempArray = [tempString componentsSeparatedByString:@"\n"];
-            NSEnumerator *tempEnum = [tempArray objectEnumerator];
-            NSString *walk;
-            while ((walk = [tempEnum nextObject]) && !_rdHttpProxyConnected) {
-                if ([[walk substringToIndex:7] isEqualToString:@"HTTP/1."]) {
-                    if ([[[walk substringFromIndex:9] substringToIndex:3] intValue] == 200) {
-                        _rdHttpProxyConnected = YES;
-                        [self connectionEstablished];
-                    }
-                }
-                [tempData replaceBytesInRange:NSMakeRange(0,[walk length]) withBytes:0 length:0];
-                if (*(char *)[tempData bytes] == '\n')
-                    [tempData replaceBytesInRange:NSMakeRange(0,1) withBytes:0 length:0];
-            }
-            if (!_rdHttpProxyConnected) {
-                [self disconnectWithMessage:@"Unable to connect through proxy."];
-                [tempData release];
+            NSData *worldData = [self worldDataFromProxyResponse:tempData];
+            [tempData release];
+            if (![worldData length])
                 return;
-            }
+            tempData = [worldData mutableCopy];
         }
-        
-        
+
         [self handleData:tempData];
         if (!_rdDataReceived) {
             _rdDataReceived = YES;
@@ -2235,11 +2319,11 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
             
                 NSInteger proxyType = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyType"];
                 if ((proxyType == 3) || (proxyType == 4)) {
-                    NSString *hostName = [self preferenceForKey:@"atlantis.world.host"];
-                    NSNumber *hostPort = [self preferenceForKey:@"atlantis.world.port"];
-                    [self sendString:[NSString stringWithFormat:@"CONNECT %@:%d HTTP/1.1\n\n", hostName, [hostPort intValue]]];
-                    [self handleStatusOutput:@"Connection established to HTTP proxy server, connecting...\n"];
                     _rdHttpProxyConnected = NO;
+                    [_rdProxyResponse release];
+                    _rdProxyResponse = nil;
+                    [self sendProxyConnectRequest];
+                    [self handleStatusOutput:@"Connection established to HTTP proxy server, connecting...\n"];
                 }
                 else {
                     _rdHttpProxyConnected = YES;

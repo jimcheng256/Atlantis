@@ -365,6 +365,131 @@ final class ConnectionCharacterizationTests: XCTestCase {
             preferences.setPreference("fixture-password", forKey: "atlantis.world.password", withCharacter: nil)
         })
         defer { closeWorld(world) }
+        let restoreProxy = try useHTTPProxy(fixture)
+        defer { restoreProxy() }
+
+        try await connect(world, to: fixture, at: 0)
+        let port = try XCTUnwrap(fixture.listener.port).rawValue
+        let expected = Data("CONNECT 127.0.0.1:\(port) HTTP/1.1\r\nHost: 127.0.0.1:\(port)\r\n\r\nconnect fixture-user fixture-password\r\n".utf8)
+        try await waitFor("plaintext CONNECT and login") { fixture.received[0].count >= expected.count }
+        XCTAssertEqual(fixture.received[0], expected)
+    }
+
+    func testProxyConnectRequestBytes() {
+        // #29: CRLF line endings, a Host header and bracketed IPv6 literals.
+        let cases: [(host: String, authority: String)] = [
+            ("mud.example", "mud.example:4201"),
+            ("192.0.2.7", "192.0.2.7:4201"),
+            ("::1", "[::1]:4201"),
+            ("2001:db8::7", "[2001:db8::7]:4201"),
+            ("[2001:db8::7]", "[2001:db8::7]:4201"),
+        ]
+        for (host, authority) in cases {
+            XCTAssertEqual(
+                RDProxyConnectRequest(host, 4201),
+                Data("CONNECT \(authority) HTTP/1.1\r\nHost: \(authority)\r\n\r\n".utf8), host
+            )
+        }
+    }
+
+    func testProxyResponseSplitAtEveryByteWaitsForTheEndOfTheHeaders() {
+        // #9: a read can end anywhere in the status line or headers.
+        let responses = [
+            "HTTP/1.1 200 Connection established\r\nProxy-Agent: fixture\r\n\r\n",
+            "HTTP/1.0 200 OK\n\n",
+        ]
+        for response in responses {
+            let headers = Data(response.utf8)
+            let input = headers + Data("world data".utf8)
+            for end in 0...input.count {
+                var headerLength: UInt = 0
+                var statusLine: NSString?
+                let status = RDParseProxyResponse(input.prefix(end), &headerLength, &statusLine)
+                if end < headers.count {
+                    XCTAssertEqual(status, .incomplete, "\(response.debugDescription) at \(end)")
+                } else {
+                    XCTAssertEqual(status, .accepted, "\(response.debugDescription) at \(end)")
+                    XCTAssertEqual(headerLength, UInt(headers.count))
+                    XCTAssertEqual(statusLine as String?, response.components(separatedBy: .newlines)[0])
+                }
+            }
+        }
+    }
+
+    func testProxyResponseStatuses() {
+        func parse(_ response: String) -> (RDProxyResponseStatus, String?) {
+            var headerLength: UInt = 0
+            var statusLine: NSString?
+            let status = RDParseProxyResponse(Data(response.utf8), &headerLength, &statusLine)
+            return (status, statusLine as String?)
+        }
+        XCTAssertEqual(parse("HTTP/1.1 204 No Content\r\n\r\n").0, .accepted)
+        XCTAssertEqual(parse("HTTP/1.1 200\r\n\r\n").0, .accepted)
+        let rejected = parse("HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic\r\n\r\n")
+        XCTAssertEqual(rejected.0, .rejected)
+        XCTAssertEqual(rejected.1, "HTTP/1.1 407 Proxy Authentication Required")
+        XCTAssertEqual(parse("HTTP/1.1 302 Found\r\n\r\n").0, .rejected)
+        for malformed in ["SSH-2.0-OpenSSH_9.0\r\n\r\n", "HTTP/1.1 2000 OK\r\n\r\n", "HTTP/1.1 20\r\n\r\n", "\r\n\r\n", "\n\n"] {
+            XCTAssertEqual(parse(malformed).0, .malformed, malformed.debugDescription)
+        }
+        // The old reader threw NSRangeException on these partial status lines.
+        for partial in ["HTTP/", "HTTP/1.1 2", "HTTP/1.1 200 OK\r\n"] {
+            XCTAssertEqual(parse(partial).0, .incomplete, partial.debugDescription)
+        }
+        XCTAssertEqual(parse("HTTP/1.1 200 OK\r\n" + String(repeating: "X-Padding: 1\r\n", count: 2000)).0, .tooLong)
+    }
+
+    func testLiveProxyResponseSplitAcrossReadsConnects() async throws {
+        try requireDisposableProfile()
+        // #9: the status line and headers arrive in three writes, followed by world data.
+        let fixture = try LoopbackFixture(proxyResponse: .init(writes: [
+            Data("HTTP/1.".utf8),
+            Data("1 200 Connection established\r\nProxy-Agent: fixture\r".utf8),
+            Data("\n\r\nworld banner\r\n".utf8),
+        ]))
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+        let restoreProxy = try useHTTPProxy(fixture)
+        defer { restoreProxy() }
+        let output = try XCTUnwrap(world.mainSpawn()).controller.outputView
+
+        try await connect(world, to: fixture, at: 0)
+        try await waitFor("world banner") {
+            _ = output.commit()
+            return output.string.contains("world banner")
+        }
+        XCTAssertFalse(output.string.contains("HTTP/1.1"))
+        world.send("marker")
+        let port = try XCTUnwrap(fixture.listener.port).rawValue
+        let expected = Data("CONNECT 127.0.0.1:\(port) HTTP/1.1\r\nHost: 127.0.0.1:\(port)\r\n\r\nmarker\r\n".utf8)
+        try await waitFor("CONNECT and marker") { fixture.received[0].count >= expected.count }
+        XCTAssertEqual(fixture.received[0], expected)
+    }
+
+    func testLiveProxyRejectionShowsItsStatusLine() async throws {
+        try requireDisposableProfile()
+        let fixture = try LoopbackFixture(proxyResponse: .init(writes: [
+            Data("HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic\r\n\r\n".utf8),
+        ]))
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+        let restoreProxy = try useHTTPProxy(fixture)
+        defer { restoreProxy() }
+        let output = try XCTUnwrap(world.mainSpawn()).controller.outputView
+
+        world.connect()
+        let message = "Unable to connect through proxy: HTTP/1.1 407 Proxy Authentication Required"
+        try await waitFor("proxy rejection") {
+            _ = output.commit()
+            return output.string.contains(message)
+        }
+        try await waitFor("disconnect") { !world.isConnected() && !world.isConnecting() }
+    }
+
+    // Points connections at the fixture as an HTTP proxy, and returns a closure that restores the settings.
+    private func useHTTPProxy(_ fixture: LoopbackFixture) throws -> () -> Void {
         let defaults = RDAtlantisDefaults()
         let proxySettings: [String: Any] = [
             "atlantis.network.proxyType": 3,
@@ -373,18 +498,12 @@ final class ConnectionCharacterizationTests: XCTestCase {
         ]
         let previous = Dictionary(uniqueKeysWithValues: proxySettings.keys.map { ($0, defaults.object(forKey: $0)) })
         for (key, value) in proxySettings { defaults.set(value, forKey: key) }
-        defer {
+        return {
             for (key, value) in previous {
                 if let value { defaults.set(value, forKey: key) }
                 else { defaults.removeObject(forKey: key) }
             }
         }
-
-        try await connect(world, to: fixture, at: 0)
-        let port = try XCTUnwrap(fixture.listener.port).rawValue
-        let expected = Data("CONNECT 127.0.0.1:\(port) HTTP/1.1\n\n\r\nconnect fixture-user fixture-password\r\n".utf8)
-        try await waitFor("plaintext CONNECT and login") { fixture.received[0].count >= expected.count }
-        XCTAssertEqual(fixture.received[0], expected)
     }
 
     func testDelayedIRELoginWritesToReplacementConnection() async throws {
