@@ -19,7 +19,7 @@ by comparing exact bytes.
 | 3. MCCP teardown | [#27](https://github.com/jimcheng256/Atlantis/issues/27) | Complete, not merged |
 | 4. HTTP CONNECT request and response | [#29](https://github.com/jimcheng256/Atlantis/issues/29), [#9](https://github.com/jimcheng256/Atlantis/issues/9) | Complete, not merged |
 | 5. SSL worlds behind an HTTP proxy | [#25](https://github.com/jimcheng256/Atlantis/issues/25) | Complete, not merged |
-| 6. Login sends bound to their connection | [#37](https://github.com/jimcheng256/Atlantis/issues/37) | Not started |
+| 6. Login sends bound to their connection | [#37](https://github.com/jimcheng256/Atlantis/issues/37) | Complete, not merged |
 | 7. `/wait` sends that come due together | [#53](https://github.com/jimcheng256/Atlantis/issues/53) | Not started |
 
 ## Scope
@@ -303,6 +303,28 @@ on disconnect, or give each connection a number and drop sends queued
 for an earlier one. Use the fixture to drop the first connection within
 the delay and accept a second. Check that the second receives exactly
 one login and the first receives nothing after it closed.
+
+Done. The world numbers each connection, incrementing in `connect` and
+`handleDisconnect:`. `sendLogin` queues the MUD and IRE login lines and
+the `charlogin` event through `queueLoginWork:forKey:afterDelay:`, which
+records the current number, and `performLoginWork:` drops any work whose
+number is no longer current. Other delayed work on the world is
+unaffected. The `charlogin` state is now autoreleased normally instead
+of through a delayed `autorelease`.
+
+`testDelayedIRELoginStaysWithItsConnection` replaces the
+characterization of the stale login: the first IRE connection closes
+after its menu choice, and the second receives exactly one login.
+`testDelayedLoginEventStaysWithItsConnection` closes a TinyMU connection
+before its `charlogin` event is due and checks that only the second
+connection's event fires. Against the old code, run alone through the
+smoke runner, the second IRE connection received 49 bytes instead of 35
+and the event fired twice.
+
+Verified on 2026-12-06 with Xcode 26.6. The fresh Debug build compiled
+for arm64 and x86_64 with no Atlantis compiler warnings. The disposable
+hosted smoke run on Intel ran 237 tests with one expected failure and
+no unexpected failures.
 
 ### 7. `/wait` sends that come due together
 

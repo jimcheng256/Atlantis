@@ -92,6 +92,7 @@ RDProxyResponseStatus RDParseProxyResponse(NSData *response, NSUInteger *headerL
     BOOL                         _rdNetSync;
     BOOL                         _rdHttpProxyConnected;
     NSMutableData *              _rdProxyResponse;
+    NSUInteger                   _rdConnectionNumber;
     
     BOOL                         _rdTempWorld;
     BOOL                         _rdMudPrompted;

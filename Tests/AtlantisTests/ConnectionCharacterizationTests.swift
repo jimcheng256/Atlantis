@@ -527,9 +527,9 @@ final class ConnectionCharacterizationTests: XCTestCase {
         }
     }
 
-    func testDelayedIRELoginWritesToReplacementConnection() async throws {
+    func testDelayedIRELoginStaysWithItsConnection() async throws {
         try requireDisposableProfile()
-        // #37: the first session's queued character and password reach the second.
+        // #37: the first session's queued character and password must not reach the second.
         let fixture = try LoopbackFixture()
         defer { fixture.stop() }
         let world = try await makeWorld(for: fixture, configure: { preferences in
@@ -546,10 +546,45 @@ final class ConnectionCharacterizationTests: XCTestCase {
 
         try await connect(world, to: fixture, at: 1)
         fixture.send(Data("second login banner\r\n".utf8), to: 1)
-        let login = "fixture-user\r\nfixture-password\r\n"
-        let expected = Data("\(login)1\r\n\(login)".utf8)
-        try await waitFor("both sets of queued login bytes") { fixture.received[1].count >= expected.count }
+        let expected = Data("1\r\nfixture-user\r\nfixture-password\r\n".utf8)
+        try await waitFor("second login") { fixture.received[1].count >= expected.count }
+        // Allow time for anything queued by the first session to arrive.
+        try await Task.sleep(for: .milliseconds(500))
         XCTAssertEqual(fixture.received, [Data("1\r\n".utf8), expected])
+    }
+
+    func testDelayedLoginEventStaysWithItsConnection() async throws {
+        try requireDisposableProfile()
+        // #37: the charlogin event fires 0.5 seconds after the login is sent.
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(
+            for: fixture,
+            create: { preferences, name in
+                LoginEventWorld(world: preferences, forCharacter: nil, withBasePath: name)
+            },
+            configure: { preferences in
+                preferences.setPreference("fixture-user", forKey: "atlantis.world.character", withCharacter: nil)
+                preferences.setPreference("fixture-password", forKey: "atlantis.world.password", withCharacter: nil)
+            }
+        )
+        let loginWorld = try XCTUnwrap(world as? LoginEventWorld)
+        defer { closeWorld(world) }
+        let login = Data("connect fixture-user fixture-password\r\n".utf8)
+
+        try await connect(world, to: fixture, at: 0)
+        fixture.send(Data("first banner\r\n".utf8), to: 0)
+        try await waitFor("first login") { fixture.received[0].count >= login.count }
+        fixture.close(0)
+        try await waitFor("remote disconnect") { !world.isConnected() }
+
+        try await connect(world, to: fixture, at: 1)
+        fixture.send(Data("second banner\r\n".utf8), to: 1)
+        try await waitFor("second login") { fixture.received[1].count >= login.count }
+        try await waitFor("second login event") { loginWorld.loginEvents > 0 }
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(loginWorld.loginEvents, 1)
+        XCTAssertEqual(fixture.received, [login, login])
     }
 
     func testWaitSkipsThirdSendUntilNextTick() async throws {
@@ -678,6 +713,17 @@ private final class CompressionWorld: RDAtlantisWorldInstance {
     override func outputStatus(_ string: String!, toSpawn spawnPath: String!) { statuses.append(string) }
     override func disconnect(withMessage string: String!) { disconnects.append(string) }
     override func closeAndRemove() {}
+}
+
+private final class LoginEventWorld: RDAtlantisWorldInstance {
+    var loginEvents = 0
+
+    // Replaces the private -fireEventsForState: to count login events.
+    @objc(fireEventsForState:) func recordEvents(for state: AtlantisState) {
+        if state.extraData(forKey: "event.statechange") as? String == "charlogin" {
+            loginEvents += 1
+        }
+    }
 }
 
 private final class ImmediatelyDueWorld: RDAtlantisWorldInstance {

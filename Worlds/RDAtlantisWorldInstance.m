@@ -1729,6 +1729,9 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     if ([self isConnected] || [self isConnecting])
         return;
 
+    // #37: delayed login work queued for an earlier connection is dropped.
+    _rdConnectionNumber++;
+
     if (_rdMcpSessionKey) {
         [_rdMcpSessionKey release];
         _rdMcpSessionKey = nil;
@@ -1899,6 +1902,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
 - (void) handleDisconnect:(NSString *) reason
 {
+    _rdConnectionNumber++;
     _rdNetSync = NO;
     [_rdInputStream removeFromRunLoop:[NSRunLoop currentRunLoop] forMode:NSDefaultRunLoopMode];
     [_rdInputStream close];
@@ -1942,6 +1946,26 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     }
 }
 
+// #37: runs delayed login work only if its connection is still the current one.
+- (void) performLoginWork:(NSDictionary *)work
+{
+    if ([[work objectForKey:@"connection"] unsignedIntegerValue] != _rdConnectionNumber)
+        return;
+    NSString *line = [work objectForKey:@"line"];
+    if (line)
+        [self sendString:line];
+    AtlantisState *state = [work objectForKey:@"state"];
+    if (state)
+        [self fireEventsForState:state];
+}
+
+- (void) queueLoginWork:(id)value forKey:(NSString *)key afterDelay:(NSTimeInterval)delay
+{
+    NSDictionary *work = [NSDictionary dictionaryWithObjectsAndKeys:
+        value, key, [NSNumber numberWithUnsignedInteger:_rdConnectionNumber], @"connection", nil];
+    [self performSelector:@selector(performLoginWork:) withObject:work afterDelay:delay];
+}
+
 - (void) sendLogin
 {
     NSString *character = [self preferenceForKey:@"atlantis.world.character"];
@@ -1965,21 +1989,20 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
             [self sendString:connectString];            
         }
         else if ([serverType intValue] == AtlantisServerMud) {
-            [self performSelector:@selector(sendString:) withObject:character afterDelay:0.1];
-            [self performSelector:@selector(sendString:) withObject:password afterDelay:0.2];
+            [self queueLoginWork:character forKey:@"line" afterDelay:0.1];
+            [self queueLoginWork:password forKey:@"line" afterDelay:0.2];
         }
         else if ([serverType intValue] == AtlantisServerIRE) {
-            [self performSelector:@selector(sendString:) withObject:@"1" afterDelay:1];
-            [self performSelector:@selector(sendString:) withObject:character afterDelay:1.5];
-            [self performSelector:@selector(sendString:) withObject:password afterDelay:1.8];
+            [self queueLoginWork:@"1" forKey:@"line" afterDelay:1];
+            [self queueLoginWork:character forKey:@"line" afterDelay:1.5];
+            [self queueLoginWork:password forKey:@"line" afterDelay:1.8];
         }
     }
     
-    AtlantisState *state = [[AtlantisState alloc] initWithString:nil inWorld:self forSpawn:_rdMainView];
+    AtlantisState *state = [[[AtlantisState alloc] initWithString:nil inWorld:self forSpawn:_rdMainView] autorelease];
     [state setExtraData:@"statechange" forKey:@"event.cause"];
     [state setExtraData:@"charlogin" forKey:@"event.statechange"];    
-    [self performSelector:@selector(fireEventsForState:) withObject:state afterDelay:0.5];
-    [state performSelector:@selector(autorelease) withObject:nil afterDelay:1.0];    
+    [self queueLoginWork:state forKey:@"state" afterDelay:0.5];
 }
 
 #pragma mark Network Delegates
