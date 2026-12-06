@@ -53,6 +53,15 @@ MIGRATED = {
     # Batch 180, log save options and formatted log options.
     "English.lproj/LogOptionPanel.xib": {"deployment": "1070"},
     "Log System/LogConf_Formatted.xib": {"deployment": "1070"},
+    # Batch 181, world preference panes. Highlights, Spawns and UserConf
+    # compile to nibs that differ from their old variants only in the
+    # initial frame of a private table header view, so they are compared
+    # after hosted layout.
+    "Preferences/World/WorldConf_Formatting.xib": {"deployment": "1070"},
+    "Preferences/World/WorldConf_Highlights.xib": {"deployment": "1070"},
+    "Preferences/World/WorldConf_Main.xib": {"deployment": "1070"},
+    "Preferences/World/WorldConf_Spawns.xib": {"deployment": "1070"},
+    "Preferences/World/WorldConf_UserConf.xib": {"deployment": "1070"},
 }
 
 PROBE = r'''

@@ -2,6 +2,20 @@
 
 ## Resume here
 
+- [Batch 181](WarningResolutionArchive.md#batch-181-world-preference-panes)
+  moves the five world preference pane XIBs to the macOS 13.0 target.
+  The baseline was Atlantis `8a84bb0` and Lemuria `67a9eba`. The XIB
+  test compared the three table panes after hosted layout, because their
+  nibs differ only in a private header view's initial frame. A one-point
+  frame change failed that comparison. The fresh universal Debug test
+  build removed exactly the 61 warning lines from these files and added
+  none, leaving 17 Atlantis, 692 Lemuria and five other warning lines.
+  All 198 hosted smoke tests passed on Intel, 39 of them in the world
+  preference panes. Captures are under `/tmp/atlantis-batch181.b8FJTo`.
+- Next: batch 182, the event editor XIB and its old-style box.
+
+## Batch 180 checkpoint
+
 - [Batch 180](WarningResolutionArchive.md#batch-180-log-options) moves
   the log save options panel and the formatted log options XIBs to the
   macOS 13.0 target. The baseline was Atlantis `352b6b7` and Lemuria
@@ -10,7 +24,6 @@
   692 Lemuria and five other warning lines. The XIB test and all 198
   hosted smoke tests passed on Intel. Captures are under
   `/tmp/atlantis-batch180.2R8BVC`.
-- Next: batch 181, the world preference pane XIBs.
 
 ## Batch 179 checkpoint
 

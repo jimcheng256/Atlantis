@@ -3462,4 +3462,24 @@ formatted log options, `Log System/LogConf_Formatted.xib`, now target
 macOS 13.0 instead of 10.7. Before the edit, both XIB test assertions
 failed for both files. Afterward, both compiled without warnings to
 nibs byte-identical to the 10.13 variants the app loaded before. See
-the [handoff](WarningResolutionHandoff.md#resume-here).
+the [handoff](WarningResolutionHandoff.md#batch-180-checkpoint).
+
+### Batch 181, world preference panes
+
+The five world preference pane XIBs in `Preferences/World` now target
+macOS 13.0 instead of 10.7: `WorldConf_Formatting`, `WorldConf_Highlights`,
+`WorldConf_Main`, `WorldConf_Spawns` and `WorldConf_UserConf`. Before the
+edit, both XIB test assertions failed for all five files. Afterward, all
+five compiled without warnings.
+
+Formatting and Main compile to nibs byte-identical to the 10.13 variants
+the app loaded before. Highlights, Spawns and UserConf contain tables,
+and their old packages also held a macOS 11 variant, which the app
+loaded. The new nibs differ from it in one archived size: the initial
+frame of the private `NSHardPocketView` behind each table header. AppKit
+replaces that frame during layout. After hosted layout at the panes'
+own sizes and 150 points larger, the view trees, key view links and
+rendered pixels match. A one-point change to a frame in the original
+Highlights pane failed the same comparison, which confirmed that the
+comparison detects layout changes. See the
+[handoff](WarningResolutionHandoff.md#resume-here).
