@@ -2,6 +2,36 @@
 
 ## Resume here
 
+- [Batch 175](WarningResolutionArchive.md#batch-175-mush-text-editor-ownership)
+  implements the reduced MUSH Text Editor plan: the `init`, `dealloc`
+  and cursor fixes and the nib loader migration. The baseline was
+  Atlantis `9daa32a` and Lemuria `67a9eba`. On the old code, the new
+  hosted test showed the startup ruler and layout manager discarded, a
+  second ruler installed on open, and the window outliving its
+  controller. After the change, those checks passed, and all 198 hosted
+  tests passed on Intel. The analyzer's destructor read and cursor image
+  leak are gone. One finding is deferred: the editor's text system still
+  outlives a disposable editor, logged as
+  [a new bug](DiscoveredBugs.md#mush-editor-text-system-outlives-a-disposable-editor)
+  and marked as a strict expected failure. Compared with batch 174, the
+  fresh universal Debug test build removed the two `MUSHTextEditor.m`
+  loader lines. It left 143 Atlantis, 692 Lemuria and five other warning
+  lines. Captures are under `/tmp/atlantis-batch175.DFM6li`.
+- Next: the two items [queued at the end of increment 5](WarningResolutionWorkplan.md#queued-at-the-end-of-increment-5),
+  then the end-of-increment check-in.
+
+## Warning suppressions
+
+Each suppression follows the
+[suppression rule](WarningResolutionWorkplan.md#review-and-verification-rules)
+and is not counted as resolved.
+
+| Site | Warning | Reason and removal condition |
+| --- | --- | --- |
+| `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
+
+## Batch 174 checkpoint
+
 - [Batch 174](WarningResolutionArchive.md#batch-174-shared-url-shortener)
   replaces the three `shrinkURL:` copies with the shared
   `Misc/RDURLShortener` helper. It requests TinyURL over HTTPS with a
@@ -16,18 +46,6 @@
   universal Debug test build removed twelve lines across the three
   copies. It left 145 Atlantis, 692 Lemuria and five other warning
   lines. Captures are under `/tmp/atlantis-batch174.3pX2wb`.
-- Next: the MUSH Text Editor reduced plan, then the two items queued at
-  the end of increment 5.
-
-## Warning suppressions
-
-Each suppression follows the
-[suppression rule](WarningResolutionWorkplan.md#review-and-verification-rules)
-and is not counted as resolved.
-
-| Site | Warning | Reason and removal condition |
-| --- | --- | --- |
-| `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
 
 ## Batch 173 checkpoint
 

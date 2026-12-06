@@ -6,6 +6,71 @@ import XCTest
 
 @MainActor
 final class ApplicationSmokeTests: XCTestCase {
+    /// A disposable MUSH Text Editor keeps the ruler and layout manager
+    /// created while its nib loads, converts text, and releases its window,
+    /// ruler and layout manager once its autorelease pool drains.
+    func testMUSHTextEditorKeepsStartupObjectsAndReleasesThem() throws {
+        try XCTSkipUnless(RDAtlantisHasProfile() && ProcessInfo.processInfo.environment["ATLANTIS_SMOKE_PROFILE"] != nil,
+                          "Run with Tests/Smoke/run.py and a disposable profile")
+        final class WeakRefs {
+            weak var editor: NSWindowController?
+            weak var window: NSWindow?
+            weak var startupRuler: NSView?
+            weak var startupLayout: NSLayoutManager?
+        }
+        let refs = WeakRefs()
+        var failure: Error?
+        autoreleasepool { MainActor.assumeIsolated { do {
+            let type = try XCTUnwrap(NSClassFromString("MUSHTextEditor") as? NSObject.Type)
+            let editor = try XCTUnwrap(type.init() as? NSWindowController)
+            refs.editor = editor
+            refs.window = editor.window
+            let startupRuler = editor.value(forKey: "rdRuler") as? NSView
+            let startupLayout = editor.value(forKey: "rdLayoutManager") as? NSLayoutManager
+            refs.startupRuler = startupRuler
+            refs.startupLayout = startupLayout
+            XCTAssertNotNil(startupRuler, "The ruler created while the nib loads is kept")
+            XCTAssertNotNil(startupLayout, "The layout manager created while the nib loads is kept")
+
+            let preferences = RDAtlantisWorldPreferences()
+            preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+            let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil,
+                                                              withBasePath: "MUSH editor fixture \(UUID())"))
+            defer { world.closeAndRemove() }
+            editor.perform(NSSelectorFromString("setupForWorld:"), with: world)
+            XCTAssertTrue(editor.value(forKey: "rdRuler") as? NSView === startupRuler,
+                          "Opening reuses the startup ruler")
+            XCTAssertTrue(editor.value(forKey: "rdLayoutManager") as? NSLayoutManager === startupLayout,
+                          "Opening reuses the startup layout manager")
+            let scroll = try XCTUnwrap((editor.value(forKey: "rdEditorView") as? NSTextView)?.enclosingScrollView)
+            XCTAssertTrue(scroll.horizontalRulerView === startupRuler)
+
+            let view = try XCTUnwrap(editor.value(forKey: "rdEditorView") as? NSTextView)
+            view.insertText("Draft text", replacementRange: NSRange(location: 0, length: 0))
+            editor.perform(NSSelectorFromString("doConversion:"), with: nil)
+            let source = try XCTUnwrap(editor.value(forKey: "rdSourceView") as? NSTextView)
+            XCTAssertTrue(source.string.contains("Draft text"), source.string)
+
+            editor.perform(NSSelectorFromString("setupForWorld:"), with: nil)
+            XCTAssertTrue(editor.value(forKey: "rdRuler") as? NSView === startupRuler,
+                          "Reopening keeps the same ruler")
+            editor.window?.close()
+        } catch { failure = error } } }
+        if let failure { throw failure }
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2))
+
+        XCTAssertNil(refs.editor, "The editor outlived its autorelease pool")
+        XCTAssertNil(refs.window, "The editor window outlived its controller")
+        XCTAssertNil(refs.startupRuler, "The startup ruler outlived the editor")
+        // Replacing the nib's layout manager leaves the editor's text view,
+        // storage, container and layout manager alive. Deferred; see
+        // DiscoveredBugs.md, "MUSH editor text system outlives a disposable
+        // editor".
+        XCTExpectFailure("The editor's text system outlives the editor", strict: true) {
+            XCTAssertNil(refs.startupLayout, "The startup layout manager outlived the editor")
+        }
+    }
+
     func testMUSHEditorPastesStyledTextAndUndoesReplacement() throws {
         try XCTSkipUnless(RDAtlantisHasProfile() && ProcessInfo.processInfo.environment["ATLANTIS_SMOKE_PROFILE"] != nil,
                           "Run with Tests/Smoke/run.py and a disposable profile")

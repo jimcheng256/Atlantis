@@ -19,28 +19,31 @@
 - (NSString *) editorAsMUSHText;
 @end
 
-@implementation MUSHTextEditor
+@implementation MUSHTextEditor {
+    NSArray *_rdNibObjects;
+}
 
 - (id) init
 {
     self = [super init];
     if (self) {
-        [NSBundle loadNibNamed:@"MUSHTextEditor" owner:self];
-        _rdWorld = nil;
-        _rdFont = nil;
-        _rdRuler = nil;
-        _rdLayoutManager = nil;
-        
+        // awakeFromNib sets up the font, ruler and layout manager while the
+        // nib loads. Keep them and the nib's top-level objects until dealloc.
+        NSArray *topLevelObjects = nil;
+        if ([[NSBundle mainBundle] loadNibNamed:@"MUSHTextEditor" owner:self topLevelObjects:&topLevelObjects])
+            _rdNibObjects = [topLevelObjects retain];
     }
     return self;
 }
 
 - (void) dealloc
 {
-    [super dealloc];
     [_rdWorld release];
+    [_rdFont release];
     [_rdLayoutManager release];
     [_rdRuler release];
+    [_rdNibObjects release];
+    [super dealloc];
 }
 
 - (void) awakeFromNib

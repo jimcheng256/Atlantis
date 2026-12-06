@@ -70,7 +70,7 @@
             NSRectFillUsingOperation(imgRect, NSCompositingOperationSourceAtop);
             [iBeamImg unlockFocus];
             _rdBaseCursor = [[NSCursor alloc] initWithImage:iBeamImg hotSpot:[iBeam hotSpot]];
-//            [iBeamImg release];
+            [iBeamImg release];
         }
         [[self enclosingScrollView] setDocumentCursor:_rdBaseCursor];
         [self addCursorRect:[self visibleRect] cursor:_rdBaseCursor];

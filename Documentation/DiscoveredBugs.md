@@ -34,6 +34,33 @@ Reopening for another world releases the previous reference. Preserve the
 current draft behavior while repairing ownership. See the
 [evidence and proposed repair plan](WarningResolutionHandoff.md#mush-text-editor-ownership-review).
 
+**Fixed in [batch 175](WarningResolutionArchive.md#batch-175-mush-text-editor-ownership)**
+under the reduced plan. `init` keeps the objects `awakeFromNib` creates,
+`dealloc` releases the font and calls `[super dealloc]` last, and the nib
+loader keeps balanced top-level objects. The hosted weak-reference test
+failed on the old code and passes after the fix. The static analyzer no
+longer reports the destructor read. The retained world is unchanged. A
+remaining text system leak is logged
+[separately](#mush-editor-text-system-outlives-a-disposable-editor).
+
+## MUSH editor text system outlives a disposable editor
+
+No GitHub issue yet.
+
+`MUSHTextEditor setupForWorld:` replaces the nib's layout manager with an
+`RDMonospaceLayoutManager` through `replaceLayoutManager:`. After
+[batch 175](WarningResolutionArchive.md#batch-175-mush-text-editor-ownership),
+a disposable editor releases its controller, window and ruler. Its text
+view, text storage, text container and layout manager stay alive after the
+autorelease pool drains. They most likely keep each other alive after the
+replacement, because the text view no longer owns the text system. The app
+creates one shared editor that lives until quit, so this leaks only in
+tests and has no user-visible effect. It is deferred under the
+[triage rule](WarningResolutionWorkplan.md#review-and-verification-rules).
+`testMUSHTextEditorKeepsStartupObjectsAndReleasesThem` marks the layout
+manager check as a strict expected failure, so it reports when the leak
+is fixed.
+
 ## MUSH editor cursor rebuild leaks its copied image
 
 `RDMUSHTextView.recolorCursor` copies the I-beam cursor image and passes it
@@ -43,6 +70,11 @@ Cursor replacement and view destruction release the cursor, leaving the
 image's extra reference outstanding. The
 [repair plan](WarningResolutionHandoff.md#proposed-mush-editor-repair-plan)
 calls for a separate repair and allocation tracking across repeated rebuilds.
+
+**Fixed in [batch 175](WarningResolutionArchive.md#batch-175-mush-text-editor-ownership).**
+`recolorCursor` releases the copied image after creating the cursor. The
+static analyzer no longer reports the leak. Under the reduced plan,
+allocation tracking across rebuilds was skipped.
 
 ## Relative log paths create directories at the filesystem root
 

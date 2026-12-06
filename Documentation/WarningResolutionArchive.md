@@ -3338,4 +3338,37 @@ matches the old escaping byte for byte. A second test extracts
 `ATLANTIS_URL_FILTER_TEST_SOURCE` to run it against an older revision.
 Run both with
 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 -m unittest -v Tests/WarningResolution/test_url_shortening.py`.
-See the [handoff](WarningResolutionHandoff.md#resume-here).
+See the [handoff](WarningResolutionHandoff.md#batch-174-checkpoint).
+
+### Batch 175, MUSH Text Editor ownership
+
+This batch implements the owner's reduced plan for `Misc/MUSHTextEditor.m`:
+
+- `init` loads the nib with `loadNibNamed:owner:topLevelObjects:` and
+  keeps the top-level objects until `dealloc`. It no longer clears the
+  font, ruler and layout manager that `awakeFromNib` creates, so the
+  first open reuses them instead of installing a second ruler.
+- `dealloc` releases the world, font, layout manager, ruler and nib
+  objects, then calls `[super dealloc]` last.
+- `RDMUSHTextView recolorCursor` releases its copied I-beam image.
+
+`testMUSHTextEditorKeepsStartupObjectsAndReleasesThem` creates a
+disposable editor and opens it for a temporary world. It converts draft
+text, reopens, closes, and checks weak references after the autorelease
+pool drains. The old code failed the startup-object, ruler-reuse and
+window-release checks. After the change, the controller, window and
+startup ruler are released.
+
+The editor's text view, storage, container and layout manager still
+outlive a disposable editor. This is
+[logged and deferred](DiscoveredBugs.md#mush-editor-text-system-outlives-a-disposable-editor),
+and the layout manager check is a strict expected failure. The first
+version of the test also used a bare `RDAtlantisWorldInstance`, whose
+teardown raised on a nil base path. The test now uses the temporary-world
+fixture.
+
+An x86_64 analyzer run before and after the change confirmed that the
+`_rdWorld` read after deallocation and the `iBeamImg` leak are gone.
+Only the existing dead-store reports remain in these files. As the
+reduced plan allows, AddressSanitizer and Instruments tracing were
+skipped. See the [handoff](WarningResolutionHandoff.md#resume-here).
