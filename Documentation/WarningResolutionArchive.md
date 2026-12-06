@@ -3443,3 +3443,14 @@ macOS 13.0: `ActionConf_ClearSpawn`, `ActionConf_FocusSpawn`,
 all nine files. Afterward, all nine compiled without warnings to nibs
 byte-identical to the 10.13 variants the app loaded before. See the
 [handoff](WarningResolutionHandoff.md#batch-178-checkpoint).
+
+### Batch 179, event condition configuration views
+
+The seven condition configuration XIBs in `Event System/Conditions` now
+target macOS 13.0: `CondConf_Collection`, `CondConf_LineClass`,
+`CondConf_Negate`, `CondConf_StringMatch`, `CondConf_Timer`,
+`CondConf_VariableMatch` and `CondConf_ViewName`, all previously 10.7.
+Before the edit, both XIB test assertions failed for all seven files.
+Afterward, all seven compiled without warnings to nibs byte-identical
+to the 10.13 variants the app loaded before. See the
+[handoff](WarningResolutionHandoff.md#resume-here).

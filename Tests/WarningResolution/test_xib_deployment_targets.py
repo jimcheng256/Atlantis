@@ -42,6 +42,14 @@ MIGRATED = {
     "Event System/Actions/ActionConf_SendText.xib": {"deployment": "1080"},
     "Event System/Actions/ActionConf_SpawnPrefix.xib": {"deployment": "1070"},
     "Event System/Actions/ActionConf_TextSpawn.xib": {"deployment": "1070"},
+    # Batch 179, event condition configuration views.
+    "Event System/Conditions/CondConf_Collection.xib": {"deployment": "1070"},
+    "Event System/Conditions/CondConf_LineClass.xib": {"deployment": "1070"},
+    "Event System/Conditions/CondConf_Negate.xib": {"deployment": "1070"},
+    "Event System/Conditions/CondConf_StringMatch.xib": {"deployment": "1070"},
+    "Event System/Conditions/CondConf_Timer.xib": {"deployment": "1070"},
+    "Event System/Conditions/CondConf_VariableMatch.xib": {"deployment": "1070"},
+    "Event System/Conditions/CondConf_ViewName.xib": {"deployment": "1070"},
 }
 
 PROBE = r'''
