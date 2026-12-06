@@ -4,14 +4,45 @@ import XCTest
 
 @MainActor
 final class ConnectionCharacterizationTests: XCTestCase {
-    func testLeadingOutboundIACIsPassedThroughUnescaped() throws {
-        // #23: a leading IAC avoids the invalid copy length but is still sent only once.
-        let world = NegotiationWorld()
-        let filter = try XCTUnwrap(RDTelnetFilter(world: world))
-        let bytes = Data([255, 97, 98])
-        let data = NSMutableData(data: bytes)
+    func testOutboundIACIsDoubled() throws {
+        // #23: telnet sends a 0xFF data byte as IAC IAC.
+        let cases: [(input: [UInt8], expected: [UInt8])] = [
+            ([], []),
+            ([97, 98, 99], [97, 98, 99]),
+            ([255, 97, 98], [255, 255, 97, 98]),
+            ([255, 255, 97], [255, 255, 255, 255, 97]),
+            // These raised NSMallocException before the copy length was fixed.
+            ([97, 98, 255], [97, 98, 255, 255]),
+            ([97, 98, 255, 99], [97, 98, 255, 255, 99]),
+            ([97, 255, 255, 98, 255], [97, 255, 255, 255, 255, 98, 255, 255]),
+            ([255, 255, 255], [255, 255, 255, 255, 255, 255]),
+        ]
+        for (input, expected) in cases {
+            XCTAssertEqual(try filteredOutput(input), Data(expected), "input \(input)")
+        }
+    }
+
+    func testWindows1251CommandSendsEscapedIAC() async throws {
+        try requireDisposableProfile()
+        // #23: "я" is 0xFF in Windows-1251.
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture, configure: { preferences in
+            preferences.setPreference(String.Encoding.windowsCP1251.rawValue, forKey: "atlantis.encoding", withCharacter: nil)
+        })
+        defer { closeWorld(world) }
+        try await connect(world, to: fixture, at: 0)
+        world.send("abя")
+        let expected = Data([97, 98, 255, 255, 13, 10])
+        try await waitFor("escaped command bytes") { fixture.received[0].count >= expected.count }
+        XCTAssertEqual(fixture.received[0], expected)
+    }
+
+    private func filteredOutput(_ bytes: [UInt8]) throws -> Data {
+        let filter = try XCTUnwrap(RDTelnetFilter(world: NegotiationWorld()))
+        let data = NSMutableData(data: Data(bytes))
         filter.filterOutput(data)
-        XCTAssertEqual(data as Data, bytes)
+        return data as Data
     }
 
     func testTelnetDropsPartialNegotiationAndDisplaysItsContinuation() throws {

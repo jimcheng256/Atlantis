@@ -14,7 +14,7 @@ by comparing exact bytes.
 | Batch | Issues | Status |
 | --- | --- | --- |
 | 0. Fixture server and characterization | | Complete |
-| 1. Outgoing IAC escaping | [#23](https://github.com/jimcheng256/Atlantis/issues/23) | Not started |
+| 1. Outgoing IAC escaping | [#23](https://github.com/jimcheng256/Atlantis/issues/23) | Complete, not merged |
 | 2. Telnet state across reads | [#26](https://github.com/jimcheng256/Atlantis/issues/26) | Not started |
 | 3. MCCP teardown | [#27](https://github.com/jimcheng256/Atlantis/issues/27) | Not started |
 | 4. HTTP CONNECT request and response | [#29](https://github.com/jimcheng256/Atlantis/issues/29), [#9](https://github.com/jimcheng256/Atlantis/issues/9) | Not started |
@@ -63,15 +63,14 @@ TCP can coalesce writes. Use direct calls with one `NSMutableData` per
 read for exact split positions and the live fixture for end-to-end checks.
 
 [ConnectionCharacterizationTests](../Tests/AtlantisTests/ConnectionCharacterizationTests.swift)
-records a leading outbound IAC sent unescaped, the lost reply and
+records the lost reply and
 stray option byte after a split telnet negotiation, output and disconnect
 behavior for an unfinished MCCP stream, exact legacy CONNECT and
 plaintext login bytes, stale IRE login
 bytes on a replacement connection, and the order of sends across two
 `/wait` ticks. [NetworkPreferencesTests](../Tests/AtlantisTests/NetworkPreferencesTests.swift)
-records the stored proxy type 4 behavior. Batch 1 adds the crashing
-outbound IAC case and batch 4 adds the crashing partial CONNECT response
-cases alongside their fixes.
+records the stored proxy type 4 behavior. Batch 4 adds the crashing
+partial CONNECT response cases alongside its fix.
 
 Verified on 2026-12-06 with Xcode 26.6. The Debug build compiled for
 arm64 and x86_64 with no Atlantis compiler warnings. All 12 focused
@@ -92,6 +91,21 @@ Compare exact output bytes for empty input, input without 0xFF, and a
 leading, trailing and repeated 0xFF. Then send `abя` from a Windows-1251
 world to the fixture and check that it receives `61 62 FF FF` followed
 by the world's line ending.
+
+Done. `filterOutput:` now copies the bytes before each 0xFF with the
+correct length and sends each 0xFF as `IAC IAC`, and `findCharInBlock`
+stops at the end of its buffer. `testOutboundIACIsDoubled` covers empty
+input, no 0xFF, and leading, trailing, middle and repeated 0xFF bytes;
+the cases after the first byte raised `NSMallocException` before the
+fix. `testWindows1251CommandSendsEscapedIAC` sends `abя` from a
+Windows-1251 world and checks the fixture receives `61 62 FF FF 0D 0A`.
+Telnet negotiation replies are unaffected: they use `sendDataRaw:`,
+which skips the output filters, and NAWS already doubles 255 bytes.
+
+Verified on 2026-12-06 with Xcode 26.6. The fresh Debug build compiled
+for arm64 and x86_64 with no Atlantis compiler warnings. The disposable
+hosted smoke run on Intel ran 221 tests with one expected failure and
+no unexpected failures.
 
 ### 2. Telnet state across reads
 

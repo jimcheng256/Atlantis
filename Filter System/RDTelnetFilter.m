@@ -382,7 +382,7 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
     if (!ptr || !haystack)
         return NULL;
     
-    while (!result && (ptr <= (haystack + length))) {
+    while (!result && (ptr < (haystack + length))) {
         if (*ptr == needle) 
             result = ptr;
         else
@@ -404,14 +404,14 @@ const unsigned char * findCharInBlock(const unsigned char needle, const unsigned
         const unsigned char *ptr = findCharInBlock(IAC,scandata,length);
         const unsigned char *lastPtr = scandata;
         const unsigned char *endmark = scandata + length;
-        unsigned char tempchar = IAC;
-        
-        while (ptr && (ptr < endmark)) {
-            [finalData appendBytes:lastPtr length:(lastPtr - ptr)];
-            [finalData appendBytes:&tempchar length:1];
+        const unsigned char escapedIAC[2] = { IAC, IAC };
+
+        // Telnet sends a 0xFF data byte as IAC IAC.
+        while (ptr) {
+            [finalData appendBytes:lastPtr length:(ptr - lastPtr)];
+            [finalData appendBytes:escapedIAC length:2];
             lastPtr = ptr + 1;
-            if (ptr < endmark)
-                ptr = findCharInBlock(IAC,lastPtr,(endmark - lastPtr));
+            ptr = findCharInBlock(IAC,lastPtr,(endmark - lastPtr));
         }
         [finalData appendBytes:lastPtr length:(endmark - lastPtr)];
         [realData setLength:0];
