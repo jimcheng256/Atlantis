@@ -29,7 +29,7 @@ and an explicit file write. Read with an `NSKeyedUnarchiver` whose
 Keep the existing keyed-archive format byte-compatible, and report
 decoding and write errors where the old call ignored them.
 Do not describe this replacement as resolving
-[secure coding for archives](DiscoveredBugs.md#adopt-secure-coding-for-archives),
+[secure coding for archives](https://github.com/jimcheng256/Atlantis/issues/36),
 which stays open and deferred.
 
 ## Review and verification rules
@@ -45,7 +45,7 @@ which stays open and deferred.
   only what is needed to avoid a user-visible exception from a nil
   dereference, data loss, or undefined behavior such as a use-after-free.
   Log other defects, such as known reference leaks, in
-  [DiscoveredBugs.md](DiscoveredBugs.md) and defer them, especially when
+  [GitHub issues](https://github.com/jimcheng256/Atlantis/issues) and defer them, especially when
   fixing them would be a heavy change or make the commit hard to review.
   This branch fixes compiler warnings and deprecated usage. It does not
   rework architecture.
@@ -62,7 +62,7 @@ which stays open and deferred.
   suppression an inline comment that says why the call stays and what
   would allow removing it. Never suppress warnings across a whole file,
   target or build setting. Record each suppression in the
-  [warning suppressions](DiscoveredBugs.md#warning-suppressions) register
+  [warning suppressions](WarningSuppressions.md) register
   so it is not counted as resolved without review.
 - For every substantive change, express the focused behavior probes as
   standalone unit tests under `Tests/WarningResolution` and keep them in version
@@ -159,8 +159,7 @@ at `c722a67`.
 ### Pending fixes that overlap warning batches
 
 The links below were checked against the batch 88 diagnostics and the
-rebased source. GitHub listed all 47 issues linked from the
-[discovered bugs list](DiscoveredBugs.md) as open on 2026-11-29.
+rebased source. GitHub listed all 47 linked issues as open on 2026-11-29.
 Before editing, confirm the diagnostic in a fresh capture. Bring any
 proposed behavior change to review under the rules above.
 
@@ -168,7 +167,7 @@ proposed behavior change to review under the rules above.
 | --- | --- |
 | Increment 5, world archives | [Batch 167](WarningResolutionArchive.md#batch-167-profile-archives) moved hotkeys, toolbar events and global settings to `RDAtlantisReadArchive` and `RDAtlantisWriteArchive`. [Batch 168](WarningResolutionArchive.md#batch-168-world-archive-writers) completed the three world writers in `Worlds/WorldCollection.m`. Batch 106 replaced the deprecated startup reader and added [world root validation](FixedBugs.md#validate-world-archive-roots-before-startup-sorting). Use its legacy compatibility fixtures for the remaining world writers. Handle hotkeys, toolbar events, and global settings with their own archive fixtures. Apply the [interim replacement](#non-goal-secure-coding-for-archives) with secure coding off. Verify that existing archives load and that rewritten files decode with the legacy reader. |
 | Increment 5, MUSH pasteboard | Completed in [batch 169](WarningResolutionArchive.md#batch-169-mush-clipboard-format). Approved 2026-12-05: copy writes a keyed archive with secure coding off under a new private type, `net.riverdark.atlantis.attributed-text`, plus the plain-text copy, and stops writing `RDTextType`. Paste reads the new type first, then legacy `RDTextType` through `NSUnarchiver`, because Lemuria's output view and older Atlantis builds still write it. Then paste falls back to the default. The reader rejects data that fails to decode or is not an `NSAttributedString`. RTF was rejected because it drops `RDAnsiForegroundColor`, `RDAnsiBackgroundColor` and `RDAnsiInverseToggle`. Older builds paste plain text from the new type. Verify that every attribute round-trips, that legacy `RDTextType` fixtures still paste, and that malformed data is rejected. The legacy `NSUnarchiver` call stays until Lemuria stops writing the old format. Suppress its deprecation warning under the [suppression rule](#review-and-verification-rules), with an inline comment naming Lemuria's `RDTextView` copy as the reason. |
-| Increment 5, outgoing URL shortening | Completed in [batch 174](WarningResolutionArchive.md#batch-174-shared-url-shortener). Decided 2026-12-05: give the outgoing filter, the input view and the Shrink URL action one shared shortening helper. It encodes with `NSURLComponents`, fetches TinyURL over HTTPS with `NSURLSession` and a short timeout, and accepts only a 200 response whose body is an `https://tinyurl.com/` URL. Otherwise it leaves the original text unchanged. It fixes the leaked results. A probe confirmed that today a failed request yields an empty string, which silently removes the URL from the outgoing command. Limit outgoing detection to `http://`, `https://` and bare `www.` text, matching the incoming allowlist, so softcode and other text containing `://` is no longer rewritten. The separate [end-of-command fix](#queued-at-the-end-of-increment-5) is queued for the end of the increment. The request still blocks until the timeout, and asynchronous submission stays with [autoshrink review](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting). Use controlled responses for success, invalid bodies, HTTP errors and timeouts, and check the resulting command text. |
+| Increment 5, outgoing URL shortening | Completed in [batch 174](WarningResolutionArchive.md#batch-174-shared-url-shortener). Decided 2026-12-05: give the outgoing filter, the input view and the Shrink URL action one shared shortening helper. It encodes with `NSURLComponents`, fetches TinyURL over HTTPS with `NSURLSession` and a short timeout, and accepts only a 200 response whose body is an `https://tinyurl.com/` URL. Otherwise it leaves the original text unchanged. It fixes the leaked results. A probe confirmed that today a failed request yields an empty string, which silently removes the URL from the outgoing command. Limit outgoing detection to `http://`, `https://` and bare `www.` text, matching the incoming allowlist, so softcode and other text containing `://` is no longer rewritten. The separate [end-of-command fix](#queued-at-the-end-of-increment-5) is queued for the end of the increment. The request still blocks until the timeout, and asynchronous submission stays with [autoshrink review](https://github.com/jimcheng256/Atlantis/issues/11). Use controlled responses for success, invalid bodies, HTTP errors and timeouts, and check the resulting command text. |
 | Increment 5, Address Book confirmation sheets | Completed in [batch 166](WarningResolutionArchive.md#batch-166-address-book-confirmation-sheets) under the [interim decision](WarningResolutionHandoff.md#decision-cancel-pending-confirmations-on-collection-replacement) recorded ahead of a planned refactor. Collection replacement cancels a pending sheet with the No result, and the completion handler retains its record. The decision records the removal paths it does not cover. |
 | Increment 5, toolbar icon picker | Completed in [batch 170](WarningResolutionArchive.md#batch-170-toolbar-icon-picker). Decided 2026-12-05: fix [invalid icon files](FixedBugs.md#preserve-the-toolbar-icon-when-a-selected-file-is-invalid) in the same batch as the open-panel migration. Replace `runModalForDirectory:file:`, `directory` and `filename` with `directoryURL`, `runModal` and `URL`. Accept a selected file only if it decodes as a valid image. Otherwise keep the current icon and the last successful directory, and beep. Add a hosted test that selects a valid image and then a non-image file. |
 | Increment 5, Sparkle updater | Completed in [batch 171](WarningResolutionArchive.md#batch-171-sparkle-update-feed). Decided 2026-12-05: disable the update feed on this fork. Replace the deprecated `SUUpdater` calls in `Core/RDAtlantisMainController.m` and remove `SUFeedURL` and `SUPublicEDKey` from `Info.plist`, so fork builds never check the original Atlantis feed or install an upstream release. Don't start an updater. Keep the Check for Updates menu item, and have it show an informational alert instead: this is a pre-production fork, and there is currently no pre-packaged distribution apart from building the project from source. Verify that launch never contacts the feed, with or without `--profile-directory`, and that the menu item shows the alert. Check the built app bundle's `Info.plist` for the removed keys. Keep `Sparkle.framework` linked unless removing it is reviewed as its own packaging change. A fork feed and signing setup is tracked in [#65](https://github.com/jimcheng256/Atlantis/issues/65). |
@@ -177,30 +176,30 @@ proposed behavior change to review under the rules above.
 | Increment 5, MUSH Text Editor nib loading | Completed in [batch 175](WarningResolutionArchive.md#batch-175-mush-text-editor-ownership), with the text system leak deferred. [Startup leaks and destructor reads](FixedBugs.md#mush-text-editor-loses-startup-objects-and-reads-ivars-after-deallocation) and the [cursor image leak](FixedBugs.md#mush-editor-cursor-rebuild-leaks-its-copied-image) have a [repair plan](WarningResolutionHandoff.md#proposed-mush-editor-repair-plan). The owner approved its reduced single-batch form on 2026-12-05: hosted weak-reference tests, the `init`, `dealloc` and cursor fixes, and then the loader migration. |
 
 [Batch 92](WarningResolutionArchive.md#batch-92-date-expansion) completed the
-`NSCalendarDate` portion of the [API review](DiscoveredBugs.md#replace-deprecated-apis-found-in-the-review).
+`NSCalendarDate` portion of the [API review](https://github.com/jimcheng256/Atlantis/issues/38).
 Consult its date expansion fixtures if future
-[script argument handling](DiscoveredBugs.md#keep-mud-output-out-of-script-source)
+[script argument handling](https://github.com/jimcheng256/Atlantis/issues/24)
 changes which callers still use expansion.
 
 The API review's obsolete certificate message belongs with
-[direct TLS trust](DiscoveredBugs.md#review-certificate-trust-for-direct-tls-connections).
+[direct TLS trust](https://github.com/jimcheng256/Atlantis/issues/13).
 The batch 88 log records no diagnostic for the message itself.
 
 The remaining increment 4 editor-selection diagnostics concern AppKit
-callback and selection state. [Event initialization](DiscoveredBugs.md#event-creation-skips-initialization-and-loses-the-world-idle-default)
+callback and selection state. [Event initialization](https://github.com/jimcheng256/Atlantis/issues/12)
 concerns subclass defaults and ownership during object creation. Use the
 linked hosted probe when a future picker change touches those creation
-paths. The configured [hotkey registration bug](DiscoveredBugs.md#configured-global-hotkeys-ignore-registration-failures-and-lack-names)
+paths. The configured [hotkey registration bug](https://github.com/jimcheng256/Atlantis/issues/7)
 is still open after batch 84 fixed scripted registration. Consult it if
 increment 5 changes registration behavior in the shared hotkey center.
-The [MCP session-key issue](DiscoveredBugs.md#generate-unguessable-mcp-session-keys)
+The [MCP session-key issue](https://github.com/jimcheng256/Atlantis/issues/28)
 touches authorization. The deferred MCP editor warning calls for window
 lifecycle and ownership coverage.
 
 The completed Address Book and Event Editor teardown fixes, Toolbar
 Search callback fix, and scripted hotkey initializer fix are recorded in
-the [discovered bugs list](DiscoveredBugs.md). The other open findings
-remain tracked there. Revisit them if a warning batch changes the same
+[Fixed bugs](FixedBugs.md). The other open findings are
+[GitHub issues](https://github.com/jimcheng256/Atlantis/issues). Revisit them if a warning batch changes the same
 behavior or API contract.
 
 ## Between-increment gate

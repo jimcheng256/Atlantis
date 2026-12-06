@@ -139,7 +139,7 @@ The plain-text type migration was completed in
 - [Batch 153](#batch-153-mcp-local-editor-loader) completed the loader
   and unused-result cleanup and kept the existing lifetime, which is not
   sound. The ownership change is proposed in
-  [Discovered Bugs](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
+  [#78](https://github.com/jimcheng256/Atlantis/issues/78).
 
 ## Third-increment batches
 
@@ -388,8 +388,8 @@ This also prevents the event removal path from truncating a wide row to
 another event. A missing or invalid condition mode leaves the existing
 mode intact.
 
-The separate object initialization bug is recorded in
-[Discovered bugs](DiscoveredBugs.md#event-creation-skips-initialization-and-loses-the-world-idle-default)
+The separate object initialization bug is tracked in
+[#12](https://github.com/jimcheng256/Atlantis/issues/12)
 for follow-up outside warning resolution.
 
 ```sh
@@ -744,7 +744,7 @@ including Off, On, Mixed, a wide value, and disabled inheritance. It
 failed on the original save and passes after the change.
 
 Certificate trust for direct TLS is tracked as
-[separate work](DiscoveredBugs.md#review-certificate-trust-for-direct-tls-connections).
+[separate work](https://github.com/jimcheng256/Atlantis/issues/13).
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
@@ -795,7 +795,7 @@ cases, including explicit zero and a missing version with other
 settings present.
 
 Future investigation of old preference formats and a possible reset
-prompt is tracked in [Discovered Bugs](DiscoveredBugs.md#investigate-the-zero-version-startup-preferences-reset).
+prompt is tracked in [#14](https://github.com/jimcheng256/Atlantis/issues/14).
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
@@ -838,7 +838,7 @@ including the existing zero result without a live instance and the lack
 of a saved preference lookup.
 
 The unreachable saved world-weight fallback is tracked
-[for later investigation](DiscoveredBugs.md#investigate-the-unreachable-saved-view-weight-fallback).
+[for later investigation](https://github.com/jimcheng256/Atlantis/issues/15).
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
@@ -967,7 +967,7 @@ checks the restored and saved tags. A synthetic tag of 2³² + 2
 previously aliased the `ansi()` format at all three sites. The revised
 paths carry the full tag, so it follows the existing unknown-tag
 dispatch. The palette lookup and
-[export color behavior](DiscoveredBugs.md#preserve-color-across-mush-ansi-function-export-runs)
+[export color behavior](https://github.com/jimcheng256/Atlantis/issues/17)
 are deferred together.
 
 ```sh
@@ -1042,7 +1042,7 @@ at `INT_MAX` before either multiplication or addition can overflow.
 The focused probe verifies command order, zero counts, UTF-16 offsets,
 the start of a synthetic wide scan and exact repeat-count boundaries.
 The baseline fails signed-overflow sanitization. Practical send limits
-and partial execution are [deferred](DiscoveredBugs.md#evaluate-stacked-command-send-limits-and-partial-execution).
+and partial execution are [deferred](https://github.com/jimcheng256/Atlantis/issues/18).
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
@@ -1097,8 +1097,8 @@ Batch 54 widens the AML parser's cursor to match Foundation's UTF-16
 range offsets. The focused probe verifies decoded text for valid tags
 and entities, plus advancement past a synthetic tag endpoint beyond
 2³². The baseline truncates that endpoint. The
-[unterminated-tag exception](DiscoveredBugs.md#handle-unterminated-aml-tags-without-throwing)
-and [status-text API contract](DiscoveredBugs.md#clarify-whether-the-spawn-status-text-api-accepts-aml)
+[unterminated-tag exception](https://github.com/jimcheng256/Atlantis/issues/20)
+and [status-text API contract](https://github.com/jimcheng256/Atlantis/issues/21)
 are separate follow-ups.
 
 ```sh
@@ -1134,7 +1134,7 @@ Batch 56 uses native-width prefix lengths in both Grab and FugueEdit.
 The focused probe verifies the existing range calculations for
 terminated, unterminated and prefix-only text and detects truncated
 prefix offsets beyond 2³². The
-[newline and read-boundary follow-up](DiscoveredBugs.md#review-newline-and-read-boundaries-in-grab-and-fugueedit)
+[newline and read-boundary follow-up](https://github.com/jimcheng256/Atlantis/issues/22)
 records the behavior preserved by this batch.
 
 ```sh
@@ -1196,7 +1196,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
   python3 Tests/WarningResolution/test_incoming_url_ranges.py -v
 ```
 
-The [outgoing autoshrink and rewriting review](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting)
+The [outgoing autoshrink and rewriting review](https://github.com/jimcheng256/Atlantis/issues/11)
 is deferred.
 
 The fresh universal Debug build matched the batch 58 diagnostics,
@@ -1260,7 +1260,7 @@ in `NSInteger`. The request stays capped at 4,999 bytes. The same
 focused probe passed on both revisions, exercising zero, an ordinary
 read, the full requested count, and `-1`. It checks exact payload bytes,
 the one-time login trigger, and the existing error disconnect message.
-The [HTTP proxy parser work](DiscoveredBugs.md#buffer-http-proxy-responses-and-resolve-the-legacy-proxy-type)
+The [HTTP proxy parser work](https://github.com/jimcheng256/Atlantis/issues/9)
 is deferred.
 
 ```sh
@@ -1522,7 +1522,7 @@ proxy type as `NSInteger`, matching the defaults API. The focused
 probe preserves the handling of values 0 through 4 and verifies that
 wide positive and negative values no longer alias the HTTP modes.
 The HTTP parser, legacy type 4, and proxy modernization remain
-[separate follow-ups](DiscoveredBugs.md#buffer-http-proxy-responses-and-resolve-the-legacy-proxy-type).
+[separate follow-ups](https://github.com/jimcheng256/Atlantis/issues/9).
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
@@ -1598,7 +1598,7 @@ The MUSH editor uses native-width AppKit tags and palette indexes
 through color selection, attributed-text metadata, and export. A
 missing palette color now reaches the existing `NSNotFound` checks
 intact, so the exporter retains its default foreground and background
-for that run. The [ANSI function run wrapper issue](DiscoveredBugs.md#preserve-color-across-mush-ansi-function-export-runs)
+for that run. The [ANSI function run wrapper issue](https://github.com/jimcheng256/Atlantis/issues/17)
 remains separate.
 
 The focused probe verifies actual palette lookup and picker dispatch
@@ -2334,7 +2334,7 @@ The two standalone tests passed at `271d20b` and after the edit. The
 removal test exercises both call sites with disposable files and checks
 that repeated deletion leaves neighboring file contents intact. The
 startup test covers the version and profile guard. The
-[startup reset policy review](DiscoveredBugs.md#investigate-the-zero-version-startup-preferences-reset)
+[startup reset policy review](https://github.com/jimcheng256/Atlantis/issues/14)
 remains a separate follow-up.
 
 ```sh
@@ -2595,8 +2595,8 @@ fixtures. Cancel, valid selection, and invalid selection produced the
 same results at `834a4c7` and after migration. The probe also verifies
 that a second Browse request is ignored while the sheet is open.
 
-The [decode failure](DiscoveredBugs.md#preserve-the-working-sound-when-a-selected-file-cannot-decode)
-and [format expansion](DiscoveredBugs.md#expand-play-sound-to-modern-audio-file-formats)
+The [decode failure](https://github.com/jimcheng256/Atlantis/issues/58)
+and [format expansion](https://github.com/jimcheng256/Atlantis/issues/59)
 are tracked independently.
 
 ```sh
@@ -2619,7 +2619,7 @@ The hosted baseline showed a detached view outliving its action and an
 open picker keeping the action alive after window close. The final
 hosted tests cover detached ownership, selection changes and confirmed
 removal in the Event Editor, and closing the editor with Browse open.
-The [shared action creation audit](DiscoveredBugs.md#event-creation-skips-initialization-and-loses-the-world-idle-default)
+The [shared action creation audit](https://github.com/jimcheng256/Atlantis/issues/12)
 remains separate.
 
 A fresh universal Debug build at `1fa4c35` removed the Sound action nib
@@ -2983,7 +2983,7 @@ Batch 154 adds tests only. It fills a world, a character and the global
 world with non-default values for every key the configuration tabs
 write, commits each editor without edits and compares every saved key.
 The tests record the
-[untouched commit rewrites](DiscoveredBugs.md#untouched-commits-rewrite-other-saved-preferences)
+[untouched commit rewrites](https://github.com/jimcheng256/Atlantis/issues/72)
 for review with the other stale preference editor writes. Batch 153
 remains paused. See the [handoff](WarningResolutionHandoff.md#batch-154-checkpoint).
 
@@ -3049,7 +3049,7 @@ initializer result explicitly and keeps the creation reference, which
 holds the editor open as before. Hosted tests record the editor's
 contents, Send response, Close and lifetime, including staying open
 after its world closes. The ownership change is proposed in
-[Discovered Bugs](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes).
+[#78](https://github.com/jimcheng256/Atlantis/issues/78).
 See the [handoff](WarningResolutionHandoff.md#batch-153-checkpoint).
 
 ### Batch 161, Address Book loader
@@ -3211,7 +3211,7 @@ reads the new type first through `RDAtlantisDecodeArchive`, which
 Then it reads legacy `RDTextType` data through `NSUnarchiver`, because
 Lemuria's `RDTextView` copy and earlier Atlantis builds still write it.
 Otherwise it falls back to the default paste. The legacy call is the
-effort's first [warning suppression](DiscoveredBugs.md#warning-suppressions).
+effort's first [warning suppression](WarningSuppressions.md).
 
 Malformed styled data, or a root that is not an attributed string,
 falls back to the plain-text copy. Before the change, a malformed
@@ -3325,7 +3325,7 @@ through an ephemeral `NSURLSession`. The request times out after five
 seconds, plus one second of grace if the session never calls back. The
 helper returns nil unless the response is a 200 whose trimmed body is
 one `https://tinyurl.com/` URL. Its result is autoreleased, which fixes
-the leaked results in [#33](DiscoveredBugs.md#fix-small-leaks-in-url-shortening-and-the-script-action).
+the leaked results in [#33](https://github.com/jimcheng256/Atlantis/issues/33).
 
 On nil, the outgoing filter sends the address as typed, and the menu
 item and the action beep without changing the input. Before, a failed
@@ -3368,7 +3368,7 @@ startup ruler are released.
 
 The editor's text view, storage, container and layout manager still
 outlive a disposable editor. This is
-[logged and deferred](DiscoveredBugs.md#mush-editor-text-system-outlives-a-disposable-editor),
+[logged and deferred](https://github.com/jimcheng256/Atlantis/issues/66),
 and the layout manager check is a strict expected failure. The first
 version of the test also used a bare `RDAtlantisWorldInstance`, whose
 teardown raised on a nil base path. The test now uses the temporary-world

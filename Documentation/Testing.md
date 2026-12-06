@@ -95,7 +95,7 @@ For example, `PartialLineMatchingTests` records
 [#62](https://github.com/jimcheng256/Atlantis/issues/62), and several
 `WorldDefaultsTests` record the stale preference writes in
 [#72](https://github.com/jimcheng256/Atlantis/issues/72). A test like
-this names the bug or the `DiscoveredBugs.md` entry it records. A fix
+this names the GitHub issue it records. A fix
 updates the matching assertions in the same commit, so the change in
 behavior shows in the diff.
 
@@ -187,7 +187,7 @@ Atlantis builds with no compiler warnings of its own. Lemuria still
 reports its own, and is planned for replacement. Keep the Atlantis
 count at zero. A warning that must stay needs the owner's approval and a
 narrow suppression recorded in the
-[warning suppressions register](DiscoveredBugs.md#warning-suppressions).
+[warning suppressions register](WarningSuppressions.md).
 
 Check the build log for warnings outside Lemuria:
 
@@ -208,9 +208,10 @@ For each bug fix or workplan batch:
    current behavior crashes, add the test with the fix.
 2. **Fix within scope.** Fix crashes, data loss and use-after-free that
    users can reach. Log other defects found along the way, such as
-   leaks, in [DiscoveredBugs.md](DiscoveredBugs.md) and defer them. If a
-   fix needs more than a small mechanical change, stop and consult the
-   owner before committing.
+   leaks, as
+   [GitHub issues](https://github.com/jimcheng256/Atlantis/issues) and
+   defer them. If a fix needs more than a small mechanical change, stop
+   and consult the owner before committing.
 3. **Build with no Atlantis warnings.**
 4. **Run the focused tests, then the full suite through the smoke
    runner.** Compare exact output where it matters: bytes sent to the
@@ -218,8 +219,9 @@ For each bug fix or workplan batch:
    depends on where a read splits, test every split position by calling
    the filter directly, and at least one split through the loopback
    fixture.
-5. **Update the documentation in the same commit:** the bug's
-   `DiscoveredBugs.md` entry, the workplan's status, any characterization
+5. **Update the documentation in the same commit:** a one- or
+   two-line entry in [Fixed bugs](FixedBugs.md) that links the issue,
+   the workplan's status, any characterization
    tests the fix changes, and any architecture document whose behavior,
    integration points or test commands changed. When files are added,
    moved or removed, update the Xcode project and run

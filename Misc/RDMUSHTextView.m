@@ -139,7 +139,7 @@
     if (data) {
         id string = nil;
         @try {
-            // Lemuria's RDTextView copy and Atlantis builds before batch 169
+            // Lemuria's RDTextView copy and Atlantis builds before commit 6a0b39f
             // still write NSArchiver data under RDTextType, and only the
             // deprecated NSUnarchiver reads it. Remove this reader once Lemuria
             // writes the keyed type.

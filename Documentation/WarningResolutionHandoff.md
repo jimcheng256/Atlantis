@@ -15,9 +15,9 @@
   diagnostics. Outside this workplan, it still reports Lemuria's 692
   warning lines and Lemuria's headermap warning, plus two
   `appintentsmetadataprocessor` lines from Xcode.
-- Follow-up work is tracked outside this record: open findings and the
-  [warning suppressions](DiscoveredBugs.md#warning-suppressions) in
-  [DiscoveredBugs.md](DiscoveredBugs.md), and raising the minimum macOS
+- Follow-up work is tracked outside this record: open findings in
+  [GitHub issues](https://github.com/jimcheng256/Atlantis/issues), the
+  [warning suppressions](WarningSuppressions.md) register, and raising the minimum macOS
   version in [#67](https://github.com/jimcheng256/Atlantis/issues/67).
 
 ## Increment 7 sign-off
@@ -295,7 +295,7 @@
   one bundle identifier and four hosted-test linker warnings, belong to
   increment 7. No increment 5 deprecation warnings remain. The
   suppressed legacy paste reader is listed under
-  [warning suppressions](DiscoveredBugs.md#warning-suppressions).
+  [warning suppressions](WarningSuppressions.md).
 - For the increment as a whole, the gate also built the increment 4
   end, `77271dc`, from an exported copy against the same Lemuria. That
   build had 495 Atlantis warning lines. Increment 5 removed 364 of them
@@ -359,7 +359,7 @@
   tests passed on Intel. The analyzer's destructor read and cursor image
   leak are gone. One finding is deferred: the editor's text system still
   outlives a disposable editor, logged as
-  [a new bug](DiscoveredBugs.md#mush-editor-text-system-outlives-a-disposable-editor)
+  [a new bug](https://github.com/jimcheng256/Atlantis/issues/66)
   under the lifecycle hardening umbrella
   ([#66](https://github.com/jimcheng256/Atlantis/issues/66)) and marked
   as a strict expected failure. Compared with batch 174, the
@@ -595,15 +595,14 @@
   release test failed before the change; all 183 hosted tests passed
   after it on Intel. The fresh universal Debug build had 203 Atlantis,
   692 Lemuria and 8 other warning lines, with exactly the two target
-  lines gone. Captures are under
-  `~/Developer/atlantis-captures/2026-12-05-batch161-addressbook-loader`.
+  lines gone.
 - The MCP editor ownership investigation is logged in
-  [Discovered Bugs](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes),
+  [#78](https://github.com/jimcheng256/Atlantis/issues/78),
   with three related entries: Send dropped while disconnected, closed
   worlds never deallocated, and the unretained output timer. They are
   deferred so that work stays on the increment goal.
 - Batches 155 to 160 complete the small fixes for the
-  [stale preference editor writes](DiscoveredBugs.md#world-configuration-tabs-write-stale-snapshots).
+  [stale preference editor writes](https://github.com/jimcheng256/Atlantis/issues/72).
   The RhostMUSH load is on hold. Draft loss on unrelated updates,
   implied spawn folders and character keepalive need the structural
   work in the [preference state plan](PreferenceStatePlan.md).
@@ -616,15 +615,13 @@
   the initializer result explicitly while keeping today's lifetime. Two
   hosted tests record the editor's contents, exact Send response, Close
   and lifetime; both passed before and after the change. The
-  [ownership change](DiscoveredBugs.md#mcp-local-editor-remains-open-when-its-world-closes)
+  [ownership change](https://github.com/jimcheng256/Atlantis/issues/78)
   is proposed for review. The baseline was Atlantis `a62310b` and
   Lemuria `67a9eba`. All 181 hosted tests passed on Intel. The fresh
   universal Debug build had 205 Atlantis, 692 Lemuria and 8 other
   warning lines; exactly the two target sites, once per architecture,
   are gone. Earlier site comparisons skipped paths containing spaces;
   rechecked with full paths, batches 155 to 160 had identical sites.
-  Captures are under
-  `~/Developer/atlantis-captures/2026-12-05-batch153-mcp-local-editor`.
 
 ## Batch 160 checkpoint
 
@@ -638,8 +635,7 @@
   failed before the change, and the two first-draft tests passed before
   and after. All 179 hosted tests passed on Intel afterward. The fresh
   universal Debug build had 209 Atlantis, 692 Lemuria and 8 other
-  warning lines, with the same Atlantis sites. Captures are under
-  `~/Developer/atlantis-captures/2026-12-05-batch160-adopt-removals`.
+  warning lines, with the same Atlantis sites.
 
 ## Batch 159 checkpoint
 
@@ -651,8 +647,7 @@
   Atlantis `b45b7b4` and Lemuria `67a9eba`. The two new tests failed
   before the change. All 177 hosted tests passed on Intel afterward.
   The fresh universal Debug build had 209 Atlantis, 692 Lemuria and 8
-  other warning lines, with the same Atlantis sites. Captures are under
-  `~/Developer/atlantis-captures/2026-12-05-batch159-tab-switch-commit`.
+  other warning lines, with the same Atlantis sites.
 
 ## Batch 158 checkpoint
 
@@ -664,8 +659,7 @@
   test crashed the host before the change with the original stack. All
   176 hosted tests passed on Intel afterward. The fresh universal Debug
   build had 209 Atlantis, 692 Lemuria and 8 other warning lines, with
-  the same Atlantis sites. Captures are under
-  `~/Developer/atlantis-captures/2026-12-05-batch158-addressbook-rebuild`.
+  the same Atlantis sites.
 
 ## Batch 157 checkpoint
 
@@ -682,8 +676,6 @@
   updated tests failed before the change. All 175 hosted tests passed
   on Intel afterward. The fresh universal Debug build had 209 Atlantis,
   692 Lemuria and 8 other warning lines, with the same Atlantis sites.
-  Captures are under
-  `~/Developer/atlantis-captures/2026-12-05-batch157-spawns-loader`.
 
 ## Batch 156 checkpoint
 
@@ -697,8 +689,7 @@
   change. All 175 hosted tests passed on Intel afterward. The fresh
   universal Debug build had 209 Atlantis, 692 Lemuria and 8 other
   warning lines by the batch 154 extraction, with the same Atlantis
-  sites. Captures are under
-  `~/Developer/atlantis-captures/2026-12-05-batch156-codepage-restore`.
+  sites.
 
 ## Batch 155 checkpoint
 
@@ -709,13 +700,12 @@
   preferred the world's encoding. The
   [codepage entry](FixedBugs.md#restore-saved-codepages-with-high-bit-ids)
   records the probe, and a separate entry records
-  [charset names that map to other identifiers](DiscoveredBugs.md#match-negotiated-charset-names-to-foundation-encodings).
+  [charset names that map to other identifiers](https://github.com/jimcheng256/Atlantis/issues/77).
   The baseline was Atlantis `538a1ad` and Lemuria `67a9eba`. The new
   loopback test failed four assertions before the change. All 174 hosted
   tests passed on Intel afterward. The fresh universal Debug build had
   209 Atlantis, 692 Lemuria and 8 other warning lines by the batch 154
-  extraction, with the same Atlantis sites. Captures are under
-  `~/Developer/atlantis-captures/2026-12-05-batch155-encoding-read`.
+  extraction, with the same Atlantis sites.
 
 ## Batch 154 checkpoint
 
@@ -723,18 +713,17 @@
   adds characterization tests only. They commit world, character and
   global configuration editors without edits and compare every saved
   key. They record the
-  [untouched commit rewrites](DiscoveredBugs.md#untouched-commits-rewrite-other-saved-preferences),
-  including the [RhostMUSH setting](DiscoveredBugs.md#world-formatting-never-restores-the-rhostmush-setting),
-  [implied spawn folders](DiscoveredBugs.md#spawns-saves-implied-parent-folders-as-spawn-records),
+  [untouched commit rewrites](https://github.com/jimcheng256/Atlantis/issues/72),
+  including the [RhostMUSH setting](https://github.com/jimcheng256/Atlantis/issues/74),
+  [implied spawn folders](https://github.com/jimcheng256/Atlantis/issues/75),
   [character main view settings](FixedBugs.md#spawns-loses-main-view-settings-without-a-spawn-dictionary)
-  and [character keepalive](DiscoveredBugs.md#character-editors-copy-inherited-keepalive-into-the-character).
+  and [character keepalive](https://github.com/jimcheng256/Atlantis/issues/76).
   The baseline was Atlantis `cf9f281` and Lemuria `67a9eba`. All 173
   hosted tests passed on Intel. The universal Debug `build` compiles no
   test sources, so its warnings are unchanged by construction. Its fresh
   log has 209 lines naming Atlantis paths, 692 naming Lemuria paths and
   8 others, using a plain `warning:` line extraction that differs from
-  the method behind the batch 152 counts. Captures are under
-  `~/Developer/atlantis-captures/2026-12-05-batch154-roundtrip`.
+  the method behind the batch 152 counts.
 
 ## Batch 152 checkpoint
 
@@ -804,7 +793,7 @@
 - [Batch 148](WarningResolutionArchive.md#batch-148-world-main-and-info-configuration)
   migrates the World Main and World Info nib loaders. Commit `b835d39`
   records two hosted tests showing
-  [world updates discarding unsaved Info edits](DiscoveredBugs.md#world-info-refresh-can-discard-unsaved-edits).
+  [world updates discarding unsaved Info edits](https://github.com/jimcheng256/Atlantis/issues/73).
   The behavior fix is deferred. All 153 hosted baseline tests passed at
   `/tmp/atlantis-batch148-characterization.ZKCovy`.
 - The loader baseline was Atlantis `b835d39` and Lemuria `67a9eba`.
@@ -833,7 +822,7 @@
 
 - [Batch 146](WarningResolutionArchive.md#batch-146-substitute-text-configuration)
   migrates the Substitute Text loader. A Foundation probe at `9406c22` reproduced an
-  [exception when the replacement field is untouched](DiscoveredBugs.md#handle-an-untouched-regex-replacement-field)
+  [exception when the replacement field is untouched](https://github.com/jimcheng256/Atlantis/issues/82)
   and a register matches. Explicitly empty replacements delete the
   matched text. Commit `1f14bcf` records the regression test and bug.
   The three standalone cases passed before and after migration. The
@@ -895,7 +884,7 @@
 - [Batch 142](WarningResolutionArchive.md#batch-142-complex-and-negated-condition-configuration)
   migrates the Complex and Negated Condition editors. Commit `7bdeef6`
   records the hosted test for the
-  [child lost at creation](DiscoveredBugs.md#event-creation-skips-initialization-and-loses-the-world-idle-default).
+  [child lost at creation](https://github.com/jimcheng256/Atlantis/issues/12).
   The shared creation fix remains deferred. The original hosted probe
   at `7e7dda3` and its isolated smoke capture are under
   `/tmp/atlantis-batch142-complex-probe.bsqVJd`.
@@ -934,7 +923,7 @@
 
 - Increment 5 is through [batch 140](WarningResolutionArchive.md#batch-140-set-variable-configuration).
   The baseline was Atlantis `be4e0bd` and Lemuria `67a9eba`.
-  [Set Variable field validation](DiscoveredBugs.md#handle-missing-set-variable-fields)
+  [Set Variable field validation](https://github.com/jimcheng256/Atlantis/issues/81)
   remains deferred. The hosted test verified reopening with the edited
   name, value, and scope before and after the nib-loader change and
   verified view release with the new loader. Both standalone scope checks
@@ -991,7 +980,7 @@
 - Increment 5 is through [batch 136](WarningResolutionArchive.md#batch-136-delete-all-scrollback-configuration).
   The baseline was Atlantis `ef442e2` and Lemuria `67a9eba`.
   The Delete All Scrollback action's
-  [relative target lookup](DiscoveredBugs.md#resolve-relative-targets-in-delete-all-scrollback)
+  [relative target lookup](https://github.com/jimcheng256/Atlantis/issues/49)
   remains deferred. The hosted test verified that the relative name
   leaves scrollback intact and the full path clears it before and after
   the migration. It also verified editor release with the new loader.
@@ -1030,7 +1019,7 @@
 
 - Increment 5 is through [batch 133](WarningResolutionArchive.md#batch-133-computer-idle-configuration).
   The baseline was Atlantis `551ffe0` with Lemuria `67a9eba`. The
-  [condition creation bug](DiscoveredBugs.md#event-creation-skips-initialization-and-loses-the-world-idle-default)
+  [condition creation bug](https://github.com/jimcheng256/Atlantis/issues/12)
   also applies to Computer Idle. The registry creates a zero-second
   condition that can match immediately. The broader creation fix is
   deferred.
@@ -1382,7 +1371,7 @@ batch:
 - Confirm with Clang's static analyzer that the destructor read and the
   cursor image leak are gone. Run AddressSanitizer only if the release
   test shows a problem. Skip the separate Instruments tracing.
-- Log any further ownership findings in `DiscoveredBugs.md` rather than
+- Log any further ownership findings as GitHub issues rather than
   expanding the batch, under the
   [triage rule](WarningResolutionWorkplan.md#review-and-verification-rules).
 
@@ -1559,8 +1548,8 @@ released once the sheet closes.
   passed. Smoke results under `/tmp/atlantis-batch117.wwnA8G/smoke`
   record the pre-commit revision `834a4c7`.
 - The Play Sound follow-ups track
-  [decode failures](DiscoveredBugs.md#preserve-the-working-sound-when-a-selected-file-cannot-decode)
-  and [modern formats](DiscoveredBugs.md#expand-play-sound-to-modern-audio-file-formats).
+  [decode failures](https://github.com/jimcheng256/Atlantis/issues/58)
+  and [modern formats](https://github.com/jimcheng256/Atlantis/issues/59).
 - Check current usage before choosing the next deprecated API batch.
 
 ## Batch 116 checkpoint
@@ -2240,9 +2229,9 @@ released once the sheet closes.
   at `5d4b7d9`, and [outgoing URL scheme offsets](WarningResolutionArchive.md#batch-73-outgoing-url-scheme-offsets).
   The workplan links the focused probes and lists their build artifacts.
 - The open SOCKS configuration behavior is recorded with batch 71.
-  The remaining [MUSH ANSI wrapper issue](DiscoveredBugs.md#preserve-color-across-mush-ansi-function-export-runs)
-  and [outgoing URL rewriting follow-up](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting)
-  are in the discovered bugs record. See the batch 69 checkpoint for
+  The remaining [MUSH ANSI wrapper issue](https://github.com/jimcheng256/Atlantis/issues/17)
+  and [outgoing URL rewriting follow-up](https://github.com/jimcheng256/Atlantis/issues/11)
+  are open GitHub issues. See the batch 69 checkpoint for
   earlier follow-ups.
 
 ## Batch 69 checkpoint
@@ -2264,14 +2253,14 @@ released once the sheet closes.
     and MCP framing changes separate from the offset review.
   - `RDAtlantisWorldInstance.m` line 1808, SOCKS proxy port defaults
     to the stream settings dictionary. Check the port contract and
-    leave the [HTTP parser and legacy type](DiscoveredBugs.md#buffer-http-proxy-responses-and-resolve-the-legacy-proxy-type)
-    and [proxy modernization](DiscoveredBugs.md#evaluate-updated-proxy-options-for-world-connections)
+    leave the [HTTP parser and legacy type](https://github.com/jimcheng256/Atlantis/issues/9)
+    and [proxy modernization](https://github.com/jimcheng256/Atlantis/issues/10)
     as separate follow-ups.
   - `MUSHTextEditor.m` lines 69, 148, and 312, palette tags and lookup
     results. Review the native-width missing-color sentinel alongside
-    the [existing palette and ANSI export follow-up](DiscoveredBugs.md#preserve-color-across-mush-ansi-function-export-runs).
+    the [existing palette and ANSI export follow-up](https://github.com/jimcheng256/Atlantis/issues/17).
   - `RDURLFilter.m` line 55, outgoing URL scan cursor. The
-    [outgoing URL rewriting review](DiscoveredBugs.md#review-outgoing-url-autoshrink-and-command-rewriting)
+    [outgoing URL rewriting review](https://github.com/jimcheng256/Atlantis/issues/11)
     is deferred.
 - The MUSH Unicode export fix is committed separately at `cd2d5cb`. The invalid
   world XML import alert is committed separately at `6323207`. The
@@ -2281,23 +2270,23 @@ released once the sheet closes.
   link endpoint correction is at `e11709a`. The
   `lineCount` caller comment and spawn input diagnostics
   are committed separately at `eb95a15` and `61187a1`.
-- Follow-ups include [Grab and FugueEdit read boundaries](DiscoveredBugs.md#review-newline-and-read-boundaries-in-grab-and-fugueedit),
-  [unterminated AML tags](DiscoveredBugs.md#handle-unterminated-aml-tags-without-throwing),
-  [status-text AML contract](DiscoveredBugs.md#clarify-whether-the-spawn-status-text-api-accepts-aml),
+- Follow-ups include [Grab and FugueEdit read boundaries](https://github.com/jimcheng256/Atlantis/issues/22),
+  [unterminated AML tags](https://github.com/jimcheng256/Atlantis/issues/20),
+  [status-text AML contract](https://github.com/jimcheng256/Atlantis/issues/21),
   [world archive validation](FixedBugs.md#validate-world-archive-roots-before-startup-sorting),
-  [stacked-command execution and documentation](DiscoveredBugs.md#evaluate-stacked-command-send-limits-and-partial-execution),
-  [MUSH ANSI function export and palette lookup](DiscoveredBugs.md#preserve-color-across-mush-ansi-function-export-runs),
+  [stacked-command execution and documentation](https://github.com/jimcheng256/Atlantis/issues/18),
+  [MUSH ANSI function export and palette lookup](https://github.com/jimcheng256/Atlantis/issues/17),
   [codepage restoration and stream decoding](FixedBugs.md#restore-saved-codepages-with-high-bit-ids),
-  [saved view weights](DiscoveredBugs.md#investigate-the-unreachable-saved-view-weight-fallback),
-  [zero-version migration](DiscoveredBugs.md#investigate-the-zero-version-startup-preferences-reset),
-  [direct TLS certificate trust](DiscoveredBugs.md#review-certificate-trust-for-direct-tls-connections),
+  [saved view weights](https://github.com/jimcheng256/Atlantis/issues/15),
+  [zero-version migration](https://github.com/jimcheng256/Atlantis/issues/14),
+  [direct TLS certificate trust](https://github.com/jimcheng256/Atlantis/issues/13),
   and a [comprehensive text expansion reference](JavaScriptScripting.md#follow-up-comprehensive-text-expansion-reference).
 - Verify and commit each batch locally. For an Atlantis bug found during
   a batch, make a surgical fix when possible and record it in the
   workplan and commit message. Review with the user if a fix is
   unavailable or needs significant refactoring. Record Lemuria findings
   in `../Lemuria/DiscoveredBugs.md`, currently an untracked file in that
-  checkout. The [World Idle initialization bug](DiscoveredBugs.md#event-creation-skips-initialization-and-loses-the-world-idle-default)
+  checkout. The [World Idle initialization bug](https://github.com/jimcheng256/Atlantis/issues/12)
   is deferred to separate work.
 - Check in after a batch if a needed fix spans more than a few lines
   or has cross-cutting concerns, if the five-hour window falls below
@@ -2992,7 +2981,7 @@ mode changes, additions, and event removal now validate the full-width
 selected row before collection lookup. The condition mode callback
 accepts the Any and All menu entries. A missing or invalid menu index
 preserves the current setting. The separate object initialization
-issue is recorded in [Discovered bugs](DiscoveredBugs.md).
+issue is [#12](https://github.com/jimcheng256/Atlantis/issues/12).
 
 The [standalone selected-row tests](../Tests/WarningResolution/test_event_selected_rows.py)
 compile five production methods. The original passed ordinary operations
@@ -3392,7 +3381,7 @@ nonzero version of `4294967296` triggered the reset before the fix.
 With the native-width value, all ten cases pass. Explicit zero and
 missing versions still request a reset in standard defaults, and
 named profiles still skip it. See the
-[follow-up](DiscoveredBugs.md#investigate-the-zero-version-startup-preferences-reset)
+[follow-up](https://github.com/jimcheng256/Atlantis/issues/14)
 for questions about old preference formats and prompting.
 
 The fresh Xcode 26.6 (17F113) Debug build with the macOS 26.5 SDK
@@ -3520,7 +3509,7 @@ AppKit or defaults tag to `int`. The focused probe in
 `Tests/WarningResolution/test_mush_format_tags.py` reproduced the wide
 tag alias and passed after all three paths adopted `NSInteger`.
 The four configured formats still produce the same export bytes.
-The [ANSI function export and palette lookup issues](DiscoveredBugs.md#preserve-color-across-mush-ansi-function-export-runs)
+The [ANSI function export and palette lookup issues](https://github.com/jimcheng256/Atlantis/issues/17)
 have a separate reproduction and are deferred.
 
 The Xcode 26.6 (17F113) Debug build with the macOS 26.5 SDK removed
@@ -3588,7 +3577,7 @@ signed-overflow sanitization on that baseline. It passes with
 native-width offsets and saturation at `INT_MAX`. The probe verifies
 ordinary sends and exact count boundaries without issuing a large
 number of commands. Practical send limits, partial execution, and
-end-user documentation are [follow-up work](DiscoveredBugs.md#evaluate-stacked-command-send-limits-and-partial-execution).
+end-user documentation are [follow-up work](https://github.com/jimcheng256/Atlantis/issues/18).
 
 The Xcode 26.6 (17F113) Debug build with the macOS 26.5 SDK removed
 the site on arm64 and x86_64 with no new source diagnostics.
@@ -3639,8 +3628,8 @@ At `b792ed6`, three assignments narrowed the AML parser's cursor.
 The `Tests/WarningResolution/test_aml_parser_cursor.py` probe verifies
 valid decoded text and a synthetic tag endpoint beyond 2³². It
 fails on the original cursor and passes with `NSUInteger`.
-The [unterminated-tag exception](DiscoveredBugs.md#handle-unterminated-aml-tags-without-throwing)
-and [status-text contract](DiscoveredBugs.md#clarify-whether-the-spawn-status-text-api-accepts-aml)
+The [unterminated-tag exception](https://github.com/jimcheng256/Atlantis/issues/20)
+and [status-text contract](https://github.com/jimcheng256/Atlantis/issues/21)
 are separate follow-ups.
 
 The Xcode 26.6 (17F113) Debug build with the macOS 26.5 SDK removed
@@ -3674,7 +3663,7 @@ At `e8a3724`, both edit paths narrowed their prefix lengths before
 constructing Foundation ranges. The
 `Tests/WarningResolution/test_edit_grab_ranges.py` probe verifies
 native-width prefixes and preserves the ordinary range calculations.
-The [newline and read-boundary follow-up](DiscoveredBugs.md#review-newline-and-read-boundaries-in-grab-and-fugueedit)
+The [newline and read-boundary follow-up](https://github.com/jimcheng256/Atlantis/issues/22)
 covers extraction on unterminated input.
 
 The Xcode 26.6 (17F113) Debug build with the macOS 26.5 SDK removed

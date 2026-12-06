@@ -124,5 +124,6 @@ Instructions for AI coding agents are in [AGENTS.md](AGENTS.md).
 - [Warning resolution workplan](Documentation/WarningResolutionWorkplan.md)
   (complete) and its [archive](Documentation/WarningResolutionArchive.md)
 - [Testing Atlantis](Documentation/Testing.md)
-- [Discovered bugs](Documentation/DiscoveredBugs.md)
+- [Open issues](https://github.com/jimcheng256/Atlantis/issues) and
+  [fixed bugs](Documentation/FixedBugs.md)
 - [Engineering learnings](Documentation/EngineeringLearnings.md)

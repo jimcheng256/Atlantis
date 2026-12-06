@@ -320,11 +320,11 @@ work on Atlantis's side.
   instead of `currentFocusedView`, so each window acts on its own spawn.
   See [Toolbar Search can act on a different
   window](../../Documentation/FixedBugs.md#toolbar-search-can-act-on-a-different-window)
-  and [batch 125](../../Documentation/WarningResolutionArchive.md#batch-125-log-save-dialog-nib-ownership). The
+  and `2d9015c`. The
   stand-in client's `selectedSpawnInWindow:` ports this through
   `displayForWindow:`, and a bridge test checks it.
 - **Per-window rename sheets.** Since
-  [batch 127](../../Documentation/WarningResolutionArchive.md#batch-127-per-window-rename-window-sheets), each
+  `36b07f0`, each
   window has its own Rename Window sheet, which renames only while
   `windowForUID:` still returns that window. The stand-in client's
   `renameWindow:to:` ports the check, and a bridge test covers a window
@@ -333,7 +333,7 @@ work on Atlantis's side.
   keeps titles in its own store, so the port must get the title from
   the manager instead.
 - **Toolbar items released on close.** Since
-  [batch 112](../../Documentation/WarningResolutionArchive.md#batch-112-toolbar-nib-loading), the Search and World
+  `bb8b8f8`, the Search and World
   Status items release a window's item on `NSWindowWillCloseNotification`,
   keyed by the window's ID. In the spike, `WindowCoordinator` drops a
   window's controller before closing it, so `windowUIDForWindow:`
@@ -341,7 +341,7 @@ work on Atlantis's side.
   spike as it is and record the item: the port must key or release these
   items another way.
 - **World Notepads.** Since
-  [batch 128](../../Documentation/WarningResolutionArchive.md#batch-128-save-and-close-world-notepads), closing a
+  `3d4db85`, closing a
   world saves its notepad and removes the notepad's view with
   `removeView:`, wherever it is placed. That is the same call as the
   stand-in client's `removeSpawnWithUID:`.
@@ -351,7 +351,7 @@ work on Atlantis's side.
   them. See [Atlantis profiles](../../Documentation/AtlantisProfiles.md). The one-time
   read of Lemuria's keys must use the application domain.
 - **macOS version.** The hosted test target moved to macOS 14.0 in
-  [batch 184](../../Documentation/WarningResolutionArchive.md#batch-184-hosted-test-deployment-target). The app and
+  `12010d9`. The app and
   the project stay at 13.5, and raising them is tracked in
   [#67](https://github.com/jimcheng256/Atlantis/issues/67). This
   package's `platforms` is still macOS 13.
@@ -488,7 +488,7 @@ it in the port rather than in the spike.
   `AGENTS.md` and the README's setup notes, the spike package's
   `platforms`, and Lemuria's project while it is still built. Tracked
   in [#67](https://github.com/jimcheng256/Atlantis/issues/67). The test
-  target moved to 14.0 in batch 184.
+  target moved to 14.0 in `12010d9`.
 - [ ] Give every world instance a unique base path, chosen in one place
   when the instance is created. Atlantis builds base paths in five
   places, and only the address book's second copy, the World menu's

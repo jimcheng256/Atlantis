@@ -44,9 +44,8 @@ repositories. Since then:
 
 As of 2026-12-05, the Atlantis
 [warning resolution workplan](WarningResolutionWorkplan.md) is complete
-on the `warning-resolution` branch. It finished with
-[batch 189](WarningResolutionArchive.md#batch-189-version-check-removal), and the owner signed
-off after the increment 7 review gate at `70d415b`. The
+on the `warning-resolution` branch. It finished with `70d415b`, and
+the owner signed off after the increment 7 review gate. The
 [handoff](WarningResolutionHandoff.md) has the evidence.
 Atlantis now builds with no warnings or project diagnostics of its own.
 Lemuria was outside that scope. Its 692 warning lines and its
@@ -79,43 +78,43 @@ named in parentheses.
   `testToolbarSearchAndClearOnlyAffectTheirOwnWindow`).
 - **Toolbar items** for Search and World Status are released when
   Lemuria closes their window, as in
-  [batch 112](WarningResolutionArchive.md#batch-112-toolbar-nib-loading)
+  `bb8b8f8`
   (`testClosedWindowReleasesSearchAndWorldStatusViews`).
 - **The log opener** requires a key Lemuria window whose selected spawn
   belongs to the active world, and parents its sheets there. See
   [Scrollback progress requires a key window](FixedBugs.md#scrollback-progress-requires-a-key-window)
-  and [batch 125](WarningResolutionArchive.md#batch-125-log-save-dialog-nib-ownership)
+  and `2d9015c`
   (`testOpenLogRequiresTheActiveWorldsKeyWindow`).
 - **Rename Window** opens one sheet per window and still saves through
   `renameWindow:withTitle:` and `lemuria.windowName.<uid>`, as in
-  [batch 127](WarningResolutionArchive.md#batch-127-per-window-rename-window-sheets)
+  `36b07f0`
   (`testRenameSheetsKeepIndependentDraftsAndEndWithTheirWindow`).
 - **World Notepads** save and remove their view from the manager when
   the world closes, as in
-  [batch 128](WarningResolutionArchive.md#batch-128-save-and-close-world-notepads)
+  `3d4db85`
   (`testWorldCloseSavesAndRemovesItsNotepadInEitherPlacement`).
 - **The chained list** retains its selection delegate. The Event Editor
   therefore passes a weak forwarding target for selection and for the
   up and down buttons. See
   [Event Editor delegate retain cycle](FixedBugs.md#event-editor-delegate-retain-cycle)
-  and [batch 79](WarningResolutionArchive.md#batch-79-event-editor-delegate-ownership). A
+  and `4b7f5fd`. A
   replacement with a weak delegate can drop the forwarding target. The
   collected and negated conditions create `RDAtlantisConditionItem` rows
   and own their nested nibs, as in
-  [batch 142](WarningResolutionArchive.md#batch-142-complex-and-negated-condition-configuration)
+  `724d9c5`
   (`testNestedConditionEditorsReleaseTheirViews`,
   `testNewComplexConditionDisplaysChildWithoutStoringIt`,
   `testEventAndAliasTabsEditTheReplacementCollection`).
 - **The spawn divider** passes its unflipped background image to
   `RBSplitView`'s `setDividerBackground:`, which copies and flips it, as
-  in [batch 115](WarningResolutionArchive.md#batch-115-spawn-divider-background). Increment 1
+  in `1e76502`. Increment 1
   must draw the divider in the same orientation.
 - **The MUSH Text Editor** copies styled text under
   `net.riverdark.atlantis.attributed-text`. It still reads the legacy
   `RDTextType` format, because Lemuria's `RDTextView` writes it, as in
-  [batch 169](WarningResolutionArchive.md#batch-169-mush-clipboard-format). When increment 2
+  `6a0b39f`. When increment 2
   replaces `RDTextView`, decide what the output view copies. The legacy
-  reader and its [warning suppression](DiscoveredBugs.md#warning-suppressions)
+  reader and its [warning suppression](WarningSuppressions.md)
   can then be removed.
 
 The tests above cover part of the
@@ -123,7 +122,7 @@ The tests above cover part of the
 toolbar behavior, rename sheets, notepad placement, and nested chain
 release. They do not cover window assignment, activity, display-style
 switching, output buffering or chained list moves. The open question in
-[the saved view-weight fallback](DiscoveredBugs.md#investigate-the-unreachable-saved-view-weight-fallback)
+[the saved view-weight fallback](https://github.com/jimcheng256/Atlantis/issues/15)
 ([#15](https://github.com/jimcheng256/Atlantis/issues/15)) also involves
 Lemuria's placeholder views.
 

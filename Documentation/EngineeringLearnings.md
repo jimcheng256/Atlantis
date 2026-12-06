@@ -230,7 +230,7 @@ for detailed design and test instructions.
 - A test fixture that records events in a main-queue handler can trail
   the app's own counters. Wait for both values before asserting, as the
   loopback reconnect test does since
-  [batch 188](WarningResolutionArchive.md#batch-188-reconnect-test-wait).
+  `dbd7e4b`.
 - Xcode group membership, target membership, and on-disk location are
   independent. `LogsCommand` and `RDMultibyteFilter` were already in their
   respective Xcode groups. Moving the files into those directories required

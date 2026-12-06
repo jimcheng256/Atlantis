@@ -27,7 +27,7 @@
 {
     // The creation reference keeps the editor open after this returns, and is
     // never released. Ownership and world closure are reviewed separately; see
-    // "MCP Local Editor remains open when its world closes" in DiscoveredBugs.md.
+    // GitHub issue #78.
     (void)[[MCPLocalEditor alloc] initForMessage:message withWorld:[state world]];
 }
 

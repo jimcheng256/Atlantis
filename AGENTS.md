@@ -82,18 +82,38 @@ describes each batch, and its
 [handoff](Documentation/WarningResolutionHandoff.md) records the evidence
 that verified it. Consult them when tracing a regression from that work.
 Record any new warning suppression in the
-[warning suppressions](Documentation/DiscoveredBugs.md#warning-suppressions)
+[warning suppressions](Documentation/WarningSuppressions.md)
 register.
 
 When working through a multi-batch workplan, verify and commit each batch
 before starting the next, and check in with the user at the end of each
 increment. If a noteworthy bug needs more than a small mechanical fix,
-stop before committing and consult the user. Keep agreed deferrals in
-`Documentation/DiscoveredBugs.md` or the relevant workplan section.
+stop before committing and consult the user. Record agreed deferrals in
+a GitHub issue or the relevant workplan section.
+
 Codex only: check usage before choosing another batch, and stop when the
 five-hour window has 8% or less remaining or the weekly window has less
 than 5% remaining. Claude does not monitor usage, so it should not ask the
 user for usage figures before a batch.
+
+## Tracking bugs
+
+- Track open bugs and deferred findings as
+  [GitHub issues](https://github.com/jimcheng256/Atlantis/issues), not in
+  a local list. Search for an existing issue first. Put the details needed
+  to reproduce and fix the bug in the issue, and add later findings as
+  comments.
+- When a fix lands, add a heading and a one- or two-line summary to
+  [Fixed bugs](Documentation/FixedBugs.md) that links the issue and
+  names the fixing commit's hash.
+- Refer to bugs by issue number in code comments, tests and
+  documentation.
+- Refer to completed work by commit hash, from a commit on `main`.
+  Batch and increment numbers belong only in their own workplan, its
+  archive and its handoff. Don't cite them from other documents, code
+  comments or GitHub issues.
+- Don't keep probe captures or build logs that can be reproduced. If a
+  result matters, record it briefly in the issue.
 
 ## Git and pull requests
 
@@ -113,6 +133,8 @@ user for usage figures before a batch.
 ## Repository references
 
 - [Testing Atlantis](Documentation/Testing.md)
+- [Fixed bugs](Documentation/FixedBugs.md) and the
+  [warning suppressions](Documentation/WarningSuppressions.md) register
 - [Durable engineering learnings](Documentation/EngineeringLearnings.md)
 - [Warning resolution archive](Documentation/WarningResolutionArchive.md)
   and [handoff](Documentation/WarningResolutionHandoff.md) record the
