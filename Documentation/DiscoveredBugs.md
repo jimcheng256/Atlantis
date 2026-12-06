@@ -1384,6 +1384,10 @@ review in [#63](https://github.com/jimcheng256/Atlantis/issues/63):
 MUD-native `telnet` and `ssh` links, confirmation for other schemes,
 user control, and showing hidden link targets.
 
+**Fixed in [batch 173](WarningResolutionArchive.md#batch-173-incoming-link-schemes)**
+under the interim allowlist. The standalone scheme test failed on the
+old code and passes after the fix.
+
 ## Fix small leaks in URL shortening and the script action
 
 GitHub issue: [#33](https://github.com/jimcheng256/Atlantis/issues/33)

@@ -220,18 +220,16 @@ static NSString *s_eightSpaces = @"        ";
                 if (![realURL isEqualToString:@"http://www"])
                     newURL = [NSURL URLWithString:realURL];
                 
-                if (newURL) {
-                    NSURL *appUrl;
-                    
-                    OSStatus result = LSGetApplicationForURL((CFURLRef)newURL,kLSRolesAll,NULL,(CFURLRef *)&appUrl);
-                    
-                    if (result != kLSApplicationNotFoundErr) {
-                        [finalString addAttributes:[NSDictionary dictionaryWithObjectsAndKeys:
-                            newURL,NSLinkAttributeName,
-                            [NSCursor pointingHandCursor],NSCursorAttributeName,
-                            nil]
-                            range:foundUrlRange];                    
-                    }
+                // Server output links only web and mail addresses. Other
+                // schemes, such as telnet and file, stay plain text (#63).
+                NSString *scheme = [[newURL scheme] lowercaseString];
+                if ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"] ||
+                    [scheme isEqualToString:@"mailto"]) {
+                    [finalString addAttributes:[NSDictionary dictionaryWithObjectsAndKeys:
+                        newURL,NSLinkAttributeName,
+                        [NSCursor pointingHandCursor],NSCursorAttributeName,
+                        nil]
+                        range:foundUrlRange];
                 }
             }
             

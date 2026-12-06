@@ -2,6 +2,34 @@
 
 ## Resume here
 
+- [Batch 173](WarningResolutionArchive.md#batch-173-incoming-link-schemes)
+  links only `http`, `https` and `mailto` in world output and removes
+  `LSGetApplicationForURL`, which resolves
+  [#32](DiscoveredBugs.md#limit-clickable-schemes-in-incoming-links).
+  The baseline was Atlantis `2da0ef2` and Lemuria `67a9eba`. On the old
+  code, the new standalone scheme test linked the allowed cases and
+  also linked `telnet`, `file` and custom schemes, the expected failure.
+  After the change, all three URL standalone tests passed, and all 197
+  hosted tests passed on Intel. Compared with batch 172, the fresh
+  universal Debug test build removed the two `RDURLFilter.m` lines. It
+  left 157 Atlantis, 692 Lemuria and five other warning lines. The
+  `PSMTabBarControl.m` comparison noise from batch 172 reversed. Captures
+  are under `/tmp/atlantis-batch173.2bzcVy`.
+- Next: the remaining decided increment 5 groups in the workplan's
+  pending table.
+
+## Warning suppressions
+
+Each suppression follows the
+[suppression rule](WarningResolutionWorkplan.md#review-and-verification-rules)
+and is not counted as resolved.
+
+| Site | Warning | Reason and removal condition |
+| --- | --- | --- |
+| `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
+
+## Batch 172 checkpoint
+
 - [Batch 172](WarningResolutionArchive.md#batch-172-speech-synthesis)
   moves the Speak Text action and the script bridge to
   `AVSpeechSynthesizer` with `prefersAssistiveTechnologySettings`. The
@@ -17,18 +45,6 @@
   comparison, but the Lemuria total is unchanged. The build left 159
   Atlantis, 692 Lemuria and five other warning lines. Captures are
   under `/tmp/atlantis-batch172.HrBXo2`.
-- Next: the remaining decided increment 5 groups in the workplan's
-  pending table.
-
-## Warning suppressions
-
-Each suppression follows the
-[suppression rule](WarningResolutionWorkplan.md#review-and-verification-rules)
-and is not counted as resolved.
-
-| Site | Warning | Reason and removal condition |
-| --- | --- | --- |
-| `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
 
 ## Batch 171 checkpoint
 

@@ -3285,4 +3285,23 @@ request can start that soon only if the first was stopped. macOS
 reports the stopped utterance through `didFinish` rather than
 `didCancel`, so the test treats either as the end. The existing
 `testSpeakTextEditorKeepsItsConfiguredText` still round-trips a saved
-action. See the [handoff](WarningResolutionHandoff.md#resume-here).
+action. See the [handoff](WarningResolutionHandoff.md#batch-172-checkpoint).
+
+### Batch 173, incoming link schemes
+
+`RDURLFilter filterInput:` links a URL from world output only if its
+scheme is `http`, `https` or `mailto`, compared case-insensitively.
+Bare `www.` text still links as `http://`. `telnet`, `file` and every
+other scheme stay plain text. The fixed allowlist replaces the
+deprecated `LSGetApplicationForURL` lookup, along with the application
+URL it leaked. Finding where a link starts and ends, and trimming its
+trailing punctuation, are unchanged. This resolves
+[#32](DiscoveredBugs.md#limit-clickable-schemes-in-incoming-links). The
+broader link policy remains in
+[#63](https://github.com/jimcheng256/Atlantis/issues/63).
+
+`test_incoming_url_ranges.py` keeps its end-of-string check and adds a
+scheme check. It stubs the application lookup so the old code's output
+doesn't depend on installed applications. Run it with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 -m unittest -v Tests/WarningResolution/test_incoming_url_ranges.py`.
+See the [handoff](WarningResolutionHandoff.md#resume-here).
