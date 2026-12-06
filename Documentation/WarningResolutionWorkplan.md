@@ -47,6 +47,14 @@ which stays open and deferred.
   requires reviewing the old and new API contracts, callers, and runtime
   behavior. Check Objective-C selectors, AppKit ownership and lifecycle,
   Swift imports, and existing archive or wire formats where relevant.
+- Suppress a warning only when the owner has approved keeping the
+  deprecated call. Wrap each use in its own
+  `#pragma clang diagnostic push`, `ignored` for the specific warning flag,
+  and `pop`, scoped to the smallest possible span of code. Give every
+  suppression an inline comment that says why the call stays and what
+  would allow removing it. Never suppress warnings across a whole file,
+  target or build setting. Record each suppression in the handoff so it
+  is not counted as resolved without review.
 - For every substantive change, express the focused behavior probes as
   standalone unit tests under `Tests/WarningResolution` and keep them in version
   control with the increment. Keep hosted coverage in `Tests/AtlantisTests`.
