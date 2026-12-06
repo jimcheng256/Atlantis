@@ -1,20 +1,24 @@
 # Atlantis warning resolution handoff
 
-## Resume here
+## Status
 
 - The warning workplan is complete. Increment 7 finished with
   [batch 189](WarningResolutionArchive.md#batch-189-version-check-removal).
   Its [review gate](#increment-7-review-gate) passed at `70d415b`, and
   the owner signed off on 2026-12-05.
+- This file is no longer a resume point. It is the effort's verification
+  record: each batch checkpoint and review gate lists the commits, test
+  results and captures that proved it. The
+  [archive](WarningResolutionArchive.md) describes what each batch
+  changed.
 - The build has no Atlantis warnings and no Atlantis project
   diagnostics. Outside this workplan, it still reports Lemuria's 692
   warning lines and Lemuria's headermap warning, plus two
   `appintentsmetadataprocessor` lines from Xcode.
-- Follow-up work is tracked outside the workplan: open findings in
-  [DiscoveredBugs.md](DiscoveredBugs.md), the
-  [warning suppressions](#warning-suppressions), and raising the
-  minimum macOS version in
-  [#67](https://github.com/jimcheng256/Atlantis/issues/67).
+- Follow-up work is tracked outside this record: open findings and the
+  [warning suppressions](DiscoveredBugs.md#warning-suppressions) in
+  [DiscoveredBugs.md](DiscoveredBugs.md), and raising the minimum macOS
+  version in [#67](https://github.com/jimcheng256/Atlantis/issues/67).
 
 ## Increment 7 sign-off
 
@@ -291,7 +295,7 @@
   one bundle identifier and four hosted-test linker warnings, belong to
   increment 7. No increment 5 deprecation warnings remain. The
   suppressed legacy paste reader is listed under
-  [warning suppressions](#warning-suppressions).
+  [warning suppressions](DiscoveredBugs.md#warning-suppressions).
 - For the increment as a whole, the gate also built the increment 4
   end, `77271dc`, from an exported copy against the same Lemuria. That
   build had 495 Atlantis warning lines. Increment 5 removed 364 of them
@@ -330,16 +334,6 @@
   that assertion, and a ruler without its background fill still fails
   the drawing check. All 192 standalone tests passed on the rerun,
   logged in `/tmp/atlantis-gate5.9Z0dXc/standalone-rerun.log`.
-
-## Warning suppressions
-
-Each suppression follows the
-[suppression rule](WarningResolutionWorkplan.md#review-and-verification-rules)
-and is not counted as resolved.
-
-| Site | Warning | Reason and removal condition |
-| --- | --- | --- |
-| `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
 
 ## Batch 176 checkpoint
 

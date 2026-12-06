@@ -3,7 +3,8 @@
 Consult this archive when reviewing completed work or tracing a regression.
 Current scope and verification rules are in the
 [workplan](WarningResolutionWorkplan.md). The
-[handoff](WarningResolutionHandoff.md#resume-here) records where to resume.
+[handoff](WarningResolutionHandoff.md) records the verification evidence
+for each batch.
 
 ## Initial warning baseline
 
@@ -2055,7 +2056,7 @@ passed before editing.
 The fresh universal Debug build removed four warnings and added no
 source diagnostics. It captured 481 Atlantis warning lines and 698
 Lemuria lines. This closes the tracked API contract diagnostics for
-increment 4. See the [handoff](WarningResolutionHandoff.md#resume-here)
+increment 4. See the [handoff](WarningResolutionHandoff.md#increment-4-review-gate)
 for the review gate and artifacts.
 
 ## Fifth-increment batches
@@ -2086,7 +2087,7 @@ The 15 diagnostics are at lines 167–203 in the original source and
 cover the `NSCalendarDate` references, the `calendarDate` call, and
 the twelve `descriptionWithCalendarFormat:` calls. Atlantis dropped
 from 481 to 451 lines and Lemuria stayed at 698. The comparison found
-no new warning sites. See the [handoff](WarningResolutionHandoff.md#resume-here)
+no new warning sites. See the [handoff](WarningResolutionHandoff.md#batch-92-checkpoint)
 for captures and test results.
 
 ### Batch 93, Event Editor row selection
@@ -2111,7 +2112,7 @@ The fresh universal Debug comparison removed six warning lines at the
 three deprecated calls on original lines 205, 559, and 583 in the
 Atlantis app target. Atlantis dropped from 451 to 445 warning lines,
 Lemuria stayed at 698, and the comparison found no new warning sites.
-See the [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+See the [handoff](WarningResolutionHandoff.md#batch-93-checkpoint) for artifacts.
 
 ### Batch 94, Highlights and User Variables row selection
 
@@ -2137,7 +2138,7 @@ Atlantis app target at the deprecated calls in
 `WorldHighlightEditor.m:244` and `WorldUserconfEditor.m:149`. Atlantis
 dropped from 445 to 441 warning lines, Lemuria stayed at 698, and the
 comparison found no new warning sites. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-94-checkpoint) for artifacts.
 
 ### Batch 95, Plain-text pasteboard types
 
@@ -2163,7 +2164,7 @@ in the Atlantis app target on both architectures. Atlantis dropped
 from 455 to 443 warning lines, and Lemuria stayed at 694. No new
 warning sites appeared. All 106 hosted smoke tests passed on Intel
 before and after the change. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-95-checkpoint) for artifacts.
 
 ### Batch 96, I-beam cursor compositing
 
@@ -2178,7 +2179,7 @@ sites on both architectures. Atlantis dropped from 443 to 439
 warning lines. Lemuria stayed at 694, and no new warning sites
 appeared after rejoining the split XIB diagnostic. All 106 Intel
 hosted smoke tests passed. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-96-checkpoint) for artifacts.
 
 ### Batch 97, MUSH single underline
 
@@ -2191,7 +2192,7 @@ The fresh universal Debug build removed the comparison warning on
 arm64 and x86_64. Atlantis dropped from 439 to 437 warning lines
 with no new sites, and Lemuria stayed at 694. All 106 hosted smoke
 tests passed on Intel. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-97-checkpoint) for artifacts.
 
 ### Batch 98, Carbon hotkey signature
 
@@ -2211,7 +2212,7 @@ The fresh universal Debug build removed both Atlantis app warning
 sites on arm64 and x86_64. Atlantis dropped from 437 to 433 warning
 lines, with no new sites, and Lemuria stayed at 694. The 106 hosted
 smoke tests passed on Intel before and after the edit. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-98-checkpoint) for artifacts.
 
 ### Batch 99, I-beam cursor color space
 
@@ -2233,7 +2234,7 @@ The universal Debug build removed both Atlantis app warning sites
 on arm64 and x86_64. Atlantis dropped from 433 to 429 warning lines
 with no new sites. Lemuria stayed at 694, and all 106 Intel hosted
 smoke tests passed. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-99-checkpoint) for artifacts.
 
 ### Batch 100, I-beam cursor registration
 
@@ -2254,7 +2255,7 @@ The universal Debug build removed both Atlantis app warning sites
 on arm64 and x86_64. Atlantis dropped from 429 to 425 warning lines
 with no new sites. Lemuria stayed at 694, and all 106 Intel hosted
 smoke tests passed. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-100-checkpoint) for artifacts.
 
 ### Batch 101, HTML color conversion
 
@@ -2274,7 +2275,7 @@ The universal Debug build removed both Atlantis app warning sites
 on arm64 and x86_64. Atlantis dropped from 425 to 421 warning lines
 with no new sites. Lemuria stayed at 694, and all 106 Intel hosted
 smoke tests passed. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-101-checkpoint) for artifacts.
 
 ### Batch 102, World Spawn editor row selection
 
@@ -2294,7 +2295,7 @@ universal Debug build removed four app warning sites on arm64 and
 x86_64. Atlantis dropped from 421 to 413 warning lines with no new
 sites. Lemuria stayed at 694. All 106 hosted smoke tests passed on
 Intel, including spawn rename and the pattern and exception tables.
-See the [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+See the [handoff](WarningResolutionHandoff.md#batch-102-checkpoint) for artifacts.
 
 ### Batch 103, Address Book row selection
 
@@ -2311,7 +2312,7 @@ python3 -m unittest discover -s Tests/WarningResolution -p 'test_address_book_*_
 The fresh universal Debug build removed four app warning sites on
 arm64 and x86_64. Atlantis dropped from 413 to 405 warning lines
 with no new sites. Lemuria stayed at 694. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-103-checkpoint) for artifacts.
 
 ### Batch 104, log command filename declaration
 
@@ -2323,7 +2324,7 @@ signature and preserves the existing Objective-C message and status text.
 The fresh universal Debug test build removed the warning on arm64 and
 x86_64. Atlantis dropped from 405 to 403 warning lines with no new sites.
 Lemuria stayed at 694. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-104-checkpoint) for artifacts.
 
 ### Batch 105, file removal
 
@@ -2345,7 +2346,7 @@ python3 -m unittest discover -s Tests/WarningResolution -p test_startup_version.
 The fresh universal Debug test build removed two warning sites on arm64
 and x86_64. Atlantis dropped from 403 to 399 warning lines with no new
 sites. Lemuria stayed at 694. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-105-checkpoint) for artifacts.
 
 ### Batch 106, world archive loading
 
@@ -2367,7 +2368,7 @@ python3 -m unittest discover -s Tests/WarningResolution -p test_world_archive_lo
 The fresh universal Debug test build removed one warning site on arm64
 and x86_64. Atlantis dropped from 399 to 397 warning lines with no new
 sites. Lemuria stayed at 694. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-106-checkpoint) for artifacts.
 
 ### Batch 107, log timestamps
 
@@ -2386,7 +2387,7 @@ python3 -m unittest discover -s Tests/WarningResolution -p test_log_timestamps.p
 The fresh universal Debug test build removed three warning sites on arm64
 and x86_64. Atlantis dropped from 397 to 391 warning lines with no new
 sites. Lemuria stayed at 694. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-107-checkpoint) for artifacts.
 
 ### Batch 108, Close Logs sheet
 
@@ -2411,7 +2412,7 @@ selected log outside the sheet, and confirmed the selection. The other
 selected log closed and the unselected log stayed open. The fresh
 universal Debug test build removed both warning sites on arm64 and
 x86_64. Atlantis dropped from 391 to 387 warning lines. Lemuria stayed
-at 694. See the [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+at 694. See the [handoff](WarningResolutionHandoff.md#batch-108-checkpoint) for artifacts.
 
 ### Batch 109, HTML logfile options
 
@@ -2428,7 +2429,7 @@ options. The hosted test exercises the standard window close button.
 
 The fresh universal Debug test build removed the HTML options nib warning
 on both architectures, leaving 385 Atlantis warning lines and 694 Lemuria
-lines. See the [handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+lines. See the [handoff](WarningResolutionHandoff.md#batch-109-checkpoint) for artifacts.
 
 ### Batch 110, main toolbar items
 
@@ -2449,7 +2450,7 @@ python3 -m unittest discover -s Tests/WarningResolution -p test_main_toolbar_ite
 The fresh universal Debug test build removed three Atlantis app warning
 sites on arm64 and x86_64. Atlantis dropped from 385 to 379 warning
 lines. Lemuria stayed at 694. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-110-checkpoint) for artifacts.
 
 ### Batch 111, toolbar view sizing
 
@@ -2473,7 +2474,7 @@ The fresh universal Debug build removed four Atlantis app warning sites
 on both architectures. Atlantis dropped from 379 to 371 warning lines
 and Lemuria stayed at 694. The log wrapped one existing World Formatting
 XIB warning, which was rejoined for the comparison. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-111-checkpoint) for artifacts.
 
 ### Batch 112, toolbar nib loading
 
@@ -2496,7 +2497,7 @@ python3 -m unittest discover -s Tests/WarningResolution -p test_toolbar_nib_owne
 The fresh universal Debug build removed two Atlantis app sites on
 both architectures. Atlantis dropped from 371 to 367 warning lines,
 and Lemuria stayed at 694. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-112-checkpoint) for artifacts.
 
 ### Batch 113, quit confirmation alert
 
@@ -2520,7 +2521,7 @@ returned 1000 and 1001.
 The fresh universal Debug build removed two Atlantis app warning sites
 on both architectures. Atlantis dropped from 367 to 363 warning lines,
 and Lemuria stayed at 694. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-113-checkpoint) for artifacts.
 
 ### Batch 114, spawn removal sheet
 
@@ -2544,7 +2545,7 @@ The fresh universal Debug build removed all three Atlantis app sites
 on both architectures. Atlantis dropped from 363 to 357 warning lines,
 and Lemuria stayed at 694. The general format probe no longer extracts
 the retired spawn formatter. The focused sheet probe checks the exact
-message. See the [handoff](WarningResolutionHandoff.md#resume-here) for
+message. See the [handoff](WarningResolutionHandoff.md#batch-114-checkpoint) for
 artifacts.
 
 ### Batch 115, spawn divider background
@@ -2566,7 +2567,7 @@ python3 -m unittest discover -s Tests/WarningResolution -p test_spawn_divider_im
 The fresh universal Debug build removed the Atlantis app warning on both
 architectures. Atlantis dropped from 357 to 355 warning lines and
 Lemuria stayed at 694. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-115-checkpoint) for artifacts.
 
 ### Batch 116, About box credits
 
@@ -2581,7 +2582,7 @@ python3 -m unittest discover -s Tests/WarningResolution -p test_about_credits.py
 
 The fresh universal Debug build removed the Atlantis app warning on both
 architectures. Atlantis dropped from 355 to 353 warning lines and Lemuria
-stayed at 694. See the [handoff](WarningResolutionHandoff.md#resume-here)
+stayed at 694. See the [handoff](WarningResolutionHandoff.md#batch-116-checkpoint)
 for artifacts.
 
 ### Batch 117, Play Sound file picker
@@ -2605,7 +2606,7 @@ python3 -m unittest discover -s Tests/WarningResolution -p test_sound_file_panel
 The fresh universal Debug build removed three Atlantis app warning sites
 on both architectures. Atlantis dropped from 353 to 347 warning lines,
 and Lemuria stayed at 694. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-117-checkpoint) for artifacts.
 
 ### Batch 118, Sound action configuration lifecycle
 
@@ -2624,7 +2625,7 @@ remains separate.
 A fresh universal Debug build at `1fa4c35` removed the Sound action nib
 warning on both architectures. Atlantis dropped from 347 to 345 warning
 lines and Lemuria stayed at 694. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for artifacts.
+[handoff](WarningResolutionHandoff.md#batch-118-checkpoint) for artifacts.
 
 ### Batch 119, formatted uploader text
 
@@ -2647,7 +2648,7 @@ python3 -m unittest discover -s Tests/WarningResolution -p test_uploader_file_st
 The fresh universal Debug build removed the formatted conversion warning
 on both architectures. Atlantis dropped from 341 to 339 warning lines
 and Lemuria stayed at 694. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for verification.
+[handoff](WarningResolutionHandoff.md#batch-119-checkpoint) for verification.
 
 ### Batch 120, upload panel ownership
 
@@ -2662,7 +2663,7 @@ The standalone test checks the caller's reference on both open results.
 The hosted tests check startup rejection, Cancel, and closing the parent
 window. The fresh build removed four Atlantis API warning sites on
 both architectures, leaving 331 Atlantis warning lines and 694 Lemuria
-lines. See the [handoff](WarningResolutionHandoff.md#resume-here).
+lines. See the [handoff](WarningResolutionHandoff.md#batch-120-checkpoint).
 
 ### Batch 121, About window nib loading
 
@@ -2676,7 +2677,7 @@ build information and credits on the real window, then verifies that closing
 and reopening uses the same window. The standalone credits probe also passed.
 The fresh universal Debug build removed one deprecated loader site on both
 architectures. Atlantis dropped from 331 to 329 warning lines, and Lemuria
-stayed at 694. See the [handoff](WarningResolutionHandoff.md#resume-here)
+stayed at 694. See the [handoff](WarningResolutionHandoff.md#batch-121-checkpoint)
 for verification artifacts.
 
 ### Batch 122, outgoing punctuation encoding
@@ -2691,7 +2692,7 @@ cannot represent the input.
 The standalone punctuation probe compiles the production replacements
 and compares exact ASCII and UTF-8 bytes. It passed against the original
 source at `706120f` and the replacement. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for build and test captures.
+[handoff](WarningResolutionHandoff.md#batch-122-checkpoint) for build and test captures.
 
 ### Batch 123, canceling scrollback exports
 
@@ -2707,7 +2708,7 @@ It rejects a stylesheet path that resolves to the log destination.
 Hosted tests cover exact destination bytes, cancellation and publication
 in all three modes, a competing Atlantis logger, a writer that ignores
 the lock, and deferred stylesheet creation and collision handling.
-See the [handoff](WarningResolutionHandoff.md#resume-here) for captures.
+See the [handoff](WarningResolutionHandoff.md#batch-123-checkpoint) for captures.
 
 ### Batch 124, log dialog and progress sheet parent
 
@@ -2733,7 +2734,7 @@ sheet finishes.
 The hosted guard test still verifies the valid and invalid window cases.
 Its weak reference now verifies the opener survives while the sheet is
 attached and releases after Cancel. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for the verification.
+[handoff](WarningResolutionHandoff.md#batch-125-checkpoint) for the verification.
 
 ### Batch 126, formatted log options nib ownership
 
@@ -2746,7 +2747,7 @@ options logger through the same path.
 The hosted test opens the formatted options dialog, clicks Cancel, and
 reopens it to accept the displayed values. The standalone response probe
 checks that only the exact accept code replaces the options. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for verification.
+[handoff](WarningResolutionHandoff.md#batch-126-checkpoint) for verification.
 
 ### Batch 127, per-window Rename Window sheets
 
@@ -2758,7 +2759,7 @@ its UID. Parent close cancels the sheet and releases the controller.
 
 The hosted check opens two sheets, confirms an independent draft,
 cancels the other draft, and checks release after parent close. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for verification.
+[handoff](WarningResolutionHandoff.md#batch-127-checkpoint) for verification.
 
 ### Batch 128, save and close world Notepads
 
@@ -2782,7 +2783,7 @@ supported bundle loader.
 
 The hosted regression checks the format picker and opens a real log
 using a customized profile default. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for verification.
+[handoff](WarningResolutionHandoff.md#batch-129-checkpoint) for verification.
 
 ### Batch 130, line class configuration
 
@@ -2795,7 +2796,7 @@ condition both retain their configuration nibs' top-level objects.
 The Foundation probe exercises unset, empty, and nonempty writes. The
 hosted test covers a new action, a legacy archive without a class, a
 saved class, and the matching condition. See the
-[handoff](WarningResolutionHandoff.md#resume-here) for verification.
+[handoff](WarningResolutionHandoff.md#batch-130-checkpoint) for verification.
 
 ### Batch 131, Focus on Specific Spawn configuration
 
@@ -2803,7 +2804,7 @@ The action uses the supported configuration nib loader and retains the
 top-level objects while it owns the editor view. Teardown clears the
 text field's delegate before releasing the view. The hosted test
 reopens the configuration and exercises relative target lookup against
-a real spawn. See the [handoff](WarningResolutionHandoff.md#resume-here).
+a real spawn. See the [handoff](WarningResolutionHandoff.md#batch-131-checkpoint).
 
 ### Batch 132, Set Spawn Prefix defaults
 
@@ -2815,7 +2816,7 @@ the supported configuration nib loader.
 
 The Foundation probe exercises missing, blank, and configured values.
 The hosted test covers both fields, a pending prefix, and updating a
-live spawn. See the [handoff](WarningResolutionHandoff.md#resume-here).
+live spawn. See the [handoff](WarningResolutionHandoff.md#batch-132-checkpoint).
 
 ### Batch 133, Computer Idle configuration
 
@@ -2823,7 +2824,7 @@ Computer Idle retains the configuration nib's top-level objects and
 clears the interval field's delegate on teardown. The editor test
 verifies the initial value and reopens the view after a fractional edit.
 The registry initialization bug remains deferred. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-133-checkpoint).
 
 ### Batch 134, Active Spawn configuration
 
@@ -2832,14 +2833,14 @@ the existing archive key and default. The condition uses the supported
 nib loader, owns the top-level objects, and clears the pop-up's target
 and action on teardown. The hosted test covers both choices, archive
 round trips, matching, and release. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-134-checkpoint).
 
 ### Batch 135, Specific Spawn configuration
 
 The condition uses the supported nib loader and retains the top-level
 objects. It clears the path field's delegate on teardown. The hosted test
 checks the blank default, reopens the edited path, and verifies exact
-matching and release. See the [handoff](WarningResolutionHandoff.md#resume-here).
+matching and release. See the [handoff](WarningResolutionHandoff.md#batch-135-checkpoint).
 
 ### Batch 136, Delete All Scrollback configuration
 
@@ -2847,14 +2848,14 @@ The action uses the supported nib loader, retains its top-level objects,
 and clears the target field's delegate on teardown. The hosted test
 verifies the existing relative-name and full-path behavior with disposable
 scrollback. The lookup fix remains deferred. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-136-checkpoint).
 
 ### Batch 137, Display Notification configuration
 
 The action owns its configuration nib's top-level objects and clears
 both text field delegates on teardown. The hosted test verifies that the
 editor restores the title and body and that the view releases. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-137-checkpoint).
 
 ### Batch 138, Copy or Move to Spawn configuration
 
@@ -2862,21 +2863,21 @@ The action owns its configuration nib objects and clears the control
 connections on teardown. An unset destination skips routing and shows
 a modal explanation at most once per launch. Existing explicit
 destinations keep their copy and move behavior. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-138-checkpoint).
 
 ### Batch 139, Timer and World Idle configuration
 
 Both conditions retain their configuration nib objects and clear the
 interval field's delegate on teardown. The hosted test covers editing,
 archive restoration, and view release. Condition creation remains
-deferred. See the [handoff](WarningResolutionHandoff.md#resume-here).
+deferred. See the [handoff](WarningResolutionHandoff.md#batch-139-checkpoint).
 
 ### Batch 140, Set Variable configuration
 
 The action retains its configuration nib objects and clears the field
 delegates and scope pop-up connection on teardown. Hosted coverage
 checks the reopened editor and view release. Variable validation is
-deferred. See the [handoff](WarningResolutionHandoff.md#resume-here).
+deferred. See the [handoff](WarningResolutionHandoff.md#batch-140-checkpoint).
 
 ### Batch 141, String Match and Variable Match configuration
 
@@ -2888,7 +2889,7 @@ Both conditions retain their nib-owned objects and clear their editor
 connections on teardown. Discarded Event Editor condition rows release
 their references to the reusable view. Hosted tests cover reopening with
 edited fields, archive round trips, and row refresh, cancellation, and
-confirmed removal. See the [handoff](WarningResolutionHandoff.md#resume-here).
+confirmed removal. See the [handoff](WarningResolutionHandoff.md#batch-141-checkpoint).
 
 ### Batch 142, Complex and Negated Condition configuration
 
@@ -2896,7 +2897,7 @@ Commit `7bdeef6` records the hosted test that reproduces a missing child
 in a newly created Complex Condition. The loader migration preserves
 the current initialization behavior. Both editors own their top-level
 nib objects, detach their nested rows, and release the views they own.
-See the [handoff](WarningResolutionHandoff.md#resume-here).
+See the [handoff](WarningResolutionHandoff.md#batch-142-checkpoint).
 
 ### Batch 143, Highlight Text configuration
 
@@ -2904,7 +2905,7 @@ The action owns the editor nib objects and clears its color control
 connections on teardown. Replacing or disabling a color releases the
 previous value. The hosted test checks both rendered attributes,
 reopening the editor, disabling foreground color, and view release.
-See the [handoff](WarningResolutionHandoff.md#resume-here).
+See the [handoff](WarningResolutionHandoff.md#batch-143-checkpoint).
 
 ### Batch 144, Action and Condition Pickers
 
@@ -2919,7 +2920,7 @@ the legacy sheets. See the [handoff](WarningResolutionHandoff.md#batch-144-check
 The action owns its configuration nib objects and clears the text
 field delegate on teardown. The hosted test checks reopening, archive
 round trips, and editor release. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-145-checkpoint).
 
 ### Batch 146, Substitute Text configuration
 
@@ -2927,14 +2928,14 @@ Commit `1f14bcf` records the standalone cases for an unset, empty, and
 populated replacement. The loader migration owns the top-level editor
 objects and clears both field delegates on teardown. The hosted test
 checks restoration and view release. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-146-checkpoint).
 
 ### Batch 147, Display Status Text configuration
 
 The action owns its editor nib objects and clears both field delegates
 on teardown. The hosted test covers the default destination, edited
 text and target restoration, and view release. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-147-checkpoint).
 
 ### Batch 148, World Main and Info configuration
 
@@ -2942,7 +2943,7 @@ World Main and Info load their configuration nibs through the base tab.
 The base tab owns the top-level objects through the final preference
 commit. Hosted tests cover persistence and view release. The reconnect
 and status bar characterization tests record the deferred Info draft
-loss. See the [handoff](WarningResolutionHandoff.md#resume-here).
+loss. See the [handoff](WarningResolutionHandoff.md#batch-148-checkpoint).
 
 ### Batch 149, World Variables and Highlights configuration
 
@@ -2950,14 +2951,14 @@ Both tabs use the shared loader and complete their final preference
 commit before releasing their model and editor objects. Hosted coverage
 checks saved edits and view release. The test for restored world
 variables records the deferred behavior in commit `6c1bb17`. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-149-checkpoint).
 
 ### Batch 150, script action configuration
 
 The action owns its editor nib objects and clears its text and pop-up
 callbacks on teardown. Hosted coverage checks restoring the source and
 language, preserving an unavailable language, and releasing the view.
-See the [handoff](WarningResolutionHandoff.md#resume-here).
+See the [handoff](WarningResolutionHandoff.md#batch-150-checkpoint).
 
 ### Batch 151, World Spawn configuration
 
@@ -2966,7 +2967,7 @@ and outline callbacks and releasing its model. Hosted coverage verifies
 that an edited record saves and that the view and editor record release.
 The status bar reset remains deferred and is covered by the
 characterization in `da1f071`. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-151-checkpoint).
 
 ### Batch 152, World Formatting configuration
 
@@ -3210,7 +3211,7 @@ reads the new type first through `RDAtlantisDecodeArchive`, which
 Then it reads legacy `RDTextType` data through `NSUnarchiver`, because
 Lemuria's `RDTextView` copy and earlier Atlantis builds still write it.
 Otherwise it falls back to the default paste. The legacy call is the
-effort's first [warning suppression](WarningResolutionHandoff.md#warning-suppressions).
+effort's first [warning suppression](DiscoveredBugs.md#warning-suppressions).
 
 Malformed styled data, or a root that is not an attributed string,
 falls back to the plain-text copy. Before the change, a malformed
@@ -3400,7 +3401,7 @@ the nested `color(at:)` helper in `testSidebarDrawsAboveContentPane` and
 the private `assertContentsFill(_:_:line:)` helper are now `@MainActor`.
 All their callers were already main-actor tests, so no caller changed.
 This removes the 12 warning lines from main-actor view properties used
-in nonisolated contexts. See the [handoff](WarningResolutionHandoff.md#resume-here).
+in nonisolated contexts. See the [handoff](WarningResolutionHandoff.md#increment-5-review-gate).
 
 ## Sixth-increment batches
 

@@ -47,7 +47,7 @@ As of 2026-12-05, the Atlantis
 on the `warning-resolution` branch. It finished with
 [batch 189](WarningResolutionArchive.md#batch-189-version-check-removal), and the owner signed
 off after the increment 7 review gate at `70d415b`. The
-[handoff](WarningResolutionHandoff.md#resume-here) has the evidence.
+[handoff](WarningResolutionHandoff.md) has the evidence.
 Atlantis now builds with no warnings or project diagnostics of its own.
 Lemuria was outside that scope. Its 692 warning lines and its
 traditional headermap warning remain, and its source is unchanged at
@@ -115,7 +115,7 @@ named in parentheses.
   `RDTextType` format, because Lemuria's `RDTextView` writes it, as in
   [batch 169](WarningResolutionArchive.md#batch-169-mush-clipboard-format). When increment 2
   replaces `RDTextView`, decide what the output view copies. The legacy
-  reader and its [warning suppression](WarningResolutionHandoff.md#warning-suppressions)
+  reader and its [warning suppression](DiscoveredBugs.md#warning-suppressions)
   can then be removed.
 
 The tests above cover part of the

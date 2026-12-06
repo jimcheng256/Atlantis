@@ -3,7 +3,7 @@
 Status as of 2026-12-05 is **complete**. Increment 7 finished with
 batch 189, and the owner signed off on it after its review gate.
 Increments 5, 6 and 7 passed their review gates at `1d8f54f`,
-`a68ae7e` and `70d415b`. The [handoff](WarningResolutionHandoff.md#resume-here)
+`a68ae7e` and `70d415b`. The [handoff](WarningResolutionHandoff.md#status)
 records the baseline
 and the remaining diagnostic groups. Consult the
 [archive](WarningResolutionArchive.md) when reviewing completed increments
@@ -61,8 +61,9 @@ which stays open and deferred.
   and `pop`, scoped to the smallest possible span of code. Give every
   suppression an inline comment that says why the call stays and what
   would allow removing it. Never suppress warnings across a whole file,
-  target or build setting. Record each suppression in the handoff so it
-  is not counted as resolved without review.
+  target or build setting. Record each suppression in the
+  [warning suppressions](DiscoveredBugs.md#warning-suppressions) register
+  so it is not counted as resolved without review.
 - For every substantive change, express the focused behavior probes as
   standalone unit tests under `Tests/WarningResolution` and keep them in version
   control with the increment. Keep hosted coverage in `Tests/AtlantisTests`.

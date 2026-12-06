@@ -1883,7 +1883,7 @@ an exclusive advisory lock and recheck the destination before publication.
 The fix defers HTML stylesheet creation until scrollback writing succeeds.
 It rejects a stylesheet path that resolves to the log destination and uses
 an exclusive write to preserve a stylesheet that appears during preparation.
-See the [verification captures](WarningResolutionHandoff.md#resume-here).
+See the [verification captures](WarningResolutionHandoff.md#batch-123-checkpoint).
 
 ## Log the configured spawn's scrollback
 
@@ -2011,3 +2011,24 @@ Evaluate UTF-8 as the default for both upload modes. Use future Discord
 reports to assess reliance on legacy encodings. Check how each mode
 handles invalid UTF-8 and multibyte characters across read boundaries
 before choosing whether to offer an explicit legacy encoding option.
+
+## Warning suppressions
+
+**Register.** Each compiler warning silenced on purpose rather than
+fixed is listed here, so it is not counted as resolved. The
+[warning workplan's suppression rule](WarningResolutionWorkplan.md#review-and-verification-rules)
+applies: owner approval, a `#pragma clang diagnostic` push and pop
+around the smallest span, and an inline comment giving the reason and
+the removal condition. Remove a row when its suppression is removed.
+
+| Site | Warning | Reason and removal condition |
+| --- | --- | --- |
+| `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text, which Lemuria's `RDTextView` copy and Atlantis builds before batch 169 write, so pasting spawn output into the MUSH editor keeps its formatting. Added in [batch 169](WarningResolutionArchive.md#batch-169-mush-clipboard-format) with owner approval. |
+
+The inline comment for the `NSUnarchiver` reader says to remove it once
+Lemuria writes the keyed type. Lemuria will be replaced rather than
+changed, so in practice the trigger is the
+[Lemuria migration plan's](LemuriaMigrationPlan.md#2-spawn-output-editor)
+output view redesign. Once Atlantis's own output view copies the keyed
+type, the reader is needed only for clipboard data from older builds.
+Then decide whether to drop it, and update the comment.
