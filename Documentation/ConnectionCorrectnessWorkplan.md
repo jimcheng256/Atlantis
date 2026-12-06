@@ -35,8 +35,8 @@ Out of scope, and tracked separately:
 - New proxy options and modern transports
   ([#10](https://github.com/jimcheng256/Atlantis/issues/10),
   [#56](https://github.com/jimcheng256/Atlantis/issues/56)).
-- Matching negotiated charset names to Foundation encodings, recorded in
-  [DiscoveredBugs.md](DiscoveredBugs.md#match-negotiated-charset-names-to-foundation-encodings).
+- Matching negotiated charset names to Foundation encodings
+  ([#77](https://github.com/jimcheng256/Atlantis/issues/77)).
 - Partial-line matching in MUD worlds
   ([#62](https://github.com/jimcheng256/Atlantis/issues/62)), which is
   about line assembly rather than the connection.
@@ -110,8 +110,8 @@ exactly. Repeat a few splits through the live fixture.
 
 Check how compression starts when the read that completes `IAC SB
 COMPRESS2 IAC SE` also carries compressed bytes. Those bytes must
-reach the decompressor, not the display. If they don't, record it in
-DiscoveredBugs.md and ask whether it belongs in this batch or batch 3.
+reach the decompressor, not the display. If they don't, record it in a
+GitHub issue and ask whether it belongs in this batch or batch 3.
 
 ### 3. MCCP teardown
 
@@ -209,10 +209,11 @@ For each batch:
   fixture.
 - Keep fixtures on 127.0.0.1 in disposable profiles. Never connect to a
   real world or proxy.
-- Update the issue's entry in [DiscoveredBugs.md](DiscoveredBugs.md) and
-  any affected architecture documentation in the same commit.
-- Commit each batch, check in, and close its issues only after the batch
-  is merged, citing the commit hash.
+- Update any affected architecture documentation in the same commit.
+- Commit each batch and check in. After the batch is merged, close its
+  issues citing the commit hash on `main`, and add a one- or two-line
+  entry to [Fixed bugs](FixedBugs.md) that links the issue and names
+  that hash.
 
 ## Decisions
 
