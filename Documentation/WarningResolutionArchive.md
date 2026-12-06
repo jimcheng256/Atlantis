@@ -3519,4 +3519,4 @@ All 48 XIBs now target 13.0, except `English.lproj/PTKeyComboPanel.xib`.
 Its deployment element names no version, so it follows the project
 target and never produced a warning. The XIB test covers all 30 files
 this increment changed. See the
-[handoff](WarningResolutionHandoff.md#resume-here).
+[handoff](WarningResolutionHandoff.md#batch-183-checkpoint).

@@ -2,6 +2,18 @@
 
 ## Resume here
 
+- Increment 6 is complete through
+  [batch 183](WarningResolutionArchive.md#batch-183-remaining-windows-and-the-main-menu).
+  No XIB warnings remain. The
+  [increment 6 review gate](#increment-6-review-gate) passed at
+  `a68ae7e`, and the owner signed off on 2026-12-05.
+- The build leaves 5 Atlantis, 692 Lemuria and five other warning lines.
+  The five Atlantis lines, one bundle identifier and four hosted-test
+  linker warnings, belong to increment 7. Starting increment 7 needs
+  the owner's go-ahead.
+
+## Batch 183 checkpoint
+
 - [Batch 183](WarningResolutionArchive.md#batch-183-remaining-windows-and-the-main-menu)
   moves the last six XIBs, the main menu, About box, MUSH Text Editor,
   rename picker, MCP editor and Address Book, to the macOS 13.0 target.
@@ -11,11 +23,6 @@
   warning lines from these files and added none, leaving 5 Atlantis,
   692 Lemuria and five other warning lines. All 198 hosted smoke tests
   passed on Intel. Captures are under `/tmp/atlantis-batch183.kufOnZ`.
-- Increment 6 is complete through batch 183. No XIB warnings remain.
-  The five remaining Atlantis lines, one bundle identifier and four
-  hosted-test linker warnings, belong to increment 7.
-- The [increment 6 review gate](#increment-6-review-gate) passed at
-  `a68ae7e`. Next: owner sign-off on increment 6.
 
 ## Batch 182 checkpoint
 
@@ -78,6 +85,14 @@
   lines from these files and added none, leaving 105 Atlantis, 692
   Lemuria and five other warning lines. All 198 hosted smoke tests
   passed on Intel. Captures are under `/tmp/atlantis-batch178.25qq80`.
+
+## Increment 6 sign-off
+
+- The [increment 6 review gate](#increment-6-review-gate) ran at
+  Atlantis `a68ae7e` and Lemuria `67a9eba` and found no issues. The
+  build, the comparison of every built nib with the increment 5 app,
+  the hosted smoke suite and all 194 standalone tests passed.
+- The owner signed off on increment 6 on 2026-12-05.
 
 ## Increment 6 review gate
 

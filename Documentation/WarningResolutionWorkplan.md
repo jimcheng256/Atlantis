@@ -1,9 +1,9 @@
 # Atlantis warning resolution workplan
 
-Status as of 2026-12-05 is **increment 5 complete through batch 177**, awaiting the end-of-increment check-in.
-Batch 153, the MCP Local Editor loader, was completed after batch 160.
-Increment 4 passed its review gate at
-`69fe9f0`. The [handoff](WarningResolutionHandoff.md#resume-here)
+Status as of 2026-12-05 is **increment 6 complete through batch 183**,
+signed off by the owner. Increment 7 has not started and needs the
+owner's go-ahead. Increments 5 and 6 passed their review gates at
+`1d8f54f` and `a68ae7e`. The [handoff](WarningResolutionHandoff.md#resume-here)
 records the baseline
 and the remaining diagnostic groups. Consult the
 [archive](WarningResolutionArchive.md) when reviewing completed increments
