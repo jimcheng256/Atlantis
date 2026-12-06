@@ -8,6 +8,7 @@
 
 #import "RDMUSHTextView.h"
 #import "RDAtlantisApplication.h"
+#import "AtlantisProfile.h"
 
 @implementation RDMUSHTextView
 
@@ -37,9 +38,11 @@
     if (selected.length) {
         NSAttributedString *string = [[self textStorage] attributedSubstringFromRange:selected];
         NSPasteboard *generalPboard = [NSPasteboard generalPasteboard];
-        [generalPboard declareTypes:[NSArray arrayWithObjects:NSPasteboardTypeString,@"RDTextType",nil] owner:nil];
+        // Styled text is a keyed archive under a private type. Older builds
+        // don't read this type, so they paste the plain-text copy.
+        [generalPboard declareTypes:[NSArray arrayWithObjects:NSPasteboardTypeString,@"net.riverdark.atlantis.attributed-text",nil] owner:nil];
         [generalPboard setString:[string string] forType:NSPasteboardTypeString];
-        [generalPboard setData:[NSArchiver archivedDataWithRootObject:string] forType:@"RDTextType"];
+        [generalPboard setData:[NSKeyedArchiver archivedDataWithRootObject:string requiringSecureCoding:NO error:NULL] forType:@"net.riverdark.atlantis.attributed-text"];
     }
     else {
         NSBeep();
@@ -122,13 +125,41 @@
     [super insertNewline:sender];
 }
 
-- (void) paste:(id) sender
+- (NSAttributedString *) styledPasteboardString
 {
     NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
-    NSArray *types = [pasteboard types];
-    if ([types containsObject:@"RDTextType"]) {
-        NSData *data = [pasteboard dataForType:@"RDTextType"];
-        NSAttributedString *string = [NSUnarchiver unarchiveObjectWithData:data];
+    NSData *data = [pasteboard dataForType:@"net.riverdark.atlantis.attributed-text"];
+    if (data) {
+        NSAttributedString *string = RDAtlantisDecodeArchive(data, [NSAttributedString class], @"styled pasteboard text");
+        if (string)
+            return string;
+    }
+
+    data = [pasteboard dataForType:@"RDTextType"];
+    if (data) {
+        id string = nil;
+        @try {
+            // Lemuria's RDTextView copy and Atlantis builds before batch 169
+            // still write NSArchiver data under RDTextType, and only the
+            // deprecated NSUnarchiver reads it. Remove this reader once Lemuria
+            // writes the keyed type.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+            string = [NSUnarchiver unarchiveObjectWithData:data];
+#pragma clang diagnostic pop
+        } @catch (NSException *exception) {
+            NSLog(@"Could not decode legacy styled pasteboard text: %@", exception.reason);
+        }
+        if ([string isKindOfClass:[NSAttributedString class]])
+            return string;
+    }
+    return nil;
+}
+
+- (void) paste:(id) sender
+{
+    NSAttributedString *string = [self styledPasteboardString];
+    if (string) {
         NSRange range = [self hasMarkedText] ? [self markedRange] : [self selectedRange];
         if ([self performValidatedReplacementInRange:range withAttributedString:string]) {
             [self setSelectedRange:NSMakeRange(range.location + [string length], 0)];

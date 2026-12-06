@@ -22,6 +22,11 @@ BOOL RDAtlantisHasProfile(void);
 // securing this format is a non-goal ahead of a planned format change. See
 // Documentation/WarningResolutionWorkplan.md.
 
+/// Returns the root object of keyed archive `data`, or nil when it cannot be
+/// decoded or its root is not an instance of `expectedClass`. `source` names
+/// the data in logged failures.
+id _Nullable RDAtlantisDecodeArchive(NSData *data, Class expectedClass, NSString *source);
+
 /// Returns the archive's root object, or nil when the file is missing, cannot
 /// be decoded, or its root is not an instance of `expectedClass`. Failures
 /// other than a missing file are logged.

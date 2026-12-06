@@ -52,7 +52,6 @@ int main(void) {
             NSString *highlightContents = [inputContents uppercaseString];
             NSAttributedString *string = [[NSAttributedString alloc]
                 initWithString:inputContents attributes:@{NSUnderlineStyleAttributeName: @1}];
-            NSData *archive = [NSArchiver archivedDataWithRootObject:string];
 
             for (NSPasteboardType type in @[NSStringPboardType, NSPasteboardTypeString]) {
                 [board declareTypes:@[type] owner:nil];
@@ -66,10 +65,13 @@ int main(void) {
             verifyText(board, highlightContents);
             MUSH_COPY
             verifyText(board, inputContents);
-            NSData *copied = [board dataForType:@"RDTextType"];
-            NSCAssert([copied isEqualToData:archive], @"Custom archive bytes changed");
-            NSCAssert([[NSUnarchiver unarchiveObjectWithData:copied] isEqualToAttributedString:string],
+            NSCAssert([board dataForType:@"RDTextType"] == nil, @"The legacy styled type is no longer written");
+            NSData *copied = [board dataForType:@"net.riverdark.atlantis.attributed-text"];
+            NSKeyedUnarchiver *decoder = [[NSKeyedUnarchiver alloc] initForReadingFromData:copied error:NULL];
+            decoder.requiresSecureCoding = NO;
+            NSCAssert([[decoder decodeObjectForKey:NSKeyedArchiveRootObjectKey] isEqualToAttributedString:string],
                       @"The archived text or its attributes changed");
+            [decoder finishDecoding];
         } @finally {
             [board releaseGlobally];
         }

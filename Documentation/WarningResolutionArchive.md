@@ -3192,4 +3192,29 @@ them against stub worlds before and after the change. Run it with
 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Tests/WarningResolution/test_world_archive_saving.py -v`.
 The world loading test has no `__main__` block. Run it with
 `python3 -m unittest -v Tests/WarningResolution/test_world_archive_loading.py`.
+See the [handoff](WarningResolutionHandoff.md#batch-168-checkpoint).
+
+### Batch 169, MUSH clipboard format
+
+`RDMUSHTextView` copies styled text as a keyed archive, with secure coding
+off, under the private type `net.riverdark.atlantis.attributed-text`,
+alongside the plain-text copy. It no longer writes `RDTextType`. Paste
+reads the new type first through `RDAtlantisDecodeArchive`, which
+`Core/AtlantisProfile.m` now shares with the profile archive reader.
+Then it reads legacy `RDTextType` data through `NSUnarchiver`, because
+Lemuria's `RDTextView` copy and earlier Atlantis builds still write it.
+Otherwise it falls back to the default paste. The legacy call is the
+effort's first [warning suppression](WarningResolutionHandoff.md#warning-suppressions).
+
+Malformed styled data, or a root that is not an attributed string,
+falls back to the plain-text copy. Before the change, a malformed
+`RDTextType` payload decoded to nil, which `paste:` passed to
+`performValidatedReplacementInRange:`, raising an exception. Older
+builds see only the plain-text copy from new builds.
+
+The standalone paste test runs the batch 165 replacement checks with
+legacy and keyed fixtures and covers three malformed cases. Before the
+change, only the legacy fixture passed. The pasteboard type test now
+checks that copy writes the keyed type and not `RDTextType`. Run them with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 -m unittest -v Tests/WarningResolution/test_mush_styled_paste.py Tests/WarningResolution/test_pasteboard_string_types.py`.
 See the [handoff](WarningResolutionHandoff.md#resume-here).

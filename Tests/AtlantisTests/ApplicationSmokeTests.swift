@@ -41,7 +41,8 @@ final class ApplicationSmokeTests: XCTestCase {
         view.setSelectedRange(NSRange(location: 0, length: styled.length))
         view.copy(nil)
         XCTAssertEqual(board.string(forType: .string), styled.string)
-        XCTAssertNotNil(board.data(forType: NSPasteboard.PasteboardType("RDTextType")))
+        XCTAssertNotNil(board.data(forType: NSPasteboard.PasteboardType("net.riverdark.atlantis.attributed-text")))
+        XCTAssertNil(board.data(forType: NSPasteboard.PasteboardType("RDTextType")))
 
         view.string = "left OLD right"
         view.setSelectedRange(NSRange(location: 5, length: 3))

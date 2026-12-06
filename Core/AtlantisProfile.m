@@ -110,23 +110,19 @@ NSString *RDAtlantisDefaultLogDirectory(void)
     return @"~/Documents";
 }
 
-id RDAtlantisReadArchive(NSString *path, Class expectedClass)
+id RDAtlantisDecodeArchive(NSData *data, Class expectedClass, NSString *source)
 {
-    NSData *data = [NSData dataWithContentsOfFile:path];
-    if (!data)
-        return nil;
-
     NSError *error = nil;
     id root = nil;
     NSKeyedUnarchiver *decoder = [[NSKeyedUnarchiver alloc] initForReadingFromData:data error:&error];
     if (decoder) {
-        // Profile archives contain classes that implement NSCoding only.
+        // Atlantis archives contain classes that implement NSCoding only.
         decoder.requiresSecureCoding = NO;
         decoder.decodingFailurePolicy = NSDecodingFailurePolicySetErrorAndReturn;
         @try {
             root = [decoder decodeObjectForKey:NSKeyedArchiveRootObjectKey];
         } @catch (NSException *exception) {
-            NSLog(@"Could not decode archive %@: %@", path, exception.reason);
+            NSLog(@"Could not decode archive %@: %@", source, exception.reason);
             root = nil;
         }
         [decoder finishDecoding];
@@ -138,12 +134,20 @@ id RDAtlantisReadArchive(NSString *path, Class expectedClass)
     }
 
     if (root && ![root isKindOfClass:expectedClass]) {
-        NSLog(@"Ignoring archive %@: expected %@, found %@", path, expectedClass, [root class]);
+        NSLog(@"Ignoring archive %@: expected %@, found %@", source, expectedClass, [root class]);
         return nil;
     }
     if (!root && error)
-        NSLog(@"Could not read archive %@: %@", path, error);
+        NSLog(@"Could not read archive %@: %@", source, error);
     return root;
+}
+
+id RDAtlantisReadArchive(NSString *path, Class expectedClass)
+{
+    NSData *data = [NSData dataWithContentsOfFile:path];
+    if (!data)
+        return nil;
+    return RDAtlantisDecodeArchive(data, expectedClass, path);
 }
 
 BOOL RDAtlantisWriteArchive(id rootObject, NSString *path)

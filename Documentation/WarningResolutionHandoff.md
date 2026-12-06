@@ -2,6 +2,33 @@
 
 ## Resume here
 
+- [Batch 169](WarningResolutionArchive.md#batch-169-mush-clipboard-format)
+  moves MUSH styled copy to a keyed archive under
+  `net.riverdark.atlantis.attributed-text`, keeps a suppressed legacy
+  `RDTextType` reader, and falls back to plain text for malformed data.
+  The baseline was Atlantis `6edd940` and Lemuria `67a9eba`. With the
+  updated tests on the old code, the legacy paste passed. The keyed and
+  malformed cases failed, and a malformed `RDTextType` payload raised in
+  `paste:`. After the change, the paste, pasteboard type and profile
+  archive tests passed. All 194 hosted tests passed on Intel. Compared
+  with batch 168, the fresh universal Debug test build removed the four
+  `RDMUSHTextView.m` lines, one suppressed. It left 179 Atlantis,
+  692 Lemuria and nine other warning lines. Captures are under `/tmp/atlantis-batch169.sfVHEx`.
+- Next: the remaining decided increment 5 groups in the workplan's
+  pending table.
+
+## Warning suppressions
+
+Each suppression follows the
+[suppression rule](WarningResolutionWorkplan.md#review-and-verification-rules)
+and is not counted as resolved.
+
+| Site | Warning | Reason and removal condition |
+| --- | --- | --- |
+| `Misc/RDMUSHTextView.m`, `styledPasteboardString` | `NSUnarchiver` deprecated | Reads legacy `RDTextType` styled text from Lemuria's `RDTextView` copy and earlier Atlantis builds. Remove once Lemuria writes the keyed type. Added in batch 169. |
+
+## Batch 168 checkpoint
+
 - [Batch 168](WarningResolutionArchive.md#batch-168-world-archive-writers)
   moves the three world archive writers to `RDAtlantisWriteArchive`,
   which completes the keyed-archive group. The baseline was Atlantis
@@ -14,8 +41,6 @@
   Atlantis lines: six from `WorldCollection.m` and two from the ANSI
   color test fixture. It left 183 Atlantis, 692 Lemuria and nine other
   warning lines. Captures are under `/tmp/atlantis-batch168.ykmC5l`.
-- Next: the MUSH clipboard migration, then the other decided increment 5
-  groups in the workplan's pending table.
 
 ## Batch 167 checkpoint
 
