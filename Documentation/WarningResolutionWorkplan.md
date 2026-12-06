@@ -41,6 +41,14 @@ which stays open and deferred.
 - After selecting a batch and before editing, send a progress update with
   the batch number and the warning sites or subsystem you are starting on.
   Continue working after the update without waiting for a reply.
+- Triage bugs found during warning work by user exposure. Fix in the batch
+  only what is needed to avoid a user-visible exception from a nil
+  dereference, data loss, or undefined behavior such as a use-after-free.
+  Log other defects, such as known reference leaks, in
+  [DiscoveredBugs.md](DiscoveredBugs.md) and defer them, especially when
+  fixing them would be a heavy change or make the commit hard to review.
+  This branch fixes compiler warnings and deprecated usage. It does not
+  rework architecture.
 - Treat Xcode fix-its and “equivalent” suggestions as hypotheses. A
   name-only change or a documented deprecated constant replacement can use
   existing coverage after verifying the mapping. Any substantive change
