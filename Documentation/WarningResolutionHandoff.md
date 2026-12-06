@@ -12,8 +12,8 @@
   198 hosted smoke tests passed on Intel. Captures are under
   `/tmp/atlantis-versioncheck.sIWCdL`.
 - Increment 7 has no remaining Atlantis warnings or Atlantis project
-  diagnostics. Next: the end-of-increment check-in and the increment 7
-  review gate.
+  diagnostics. The [increment 7 review gate](#increment-7-review-gate)
+  passed at `70d415b`. Next: owner sign-off on increment 7.
 
 ## Batch 188 checkpoint
 
@@ -75,6 +75,40 @@
   other warning lines. The built app declares a 13.5 minimum and the
   test bundle 14.0. All 198 hosted smoke tests passed on Intel.
   Captures are under `/tmp/atlantis-batch184.bs82Ws`.
+
+## Increment 7 review gate
+
+- The gate ran at Atlantis `70d415b`, after
+  [batch 189](WarningResolutionArchive.md#batch-189-version-check-removal),
+  with Lemuria `67a9eba`. It used fresh builds with Xcode 26.6 (17F113)
+  and the macOS 26.5 SDK, compiled for arm64 and x86_64 and run on
+  Intel. Captures are under `/tmp/atlantis-gate7.b8qdQP`.
+- The Debug test build matched batch 189 by site, message and repeat
+  count: no Atlantis, 692 Lemuria and three other warning lines. The
+  three are Lemuria's headermap warning and two
+  `appintentsmetadataprocessor` lines from Xcode. Compared with the
+  [increment 6 gate](#increment-6-review-gate), increment 7 removed all
+  five Atlantis lines and the Atlantis headermap and Run Script
+  diagnostics, and added none. The comparison is
+  `increment7-delta.txt`.
+- The app diff changes the test target's deployment version, the app's
+  bundle identifier setting and header search mode, the `Info.plist`
+  identifier, and removes the version check script, file reference and
+  binary. The only test change is the reconnect wait in batch 188.
+- The gate built the increment 6 end, `bdf4117`, and the gate revision
+  from fresh Derived Data in this checkout at the same path, so build
+  paths matched. Of 475 bundle entries, 472 were byte-identical,
+  including the app executable, its `Info.plist` and every nib. The
+  version check symlink is gone. The test bundle's `Info.plist`
+  differs only in its minimum system version, 13.5 to 14.0, and its
+  binary declares 14.0 and contains the batch 188 test change. The
+  results are in `bundle-diff.txt`.
+- No increment 7 batch had built Release, so the gate built it too. It
+  succeeded with the identifier `net.riverdark.Atlantis`, a 13.5
+  minimum and only `Atlantis` in `Contents/MacOS`. The only warning was
+  Lemuria's headermap line. The log is `release.log`.
+- All 198 hosted smoke tests passed through `Tests/Smoke/run.py`, and
+  all 194 standalone tests passed, logged in `standalone.log`.
 
 ## Increment 6 completion
 
