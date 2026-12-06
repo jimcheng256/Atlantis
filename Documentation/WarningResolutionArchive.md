@@ -3502,4 +3502,21 @@ layout at the editor's own size and 150 points larger, the view trees,
 key view links and rendered pixels match. Before the edit, the test
 could not rebuild the original because the recorded custom box was not
 yet in the XIB. See the
+[handoff](WarningResolutionHandoff.md#batch-182-checkpoint).
+
+### Batch 183, remaining windows and the main menu
+
+The last six XIBs with old deployment versions now target macOS 13.0:
+`English.lproj/MainMenu.xib`, `Misc/AboutBox.xib`,
+`Misc/RenameWindowPicker.xib`, `MCP System/MCPLocalEditor.xib` and
+`Worlds/AddressBook.xib` were 10.7, and `Misc/MUSHTextEditor.xib` was
+10.10. Before the edit, both XIB test assertions failed for all six
+files. Afterward, all six compiled without warnings to nibs
+byte-identical to the variants the app loaded before. For the Address
+Book, that was the macOS 11 variant.
+
+All 48 XIBs now target 13.0, except `English.lproj/PTKeyComboPanel.xib`.
+Its deployment element names no version, so it follows the project
+target and never produced a warning. The XIB test covers all 30 files
+this increment changed. See the
 [handoff](WarningResolutionHandoff.md#resume-here).

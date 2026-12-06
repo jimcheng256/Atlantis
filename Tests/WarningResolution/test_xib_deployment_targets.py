@@ -73,6 +73,13 @@ MIGRATED = {
         "edits": [('boxType="custom" borderType="none"', 'boxType="oldStyle" borderType="none"')],
         "normalize": [(r"^ *_NSBoxCustomView .*\n", ""), (r" boxType=\d+", "")],
     },
+    # Batch 183, the remaining windows and the main menu.
+    "English.lproj/MainMenu.xib": {"deployment": "1070"},
+    "MCP System/MCPLocalEditor.xib": {"deployment": "1070"},
+    "Misc/AboutBox.xib": {"deployment": "1070"},
+    "Misc/MUSHTextEditor.xib": {"deployment": "101000"},
+    "Misc/RenameWindowPicker.xib": {"deployment": "1070"},
+    "Worlds/AddressBook.xib": {"deployment": "1070"},
 }
 
 PROBE = r'''

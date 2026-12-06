@@ -2,6 +2,22 @@
 
 ## Resume here
 
+- [Batch 183](WarningResolutionArchive.md#batch-183-remaining-windows-and-the-main-menu)
+  moves the last six XIBs, the main menu, About box, MUSH Text Editor,
+  rename picker, MCP editor and Address Book, to the macOS 13.0 target.
+  The baseline was Atlantis `daf3bcc` and Lemuria `67a9eba`. Each
+  compiles to a nib byte-identical to the variant the app loaded
+  before. The fresh universal Debug test build removed exactly the nine
+  warning lines from these files and added none, leaving 5 Atlantis,
+  692 Lemuria and five other warning lines. All 198 hosted smoke tests
+  passed on Intel. Captures are under `/tmp/atlantis-batch183.kufOnZ`.
+- Increment 6 is complete through batch 183. No XIB warnings remain.
+  The five remaining Atlantis lines, one bundle identifier and four
+  hosted-test linker warnings, belong to increment 7. Next: the
+  end-of-increment check-in with the owner.
+
+## Batch 182 checkpoint
+
 - [Batch 182](WarningResolutionArchive.md#batch-182-event-editor) moves
   `EventEditor.xib` to the macOS 13.0 target and replaces its invisible
   old-style box, deprecated at that target, with a borderless custom
@@ -13,8 +29,6 @@
   Atlantis, 692 Lemuria and five other warning lines. All 198 hosted
   smoke tests passed on Intel, 29 of them in the event editors.
   Captures are under `/tmp/atlantis-batch182.mwirZY`.
-- Next: batch 183, the remaining windows: main menu, About box, MUSH
-  Text Editor, rename picker, MCP editor and Address Book.
 
 ## Batch 181 checkpoint
 
