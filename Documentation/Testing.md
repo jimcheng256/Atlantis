@@ -1,0 +1,234 @@
+# Testing Atlantis
+
+This document covers how Atlantis is tested and what to check before
+committing a change. It replaces the instructions that were spread
+across AGENTS.md, the completed
+[warning resolution workplan](WarningResolutionWorkplan.md#automated-application-smoke-tests),
+and feature documents.
+
+Atlantis has three kinds of tests:
+
+| Kind | Location | Use it for |
+| --- | --- | --- |
+| [Hosted XCTest suite](#hosted-xctest-suite) | `Tests/AtlantisTests` | Behavior in the running app: windows, panes, editors, spawns, world connections, persistence |
+| [Smoke runner](#smoke-runner) | `Tests/Smoke/run.py` | The full hosted suite under a disposable app identity and profile, with a recorded capture |
+| [Standalone regression tests](#standalone-regression-tests) | `Tests/WarningResolution` | Fast checks of production code fragments from the warning work, run without the app |
+
+## Environment
+
+- Use full Xcode. The Command Line Tools cannot run hosted tests. If
+  `xcode-select -p` shows the Command Line Tools, export the developer
+  directory in every shell that builds, tests or runs the smoke runner:
+
+  ```sh
+  export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+  ```
+
+- When Xcode MCP is available, prefer it for routine builds, focused
+  hosted tests and diagnostics. Use `XcodeListWindows` to find the
+  Atlantis project, and check that the active scheme, destination and
+  test plan match the check. Use `xcodebuild` when MCP is unavailable,
+  or when the check needs explicit build settings, fresh Derived Data,
+  or the smoke runner's disposable profile.
+- Use the shared `Atlantis` scheme with the Debug configuration. The app
+  targets macOS 13.5, and the hosted tests target macOS 14.0.
+- Run tests in the current macOS user session. Isolate them with hosted
+  XCTest, temporary profiles and disposable fixtures. Do not switch
+  accounts, create a test user or ask someone to sign in to another
+  desktop.
+- Keep build logs, captures and result bundles outside the checkout,
+  under `/tmp` or `/private/tmp`, unless one is needed for reference.
+
+## Hosted XCTest suite
+
+The hosted tests run inside a real Atlantis app, so they can drive the
+actual windows, preference panes, editors and spawns. Put new hosted
+coverage in `Tests/AtlantisTests`, and add each new file to the
+`AtlantisTests` target.
+
+### Running
+
+Run the full suite:
+
+```sh
+xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
+  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
+```
+
+Run one class or one test by adding `-only-testing` before `test`:
+
+```sh
+xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
+  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO \
+  -only-testing:AtlantisTests/EventSystemTests test
+```
+
+Use `-only-testing:AtlantisTests/<Class>/<test>` for a single test, and
+repeat the option to run several.
+
+If the environment builds and runs GUI tests separately, use
+`build-for-testing` followed by `test-without-building` with the same
+scheme, destination, build settings and Derived Data path. Report
+compile coverage and runtime coverage separately when they differ.
+
+### Fixtures and isolation
+
+- **Persistence:** use temporary defaults suites and archive paths.
+  Never read or write the regular Atlantis profile.
+- **Network:** `LoopbackFixture` in `ApplicationSmokeTests.swift`
+  listens on 127.0.0.1, records what it receives and sends data on
+  request. Connect a real world to it to check exact command bytes,
+  negotiation replies and reconnects. Never connect to a real world or
+  proxy.
+- **Filters:** for exhaustive cases, call a filter directly with one
+  `NSMutableData` for each read, as `ANSIColorTests` does for the telnet
+  filter. Real TCP reads are not guaranteed to split where the server's
+  writes do.
+- **Lifetimes:** check that objects are released by holding weak
+  references and draining the relevant autorelease pool, then running
+  the run loop briefly so AppKit finishes teardown.
+
+### Characterization tests
+
+Some tests record current behavior on purpose, including known bugs.
+For example, `PartialLineMatchingTests` records
+[#62](https://github.com/jimcheng256/Atlantis/issues/62), and several
+`WorldDefaultsTests` record the stale preference writes in
+[#72](https://github.com/jimcheng256/Atlantis/issues/72). A test like
+this names the bug or the `DiscoveredBugs.md` entry it records. A fix
+updates the matching assertions in the same commit, so the change in
+behavior shows in the diff.
+
+## Smoke runner
+
+`Tests/Smoke/run.py` runs the full hosted suite against a staged copy
+of the Debug build:
+
+1. It copies the products from `build-for-testing` to a new directory
+   outside the checkout, leaving the originals untouched.
+2. It gives the copy a random bundle identifier and launches it with
+   `--profile-directory` pointing at a new, empty profile.
+3. It runs `test-without-building` with parallel testing off, skipping
+   the tests that depend on this Mac's own state. These are listed in
+   `EXCLUDED_TESTS` in the script: normal launch mode, live
+   notification delivery, the Dock, and saved window frames.
+4. It checks that the app reported starting with the disposable profile,
+   then deletes only the preference domains it created.
+5. It writes `capture.json`, with the revision, Xcode version,
+   architectures, SDK, profile and test summary, plus `test.log` and
+   `Smoke.xcresult`.
+
+The runner exits with a nonzero status if any test fails or the app did
+not start with the disposable profile.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+smoke_dir="$(mktemp -d /tmp/atlantis-smoke.XXXXXX)"
+xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
+  -destination 'platform=macOS' -derivedDataPath "$smoke_dir/DerivedData" \
+  CODE_SIGNING_ALLOWED=NO build-for-testing > "$smoke_dir/build.log" 2>&1
+python3 Tests/Smoke/run.py "$smoke_dir"/DerivedData/Build/Products/*.xctestrun \
+  "$smoke_dir/results" --build-log "$smoke_dir/build.log" --revision "$(git rev-parse HEAD)"
+```
+
+The suite covers these areas:
+
+| Area | Coverage |
+| --- | --- |
+| Launch and profile | Starts the hosted app with a disposable profile. Checks that storage resolves to that profile and that preferences and worlds persist when reopened in a separate store. |
+| Preferences and world editors | Opens the preference panes, switches panes, commits changes, and exercises focus and resize. Checks network settings, world defaults, and hotkey and toolbar event archives. |
+| Connection, input and output | Connects a real world to the loopback fixture. Checks ASCII and UTF-8 command bytes, a palette banner, a Truecolor prompt with a split sequence, disconnect and reconnect. |
+| Spawns and events | Exercises terminal input, scrollback, draft selection, spawn routing, splits, event confirmation, and JavaScript callbacks and timers. |
+| Logging | Checks plain, formatted and HTML output, including Truecolor rendering in WebKit. |
+
+Add targeted hosted tests when a change affects a path the suite does
+not exercise.
+
+### Manual checks in a disposable profile
+
+To try a build by hand without touching your regular profile, launch it
+with a new profile directory:
+
+```sh
+profile_dir="$(mktemp -d /tmp/atlantis-profile.XXXXXX)"
+"/path/to/Atlantis.app/Contents/MacOS/Atlantis" --profile-directory "$profile_dir"
+```
+
+Reuse the same directory to check persistence across launches. See
+[profile directories](AtlantisProfiles.md).
+
+To verify opening a file from the Finder, launch a disposable copy with
+its own bundle identifier and `--profile-directory`, then send the
+document to that instance through Launch Services.
+
+## Standalone regression tests
+
+`Tests/WarningResolution` holds Python `unittest` files from the warning
+work. Each one compiles a small Objective-C or Foundation program around
+the production code or expression it checks, and asserts the output.
+They were written to pass against both the original and the revised
+code, and run without the app.
+
+Run them when tracing a regression from the warning work, or when
+changing code one of them covers. Routine verification of new work uses
+the hosted tests.
+
+```sh
+python3 -m unittest discover -s Tests/WarningResolution -v
+python3 -m unittest discover -s Tests/WarningResolution -p 'test_edit_grab_ranges.py' -v
+```
+
+The [warning resolution archive](WarningResolutionArchive.md) records
+which batch added each test.
+
+## Compiler warnings
+
+Atlantis builds with no compiler warnings of its own. Lemuria still
+reports its own, and is planned for replacement. Keep the Atlantis
+count at zero. A warning that must stay needs the owner's approval and a
+narrow suppression recorded in the
+[warning suppressions register](DiscoveredBugs.md#warning-suppressions).
+
+Check the build log for warnings outside Lemuria:
+
+```sh
+grep 'warning:' "$smoke_dir/build.log" | grep -v '/Lemuria/' | sort -u
+```
+
+For a full comparison with fresh Derived Data, follow the
+[between-increment gate](WarningResolutionWorkplan.md#between-increment-gate)
+in the warning workplan.
+
+## Before each commit
+
+For each bug fix or workplan batch:
+
+1. **Reproduce first.** Write the focused test and confirm that it fails,
+   or records the old behavior, before changing the code. When the
+   current behavior crashes, add the test with the fix.
+2. **Fix within scope.** Fix crashes, data loss and use-after-free that
+   users can reach. Log other defects found along the way, such as
+   leaks, in [DiscoveredBugs.md](DiscoveredBugs.md) and defer them. If a
+   fix needs more than a small mechanical change, stop and consult the
+   owner before committing.
+3. **Build with no Atlantis warnings.**
+4. **Run the focused tests, then the full suite through the smoke
+   runner.** Compare exact output where it matters: bytes sent to the
+   server, decoded text, persisted values and errors. For a bug that
+   depends on where a read splits, test every split position by calling
+   the filter directly, and at least one split through the loopback
+   fixture.
+5. **Update the documentation in the same commit:** the bug's
+   `DiscoveredBugs.md` entry, the workplan's status, any characterization
+   tests the fix changes, and any architecture document whose behavior,
+   integration points or test commands changed. When files are added,
+   moved or removed, update the Xcode project and run
+   `plutil -lint Atlantis.xcodeproj/project.pbxproj`.
+6. **Stage only the change's files** and check the staged diff. Write
+   the message as in AGENTS.md.
+7. **Check in** before starting the next batch.
+
+After the change merges, close its GitHub issue and cite the full
+commit hash. Close an issue that is only partly fixed only after its
+remaining work is done; until then, comment with what was fixed and what
+remains.

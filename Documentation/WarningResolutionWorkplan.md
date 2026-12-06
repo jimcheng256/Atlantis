@@ -257,6 +257,9 @@ xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
 
 ## Automated application smoke tests
 
+Current testing instructions are in [Testing Atlantis](Testing.md). This
+section records how the smoke runner was used during the warning work.
+
 For manual smoke checks, launch the executable with
 `--profile-directory <path>` and a fresh directory.
 

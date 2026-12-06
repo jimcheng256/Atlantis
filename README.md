@@ -92,7 +92,8 @@ xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
 To run the hosted XCTest suite in `Tests/AtlantisTests`, replace `build` with
 `test` in the command above. The `Tests/` directory also has a smoke-test
 runner and standalone regression tests for the changes made while resolving
-compiler warnings.
+compiler warnings. See [Testing Atlantis](Documentation/Testing.md) for
+details.
 
 ## Contributing
 
@@ -122,5 +123,6 @@ Instructions for AI coding agents are in [AGENTS.md](AGENTS.md).
   [layout prototype](Prototypes/LayoutSpike/LayoutPrototypePlan.md)
 - [Warning resolution workplan](Documentation/WarningResolutionWorkplan.md)
   (complete) and its [archive](Documentation/WarningResolutionArchive.md)
+- [Testing Atlantis](Documentation/Testing.md)
 - [Discovered bugs](Documentation/DiscoveredBugs.md)
 - [Engineering learnings](Documentation/EngineeringLearnings.md)

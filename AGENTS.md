@@ -59,34 +59,22 @@ setup.
 
 ## Verification
 
-When Xcode MCP is available, use `XcodeListWindows` to locate the Atlantis
-project and prefer MCP for routine builds, focused hosted tests, and diagnostics.
-Use the shared `Atlantis` scheme and verify that the active destination and
-test plan match the check. Use full Xcode through `xcodebuild` when MCP is
-unavailable or the check requires explicit build settings, fresh Derived Data,
-or a disposable profile and staged test host. Keep the warning comparison
-and smoke commands below for reproducible captures.
+Follow [Testing Atlantis](Documentation/Testing.md). It describes the
+hosted XCTest suite, focused test runs, the smoke runner, the standalone
+regression tests, the warning check, and the steps before each commit.
 
-Run the smallest relevant checks first, then the shared hosted suite when
-changing window, pane, or editor behavior.
-
-```sh
-xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
-  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
-```
-
-Use full Xcode for hosted tests. If the environment separates building and
-GUI test execution, use `build-for-testing` followed by
-`test-without-building` with the same scheme, destination, build settings,
-and derived data path. Report compile coverage and runtime coverage
-separately when they differ.
-
-Run application tests in the current macOS user context. Use hosted
-XCTest, temporary profiles, and disposable fixtures for isolation.
-Separate GUI logins cannot be automated in this workflow. Do not propose
-switching accounts, creating a test user, or asking someone to sign into
-another desktop. Focus smoke coverage on Atlantis functionality and
-correctness. Omit macOS settings and saved window positioning.
+- Prefer Xcode MCP for routine builds, focused hosted tests, and
+  diagnostics when it is available. Use full Xcode through `xcodebuild`
+  otherwise, with `DEVELOPER_DIR` exported to the full Xcode developer
+  directory.
+- Run the smallest relevant checks first, then the full hosted suite
+  through the smoke runner before committing a fix or batch.
+- Run application tests in the current macOS user context. Separate GUI
+  logins cannot be automated in this workflow. Do not propose switching
+  accounts, creating a test user, or asking someone to sign into another
+  desktop. Focus smoke coverage on Atlantis functionality and
+  correctness. Omit macOS settings and saved window positioning.
+- Keep captures, logs, and result bundles outside the checkout.
 
 The [warning resolution workplan](Documentation/WarningResolutionWorkplan.md)
 is complete. Its [archive](Documentation/WarningResolutionArchive.md)
@@ -107,13 +95,6 @@ five-hour window has 8% or less remaining or the weekly window has less
 than 5% remaining. Claude does not monitor usage, so it should not ask the
 user for usage figures before a batch.
 
-Run [`Tests/Smoke/run.py`](Tests/Smoke/run.py) on the Debug
-`build-for-testing` products as described in the warning workplan. Keep the
-smoke capture, test log, and XCTest result bundle outside the checkout.
-For live file-open verification, launch a disposable copy with its own
-bundle identifier and `--profile-directory`, then send the document to
-that instance through Launch Services.
-
 ## Git and pull requests
 
 - Stage explicit task files and verify the staged diff. Treat a request for
@@ -131,6 +112,7 @@ that instance through Launch Services.
 
 ## Repository references
 
+- [Testing Atlantis](Documentation/Testing.md)
 - [Durable engineering learnings](Documentation/EngineeringLearnings.md)
 - [Warning resolution archive](Documentation/WarningResolutionArchive.md)
   and [handoff](Documentation/WarningResolutionHandoff.md) record the

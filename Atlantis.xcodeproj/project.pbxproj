@@ -548,6 +548,7 @@
 		A71A5D000000000000000006 /* Documentation/JavaScriptScripting.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/JavaScriptScripting.md; sourceTree = "<group>"; };
 		A71A5D000000000000000007 /* Documentation/TruecolorWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/TruecolorWorkplan.md; sourceTree = "<group>"; };
 		A71A5D00000000000000000A /* Documentation/PreferenceStatePlan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/PreferenceStatePlan.md; sourceTree = "<group>"; };
+		A71A5D00000000000000000E /* Documentation/Testing.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/Testing.md; sourceTree = "<group>"; };
 		A71A5D000000000000000008 /* Documentation/WarningResolutionHandoff.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/WarningResolutionHandoff.md; sourceTree = "<group>"; };
 		A71A5D000000000000000009 /* Documentation/WarningResolutionWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/WarningResolutionWorkplan.md; sourceTree = "<group>"; };
 		A71A5D00000000000000000B /* Documentation/LemuriaMigrationPlan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/LemuriaMigrationPlan.md; sourceTree = "<group>"; };
@@ -1978,6 +1979,7 @@
 				A71A500000000000000000B4 /* AtlantisPreferences.md */,
 				A71A500000000000000000BE /* PreferencePaneWorkplan.md */,
 				A71A5D00000000000000000A /* Documentation/PreferenceStatePlan.md */,
+				A71A5D00000000000000000E /* Documentation/Testing.md */,
 				A71A5D000000000000000101 /* Developers */,
 				FF84284609C68D5A008071F3 /* atlantis_versions.plist */,
 				FFFE64C609A3D579003F118B /* TODO.txt */,
