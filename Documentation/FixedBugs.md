@@ -180,3 +180,49 @@ The Sound action's view outlived the action and editor. Fixed in
 ## Open an upload file before starting its timer
 
 Uploading a missing file crashed on the first timer tick (`4be7a36`).
+
+## Outgoing 0xFF bytes aren't escaped as IAC IAC
+
+[#23](https://github.com/jimcheng256/Atlantis/issues/23): an outgoing
+0xFF byte went out unescaped, and `findCharInBlock` read past its
+buffer. Fixed in `cb340b6`.
+
+## Telnet parser loses state when a sequence is split across reads
+
+[#26](https://github.com/jimcheng256/Atlantis/issues/26): negotiation
+split over reads leaked bytes and went unanswered. The parser now keeps
+its state across reads. Fixed in `e5ef547`.
+
+## MCCP decompressor state leaks on disconnect and dealloc
+
+[#27](https://github.com/jimcheng256/Atlantis/issues/27): the inflate
+stream is now ended on every teardown. Fixed in `4784a12`.
+
+## HTTP CONNECT request is malformed
+
+[#29](https://github.com/jimcheng256/Atlantis/issues/29): the request
+now uses CRLF, a `Host` header and IPv6 brackets. Fixed in `4a71c58`.
+
+## HTTP proxy responses aren't buffered, and proxy type 4 is unresolved
+
+[#9](https://github.com/jimcheng256/Atlantis/issues/9): the proxy
+response is buffered until its headers end, a rejection shows its status
+line, and a stored type 4 loads as HTTP. Fixed in `4a71c58`.
+
+## SSL worlds connect in plaintext through an HTTP proxy
+
+[#25](https://github.com/jimcheng256/Atlantis/issues/25): the login went
+to the proxy unencrypted. Such worlds are now refused before connecting.
+Fixed in `bee2b49`.
+
+## Delayed login sends can reach a later connection
+
+[#37](https://github.com/jimcheng256/Atlantis/issues/37): delayed login
+lines and the `charlogin` event are dropped if their connection is gone.
+Fixed in `9eb7607`.
+
+## /wait skips sends that come due in the same tick
+
+[#53](https://github.com/jimcheng256/Atlantis/issues/53): every due
+`/wait` item now runs in the same tick, and a disconnect cancels pending
+items with a message. Fixed in `a06ec69`.

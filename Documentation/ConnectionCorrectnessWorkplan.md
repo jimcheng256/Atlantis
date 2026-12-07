@@ -11,16 +11,19 @@ by comparing exact bytes.
 
 ## Status as of 2026-12-06
 
+All batches merged to `main` in
+[#88](https://github.com/jimcheng256/Atlantis/pull/88) (`5b8f5fe`).
+
 | Batch | Issues | Status |
 | --- | --- | --- |
 | 0. Fixture server and characterization | | Complete |
-| 1. Outgoing IAC escaping | [#23](https://github.com/jimcheng256/Atlantis/issues/23) | Complete, not merged |
-| 2. Telnet state across reads | [#26](https://github.com/jimcheng256/Atlantis/issues/26) | Complete, not merged |
-| 3. MCCP teardown | [#27](https://github.com/jimcheng256/Atlantis/issues/27) | Complete, not merged |
-| 4. HTTP CONNECT request and response | [#29](https://github.com/jimcheng256/Atlantis/issues/29), [#9](https://github.com/jimcheng256/Atlantis/issues/9) | Complete, not merged |
-| 5. SSL worlds behind an HTTP proxy | [#25](https://github.com/jimcheng256/Atlantis/issues/25) | Complete, not merged |
-| 6. Login sends bound to their connection | [#37](https://github.com/jimcheng256/Atlantis/issues/37) | Complete, not merged |
-| 7. `/wait` sends that come due together | [#53](https://github.com/jimcheng256/Atlantis/issues/53) | Complete, not merged |
+| 1. Outgoing IAC escaping | [#23](https://github.com/jimcheng256/Atlantis/issues/23) | Complete, `cb340b6` |
+| 2. Telnet state across reads | [#26](https://github.com/jimcheng256/Atlantis/issues/26) | Complete, `e5ef547` |
+| 3. MCCP teardown | [#27](https://github.com/jimcheng256/Atlantis/issues/27) | Complete, `4784a12` |
+| 4. HTTP CONNECT request and response | [#29](https://github.com/jimcheng256/Atlantis/issues/29), [#9](https://github.com/jimcheng256/Atlantis/issues/9) | Complete, `4a71c58` |
+| 5. SSL worlds behind an HTTP proxy | [#25](https://github.com/jimcheng256/Atlantis/issues/25) | Complete, `bee2b49` |
+| 6. Login sends bound to their connection | [#37](https://github.com/jimcheng256/Atlantis/issues/37) | Complete, `9eb7607` |
+| 7. `/wait` sends that come due together | [#53](https://github.com/jimcheng256/Atlantis/issues/53) | Complete, `a06ec69` |
 
 ## Scope
 
