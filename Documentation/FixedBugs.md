@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Closing a reopened world window asserts in NSToolbar
+
+Removing toolbar items on close also hit an earlier, leaked toolbar
+with the same window UID, which asserted and left the window half
+closed ([#84](https://github.com/jimcheng256/Atlantis/issues/84)).
+Fixed in `db098bf`.
+
 ## MUSH Text Editor loses startup objects and reads ivars after deallocation
 
 `init` discarded the objects `awakeFromNib` created, and `dealloc` read
