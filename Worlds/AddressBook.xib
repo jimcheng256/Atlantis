@@ -156,7 +156,7 @@
                 </subviews>
             </view>
             <connections>
-                <outlet property="initialFirstResponder" destination="-2" id="33"/>
+                <outlet property="initialFirstResponder" destination="8" id="33"/>
             </connections>
             <point key="canvasLocation" x="86" y="104"/>
         </window>

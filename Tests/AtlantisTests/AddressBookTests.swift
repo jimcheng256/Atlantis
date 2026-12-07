@@ -16,6 +16,9 @@ final class AddressBookTests: XCTestCase {
         XCTAssertTrue(outline.delegate === book)
         XCTAssertTrue(outline.dataSource === book)
         XCTAssertEqual(outline.tableColumns.first?.identifier.rawValue, "worldConnected")
+        // #89: The nib named File's Owner, which AppKit rejects with an
+        // assertion on every load.
+        XCTAssertTrue(window.initialFirstResponder === outline)
 
         let tabs = try XCTUnwrap(book.value(forKey: "rdConfigContent") as? NSTabView)
         XCTAssertTrue(tabs.window === window)
