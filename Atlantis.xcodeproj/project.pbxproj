@@ -118,6 +118,8 @@
 		A71A50000000000000000201 /* Core/AtlantisProfile.m in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000202 /* Core/AtlantisProfile.m */; };
 		A71A50000000000000000204 /* AtlantisProfileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000205 /* AtlantisProfileTests.swift */; };
 		A71A50000000000000000206 /* ApplicationSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000207 /* ApplicationSmokeTests.swift */; };
+		A71A50000000000000000242 /* ConnectionCharacterizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000243 /* ConnectionCharacterizationTests.swift */; };
+		A71A50000000000000000240 /* LoopbackFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000241 /* LoopbackFixture.swift */; };
 		A71A50000000000000000216 /* AddressBookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000217 /* AddressBookTests.swift */; };
 		FF00C31209E1F90600083573 /* AtlantisPreferenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF00C31009E1F90600083573 /* AtlantisPreferenceController.swift */; };
 		FF0226360C94AA310049BE2B /* HIDIdleTime.m in Sources */ = {isa = PBXBuildFile; fileRef = FF0226340C94AA310049BE2B /* HIDIdleTime.m */; };
@@ -538,6 +540,8 @@
 		A71A50000000000000000203 /* Core/AtlantisProfile.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Core/AtlantisProfile.h; sourceTree = "<group>"; };
 		A71A50000000000000000205 /* AtlantisProfileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlantisProfileTests.swift; sourceTree = "<group>"; };
 		A71A50000000000000000207 /* ApplicationSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationSmokeTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000243 /* ConnectionCharacterizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionCharacterizationTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000241 /* LoopbackFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopbackFixture.swift; sourceTree = "<group>"; };
 		A71A50000000000000000217 /* AddressBookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressBookTests.swift; sourceTree = "<group>"; };
 		A71A59000000000000000101 /* EventEditorDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = EventEditorDelegate.h; path = "Event Configuration Kit/EventEditorDelegate.h"; sourceTree = "<group>"; };
 		A71A5D000000000000000001 /* Documentation/Atlantis Guide.pages */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = "Documentation/Atlantis Guide.pages"; sourceTree = "<group>"; };
@@ -549,6 +553,7 @@
 		A71A5D000000000000000006 /* Documentation/JavaScriptScripting.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/JavaScriptScripting.md; sourceTree = "<group>"; };
 		A71A5D000000000000000007 /* Documentation/TruecolorWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/TruecolorWorkplan.md; sourceTree = "<group>"; };
 		A71A5D00000000000000000A /* Documentation/PreferenceStatePlan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/PreferenceStatePlan.md; sourceTree = "<group>"; };
+		A71A5D00000000000000000D /* Documentation/ConnectionCorrectnessWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/ConnectionCorrectnessWorkplan.md; sourceTree = "<group>"; };
 		A71A5D00000000000000000E /* Documentation/Testing.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/Testing.md; sourceTree = "<group>"; };
 		A71A5D000000000000000008 /* Documentation/WarningResolutionHandoff.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/WarningResolutionHandoff.md; sourceTree = "<group>"; };
 		A71A5D000000000000000009 /* Documentation/WarningResolutionWorkplan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Documentation/WarningResolutionWorkplan.md; sourceTree = "<group>"; };
@@ -1217,6 +1222,8 @@
 				A71A50000000000000000217 /* AddressBookTests.swift */,
 				A71A50000000000000000205 /* AtlantisProfileTests.swift */,
 				A71A50000000000000000207 /* ApplicationSmokeTests.swift */,
+				A71A50000000000000000243 /* ConnectionCharacterizationTests.swift */,
+				A71A50000000000000000241 /* LoopbackFixture.swift */,
 				A71A500000000000000000C0 /* HotkeyPreferencesTests.swift */,
 				A71A500000000000000000BD /* WorldDefaultsTests.swift */,
 				A71A5E000000000000000063 /* PartialLineMatchingTests.swift */,
@@ -1981,6 +1988,7 @@
 				A71A500000000000000000B4 /* AtlantisPreferences.md */,
 				A71A500000000000000000BE /* PreferencePaneWorkplan.md */,
 				A71A5D00000000000000000A /* Documentation/PreferenceStatePlan.md */,
+				A71A5D00000000000000000D /* Documentation/ConnectionCorrectnessWorkplan.md */,
 				A71A5D00000000000000000E /* Documentation/Testing.md */,
 				A71A5D000000000000000101 /* Developers */,
 				FF84284609C68D5A008071F3 /* atlantis_versions.plist */,
@@ -2460,6 +2468,8 @@
 				A71A50000000000000000216 /* AddressBookTests.swift in Sources */,
 				A71A50000000000000000204 /* AtlantisProfileTests.swift in Sources */,
 				A71A50000000000000000206 /* ApplicationSmokeTests.swift in Sources */,
+				A71A50000000000000000242 /* ConnectionCharacterizationTests.swift in Sources */,
+				A71A50000000000000000240 /* LoopbackFixture.swift in Sources */,
 				A71A500000000000000000BF /* HotkeyPreferencesTests.swift in Sources */,
 				A71A500000000000000000BC /* WorldDefaultsTests.swift in Sources */,
 				A71A5E000000000000000062 /* PartialLineMatchingTests.swift in Sources */,

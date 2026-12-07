@@ -9,8 +9,19 @@
 #import "RDCompressionFilter.h"
 #import <zlib.h>
 
+#define RD_INFLATE_CHUNK      (16 * 1024)
+#define RD_INFLATE_MAX_INPUT  (64 * 1024)
+
+static NSInteger RDLiveZlibAllocations = 0;
+
+NSInteger RDCompressionFilterLiveZlibAllocations(void)
+{
+    return RDLiveZlibAllocations;
+}
+
 @interface RDCompressionFilter (Private)
 - (void) compressTimerFired:(NSTimer *)timer;
+- (void) endStream;
 @end
 
 @implementation RDCompressionFilter
@@ -28,9 +39,7 @@
 
 - (void) dealloc
 {
-    if (_rdStream) {
-        free(_rdStream);
-    }
+    [self endStream];
     [_rdCatchupTimer invalidate];
     [_rdCatchupTimer release];
     [_rdHoldoverBuffer release];
@@ -39,13 +48,28 @@
 
 void * zlib_calloc(void *opaque, unsigned int items, unsigned int size)
 {
-    return calloc(items, size);
+    void *result = calloc(items, size);
+    if (result)
+        RDLiveZlibAllocations++;
+    return result;
 }
 
 void zlib_free(void *opaque, void *data)
 {
-    if (data)
+    if (data) {
+        RDLiveZlibAllocations--;
         free(data);
+    }
+}
+
+// #27: every path that stops decompressing ends the stream here, once.
+- (void) endStream
+{
+    if (_rdStream) {
+        inflateEnd(_rdStream);
+        free(_rdStream);
+        _rdStream = NULL;
+    }
 }
 
 - (void) compressTimerFired:(NSTimer *)timer
@@ -70,16 +94,16 @@ void zlib_free(void *opaque, void *data)
     if (oldCompress != _rdCompress) {
         if (_rdCompress) {
             // Initialize
-            _rdStream = (z_stream *)malloc(sizeof(z_stream));
-            
-            _rdStream->opaque = NULL;
+            _rdStream = (z_stream *)calloc(1, sizeof(z_stream));
             _rdStream->zalloc = zlib_calloc;
             _rdStream->zfree = zlib_free;
             
             if (inflateInit(_rdStream) != Z_OK) {
+                free(_rdStream);
+                _rdStream = NULL;
+                _rdCompress = NO;
                 [[self world] outputStatus:@"Unable to initialize MCCP decompresser!" toSpawn:@""];
                 [[self world] disconnectWithMessage:@"Disconnected due to compression protocol negotiation failure."];                
-                _rdCompress = NO;
                 return;
             }
             
@@ -90,8 +114,7 @@ void zlib_free(void *opaque, void *data)
         }
         else {
             // Disable
-            free(_rdStream);
-            _rdStream = NULL;
+            [self endStream];
             [_rdCatchupTimer invalidate];
             [_rdCatchupTimer release];
             _rdCatchupTimer = nil;
@@ -111,51 +134,51 @@ void zlib_free(void *opaque, void *data)
 
 - (void) filterInput:(id) object
 {
-    if (_rdCompress) {
-        if ([object isKindOfClass:[NSMutableData class]]) {
-            NSMutableData *mutableData = (NSMutableData *)object;
+    if (_rdCompress && _rdStream && [object isKindOfClass:[NSMutableData class]]) {
+        NSMutableData *mutableData = (NSMutableData *)object;
+        [_rdHoldoverBuffer appendData:mutableData];
+        [mutableData setLength:0];
 
-            [_rdHoldoverBuffer appendData:mutableData];
-            // Leave any remaining input queued for the next read or catch-up tick.
-            // At 64 KiB per pass, both byte counts fit zlib's uInt fields.
-            uInt compressedLength = (uInt)MIN([_rdHoldoverBuffer length], (NSUInteger)64 * 1024);
-            uInt outputCapacity = compressedLength * 200U;
-            
-            if (compressedLength) {
-                unsigned char *tempdata = (unsigned char *)malloc(outputCapacity);
-                unsigned char *indata = (unsigned char *)malloc(compressedLength);
-                memcpy(indata,[_rdHoldoverBuffer bytes],compressedLength);
-                
-                _rdStream->next_in = indata;
-                _rdStream->avail_in = compressedLength;
-                _rdStream->next_out = tempdata;
-                _rdStream->avail_out = outputCapacity;
-                
-                int status = inflate(_rdStream,Z_PARTIAL_FLUSH);
-                free(indata);
-                
-                if ((status == Z_OK) || (status == Z_STREAM_END)) {
-                    uInt realLength = outputCapacity - _rdStream->avail_out;
-                    [_rdHoldoverBuffer replaceBytesInRange:NSMakeRange(0,compressedLength - _rdStream->avail_in) withBytes:tempdata length:0];
-                    [mutableData setLength:0];
-                    [mutableData appendBytes:tempdata length:realLength];
-                    
-                    if (status == Z_STREAM_END) {
-                        [mutableData appendData:_rdHoldoverBuffer];
-                        inflateEnd(_rdStream);
-                        [_rdHoldoverBuffer setLength:0];
-                        [[self world] compress:NO];
-                    }
-                }
-                else {
-                    inflateEnd(_rdStream);
-                    [[self world] outputStatus:@"MCCP decompression error!" toSpawn:@""];
-                    [[self world] disconnectWithMessage:@"Disconnected due to error in compressed stream."]; 
-                    [[self world] compress:NO];
-                }
-                
-                free(tempdata);
+        // #27: drain inflate through a fixed buffer until it has no more
+        // output, rather than guessing the expanded size.
+        unsigned char chunk[RD_INFLATE_CHUNK];
+        const unsigned char *input = [_rdHoldoverBuffer bytes];
+        NSUInteger inputLength = [_rdHoldoverBuffer length];
+        NSUInteger consumed = 0;
+        int status = Z_OK;
+
+        while ((status == Z_OK) && (consumed < inputLength)) {
+            // Both counts fit zlib's uInt fields.
+            uInt slice = (uInt)MIN(inputLength - consumed, (NSUInteger)RD_INFLATE_MAX_INPUT);
+            _rdStream->next_in = (Bytef *)(input + consumed);
+            _rdStream->avail_in = slice;
+            do {
+                _rdStream->next_out = chunk;
+                _rdStream->avail_out = RD_INFLATE_CHUNK;
+                status = inflate(_rdStream, Z_SYNC_FLUSH);
+                if ((status == Z_OK) || (status == Z_STREAM_END) || (status == Z_BUF_ERROR))
+                    [mutableData appendBytes:chunk length:(RD_INFLATE_CHUNK - _rdStream->avail_out)];
+            } while ((status == Z_OK) && (_rdStream->avail_out == 0));
+            consumed += slice - _rdStream->avail_in;
+            // Z_BUF_ERROR means inflate needs input it does not have yet.
+            if (status == Z_BUF_ERROR)
+                status = (_rdStream->avail_in == 0) ? Z_OK : Z_DATA_ERROR;
+        }
+
+        if ((status == Z_OK) || (status == Z_STREAM_END)) {
+            [_rdHoldoverBuffer replaceBytesInRange:NSMakeRange(0,consumed) withBytes:NULL length:0];
+            if (status == Z_STREAM_END) {
+                // Anything after the end of the stream is uncompressed.
+                [mutableData appendData:_rdHoldoverBuffer];
+                [_rdHoldoverBuffer setLength:0];
+                [[self world] compress:NO];
             }
+        }
+        else {
+            [mutableData setLength:0];
+            [[self world] outputStatus:@"MCCP decompression error!" toSpawn:@""];
+            [[self world] disconnectWithMessage:@"Disconnected due to error in compressed stream."]; 
+            [[self world] compress:NO];
         }
     }
 }

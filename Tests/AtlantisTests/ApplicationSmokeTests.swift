@@ -1,6 +1,5 @@
 import AppKit
 import AVFoundation
-import Network
 import XCTest
 @testable import Atlantis
 
@@ -1718,55 +1717,6 @@ final class ApplicationSmokeTests: XCTestCase {
         var errorDescription: String? {
             switch self {
             case .timeout(let description): return "Timed out waiting for \(description)"
-            }
-        }
-    }
-}
-
-@MainActor
-private final class LoopbackFixture {
-    let listener: NWListener
-    private(set) var connections: [NWConnection] = []
-    private(set) var received: [Data] = []
-    private(set) var closed: Set<Int> = []
-
-    init() throws {
-        let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
-        listener = try NWListener(using: parameters)
-        listener.newConnectionHandler = { [weak self] connection in
-            Task { @MainActor in self?.start(connection) }
-        }
-        listener.start(queue: .main)
-    }
-
-    func send(_ data: Data, to index: Int) {
-        connections[index].send(content: data, completion: .idempotent)
-    }
-
-    func stop() {
-        listener.cancel()
-        for connection in connections { connection.cancel() }
-    }
-
-    private func start(_ connection: NWConnection) {
-        let index = connections.count
-        connections.append(connection)
-        received.append(Data())
-        connection.start(queue: .main)
-        receive(connection, at: index)
-    }
-
-    private func receive(_ connection: NWConnection, at index: Int) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] data, _, complete, error in
-            Task { @MainActor in
-                guard let self else { return }
-                if let data { self.received[index].append(data) }
-                if complete {
-                    self.closed.insert(index)
-                } else if error == nil {
-                    self.receive(connection, at: index)
-                }
             }
         }
     }

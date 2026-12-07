@@ -75,11 +75,14 @@ compile coverage and runtime coverage separately when they differ.
 
 - **Persistence:** use temporary defaults suites and archive paths.
   Never read or write the regular Atlantis profile.
-- **Network:** `LoopbackFixture` in `ApplicationSmokeTests.swift`
-  listens on 127.0.0.1, records what it receives and sends data on
-  request. Connect a real world to it to check exact command bytes,
-  negotiation replies and reconnects. Never connect to a real world or
-  proxy.
+- **Network:** [`LoopbackFixture`](../Tests/AtlantisTests/LoopbackFixture.swift)
+  listens on 127.0.0.1, records bytes by connection, and can close a
+  connection while continuing to accept reconnects. It can send delayed
+  writes and respond to CONNECT with scripted headers, errors, or headers
+  followed by world data in the same write. Run the live
+  [connection characterization tests](../Tests/AtlantisTests/ConnectionCharacterizationTests.swift)
+  through the smoke runner so the world and proxy preferences use a
+  disposable profile. Never connect to a real world or proxy.
 - **Filters:** for exhaustive cases, call a filter directly with one
   `NSMutableData` for each read, as `ANSIColorTests` does for the telnet
   filter. Real TCP reads are not guaranteed to split where the server's
@@ -111,7 +114,9 @@ of the Debug build:
 3. It runs `test-without-building` with parallel testing off, skipping
    the tests that depend on this Mac's own state. These are listed in
    `EXCLUDED_TESTS` in the script: normal launch mode, live
-   notification delivery, the Dock, and saved window frames.
+   notification delivery, the Dock, and saved window frames. It also
+   skips the slow opt-in checks in `OPT_IN_TESTS` unless they are
+   [requested](#choosing-tests).
 4. It checks that the app reported starting with the disposable profile,
    then deletes only the preference domains it created.
 5. It writes `capture.json`, with the revision, Xcode version,
@@ -130,6 +135,75 @@ xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
 python3 Tests/Smoke/run.py "$smoke_dir"/DerivedData/Build/Products/*.xctestrun \
   "$smoke_dir/results" --build-log "$smoke_dir/build.log" --revision "$(git rev-parse HEAD)"
 ```
+
+### Choosing tests
+
+Two options change which tests the runner runs. Both work with the
+same build, so build once and give each run its own results directory.
+
+- `--test CLASS` or `--test CLASS/TEST` runs only that class or test.
+  Repeat it to run several. Write the class without the target, as in
+  `--test EventSystemTests`. The xcodebuild form,
+  `AtlantisTests/EventSystemTests`, is also accepted. Naming an opt-in
+  test with `--test` runs it. Naming its class doesn't.
+- `--include-opt-in` also runs the opt-in tests: all of them in a full
+  run, or those in the classes chosen with `--test`.
+
+`capture.json` records the `--test` values, whether `--include-opt-in`
+was given, and which opt-in tests were skipped.
+
+| Use case | Options |
+| --- | --- |
+| Verify a change before committing | None. Runs the full suite without the opt-in tests. |
+| Rerun a failing live fixture test, or check a test while writing it, in the disposable profile | `--test ConnectionCharacterizationTests/testLiveProxyRejectionShowsItsStatusLine` |
+| Run the live tests for one area | `--test ConnectionCharacterizationTests --test NetworkPreferencesTests` |
+| Check the old behavior with only the new tests, before applying a fix | `--test` for each new test, on a build of the old code |
+| Run an opt-in test on its own after the full suite has passed | `--test ConnectionCharacterizationTests/testLiveCompressedSessionsSoak` |
+| Verify a change that needs an opt-in test, in one pass | `--include-opt-in` |
+| Run one area including its opt-in tests | `--test ConnectionCharacterizationTests --include-opt-in` |
+
+For example, to verify a compression change in one run:
+
+```sh
+python3 Tests/Smoke/run.py "$smoke_dir"/DerivedData/Build/Products/*.xctestrun \
+  "$smoke_dir/results" --build-log "$smoke_dir/build.log" --revision "$(git rev-parse HEAD)" \
+  --include-opt-in
+```
+
+When running the same build again, use a new results directory, such
+as `"$smoke_dir/soak"`. The runner refuses to reuse one.
+
+#### MCCP soak test
+
+`ConnectionCharacterizationTests/testLiveCompressedSessionsSoak`
+connects and disconnects 50 compressed fixture sessions and checks that
+every zlib allocation is freed. It takes about 30 seconds. The full
+suite runs the same check with 5 sessions in
+`testLiveCompressedSessionsEndTheirStreamsOnDisconnect`.
+
+Run the soak test before committing a change to any of the following.
+Either run the full suite with `--include-opt-in`, or run the full suite
+and then the soak test alone with
+`--test ConnectionCharacterizationTests/testLiveCompressedSessionsSoak`.
+
+- `Filter System/RDCompressionFilter.m` or `.h`: stream setup and
+  teardown, the inflate loop, the holdover buffer, the catch-up timer,
+  or the zlib allocation hooks and their counter.
+- COMPRESS2 handling in `Filter System/RDTelnetFilter.m`: its
+  negotiation, `processSuboption:withData:`, or the handoff of bytes
+  after `IAC SE` through `addBytesToCompress:`.
+- Compression state in `Worlds/RDAtlantisWorldInstance.m`:
+  `compress:`, `addBytesToCompress:` and `isCompressing`, and any
+  disconnect or close path that ends a session, such as
+  `handleDisconnect:`.
+- How filters are installed or refreshed: the input filter order in
+  `RDAtlantisMainController`, `handleData:afterFilter:`, or
+  `worldWasRefreshed`.
+- How Atlantis links or calls zlib.
+
+Other changes don't need it. If the soak test fails while the 5-session
+test passes, treat it as a leak or teardown bug. Don't lower the session
+count to make it pass.
 
 The suite covers these areas:
 
@@ -219,18 +293,22 @@ For each bug fix or workplan batch:
    depends on where a read splits, test every split position by calling
    the filter directly, and at least one split through the loopback
    fixture.
-5. **Update the documentation in the same commit:** a one- or
-   two-line entry in [Fixed bugs](FixedBugs.md) that links the issue,
-   the workplan's status, any characterization
-   tests the fix changes, and any architecture document whose behavior,
-   integration points or test commands changed. When files are added,
-   moved or removed, update the Xcode project and run
-   `plutil -lint Atlantis.xcodeproj/project.pbxproj`.
+   If an [opt-in test](#mccp-soak-test) covers the change, run it too,
+   with `--include-opt-in` or `--test`, as in
+   [choosing tests](#choosing-tests).
+5. **Update the documentation in the same commit:** the workplan's
+   status, any characterization tests the fix changes, and any
+   architecture document whose behavior, integration points or test
+   commands changed. When files are added, moved or removed, update the
+   Xcode project and run `plutil -lint Atlantis.xcodeproj/project.pbxproj`.
 6. **Stage only the change's files** and check the staged diff. Write
    the message as in AGENTS.md.
 7. **Check in** before starting the next batch.
 
-After the change merges, close its GitHub issue and cite the full
-commit hash. Close an issue that is only partly fixed only after its
-remaining work is done; until then, comment with what was fixed and what
-remains.
+After the change merges, close its GitHub issue citing the commit hash
+on `main`, and add a one- or two-line entry to
+[Fixed bugs](FixedBugs.md) that links the issue and names that hash.
+A branch commit's hash changes when it is rebased or squashed, so don't
+cite it before the merge. Close an issue that is only partly fixed only
+after its remaining work is done; until then, comment with what was
+fixed and what remains.

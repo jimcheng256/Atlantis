@@ -31,6 +31,12 @@
     if (![first intValue]) {
         return @"Wait command expects a duration and a command!";        
     }
+
+    // #53: a disconnect cancels pending /wait items, so don't queue one
+    // that would run on a later connection.
+    if (![[state world] isConnected]) {
+        return @"The world is not connected.";
+    }
     
     return nil;
 }

@@ -33,6 +33,10 @@ final class NetworkPreferences: NSObject, @preconcurrency AtlantisPreferencePane
         }
 
         func reload() {
+            // #9: earlier versions also stored HTTP as 4, which the picker can't show.
+            if defaults.integer(forKey: "atlantis.network.proxyType") == 4 {
+                defaults.set(3, forKey: "atlantis.network.proxyType")
+            }
             values = Dictionary(uniqueKeysWithValues: Field.allCases.map { field in
                 if field == .port {
                     let port = defaults.integer(forKey: field.key)

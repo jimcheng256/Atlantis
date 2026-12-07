@@ -424,6 +424,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     [_rdMcpPackets release];
     [_rdOutputTimer release];
     [_rdOutputBuffer release];
+    [_rdProxyResponse release];
     [_rdLastUserActivity release];
     [_rdLastNetActivity release];
     [_rdDefaultColor release];
@@ -601,14 +602,22 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     
     [self fireEventsForState:state];
 
-    NSEnumerator *delayEnum = [_rdDelayQueue objectEnumerator];
-    DelayedEvent *event;
-    while (event = [delayEnum nextObject]) {
+    // #53: collect the due items before running any, so none is skipped
+    // and an item queued while they run waits for the next tick.
+    NSDate *now = [NSDate date];
+    NSMutableArray *dueEvents = [NSMutableArray array];
+    for (DelayedEvent *event in _rdDelayQueue) {
         NSDate *testDate = [event targetDate];
-        if (testDate && [testDate isLessThanOrEqualTo:[NSDate date]]) {
-            [event executeForState:state];
-            [_rdDelayQueue removeObject:event];
-        }
+        if (testDate && [testDate isLessThanOrEqualTo:now])
+            [dueEvents addObject:event];
+    }
+    for (DelayedEvent *event in dueEvents) {
+        // A disconnect while an earlier item runs cancels the rest.
+        NSUInteger index = [_rdDelayQueue indexOfObjectIdenticalTo:event];
+        if (index == NSNotFound)
+            continue;
+        [_rdDelayQueue removeObjectAtIndex:index];
+        [event executeForState:state];
     }
     
     [state release]; 
@@ -1728,6 +1737,9 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     if ([self isConnected] || [self isConnecting])
         return;
 
+    // #37: delayed login work queued for an earlier connection is dropped.
+    _rdConnectionNumber++;
+
     if (_rdMcpSessionKey) {
         [_rdMcpSessionKey release];
         _rdMcpSessionKey = nil;
@@ -1758,6 +1770,16 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     NSNumber *hostPort = [self preferenceForKey:@"atlantis.world.port"];
     
     UInt16 port = [hostPort intValue];
+
+    // #25: Atlantis can't start SSL inside an HTTP CONNECT tunnel, so an SSL
+    // world behind an HTTP proxy would send its login in plaintext. Refuse
+    // before opening any connection.
+    NSInteger configuredProxyType = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyType"];
+    if ([[self preferenceForKey:@"atlantis.world.ssl"] boolValue] &&
+        ((configuredProxyType == 3) || (configuredProxyType == 4))) {
+        [self handleStatusOutput:@"Not connecting: this world uses SSL, which Atlantis can't send through an HTTP proxy. Connecting would send your login unencrypted. To connect, choose no proxy or a SOCKS proxy in Network preferences, or turn off SSL for this world.\n"];
+        return;
+    }
 
     // TODO: Localization
     [self handleStatusOutput:[NSString stringWithFormat:@"Connecting to %@ %d...\n", hostName, port]];
@@ -1888,6 +1910,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 
 - (void) handleDisconnect:(NSString *) reason
 {
+    _rdConnectionNumber++;
     _rdNetSync = NO;
     [_rdInputStream removeFromRunLoop:[NSRunLoop currentRunLoop] forMode:NSDefaultRunLoopMode];
     [_rdInputStream close];
@@ -1898,12 +1921,21 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     _rdOutputStream = nil;
     [_rdOutputBuffer release];
     _rdOutputBuffer = nil;
+    [_rdProxyResponse release];
+    _rdProxyResponse = nil;
     [_rdMcpSessionKey release];
     _rdMcpSessionKey = nil;
     _rdDataReceived = NO;
     [self compress:NO];
     // TODO: Localization
     [self handleStatusOutput:@"Disconnected.\n"];
+    // #53: pending /wait items belong to the connection that queued them.
+    NSUInteger cancelled = [_rdDelayQueue count];
+    if (cancelled) {
+        [_rdDelayQueue removeAllObjects];
+        [self handleStatusOutput:[NSString stringWithFormat:@"Cancelled %lu pending /wait %@ because the world disconnected.\n",
+            (unsigned long)cancelled, cancelled == 1 ? @"command" : @"commands"]];
+    }
     [[NSNotificationCenter defaultCenter] postNotificationName:@"RDAtlantisConnectionDidDisconnectNotification" object:self];
 
     AtlantisState *state = [[AtlantisState alloc] initWithString:nil inWorld:self forSpawn:_rdMainView];
@@ -1929,6 +1961,26 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     }
 }
 
+// #37: runs delayed login work only if its connection is still the current one.
+- (void) performLoginWork:(NSDictionary *)work
+{
+    if ([[work objectForKey:@"connection"] unsignedIntegerValue] != _rdConnectionNumber)
+        return;
+    NSString *line = [work objectForKey:@"line"];
+    if (line)
+        [self sendString:line];
+    AtlantisState *state = [work objectForKey:@"state"];
+    if (state)
+        [self fireEventsForState:state];
+}
+
+- (void) queueLoginWork:(id)value forKey:(NSString *)key afterDelay:(NSTimeInterval)delay
+{
+    NSDictionary *work = [NSDictionary dictionaryWithObjectsAndKeys:
+        value, key, [NSNumber numberWithUnsignedInteger:_rdConnectionNumber], @"connection", nil];
+    [self performSelector:@selector(performLoginWork:) withObject:work afterDelay:delay];
+}
+
 - (void) sendLogin
 {
     NSString *character = [self preferenceForKey:@"atlantis.world.character"];
@@ -1952,21 +2004,20 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
             [self sendString:connectString];            
         }
         else if ([serverType intValue] == AtlantisServerMud) {
-            [self performSelector:@selector(sendString:) withObject:character afterDelay:0.1];
-            [self performSelector:@selector(sendString:) withObject:password afterDelay:0.2];
+            [self queueLoginWork:character forKey:@"line" afterDelay:0.1];
+            [self queueLoginWork:password forKey:@"line" afterDelay:0.2];
         }
         else if ([serverType intValue] == AtlantisServerIRE) {
-            [self performSelector:@selector(sendString:) withObject:@"1" afterDelay:1];
-            [self performSelector:@selector(sendString:) withObject:character afterDelay:1.5];
-            [self performSelector:@selector(sendString:) withObject:password afterDelay:1.8];
+            [self queueLoginWork:@"1" forKey:@"line" afterDelay:1];
+            [self queueLoginWork:character forKey:@"line" afterDelay:1.5];
+            [self queueLoginWork:password forKey:@"line" afterDelay:1.8];
         }
     }
     
-    AtlantisState *state = [[AtlantisState alloc] initWithString:nil inWorld:self forSpawn:_rdMainView];
+    AtlantisState *state = [[[AtlantisState alloc] initWithString:nil inWorld:self forSpawn:_rdMainView] autorelease];
     [state setExtraData:@"statechange" forKey:@"event.cause"];
     [state setExtraData:@"charlogin" forKey:@"event.statechange"];    
-    [self performSelector:@selector(fireEventsForState:) withObject:state afterDelay:0.5];
-    [state performSelector:@selector(autorelease) withObject:nil afterDelay:1.0];    
+    [self queueLoginWork:state forKey:@"state" afterDelay:0.5];
 }
 
 #pragma mark Network Delegates
@@ -2137,6 +2188,103 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 }
 
 
+static NSString *RDProxyConnectAuthority(NSString *host, int port)
+{
+    if (([host rangeOfString:@":"].location != NSNotFound) && ![host hasPrefix:@"["])
+        host = [NSString stringWithFormat:@"[%@]", host];
+    return [NSString stringWithFormat:@"%@:%d", host, port];
+}
+
+NSData *RDProxyConnectRequest(NSString *host, int port)
+{
+    NSString *authority = RDProxyConnectAuthority(host, port);
+    NSString *request = [NSString stringWithFormat:@"CONNECT %@ HTTP/1.1\r\nHost: %@\r\n\r\n", authority, authority];
+    return [request dataUsingEncoding:NSUTF8StringEncoding];
+}
+
+#define RD_PROXY_MAX_HEADER_LENGTH (16 * 1024)
+
+RDProxyResponseStatus RDParseProxyResponse(NSData *response, NSUInteger *headerLength, NSString **statusLine)
+{
+    const unsigned char *bytes = [response bytes];
+    NSUInteger length = [response length];
+
+    // The headers end at a blank line. Accept bare LF as well as CRLF.
+    NSUInteger headerEnd = NSNotFound;
+    for (NSUInteger index = 0; (index + 1 < length) && (headerEnd == NSNotFound); index++) {
+        if (bytes[index] != '\n')
+            continue;
+        if (bytes[index + 1] == '\n')
+            headerEnd = index + 2;
+        else if ((index + 2 < length) && (bytes[index + 1] == '\r') && (bytes[index + 2] == '\n'))
+            headerEnd = index + 3;
+    }
+    if (headerEnd == NSNotFound)
+        return (length > RD_PROXY_MAX_HEADER_LENGTH) ? RDProxyResponseTooLong : RDProxyResponseIncomplete;
+
+    NSUInteger lineLength = 0;
+    while (bytes[lineLength] != '\n')
+        lineLength++;
+    if (lineLength && (bytes[lineLength - 1] == '\r'))
+        lineLength--;
+    if (headerLength)
+        *headerLength = headerEnd;
+    if (statusLine)
+        *statusLine = [[[NSString alloc] initWithBytes:bytes length:MIN(lineLength, (NSUInteger)200) encoding:NSISOLatin1StringEncoding] autorelease];
+
+    // HTTP/x.y followed by a three-digit status and an optional reason.
+    BOOL wellFormed = (lineLength >= 12) && !memcmp(bytes, "HTTP/", 5) &&
+        isdigit(bytes[5]) && (bytes[6] == '.') && isdigit(bytes[7]) && (bytes[8] == ' ') &&
+        isdigit(bytes[9]) && isdigit(bytes[10]) && isdigit(bytes[11]) &&
+        ((lineLength == 12) || (bytes[12] == ' '));
+    if (!wellFormed)
+        return RDProxyResponseMalformed;
+    return (bytes[9] == '2') ? RDProxyResponseAccepted : RDProxyResponseRejected;
+}
+
+- (void) sendProxyConnectRequest
+{
+    NSString *hostName = [self preferenceForKey:@"atlantis.world.host"];
+    NSNumber *hostPort = [self preferenceForKey:@"atlantis.world.port"];
+    // Send the request as is: the output filters and line ending are for world text.
+    [self sendDataRaw:RDProxyConnectRequest(hostName, [hostPort intValue])];
+}
+
+// Collects the proxy's response until its headers end. Returns the bytes
+// after the headers once a 2xx response arrives, and nil while the
+// headers are incomplete or after the response is rejected.
+- (NSData *) worldDataFromProxyResponse:(NSData *)data
+{
+    if (!_rdProxyResponse)
+        _rdProxyResponse = [[NSMutableData alloc] init];
+    [_rdProxyResponse appendData:data];
+
+    NSUInteger headerLength = 0;
+    NSString *statusLine = nil;
+    switch (RDParseProxyResponse(_rdProxyResponse, &headerLength, &statusLine)) {
+        case RDProxyResponseIncomplete:
+            return nil;
+        case RDProxyResponseTooLong:
+            [self disconnectWithMessage:@"Unable to connect through proxy: the response headers are too long."];
+            return nil;
+        case RDProxyResponseMalformed:
+            [self disconnectWithMessage:[NSString stringWithFormat:@"Unable to connect through proxy: malformed response \"%@\".", statusLine]];
+            return nil;
+        case RDProxyResponseRejected:
+            [self disconnectWithMessage:[NSString stringWithFormat:@"Unable to connect through proxy: %@", statusLine]];
+            return nil;
+        case RDProxyResponseAccepted:
+            break;
+    }
+
+    NSData *worldData = [_rdProxyResponse subdataWithRange:NSMakeRange(headerLength, [_rdProxyResponse length] - headerLength)];
+    [_rdProxyResponse release];
+    _rdProxyResponse = nil;
+    _rdHttpProxyConnected = YES;
+    [self connectionEstablished];
+    return worldData;
+}
+
 - (void) handleBytesOnStream:(NSInputStream *)stream
 {
     uint8_t buffer[5000];
@@ -2147,29 +2295,13 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
         NSMutableData *tempData = [[NSData dataWithBytes:&buffer[0] length:buflen] mutableCopy];
         
         if (!_rdHttpProxyConnected) {
-            NSString *tempString = [[NSString alloc] initWithData:tempData encoding:NSASCIIStringEncoding];
-            NSArray *tempArray = [tempString componentsSeparatedByString:@"\n"];
-            NSEnumerator *tempEnum = [tempArray objectEnumerator];
-            NSString *walk;
-            while ((walk = [tempEnum nextObject]) && !_rdHttpProxyConnected) {
-                if ([[walk substringToIndex:7] isEqualToString:@"HTTP/1."]) {
-                    if ([[[walk substringFromIndex:9] substringToIndex:3] intValue] == 200) {
-                        _rdHttpProxyConnected = YES;
-                        [self connectionEstablished];
-                    }
-                }
-                [tempData replaceBytesInRange:NSMakeRange(0,[walk length]) withBytes:0 length:0];
-                if (*(char *)[tempData bytes] == '\n')
-                    [tempData replaceBytesInRange:NSMakeRange(0,1) withBytes:0 length:0];
-            }
-            if (!_rdHttpProxyConnected) {
-                [self disconnectWithMessage:@"Unable to connect through proxy."];
-                [tempData release];
+            NSData *worldData = [self worldDataFromProxyResponse:tempData];
+            [tempData release];
+            if (![worldData length])
                 return;
-            }
+            tempData = [worldData mutableCopy];
         }
-        
-        
+
         [self handleData:tempData];
         if (!_rdDataReceived) {
             _rdDataReceived = YES;
@@ -2235,11 +2367,11 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
             
                 NSInteger proxyType = [RDAtlantisDefaults() integerForKey:@"atlantis.network.proxyType"];
                 if ((proxyType == 3) || (proxyType == 4)) {
-                    NSString *hostName = [self preferenceForKey:@"atlantis.world.host"];
-                    NSNumber *hostPort = [self preferenceForKey:@"atlantis.world.port"];
-                    [self sendString:[NSString stringWithFormat:@"CONNECT %@:%d HTTP/1.1\n\n", hostName, [hostPort intValue]]];
-                    [self handleStatusOutput:@"Connection established to HTTP proxy server, connecting...\n"];
                     _rdHttpProxyConnected = NO;
+                    [_rdProxyResponse release];
+                    _rdProxyResponse = nil;
+                    [self sendProxyConnectRequest];
+                    [self handleStatusOutput:@"Connection established to HTTP proxy server, connecting...\n"];
                 }
                 else {
                     _rdHttpProxyConnected = YES;
