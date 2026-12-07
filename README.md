@@ -34,11 +34,12 @@ changes, pull and build from source.
   API. Enable it in **Preferences → General → Experimental**.
 
 - **Terminal and protocol support:**
-  - Improved ANSI handling and Truecolor support
-  - MTTS terminal-type negotiation
-  - UTF-8 is now the default server encoding
+  - Improved ANSI handling and Truecolor support.
+  - Added MTTS terminal-type negotiation.
+  - UTF-8 is now the default server encoding.
 
 - **Interface:**
+  - Resizing a window no longer pauses when the output has long scrollback.
   - Spawn views and preference panes now use Swift and SwiftUI.
   - Atlantis now asks for confirmation before removing events, conditions,
     actions, highlights, and variables to reduce accidental data loss.
