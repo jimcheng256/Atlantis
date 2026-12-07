@@ -81,6 +81,16 @@ for detailed design and test instructions.
   with `cacheDisplay(in:to:)` and compare pixels. A child that renders
   correctly alone but not in its parent is being overdrawn. Check layer
   frames that are larger than their views.
+- `RDTextView` keeps all scrollback in one `NSTextStorage` and uses TextKit
+  1. With contiguous layout, a resize rewraps all of it on the main thread.
+  A hosted test with 100,000 lines measured about 6 seconds per resize, and
+  about 12 ms with `allowsNonContiguousLayout`. The spawn output turns it
+  on in `SpawnTerminal.swift`.
+- With non-contiguous layout, heights above the visible text are estimates.
+  Code that scrolls by a measured height, as trimming once did, lands in
+  the wrong place. Anchor on a character instead and scroll to its line
+  fragment. Clip views round scroll positions to pixels, so tests should
+  check the line in the middle of the view, not at its top edge.
 
 ## Logging and file replacement
 
