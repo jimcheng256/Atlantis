@@ -112,9 +112,16 @@ through without a newline.
 
 A one-second application timer calls `fireTimerEvents` on each
 **connected** world. It fires the world's events with cause `timer`, then
-runs any `/wait` sends that are due. Disconnected worlds get no timer
-events, and their pending `/wait` sends wait until they reconnect. If
-several `/wait` sends come due in the same tick, some run a tick later.
+runs every `/wait` send that is due, in the order they were queued. A
+`/wait` queued while those run waits for the next tick. Disconnected
+worlds get no timer events.
+
+Pending `/wait` sends belong to the connection that queued them. When the
+world disconnects, they're cancelled, and the world's main spawn shows
+how many: "Cancelled 2 pending /wait commands because the world
+disconnected." `/wait` is refused while the world isn't connected. A
+script that needs to carry work across a reconnect has to track the game
+state itself and decide what to resend after logging in again.
 
 ### Commands and aliases
 

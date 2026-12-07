@@ -20,7 +20,7 @@ by comparing exact bytes.
 | 4. HTTP CONNECT request and response | [#29](https://github.com/jimcheng256/Atlantis/issues/29), [#9](https://github.com/jimcheng256/Atlantis/issues/9) | Complete, not merged |
 | 5. SSL worlds behind an HTTP proxy | [#25](https://github.com/jimcheng256/Atlantis/issues/25) | Complete, not merged |
 | 6. Login sends bound to their connection | [#37](https://github.com/jimcheng256/Atlantis/issues/37) | Complete, not merged |
-| 7. `/wait` sends that come due together | [#53](https://github.com/jimcheng256/Atlantis/issues/53) | Not started |
+| 7. `/wait` sends that come due together | [#53](https://github.com/jimcheng256/Atlantis/issues/53) | Complete, not merged |
 
 ## Scope
 
@@ -337,11 +337,35 @@ wait for the next tick.
 
 Queue three sends due in the same tick and check that the fixture
 receives all three in the order they were queued. As
-[decided](#decisions), pending sends still wait for the world to
-reconnect. When the world disconnects with sends pending, show a local
-status message in the world's spawn saying how many sends will run
-after it reconnects. Nothing is sent to the server. Check the message
-for one pending send, several, and none, where no message appears.
+[decided](#decisions), a disconnect cancels pending sends. Show a local
+status message in the world's spawn saying how many were cancelled.
+Nothing is sent to the server. Check the message for one pending send,
+several, and none, where no message appears. Refuse `/wait` while the
+world isn't connected, so nothing queued then runs on the next
+connection.
+
+Done. `fireTimerEvents` collects the due items first, then removes and
+runs each one. An item queued while they run waits for the next tick,
+and an item already cancelled by a disconnect during the pass is
+skipped. `handleDisconnect:` empties the queue and reports "Cancelled N
+pending /wait command(s) because the world disconnected." `WaitCommand`
+refuses with "The world is not connected." when the world isn't
+connected, which also covers a world that is still connecting.
+
+`testWaitSendsEveryDueItemInOneTick` replaces the characterization of
+the skipped item. `testDisconnectCancelsPendingWaits` disconnects with
+two, one and no pending sends, checks each message, and checks that a
+later connection receives nothing. `testWaitIsRefusedWhileDisconnected`
+checks the refusal and that nothing reaches the next connection.
+Against the old code, run alone through the smoke runner, all three
+failed: the third item arrived a tick late, the next connection received
+24 bytes of cancelled sends with no message, and the refused `/wait`
+was sent after connecting.
+
+Verified on 2026-12-06 with Xcode 26.6. The fresh Debug build compiled
+for arm64 and x86_64 with no Atlantis compiler warnings. The disposable
+hosted smoke run on Intel ran 239 tests with one expected failure and
+no unexpected failures.
 
 ## Verification
 
@@ -402,6 +426,12 @@ Decided on 2026-12-06:
   preferences show no selection for it. Rewrite 4 to 3 when preferences
   load, with a test, so the setting stays HTTP and the preferences show
   it.
-- **`/wait` while disconnected (batch 7).** Keep holding pending sends
-  until the world reconnects. Show a local status message in the
-  world's spawn on disconnect when sends are pending.
+- **`/wait` while disconnected (batch 7).** Cancel pending sends when
+  the world disconnects, and show a local status message in the world's
+  spawn saying how many were cancelled. Refuse `/wait` while the world
+  isn't connected. Atlantis can't tell when a login has finished,
+  especially a manual one, so held sends could land in a login prompt or
+  between scripted post-login actions. Pausing them and asking the user
+  on reconnect was considered and rejected. Users who need work carried
+  across a reconnect should script it, for example in JavaScript, and
+  reconcile the game state after logging in again.

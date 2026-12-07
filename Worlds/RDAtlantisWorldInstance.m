@@ -602,14 +602,22 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     
     [self fireEventsForState:state];
 
-    NSEnumerator *delayEnum = [_rdDelayQueue objectEnumerator];
-    DelayedEvent *event;
-    while (event = [delayEnum nextObject]) {
+    // #53: collect the due items before running any, so none is skipped
+    // and an item queued while they run waits for the next tick.
+    NSDate *now = [NSDate date];
+    NSMutableArray *dueEvents = [NSMutableArray array];
+    for (DelayedEvent *event in _rdDelayQueue) {
         NSDate *testDate = [event targetDate];
-        if (testDate && [testDate isLessThanOrEqualTo:[NSDate date]]) {
-            [event executeForState:state];
-            [_rdDelayQueue removeObject:event];
-        }
+        if (testDate && [testDate isLessThanOrEqualTo:now])
+            [dueEvents addObject:event];
+    }
+    for (DelayedEvent *event in dueEvents) {
+        // A disconnect while an earlier item runs cancels the rest.
+        NSUInteger index = [_rdDelayQueue indexOfObjectIdenticalTo:event];
+        if (index == NSNotFound)
+            continue;
+        [_rdDelayQueue removeObjectAtIndex:index];
+        [event executeForState:state];
     }
     
     [state release]; 
@@ -1921,6 +1929,13 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     [self compress:NO];
     // TODO: Localization
     [self handleStatusOutput:@"Disconnected.\n"];
+    // #53: pending /wait items belong to the connection that queued them.
+    NSUInteger cancelled = [_rdDelayQueue count];
+    if (cancelled) {
+        [_rdDelayQueue removeAllObjects];
+        [self handleStatusOutput:[NSString stringWithFormat:@"Cancelled %lu pending /wait %@ because the world disconnected.\n",
+            (unsigned long)cancelled, cancelled == 1 ? @"command" : @"commands"]];
+    }
     [[NSNotificationCenter defaultCenter] postNotificationName:@"RDAtlantisConnectionDidDisconnectNotification" object:self];
 
     AtlantisState *state = [[AtlantisState alloc] initWithString:nil inWorld:self forSpawn:_rdMainView];

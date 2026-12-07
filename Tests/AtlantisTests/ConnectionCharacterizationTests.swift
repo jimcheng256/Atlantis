@@ -587,9 +587,9 @@ final class ConnectionCharacterizationTests: XCTestCase {
         XCTAssertEqual(fixture.received, [login, login])
     }
 
-    func testWaitSkipsThirdSendUntilNextTick() async throws {
+    func testWaitSendsEveryDueItemInOneTick() async throws {
         try requireDisposableProfile()
-        // #53: removing items during enumeration leaves the third item for the next tick.
+        // #53: every item due in a tick runs in that tick, in the order it was queued.
         let fixture = try LoopbackFixture()
         defer { fixture.stop() }
         let world = try await makeWorld(for: fixture, create: { preferences, name in
@@ -604,10 +604,63 @@ final class ConnectionCharacterizationTests: XCTestCase {
         world.fireTimerEvents()
         world.send("between ticks")
         world.fireTimerEvents()
-        let expected = Data(" first\r\n second\r\nbetween ticks\r\n third\r\n".utf8)
+        let expected = Data(" first\r\n second\r\n third\r\nbetween ticks\r\n".utf8)
         try await waitFor("both timer ticks") { fixture.received[0].count >= expected.count }
         let actual = fixture.received[0]
         XCTAssertEqual(actual, expected, String(decoding: actual, as: UTF8.self).debugDescription)
+    }
+
+    func testDisconnectCancelsPendingWaits() async throws {
+        try requireDisposableProfile()
+        // #53: pending /wait items end with their connection, and the user is told how many.
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+        let spawn = try XCTUnwrap(world.mainSpawn())
+        let output = spawn.controller.outputView
+        let cases: [(count: Int, message: String?)] = [
+            (2, "Cancelled 2 pending /wait commands because the world disconnected."),
+            (1, "Cancelled 1 pending /wait command because the world disconnected."),
+            (0, nil),
+        ]
+        for (index, entry) in cases.enumerated() {
+            try await connect(world, to: fixture, at: index)
+            for number in 0..<entry.count {
+                world.processInputString("/wait 1 stale \(index)-\(number)", on: spawn)
+            }
+            fixture.close(index)
+            try await waitFor("disconnect \(index + 1)") { !world.isConnected() && !world.isConnecting() }
+            _ = output.commit()
+            if let message = entry.message {
+                XCTAssertTrue(output.string.contains(message), output.string)
+            }
+        }
+        _ = output.commit()
+        XCTAssertEqual(output.string.components(separatedBy: "Cancelled ").count - 1, 2, output.string)
+
+        try await connect(world, to: fixture, at: cases.count)
+        try await Task.sleep(for: .milliseconds(2500))
+        XCTAssertEqual(fixture.received.reduce(0) { $0 + $1.count }, 0)
+    }
+
+    func testWaitIsRefusedWhileDisconnected() async throws {
+        try requireDisposableProfile()
+        // #53: a /wait typed while disconnected would otherwise run on the next connection.
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+        let spawn = try XCTUnwrap(world.mainSpawn())
+        let output = spawn.controller.outputView
+
+        world.processInputString("/wait 1 too early", on: spawn)
+        _ = output.commit()
+        XCTAssertTrue(output.string.contains("Cannot execute 'wait': The world is not connected."), output.string)
+
+        try await connect(world, to: fixture, at: 0)
+        try await Task.sleep(for: .milliseconds(2500))
+        XCTAssertEqual(fixture.received[0], Data())
     }
 
     private func requireDisposableProfile() throws {
