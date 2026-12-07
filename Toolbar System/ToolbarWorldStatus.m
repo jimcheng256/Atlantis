@@ -78,13 +78,12 @@ static char WorldStatusControllerKey;
         NSString *windowUID = [(RDNestedViewWindow *)window windowUID];
         NSToolbarItem *item = [_rdToolbarItemDict objectForKey:windowUID];
         if (item) {
-            NSToolbar *toolbar = [window toolbar];
-            NSUInteger index = [[toolbar items] indexOfObjectIdenticalTo:item];
-            if (toolbar && index != NSNotFound) {
-                // Teardown must not change the saved toolbar configuration.
-                [toolbar setAutosavesConfiguration:NO];
-                [toolbar removeItemAtIndex:index];
-            }
+            // Detach the toolbar instead of removing the item. AppKit
+            // applies item removals to every live toolbar with the same
+            // identifier, which asserts when an earlier window's toolbar
+            // for this UID has not been released yet (#84). A detached
+            // toolbar no longer lays out the item once its view is gone.
+            [window setToolbar:nil];
             [item setView:nil];
             objc_setAssociatedObject(item, &WorldStatusControllerKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             [_rdToolbarItemDict removeObjectForKey:windowUID];

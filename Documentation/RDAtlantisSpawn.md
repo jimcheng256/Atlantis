@@ -30,9 +30,13 @@ to it. Other editing commands continue through AppKit.
 Search and World Status constrain their views to the width from the nib.
 AppKit chooses the toolbar height for each display mode up to the nib's
 height. The Search and World Status items retain their controllers, and
-the controllers retain the top-level views from their nibs. The views
-are detached and their per-window cache entries are removed when the
-window closes. The customization palette
+the controllers retain the top-level views from their nibs. When the
+window closes, its toolbar is detached from the window, then the views
+are detached and their per-window cache entries are removed. The items
+are not removed from the toolbar: toolbars are keyed by window UID, and
+AppKit applies item changes to every live toolbar with the same
+identifier, including one from an earlier window with that UID that has
+not been released yet (#84). The customization palette
 holds its own items.
 
 Each world window owns its pending Rename Window sheet. The sheet stays
@@ -85,6 +89,9 @@ The Toolbar Search tests open two Lemuria windows with separate spawns.
 They verify that each toolbar gets its own Search item and view, and that
 Search and Clear affect only the selected spawn in the field's window
 when the other spawn has focus.
+The reopen tests close and reopen windows under one UID. They check that
+a closed window's toolbar is released, and that closing still works and
+keeps a customized item while the earlier toolbars are alive.
 
 The scrollback tests set a line limit and check that trimming removes whole lines, including lines with non-ASCII text, and that a scrolled-back reader stays on the same line across a trim of 20,000 lines. They also check that clearing resets the line count and that repeating a search after clearing starts from the beginning.
 

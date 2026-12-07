@@ -884,8 +884,11 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (NSToolbar *) nestedWindowToolbar:(NSString *)windowUID;
 {
+    // The window retains the toolbar. A leaked toolbar keeps its
+    // identifier alive, and AppKit applies a later window's toolbar
+    // changes to it when that window reuses the UID (#84).
     NSToolbar *toolbar = 
-        [[NSToolbar alloc] initWithIdentifier:windowUID];
+        [[[NSToolbar alloc] initWithIdentifier:windowUID] autorelease];
         
     [toolbar setDelegate:self];
     [toolbar setAllowsUserCustomization:YES];

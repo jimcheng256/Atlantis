@@ -179,6 +179,86 @@ final class RDAtlantisSpawnTests: XCTestCase {
         }
     }
 
+    // #84: AppKit synchronizes toolbars that share an identifier, and a
+    // world window's toolbar uses its window UID. A closed window's toolbar
+    // must be released, or closing a window that reuses the UID applies its
+    // toolbar teardown to the stale toolbar and asserts.
+    @MainActor
+    func testReopenedWindowReleasesEarlierToolbarAndCloses() throws {
+        let windowUID = "Toolbar Reopen Tests \(UUID())"
+        let paths = (0..<2).map { _ in "Toolbar Reopen Tests \(UUID())" }
+        let keys = paths.map { "lemuria.viewWindow.\($0)" }
+        for key in keys { UserDefaults.standard.set(windowUID, forKey: key) }
+        defer {
+            for (path, key) in zip(paths, keys) {
+                UserDefaults.standard.removeObject(forKey: key)
+                UserDefaults.standard.removeObject(forKey: "RBSplitView H \(path)")
+            }
+            UserDefaults.standard.removeObject(forKey: "NSToolbar Configuration \(windowUID)")
+        }
+        let search = NSToolbarItem.Identifier("spawnSearch")
+        weak var earlierToolbar: NSToolbar?
+        for path in paths {
+            try autoreleasepool {
+                try withSpawn(path: path) { spawn, _ in
+                    let window = try XCTUnwrap(spawn.view().window as? RDNestedViewWindow)
+                    XCTAssertEqual(window.windowUID(), windowUID)
+                    let toolbar = try XCTUnwrap(window.toolbar)
+                    if !toolbar.items.contains(where: { $0.itemIdentifier == search }) {
+                        toolbar.insertItem(withItemIdentifier: search, at: toolbar.items.count)
+                    }
+                    if earlierToolbar == nil { earlierToolbar = toolbar }
+                }
+            }
+            XCTAssertNil(RDSpawnViewManager().window(forUID: windowUID))
+            // AppKit may release the closed window on the next run loop turn.
+            let deadline = Date().addingTimeInterval(1)
+            while earlierToolbar != nil && Date() < deadline {
+                autoreleasepool {
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+                }
+            }
+            XCTAssertNil(earlierToolbar, "Closed window's toolbar is still alive")
+        }
+    }
+
+    // #84: Closing must not depend on when AppKit releases an earlier
+    // toolbar for the same UID, and must keep the saved configuration.
+    @MainActor
+    func testReopenedWindowClosesWhileEarlierToolbarIsAliveAndKeepsItsItems() throws {
+        let windowUID = "Toolbar Reopen Tests \(UUID())"
+        let paths = (0..<3).map { _ in "Toolbar Reopen Tests \(UUID())" }
+        let keys = paths.map { "lemuria.viewWindow.\($0)" }
+        for key in keys { UserDefaults.standard.set(windowUID, forKey: key) }
+        defer {
+            for (path, key) in zip(paths, keys) {
+                UserDefaults.standard.removeObject(forKey: key)
+                UserDefaults.standard.removeObject(forKey: "RBSplitView H \(path)")
+            }
+            UserDefaults.standard.removeObject(forKey: "NSToolbar Configuration \(windowUID)")
+        }
+        let status = NSToolbarItem.Identifier("worldStatus")
+        var toolbars: [NSToolbar] = []
+        for (index, path) in paths.enumerated() {
+            try withSpawn(path: path) { spawn, _ in
+                let window = try XCTUnwrap(spawn.view().window as? RDNestedViewWindow)
+                XCTAssertEqual(window.windowUID(), windowUID)
+                let toolbar = try XCTUnwrap(window.toolbar)
+                if index == 0 {
+                    toolbar.insertItem(withItemIdentifier: status, at: toolbar.items.count)
+                }
+                XCTAssertTrue(
+                    toolbar.items.contains { $0.itemIdentifier == status },
+                    "World Status missing from window \(index)"
+                )
+                XCTAssertNotNil(toolbar.items.first { $0.itemIdentifier == status }?.view)
+                toolbars.append(toolbar)
+            }
+            XCTAssertNil(RDSpawnViewManager().window(forUID: windowUID))
+        }
+        XCTAssertEqual(Set(toolbars.map(ObjectIdentifier.init)).count, paths.count)
+    }
+
     @MainActor
     func testClosedWindowReleasesSearchAndWorldStatusViews() throws {
         weak var searchView: NSView?
