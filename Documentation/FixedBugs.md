@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Address Book asserts on load over its first responder
+
+The nib set the window's `initialFirstResponder` to the controller,
+which AppKit rejects on every load. It now focuses the world list
+([#89](https://github.com/jimcheng256/Atlantis/issues/89)). Fixed in
+`45e4150`.
+
 ## Closing a reopened world window asserts in NSToolbar
 
 Removing toolbar items on close also hit an earlier, leaked toolbar
