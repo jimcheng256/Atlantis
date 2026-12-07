@@ -5,7 +5,7 @@ Atlantis creates one `RDAtlantisSpawn` for each main or secondary world view. Ob
 ## Implementation
 
 - `RDAtlantisSpawn.swift` registers the descriptor with Lemuria and forwards existing callers to the controller. It handles descriptor identity, child views, focus, and closing.
-- `SpawnController.swift` owns the terminal and handles preferences, input submission, output filtering and timestamps, status, and terminal dimensions. It publishes status through `ObservableObject` for macOS 13.5 compatibility. Incoming output still goes directly to AppKit text storage through Lemuria’s buffered append API.
+- `SpawnController.swift` owns the terminal and handles preferences, input submission, output filtering and timestamps, status, and terminal dimensions. It publishes status through `ObservableObject` for macOS 13.5 compatibility. Incoming output still goes directly to AppKit text storage through Lemuria’s buffered append API. [SpawnOutputPane.md](SpawnOutputPane.md) describes the planned output pane, and [SessionOwnershipModel.md](SessionOwnershipModel.md#candidate-extension-a-session-journal-with-spawn-views) a session journal that spawns would read as filtered projections.
 - `SpawnView.swift` lays out the status bar and hosts the terminal through `NSViewRepresentable`. The AppKit status label preserves Cocoa attributes sent by scripts. Changing the bar’s position or visibility preserves the terminal’s SwiftUI identity.
 - `SpawnTerminal.swift` creates the two AppKit editors and scroll views once. The controller restores Lemuria’s divider state after the host joins its window, using the same spawn path as before. Lemuria prepares and owns the drawing copies of the divider images.
 

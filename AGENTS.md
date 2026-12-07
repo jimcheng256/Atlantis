@@ -143,6 +143,9 @@ user for usage figures before a batch.
   [pane migration record](Documentation/PreferencePaneWorkplan.md)
 - [Preference and editor state plan](Documentation/PreferenceStatePlan.md)
 - [Spawn architecture and editor integration](Documentation/RDAtlantisSpawn.md)
+- [Spawn output pane design](Documentation/SpawnOutputPane.md),
+  [session ownership model](Documentation/SessionOwnershipModel.md) and
+  [proposed session journal](Documentation/ProposedJournalModel.md)
 - [AML markup format](Documentation/Developers/AML.md)
 - [Event system](Documentation/Developers/EventSystem.md),
   [conditions](Documentation/Developers/EventConditions.md), and
