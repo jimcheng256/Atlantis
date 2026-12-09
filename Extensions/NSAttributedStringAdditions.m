@@ -25,6 +25,11 @@
 {
     if (!aml || !world)
         return nil;
+
+    // No default text color is saved until the user sets one (#91). Use the
+    // same fallback as RDAtlantisWorldInstance does for server text.
+    if (!defaultFG)
+        defaultFG = [NSColor colorWithCalibratedRed:0.8f green:0.8f blue:0.8f alpha:1.0f];
         
     int currentFG = -1;
     int currentBG = -1;
@@ -38,6 +43,7 @@
     NSArray *colors;
     NSFont *basefont;
     NSUInteger pos = 0;
+    BOOL restIsText = NO;
     
     if (defaultFont) {
         basefont = defaultFont;
@@ -71,7 +77,9 @@
     
     while (pos < [aml length]) {
 
-        NSRange searchRange = [aml rangeOfCharacterFromSet:tagBegins options:NSLiteralSearch range:NSMakeRange(pos,[aml length] - pos)];
+        NSRange searchRange = NSMakeRange(NSNotFound, 0);
+        if (!restIsText)
+            searchRange = [aml rangeOfCharacterFromSet:tagBegins options:NSLiteralSearch range:NSMakeRange(pos,[aml length] - pos)];
         
         if (searchRange.length) {
             if (searchRange.location != pos) {
@@ -94,8 +102,10 @@
             NSRange endmark = [aml rangeOfCharacterFromSet:tagEnd options:NSLiteralSearch range:NSMakeRange(searchRange.location,[aml length] - searchRange.location)];
             
             if (endmark.length == 0) {
-                // Uhm, we're hosed; eat the rest of the string and do what we can.
-                pos = [aml length];                
+                // An unterminated tag is shown as text from its '<' on (#20).
+                pos = searchRange.location;
+                restIsText = YES;
+                continue;
             }
 
             NSMutableString *tagblock = [[aml substringWithRange:NSMakeRange(searchRange.location + 1,endmark.location - searchRange.location - 1)] mutableCopy];
@@ -110,7 +120,12 @@
             NSArray *elements = [tagblock componentsSeparatedByString:@" "];
             
             NSString *tag = [[elements objectAtIndex:0] lowercaseString];
-            if (tag) {
+            BOOL takesColor = [tag isEqualToString:@"ansi"] || [tag isEqualToString:@"ansi_bg"] ||
+                [tag isEqualToString:@"color"] || [tag isEqualToString:@"bg"];
+            if (takesColor && [elements count] < 2) {
+                // A color tag with no argument, such as </ansi>, is ignored (#40).
+            }
+            else if (tag) {
                 if ([tag isEqualToString:@"ansi"]) {
                     currentFG = [[elements objectAtIndex:1] intValue];
                     NSColor *foregroundColor = nil;
@@ -137,7 +152,11 @@
                     NSString *colorTag = [elements objectAtIndex:1];
                     NSColor *foregroundColor = nil;
                     if ([colorTag isEqualToString:@"-1"]) {
-                        foregroundColor = [colors objectAtIndex:currentFG];
+                        // Without a palette color to restore, use the default (#40).
+                        if (currentFG >= 0 && currentFG < (int)[colors count])
+                            foregroundColor = [colors objectAtIndex:currentFG];
+                        else
+                            foregroundColor = defaultFG;
                     }
                     else {
                         foregroundColor = [NSColor colorWithWebCode:colorTag];
@@ -150,7 +169,7 @@
                     NSString *colorTag = [elements objectAtIndex:1];
                     NSColor *backgroundColor = nil;
                     if ([colorTag isEqualToString:@"-1"]) {                        
-                        if (currentBG != -1)
+                        if (currentBG >= 0 && currentBG < (int)[colors count])
                             backgroundColor = [colors objectAtIndex:currentBG];
                         else
                             backgroundColor = defaultBG;
@@ -401,9 +420,10 @@
             else
                 newBG = -1;
                 
-            BOOL newItalic;
+            // A run without a font is plain (#41).
+            BOOL newItalic = NO;
             BOOL newUnderline;
-            BOOL newBold;
+            BOOL newBold = NO;
             
             NSFont *font = [attrs objectForKey:NSFontAttributeName];
             if (font) {

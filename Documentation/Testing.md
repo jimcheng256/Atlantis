@@ -213,6 +213,7 @@ The suite covers these areas:
 | Preferences and world editors | Opens the preference panes, switches panes, commits changes, and exercises focus and resize. Checks network settings, world defaults, and hotkey and toolbar event archives. |
 | Connection, input and output | Connects a real world to the loopback fixture. Checks ASCII and UTF-8 command bytes, a palette banner, a Truecolor prompt with a split sequence, disconnect and reconnect. |
 | Spawns and events | Exercises terminal input, scrollback, draft selection, spawn routing, splits, event confirmation, and JavaScript callbacks and timers. |
+| Script AML | Checks the AML validator, parser and serializer, the script bridge's validation errors, and a world event set up through the editor that runs JavaScript on a line from the loopback fixture. |
 | Logging | Checks plain, formatted and HTML output, including Truecolor rendering in WebKit. |
 
 Add targeted hosted tests when a change affects a path the suite does

@@ -18,6 +18,9 @@ The implementation is a category on `NSAttributedString` in
   into an attributed string.
 - `stringAsAML` converts an attributed string back to AML.
 
+`AMLValidator` checks AML for problems before it is parsed. See
+[Validation](#validation).
+
 A [design proposal](StyledTextProposal.md) describes a structured
 replacement for script use.
 
@@ -39,7 +42,9 @@ The paths differ in their defaults:
 - **Spawn output and line replacement** start from the world's font
   (`atlantis.formatting.font`), default text color
   (`atlantis.colors.default`), background (`atlantis.colors.background`),
-  and paragraph style.
+  and paragraph style. Until a default text color is saved, text starts
+  in the same 80% gray that Atlantis uses for server text
+  ([#91](https://github.com/jimcheng256/Atlantis/issues/91)).
 - **Status bar text** starts from the small system font, black text, and no
   background.
 - **Spawn output** adds a trailing newline if the result doesn't end with
@@ -68,8 +73,11 @@ through with these five entities decoded:
 | `&apos;` | `'` |
 
 No other entity is recognized. `&nbsp;`, `&#65;`, and the like stay as
-literal text. A bare `>` in text is fine. A bare `<` always starts a tag,
-so escape it as `&lt;`. Newlines in text are kept as-is.
+literal text. A bare `>` in text is fine. A bare `<` starts a tag, so
+escape it as `&lt;`. A `<` with no `>` after it is shown as text, from
+the `<` to the end, with entities decoded and the current formatting
+([#20](https://github.com/jimcheng256/Atlantis/issues/20)); scripts get a
+validation error for it instead. Newlines in text are kept as-is.
 
 A tag runs from `<` to the next `>`. There are no quoted attributes, so a
 tag's argument can't contain `>`. The tag name is case-insensitive.
@@ -92,13 +100,19 @@ to be closed at the end of the string.
 | `<ansi N>` | Text color from the world's 16-color ANSI palette, where N is 0–15 (8–15 are the bright colors). `-1` restores the default text color. Out-of-range values are ignored. Non-numeric values read as 0. |
 | `<ansi_bg N>` | Background from the ANSI palette, with the same rules. `-1` restores the default background. In status bar text there's no default background, so `-1` leaves the current one. |
 | `<color #RRGGBB>` | Text color from a six-digit hex code. The `#` is optional. |
-| `<color -1>` | Restores the last `<ansi>` palette color. It throws if no `<ansi>` tag came first. |
+| `<color -1>` | Restores the last `<ansi>` palette color. If no `<ansi>` from 0 to 15 came first, or the last one was outside the palette, it restores the default text color. |
 | `<bg #RRGGBB>` | Background from a hex code. |
-| `<bg -1>` | Restores the last `<ansi_bg>` palette color, or the default background if none was set. |
+| `<bg -1>` | Restores the last `<ansi_bg>` palette color, or the default background if none was set or the last one was outside the palette. |
 
-Hex codes must have six digits. Three-digit codes like `#fff` and color
-names like `red` throw an exception. A six-letter name like `orange`
-parses as garbage hex. Characters that aren't hex digits count as 0.
+These four tags need an argument. Without one, as in `<ansi>` or the
+closing form `</ansi>`, the tag is ignored
+([#40](https://github.com/jimcheng256/Atlantis/issues/40)).
+
+Hex codes must have six digits. A tag with a shorter code, such as `#fff`
+or `red`, is ignored. A longer code uses its first six characters. A
+six-letter name like `orange` parses as garbage hex, because characters
+that aren't hex digits count as 0. Scripts get a validation error for
+anything other than six hex digits.
 
 ### Style
 
@@ -138,6 +152,86 @@ Atlantis uses the line classes `console` for its own status messages and
 logs already put every line in the `mushText` class. Avoid those three
 names for your own classes.
 
+## Validation
+
+[`Extensions/AMLValidator.swift`](../../Extensions/AMLValidator.swift)
+checks AML before it is parsed. It splits tags the way the parser does:
+a tag runs from `<` to the next `>`, a leading `/` marks a closing form,
+the rest is split on single spaces, and the first part is the tag name,
+in any case. Text outside tags isn't checked.
+
+Each problem has a rule and a severity. An **error** means the AML can't
+be used as written. A **warning** means the parser accepts it but
+probably not as intended. Each tag reports at most one problem, the
+first that applies.
+
+| Rule | Severity | Found when |
+| --- | --- | --- |
+| `unterminated-tag` | Error | A `<` has no `>` after it ([#20](https://github.com/jimcheng256/Atlantis/issues/20)). |
+| `missing-argument` | Error | `<ansi>`, `<ansi_bg>`, `<color>` or `<bg>` has no argument, including closing forms such as `</ansi>` ([#40](https://github.com/jimcheng256/Atlantis/issues/40)). |
+| `invalid-palette-index` | Error | The argument of `<ansi>` or `<ansi_bg>` isn't a whole number: an optional `-` and digits only. |
+| `invalid-color-code` | Error | The argument of `<color>` or `<bg>` is neither `-1` nor six hex digits with an optional `#`. This includes an empty argument from two spaces after the tag name. |
+| `unknown-tag` | Warning | The tag name isn't one the parser handles. The parser drops the tag. |
+| `palette-index-out-of-range` | Warning | `<ansi>` or `<ansi_bg>` has a whole number outside -1 to 15. The parser ignores the tag. |
+| `extra-arguments` | Warning | `<ansi>`, `<ansi_bg>`, `<color>` or `<bg>` has more than one argument. The parser uses the first. |
+| `empty-argument` | Warning | `<ansi>` or `<ansi_bg>` is followed by two spaces, giving an empty argument that reads as color 0. |
+| `no-palette-color-to-restore` | Warning | `<color -1>` comes before any `<ansi>` from 0 to 15, or after an `<ansi>` outside that range. Or `<bg -1>` comes after an `<ansi_bg>` outside 0 to 15. |
+
+The range checks assume the 16-color world palette. `<link>`,
+`<tooltip>`, `<class>` and `<gag>` aren't checked beyond their names.
+
+`<BR/>`, written exactly that way in any case, is accepted without a
+warning even though the parser drops it. Atlantis itself writes it in
+`event.script.lineAML` for each carriage return
+([#42](https://github.com/jimcheng256/Atlantis/issues/42)), so a script
+that passes that value back unchanged shouldn't be warned. The validator
+checks for it explicitly, so the exemption can be removed when #42 is
+fixed.
+
+Offsets in messages count UTF-16 units from the start of the string,
+which match JavaScript string indexes. A message reads like:
+
+```text
+AML error at offset 6: <color red> needs -1 or a six-digit hex color such as #FF8000.
+```
+
+### What scripts see
+
+The three script bridge calls that take AML check it before parsing:
+`appendAMLToSpawnInWorld`, `replaceEventLineInSession` and
+`setStatusBarTextForSpawnInWorld` (`ScriptBridge -validateAML:forCall:spawnPath:inWorld:`).
+
+- **Warnings** are written to the system log, prefixed with the call's
+  name, and the AML is used.
+- **An error** stops the call before it changes anything. The bridge
+  throws a JavaScript `Error` in the calling script, which stops the
+  script unless it catches the error, and writes the message as a console
+  line (`%% `, line class `console`). The line goes to the call's target
+  spawn if it exists, otherwise the event's spawn (`event.spawn`),
+  otherwise the world's main spawn. The call never creates a spawn to
+  show an error. When the bridge is called outside JavaScript and no
+  spawn can be found, the message goes to the system log.
+
+The error message names the call:
+
+```text
+appendAMLToSpawnInWorld: AML error at offset 5: <color red> needs -1 or a six-digit hex color such as #FF8000.
+```
+
+`ScriptBridgeAMLTests` covers each call and each fallback.
+`ScriptAMLFunctionalTests` covers the whole chain: it sets up a world event
+through the World Events editor's controls, sends the triggering line from
+the loopback fixture, and checks the script's `Error`, the console line,
+and the unchanged spawn, status bar or event line. It connects a real
+world, so it runs only under the [smoke runner](../Testing.md#smoke-runner).
+Scripts can't build text without a font, so the `stringAsAML` fix for
+[#41](https://github.com/jimcheng256/Atlantis/issues/41) is covered only by
+`AMLParserTests`.
+
+To change a rule's severity, edit `AMLRule.severity` and the table above.
+`AMLValidatorTests` covers every rule and checks the severities against
+this table.
+
 ## Example
 
 ```js
@@ -161,7 +255,9 @@ writes:
   character's attributes only.
 - `<ansi N>` and `<ansi_bg N>` wherever the stored palette index changes,
   with `-1` for no index.
-- `<b>`, `<i>`, and `<u>` switches.
+- `<b>`, `<i>`, and `<u>` switches. Text with no font attribute counts
+  as neither bold nor italic
+  ([#41](https://github.com/jimcheng256/Atlantis/issues/41)).
 - `<link URL>…</link>` around each linked run.
 - Text with the five entities escaped. Each `\r` becomes `<BR/>`.
 
@@ -184,19 +280,11 @@ The round trip isn't lossless. Expect these differences when you modify
 
 ## Known issues
 
-The parser and serializer have no hosted test coverage. The cases below
-were checked with a standalone probe that compiles the production
-`NSAttributedStringAdditions.m` against a stub world.
+The parser no longer throws on malformed AML. `AMLParserTests` covers its
+fixes, and the [validation](#validation) tests cover what scripts see. One
+known issue remains:
 
 | Input or call | Result |
 | --- | --- |
-| Unterminated tag, such as `hello <b` | Throws `NSInvalidArgumentException` ([#20](https://github.com/jimcheng256/Atlantis/issues/20)) |
-| `<ansi>`, `<ansi_bg>`, `<color>`, `<bg>` with no argument, including `</ansi>` | Throws `NSRangeException` |
-| `<color -1>` before any `<ansi>`, or after an out-of-range `<ansi>` | Throws `NSRangeException` |
-| `<color>` or `<bg>` with fewer than six characters after an optional `#` | Throws `NSInvalidArgumentException` |
-| `stringAsAML` on text with no font attribute | Emits stray `<b>` or `<i>` tags from uninitialized flags |
 | Lua `Atlantis:setStatusText` | Calls `setStatusBarText_forSpawn`, which `ScriptBridge` doesn't implement. The bridge selector is `setStatusBarText:forSpawn:inWorld:`. Found by code inspection. |
 
-A script that hits one of these exceptions stops at that call. Until the
-parser is hardened, build AML from trusted fragments and escape any server
-or user text you insert into it.

@@ -112,6 +112,11 @@
 		A71A500000000000000000D7 /* AtlantisNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000D8 /* AtlantisNotifications.swift */; };
 		A71A500000000000000000D9 /* AtlantisNotificationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A500000000000000000DA /* AtlantisNotificationsTests.swift */; };
 		A71A50000000000000000101 /* RemovalConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000102 /* RemovalConfirmation.swift */; };
+		A71A50000000000000000400 /* AMLValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000401 /* AMLValidator.swift */; };
+		A71A50000000000000000402 /* AMLValidatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000403 /* AMLValidatorTests.swift */; };
+		A71A50000000000000000404 /* ScriptBridgeAMLTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000405 /* ScriptBridgeAMLTests.swift */; };
+		A71A50000000000000000406 /* AMLParserTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000407 /* AMLParserTests.m */; };
+		A71A50000000000000000408 /* ScriptAMLFunctionalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000409 /* ScriptAMLFunctionalTests.swift */; };
 		A71A50000000000000000103 /* EventRemovalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000104 /* EventRemovalTests.swift */; };
 		A71A50000000000000000105 /* JSScriptingEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000106 /* JSScriptingEngineTests.swift */; };
 		A71A50000000000000000140 /* ANSIColorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000141 /* ANSIColorTests.swift */; };
@@ -536,6 +541,11 @@
 		A71A50000000000000000104 /* EventRemovalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventRemovalTests.swift; sourceTree = "<group>"; };
 		A71A50000000000000000106 /* JSScriptingEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSScriptingEngineTests.swift; sourceTree = "<group>"; };
 		A71A50000000000000000141 /* ANSIColorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ANSIColorTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000401 /* AMLValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AMLValidator.swift; path = Extensions/AMLValidator.swift; sourceTree = "<group>"; };
+		A71A50000000000000000403 /* AMLValidatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AMLValidatorTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000405 /* ScriptBridgeAMLTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptBridgeAMLTests.swift; sourceTree = "<group>"; };
+		A71A50000000000000000407 /* AMLParserTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AMLParserTests.m; sourceTree = "<group>"; };
+		A71A50000000000000000409 /* ScriptAMLFunctionalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptAMLFunctionalTests.swift; sourceTree = "<group>"; };
 		A71A50000000000000000202 /* Core/AtlantisProfile.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Core/AtlantisProfile.m; sourceTree = "<group>"; };
 		A71A50000000000000000203 /* Core/AtlantisProfile.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Core/AtlantisProfile.h; sourceTree = "<group>"; };
 		A71A50000000000000000205 /* AtlantisProfileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlantisProfileTests.swift; sourceTree = "<group>"; };
@@ -1224,6 +1234,10 @@
 				A71A50000000000000000104 /* EventRemovalTests.swift */,
 				A71A50000000000000000106 /* JSScriptingEngineTests.swift */,
 				A71A50000000000000000141 /* ANSIColorTests.swift */,
+				A71A50000000000000000403 /* AMLValidatorTests.swift */,
+				A71A50000000000000000405 /* ScriptBridgeAMLTests.swift */,
+				A71A50000000000000000407 /* AMLParserTests.m */,
+				A71A50000000000000000409 /* ScriptAMLFunctionalTests.swift */,
 				A71A50000000000000000217 /* AddressBookTests.swift */,
 				A71A50000000000000000205 /* AtlantisProfileTests.swift */,
 				A71A50000000000000000207 /* ApplicationSmokeTests.swift */,
@@ -1936,6 +1950,7 @@
 				FF61CD180B8A37910058CDEA /* UKXMLPersistence.h */,
 				FF921ADE0B92473D00F2D5EC /* NSAttributedStringAdditions.h */,
 				FF921ADF0B92473D00F2D5EC /* NSAttributedStringAdditions.m */,
+				A71A50000000000000000401 /* AMLValidator.swift */,
 				FF6E57220A66DD2100AE3E0B /* NSFileManagerExtensions.h */,
 				FF6E57230A66DD2100AE3E0B /* NSFileManagerExtensions.m */,
 				FFFE5DEA09A2A9CE003F118B /* NSStringExtensions.h */,
@@ -2432,6 +2447,7 @@
 				FF61CD1A0B8A37910058CDEA /* NSDictionary+XMLPersistence.m in Sources */,
 				FF61CD1B0B8A37910058CDEA /* UKXMLPersistence.c in Sources */,
 				FF921AE10B92473D00F2D5EC /* NSAttributedStringAdditions.m in Sources */,
+				A71A50000000000000000400 /* AMLValidator.swift in Sources */,
 				FF921BE00B925DF800F2D5EC /* ScriptEventAction.m in Sources */,
 				FF7FC3DB0B9777C400690B5F /* Action-ClearSpawn.m in Sources */,
 				FFFB27010B9A627F00288A9F /* RDMonospaceRulerView.m in Sources */,
@@ -2475,6 +2491,10 @@
 				A71A50000000000000000103 /* EventRemovalTests.swift in Sources */,
 				A71A50000000000000000105 /* JSScriptingEngineTests.swift in Sources */,
 				A71A50000000000000000140 /* ANSIColorTests.swift in Sources */,
+				A71A50000000000000000402 /* AMLValidatorTests.swift in Sources */,
+				A71A50000000000000000404 /* ScriptBridgeAMLTests.swift in Sources */,
+				A71A50000000000000000406 /* AMLParserTests.m in Sources */,
+				A71A50000000000000000408 /* ScriptAMLFunctionalTests.swift in Sources */,
 				A71A50000000000000000216 /* AddressBookTests.swift in Sources */,
 				A71A50000000000000000204 /* AtlantisProfileTests.swift in Sources */,
 				A71A50000000000000000206 /* ApplicationSmokeTests.swift in Sources */,

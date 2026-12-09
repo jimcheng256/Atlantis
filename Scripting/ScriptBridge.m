@@ -18,8 +18,75 @@
 #import "NSAttributedStringAdditions.h"
 #import "AtlantisState.h"
 #import "Atlantis-Swift.h"
+#import <JavaScriptCore/JavaScriptCore.h>
 
 @implementation ScriptBridge
+
+#pragma mark AML validation
+
+// The spawn that shows an AML error: the call's target if it already exists,
+// then the running event's spawn, then the world's main spawn.
+- (RDAtlantisSpawn *) spawnForAMLErrorAtPath:(NSString *)path inWorld:(RDAtlantisWorldInstance *)world
+{
+    RDNestedViewManager *manager = [RDNestedViewManager manager];
+    id <RDNestedViewDescriptor> view = nil;
+
+    if (path) {
+        view = [manager viewByPath:path];
+        if (!view && world)
+            view = [manager viewByPath:[NSString stringWithFormat:@"%@:%@", [world basePath], path]];
+    }
+
+    if (!view) {
+        NSString *eventSpawn = [[[[JSContext currentContext] objectForKeyedSubscript:@"AtlantisState"] toDictionary] objectForKey:@"event.spawn"];
+        if ([eventSpawn isKindOfClass:[NSString class]])
+            view = [manager viewByPath:eventSpawn];
+    }
+
+    if (view && [(NSObject *)view isKindOfClass:[RDAtlantisSpawn class]])
+        return (RDAtlantisSpawn *)view;
+
+    return [world mainSpawn];
+}
+
+// Checks AML from a script before it is parsed. See "Validation" in
+// Documentation/Developers/AML.md. Warnings are logged and the AML is used.
+// An error is shown as a console line and thrown as a JavaScript Error in the
+// calling script, which stops it unless it catches the error. The caller must
+// then return without using the AML.
+- (BOOL) validateAML:(NSString *)aml forCall:(NSString *)call spawnPath:(NSString *)path inWorld:(RDAtlantisWorldInstance *)world
+{
+    if (!aml)
+        return YES;
+
+    RDAMLValidationResult *result = [RDAMLValidator validateAML:aml];
+    for (RDAMLDiagnostic *warning in [result warnings]) {
+        NSLog(@"%@: %@", call, [warning message]);
+    }
+
+    RDAMLDiagnostic *error = [result firstError];
+    if (!error)
+        return YES;
+
+    NSString *message = [NSString stringWithFormat:@"%@: %@", call, [error message]];
+
+    if (!world) {
+        NSString *eventWorld = [[[[JSContext currentContext] objectForKeyedSubscript:@"AtlantisState"] toDictionary] objectForKey:@"world.name"];
+        if ([eventWorld isKindOfClass:[NSString class]])
+            world = [[RDAtlantisMainController controller] connectedWorld:eventWorld];
+    }
+    RDAtlantisSpawn *spawn = [self spawnForAMLErrorAtPath:path inWorld:world];
+    if (spawn)
+        [[spawn world] handleStatusOutput:message onSpawn:spawn];
+
+    JSContext *context = [JSContext currentContext];
+    if (context)
+        [context setException:[JSValue valueWithNewErrorFromMessage:message inContext:context]];
+    else if (!spawn)
+        NSLog(@"%@", message);
+
+    return NO;
+}
 
 - (id) init
 {
@@ -337,6 +404,10 @@
 - (void) setStatusBarText:(NSString *)text forSpawn:(NSString *)path inWorld:(NSString *)worldName
 {
     id <RDNestedViewDescriptor> view = nil;
+
+    if (![self validateAML:text forCall:@"setStatusBarTextForSpawnInWorld" spawnPath:path
+                   inWorld:[[RDAtlantisMainController controller] connectedWorld:worldName]])
+        return;
     
     view = [[RDNestedViewManager manager] viewByPath:path];
 
@@ -411,6 +482,10 @@
     if (!path || !aml)
         return;
 
+    if (![self validateAML:aml forCall:@"appendAMLToSpawnInWorld" spawnPath:path
+                   inWorld:[[RDAtlantisMainController controller] connectedWorld:worldName]])
+        return;
+
     id <RDNestedViewDescriptor> view = nil;
     
     view = [[RDNestedViewManager manager] viewByPath:path];
@@ -464,6 +539,10 @@
         
     AtlantisState *state = [[RDAtlantisMainController controller] stateForSession:sessionUID];
     if (!state)
+        return;
+
+    if (![self validateAML:aml forCall:@"replaceEventLineInSession" spawnPath:[[state spawn] viewPath]
+                   inWorld:[state world]])
         return;
 
     NSMutableAttributedString *tempstring = [[NSMutableAttributedString alloc] initWithAML:aml forWorld:[state world]];
