@@ -136,6 +136,39 @@ python3 Tests/Smoke/run.py "$smoke_dir"/DerivedData/Build/Products/*.xctestrun \
   "$smoke_dir/results" --build-log "$smoke_dir/build.log" --revision "$(git rev-parse HEAD)"
 ```
 
+### Summarized runs
+
+`Tests/Smoke/check.py` builds, runs the smoke runner and prints only a
+summary, so a run's output stays short as the suite grows:
+
+```sh
+python3 Tests/Smoke/check.py                                  # full suite
+python3 Tests/Smoke/check.py --test EventSystemTests          # one class
+python3 Tests/Smoke/check.py --reuse /tmp/atlantis-smoke.XXXX --test AMLParserTests
+```
+
+It exports the full Xcode `DEVELOPER_DIR`, builds into a new work
+directory under `/tmp`, and gives each run its own `results-N`
+directory. `--reuse` runs again against that directory's build without
+rebuilding; add `--rebuild` to build into it first. `--test` and
+`--include-opt-in` are passed to `run.py`. `--build-only` stops after
+the build summary.
+
+`Tests/Smoke/summarize.py` writes the summary, and also works on a
+results directory from `run.py` directly. Passing tests take one line
+per class, with line ranges into `test.log`. Failed, unfinished and
+skipped tests are listed with their source lines and the log lines
+where their messages start. Expected failures are counted by the issue
+number in their reason, and those without one are listed. The build
+summary lists errors and compiler warnings outside Lemuria. It exits 0
+when everything passed, 1 when a test failed, the run didn't finish, or
+its test count differs from XCTest's, and 2 when the build failed. Its
+own checks are in `Tests/Smoke/test_summarize.py`:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s Tests/Smoke -p 'test_summarize.py'
+```
+
 ### Choosing tests
 
 Two options change which tests the runner runs. Both work with the

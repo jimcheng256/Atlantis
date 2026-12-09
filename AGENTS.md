@@ -68,7 +68,9 @@ regression tests, the warning check, and the steps before each commit.
   otherwise, with `DEVELOPER_DIR` exported to the full Xcode developer
   directory.
 - Run the smallest relevant checks first, then the full hosted suite
-  through the smoke runner before committing a fix or batch.
+  through the smoke runner before committing a fix or batch. Use
+  `Tests/Smoke/check.py` to get a short summary with line numbers into
+  the logs, and read the logs only at those lines.
 - Run application tests in the current macOS user context. Separate GUI
   logins cannot be automated in this workflow. Do not propose switching
   accounts, creating a test user, or asking someone to sign into another
