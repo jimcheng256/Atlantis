@@ -62,9 +62,8 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(refs.window, "The editor window outlived its controller")
         XCTAssertNil(refs.startupRuler, "The startup ruler outlived the editor")
         // Replacing the nib's layout manager leaves the editor's text view,
-        // storage, container and layout manager alive. Deferred; see
-        // GitHub issue #66.
-        XCTExpectFailure("The editor's text system outlives the editor", strict: true) {
+        // storage, container and layout manager alive. Deferred (#99).
+        XCTExpectFailure("#99: the editor's text system outlives the editor", strict: true) {
             XCTAssertNil(refs.startupLayout, "The startup layout manager outlived the editor")
         }
     }
