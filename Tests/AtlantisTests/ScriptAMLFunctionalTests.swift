@@ -12,172 +12,57 @@ import XCTest
 /// disposable profile. JavaScript runs in an engine with an empty temporary
 /// scripts directory, never the user's own scripts.
 @MainActor
-final class ScriptAMLFunctionalTests: XCTestCase {
-    private struct Timeout: Error, CustomStringConvertible {
-        let description: String
-    }
-
-    private var fixture: LoopbackFixture?
-    private var worlds: [RDAtlantisWorldInstance] = []
-    private var editorWindows: [NSWindow] = []
-    private var editors: [WorldEventEditor] = []
+final class ScriptAMLFunctionalTests: WorldEventFunctionalTestCase {
     private var originalEngine: ScriptingEngine?
     private var scriptsDirectory: URL?
 
     /// A temporary variable name unique to this test, for scripts to report results.
-    private let resultKey = "aml-functional-\(UUID().uuidString)"
+    private var resultKey: String { "\(testID)-aml" }
 
     override func setUp() async throws {
         try await super.setUp()
-        try XCTSkipUnless(
-            RDAtlantisHasProfile() && ProcessInfo.processInfo.environment["ATLANTIS_SMOKE_PROFILE"] != nil,
-            "Run with Tests/Smoke/run.py and a disposable profile"
-        )
 
         let controller = try XCTUnwrap(RDPreferenceMainController())
         let dispatch = try XCTUnwrap(controller.value(forKey: "rdScriptSystem") as? NSObject)
         originalEngine = dispatch.perform(NSSelectorFromString("engineForLanguage:"), with: "JavaScript")?
             .takeUnretainedValue() as? ScriptingEngine
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AtlantisScriptAMLFunctionalTests-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let directory = try makeTemporaryDirectory()
         scriptsDirectory = directory
         controller.add(JSScriptingEngine(scriptsDirectory: directory))
     }
 
     override func tearDown() async throws {
-        for world in worlds {
-            world.disconnect()
-            let window = world.mainSpawn()?.view()?.window
-            let toolbar = window?.toolbar
-            window?.toolbar = nil
-            world.closeAndRemove()
-            if window?.isVisible == true {
-                window?.toolbar = toolbar
-            }
-        }
-        worlds.removeAll()
-        for window in editorWindows {
-            window.contentView = nil
-            window.close()
-        }
-        editorWindows.removeAll()
-        editors.removeAll()
-        fixture?.stop()
-        fixture = nil
         if let originalEngine {
             RDPreferenceMainController()?.add(originalEngine)
-        }
-        if let scriptsDirectory {
-            try? FileManager.default.removeItem(at: scriptsDirectory)
         }
         try await super.tearDown()
     }
 
     // MARK: - Helpers
 
-    private func waitFor(_ description: String, condition: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
-        while !condition() {
-            guard ContinuousClock.now < deadline else {
-                throw Timeout(description: "Timed out waiting for \(description)")
-            }
-            try await Task.sleep(for: .milliseconds(20))
-        }
-    }
-
-    private func pick(_ title: String, from key: String, in editor: EventEditor) throws {
-        let button = try XCTUnwrap(editor.value(forKey: key) as? NSSegmentedControl)
-        let item = try XCTUnwrap(button.menu(forSegment: 0)?.item(withTitle: title), title)
-        XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(item.action), to: item.target, from: item), title)
-    }
-
     /// Adds an enabled world event through the World Events editor: a
     /// "Text: Matches Pattern" condition that contains `pattern`, and a
     /// JavaScript "Script: Execute script function." action running `script`.
     private func addEvent(to preferences: RDAtlantisWorldPreferences, matching pattern: String, script: String) throws {
-        let tab = try XCTUnwrap(WorldEventEditor(world: preferences, forCharacter: nil))
-        editors.append(tab)
-        let view = try XCTUnwrap(tab.configTabView())
-        let table = try XCTUnwrap(testPreferenceTable(in: view))
-        let editor = try XCTUnwrap(table.dataSource as? EventEditor)
-        let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = view
-        window.orderFront(nil)
-        editorWindows.append(window)
-
-        editor.addEvent(nil)
-        XCTAssertEqual(table.selectedRow, 0)
-        let active = try XCTUnwrap(table.tableColumns.first { $0.identifier.rawValue == "eventActive" })
-        table.dataSource?.tableView?(table, setObjectValue: NSNumber(value: true), for: active, row: 0)
-
-        try pick("Text: Matches Pattern", from: "rdAddConditionButton", in: editor)
-        try pick("Script: Execute script function.", from: "rdAddActionButton", in: editor)
-
-        let collection = try XCTUnwrap(editor.value(forKey: "rdEventData") as? EventCollection)
-        let event = try XCTUnwrap(collection.events()?.first as? EventDataProtocol)
-        XCTAssertTrue(event.eventIsEnabled())
-
-        let condition = try XCTUnwrap(event.eventConditions()?.first as? BaseCondition)
-        XCTAssertNotNil(condition.conditionConfigurationView())
-        let patternType = try XCTUnwrap(condition.value(forKey: "rdPatternType") as? NSPopUpButton)
-        patternType.selectItem(at: Int(RDPatternContains))
-        XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(patternType.action), to: patternType.target, from: patternType))
-        let patternField = try XCTUnwrap(condition.value(forKey: "rdActualText") as? NSTextField)
-        patternField.stringValue = pattern
-        NotificationCenter.default.post(name: NSControl.textDidEndEditingNotification, object: patternField)
-
-        let action = try XCTUnwrap(event.eventActions()?.first as? BaseAction)
-        XCTAssertNotNil(action.actionConfigurationView())
-        let language = try XCTUnwrap(action.value(forKey: "rdScriptLanguages") as? NSPopUpButton)
-        language.selectItem(withTitle: "JavaScript")
-        XCTAssertEqual(language.titleOfSelectedItem, "JavaScript")
-        XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(language.action), to: language.target, from: language))
-        let scriptView = try XCTUnwrap(action.value(forKey: "rdActualText") as? NSTextView)
-        scriptView.string = script
-        NotificationCenter.default.post(name: NSText.didEndEditingNotification, object: scriptView)
-
-        tab.finalCommit()
+        let session = try openEventEditor(for: preferences)
+        try addEvent(in: session)
+        try addTextMatch(pattern, in: session)
+        let action = try addAction("Script: Execute script function.", in: session)
+        try choose("JavaScript", in: "rdScriptLanguages", of: action)
+        try setText(script, in: "rdActualText", of: action)
+        commit(session)
     }
 
     /// Creates a world for the fixture with an event set up through the editor,
     /// connects it, and returns it.
     private func connectWorld(matching pattern: String, script: String) async throws -> RDAtlantisWorldInstance {
-        let fixture = try LoopbackFixture()
-        self.fixture = fixture
-        try await waitFor("loopback listener") { (fixture.listener.port?.rawValue ?? 0) > 0 }
-        let port = try XCTUnwrap(fixture.listener.port)
-
-        let name = "Script AML functional \(UUID())"
-        let preferences = RDAtlantisWorldPreferences()
-        preferences.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
-        preferences.setPreference("127.0.0.1", forKey: "atlantis.world.host", withCharacter: nil)
-        preferences.setPreference(Int(port.rawValue), forKey: "atlantis.world.port", withCharacter: nil)
-        preferences.setPreference(String.Encoding.utf8.rawValue, forKey: "atlantis.encoding", withCharacter: nil)
-        preferences.setPreference(true, forKey: "atlantis.text.linefeed", withCharacter: nil)
-        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let preferences = try await makeWorldPreferences(name: "Script AML functional \(UUID())")
         try addEvent(to: preferences, matching: pattern, script: script)
-
-        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil, withBasePath: name))
-        worlds.append(world)
-        world.connect()
-        try await waitFor("connection") { fixture.connections.count > 0 && world.isConnected() }
-        return world
-    }
-
-    private func send(_ line: String) {
-        fixture?.send(Data("\(line)\r\n".utf8), to: 0)
-    }
-
-    private func output(_ world: RDAtlantisWorldInstance) -> String {
-        let view = world.mainSpawn().controller.outputView
-        view.commit()
-        return view.string
+        return try await openWorld(preferences)
     }
 
     private func result(_ suffix: String = "") -> String? {
-        RDPreferenceMainController()?.tempStateVars()?["\(resultKey)\(suffix)"] as? String
+        temporaryVariable("\(resultKey)\(suffix)")
     }
 
     /// JavaScript that runs `call` and records "returned", or the error's name
