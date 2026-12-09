@@ -71,8 +71,11 @@ through with these five entities decoded:
 | `&apos;` | `'` |
 
 No other entity is recognized. `&nbsp;`, `&#65;`, and the like stay as
-literal text. A bare `>` in text is fine. A bare `<` always starts a tag,
-so escape it as `&lt;`. Newlines in text are kept as-is.
+literal text. A bare `>` in text is fine. A bare `<` starts a tag, so
+escape it as `&lt;`. A `<` with no `>` after it is shown as text, from
+the `<` to the end, with entities decoded and the current formatting
+([#20](https://github.com/jimcheng256/Atlantis/issues/20)); scripts get a
+validation error for it instead. Newlines in text are kept as-is.
 
 A tag runs from `<` to the next `>`. There are no quoted attributes, so a
 tag's argument can't contain `>`. The tag name is case-insensitive.
@@ -259,22 +262,21 @@ The round trip isn't lossless. Expect these differences when you modify
 
 ## Known issues
 
-The parser and serializer have no hosted test coverage. The cases below
-were checked with a standalone probe that compiles the production
+`AMLParserTests` covers the parser fixes. The remaining cases below were
+checked with a standalone probe that compiles the production
 `NSAttributedStringAdditions.m` against a stub world.
 
 | Input or call | Result |
 | --- | --- |
-| Unterminated tag, such as `hello <b` | Throws `NSInvalidArgumentException` ([#20](https://github.com/jimcheng256/Atlantis/issues/20)) |
 | `<ansi>`, `<ansi_bg>`, `<color>`, `<bg>` with no argument, including `</ansi>` | Throws `NSRangeException` |
 | `<color -1>` before any `<ansi>`, or after an out-of-range `<ansi>` | Throws `NSRangeException` |
 | `<color>` or `<bg>` with fewer than six characters after an optional `#` | Throws `NSInvalidArgumentException` |
 | `stringAsAML` on text with no font attribute | Emits stray `<b>` or `<i>` tags from uninitialized flags |
 | Lua `Atlantis:setStatusText` | Calls `setStatusBarText_forSpawn`, which `ScriptBridge` doesn't implement. The bridge selector is `setStatusBarText:forSpawn:inWorld:`. Found by code inspection. |
 
-The script bridge rejects the unterminated tag, the missing arguments and
-the short color codes before parsing (see
+The script bridge rejects the missing arguments and the short color codes
+before parsing (see
 [What scripts see](#what-scripts-see)), so scripts get a JavaScript
 `Error` instead of an exception. `<color -1>` with no palette color to
 restore is only a warning, so it still reaches the parser and throws.
-The parser itself still throws on all of these.
+The parser itself still throws on the color tags.

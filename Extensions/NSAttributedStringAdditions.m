@@ -38,6 +38,7 @@
     NSArray *colors;
     NSFont *basefont;
     NSUInteger pos = 0;
+    BOOL restIsText = NO;
     
     if (defaultFont) {
         basefont = defaultFont;
@@ -71,7 +72,9 @@
     
     while (pos < [aml length]) {
 
-        NSRange searchRange = [aml rangeOfCharacterFromSet:tagBegins options:NSLiteralSearch range:NSMakeRange(pos,[aml length] - pos)];
+        NSRange searchRange = NSMakeRange(NSNotFound, 0);
+        if (!restIsText)
+            searchRange = [aml rangeOfCharacterFromSet:tagBegins options:NSLiteralSearch range:NSMakeRange(pos,[aml length] - pos)];
         
         if (searchRange.length) {
             if (searchRange.location != pos) {
@@ -94,8 +97,10 @@
             NSRange endmark = [aml rangeOfCharacterFromSet:tagEnd options:NSLiteralSearch range:NSMakeRange(searchRange.location,[aml length] - searchRange.location)];
             
             if (endmark.length == 0) {
-                // Uhm, we're hosed; eat the rest of the string and do what we can.
-                pos = [aml length];                
+                // An unterminated tag is shown as text from its '<' on (#20).
+                pos = searchRange.location;
+                restIsText = YES;
+                continue;
             }
 
             NSMutableString *tagblock = [[aml substringWithRange:NSMakeRange(searchRange.location + 1,endmark.location - searchRange.location - 1)] mutableCopy];
