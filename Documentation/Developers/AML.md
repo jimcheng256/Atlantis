@@ -98,13 +98,19 @@ to be closed at the end of the string.
 | `<ansi N>` | Text color from the world's 16-color ANSI palette, where N is 0–15 (8–15 are the bright colors). `-1` restores the default text color. Out-of-range values are ignored. Non-numeric values read as 0. |
 | `<ansi_bg N>` | Background from the ANSI palette, with the same rules. `-1` restores the default background. In status bar text there's no default background, so `-1` leaves the current one. |
 | `<color #RRGGBB>` | Text color from a six-digit hex code. The `#` is optional. |
-| `<color -1>` | Restores the last `<ansi>` palette color. It throws if no `<ansi>` tag came first. |
+| `<color -1>` | Restores the last `<ansi>` palette color. If no `<ansi>` from 0 to 15 came first, or the last one was outside the palette, it restores the default text color. |
 | `<bg #RRGGBB>` | Background from a hex code. |
-| `<bg -1>` | Restores the last `<ansi_bg>` palette color, or the default background if none was set. |
+| `<bg -1>` | Restores the last `<ansi_bg>` palette color, or the default background if none was set or the last one was outside the palette. |
 
-Hex codes must have six digits. Three-digit codes like `#fff` and color
-names like `red` throw an exception. A six-letter name like `orange`
-parses as garbage hex. Characters that aren't hex digits count as 0.
+These four tags need an argument. Without one, as in `<ansi>` or the
+closing form `</ansi>`, the tag is ignored
+([#40](https://github.com/jimcheng256/Atlantis/issues/40)).
+
+Hex codes must have six digits. A tag with a shorter code, such as `#fff`
+or `red`, is ignored. A longer code uses its first six characters. A
+six-letter name like `orange` parses as garbage hex, because characters
+that aren't hex digits count as 0. Scripts get a validation error for
+anything other than six hex digits.
 
 ### Style
 
@@ -268,15 +274,6 @@ checked with a standalone probe that compiles the production
 
 | Input or call | Result |
 | --- | --- |
-| `<ansi>`, `<ansi_bg>`, `<color>`, `<bg>` with no argument, including `</ansi>` | Throws `NSRangeException` |
-| `<color -1>` before any `<ansi>`, or after an out-of-range `<ansi>` | Throws `NSRangeException` |
-| `<color>` or `<bg>` with fewer than six characters after an optional `#` | Throws `NSInvalidArgumentException` |
 | `stringAsAML` on text with no font attribute | Emits stray `<b>` or `<i>` tags from uninitialized flags |
 | Lua `Atlantis:setStatusText` | Calls `setStatusBarText_forSpawn`, which `ScriptBridge` doesn't implement. The bridge selector is `setStatusBarText:forSpawn:inWorld:`. Found by code inspection. |
 
-The script bridge rejects the missing arguments and the short color codes
-before parsing (see
-[What scripts see](#what-scripts-see)), so scripts get a JavaScript
-`Error` instead of an exception. `<color -1>` with no palette color to
-restore is only a warning, so it still reaches the parser and throws.
-The parser itself still throws on the color tags.

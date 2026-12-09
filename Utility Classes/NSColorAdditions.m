@@ -15,9 +15,13 @@
 {
     unsigned pos = 0;
     
-    if ([webCode characterAtIndex:0] == '#') {
+    if ([webCode length] && [webCode characterAtIndex:0] == '#') {
         pos = 1;
     }
+
+    // Too short for six hex digits (#40).
+    if ([webCode length] < pos + 6)
+        return nil;
     
     NSString *red = [[webCode substringWithRange:NSMakeRange(pos,2)] uppercaseString];
     NSString *green = [[webCode substringWithRange:NSMakeRange(pos + 2,2)] uppercaseString];

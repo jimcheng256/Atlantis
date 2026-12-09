@@ -115,7 +115,12 @@
             NSArray *elements = [tagblock componentsSeparatedByString:@" "];
             
             NSString *tag = [[elements objectAtIndex:0] lowercaseString];
-            if (tag) {
+            BOOL takesColor = [tag isEqualToString:@"ansi"] || [tag isEqualToString:@"ansi_bg"] ||
+                [tag isEqualToString:@"color"] || [tag isEqualToString:@"bg"];
+            if (takesColor && [elements count] < 2) {
+                // A color tag with no argument, such as </ansi>, is ignored (#40).
+            }
+            else if (tag) {
                 if ([tag isEqualToString:@"ansi"]) {
                     currentFG = [[elements objectAtIndex:1] intValue];
                     NSColor *foregroundColor = nil;
@@ -142,7 +147,11 @@
                     NSString *colorTag = [elements objectAtIndex:1];
                     NSColor *foregroundColor = nil;
                     if ([colorTag isEqualToString:@"-1"]) {
-                        foregroundColor = [colors objectAtIndex:currentFG];
+                        // Without a palette color to restore, use the default (#40).
+                        if (currentFG >= 0 && currentFG < (int)[colors count])
+                            foregroundColor = [colors objectAtIndex:currentFG];
+                        else
+                            foregroundColor = defaultFG;
                     }
                     else {
                         foregroundColor = [NSColor colorWithWebCode:colorTag];
@@ -155,7 +164,7 @@
                     NSString *colorTag = [elements objectAtIndex:1];
                     NSColor *backgroundColor = nil;
                     if ([colorTag isEqualToString:@"-1"]) {                        
-                        if (currentBG != -1)
+                        if (currentBG >= 0 && currentBG < (int)[colors count])
                             backgroundColor = [colors objectAtIndex:currentBG];
                         else
                             backgroundColor = defaultBG;
