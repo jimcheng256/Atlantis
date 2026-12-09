@@ -35,6 +35,8 @@ def main():
                         help="Use this work directory's build instead of building in a new one.")
     parser.add_argument("--rebuild", action="store_true", help="With --reuse, build again first.")
     parser.add_argument("--build-only", action="store_true", help="Build and summarize the build only.")
+    parser.add_argument("--verbose", action="store_true",
+                        help="Give the full summary even when everything passed.")
     args = parser.parse_args()
 
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
@@ -54,7 +56,7 @@ def main():
     elif not build_log.exists():
         parser.error(f"{work} has no build.log; build first")
 
-    summarize = [sys.executable, str(ROOT / "Tests/Smoke/summarize.py")]
+    summarize = [sys.executable, str(ROOT / "Tests/Smoke/summarize.py")] + (["--verbose"] if args.verbose else [])
     build_status = subprocess.run([*summarize, "--build-log", str(build_log)], env=env).returncode
     if build_status or args.build_only:
         return build_status

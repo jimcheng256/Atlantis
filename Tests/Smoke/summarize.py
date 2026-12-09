@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Summarize a smoke run's test.log, and optionally its build.log.
 
-Passing tests are reduced to one line per class group, with line ranges into
-test.log so details can be read without scanning the whole file. Failures,
-crashes, skipped tests and expected failures are listed with their line
-numbers. The output is deterministic: it depends only on the logs.
+A fully green run, with no untracked expected failures, is reduced to a line
+or two: totals, and the issues behind skipped tests and expected failures.
+Otherwise passing tests are reduced to one line per class, with line ranges
+into test.log, and failures, crashes, skipped tests and expected failures are
+listed with their line numbers. --verbose always gives the full form. The
+output is deterministic: it depends only on the logs.
 
-    python3 Tests/Smoke/summarize.py RESULTS_DIR [--build-log BUILD_LOG]
+    python3 Tests/Smoke/summarize.py RESULTS_DIR [--build-log BUILD_LOG] [--verbose]
 
 RESULTS_DIR is the runner's output directory, or a test.log path.
 Exits 0 if every test passed, 1 if any failed or the run didn't finish,
@@ -111,7 +113,13 @@ def issue_key(reason):
     return ref.group(1) if ref else None
 
 
-def summarize_tests(log_path, out):
+def issue_counts(groups):
+    """'#12 (8), #44 (1)' for a mapping of issue number to tests, in issue order."""
+    return ", ".join(f"{key} ({len(group)})" for key, group in
+                     sorted(groups.items(), key=lambda item: int(item[0][1:])))
+
+
+def summarize_tests(log_path, out, verbose=False):
     lines = log_path.read_text(errors="replace").splitlines()
     tests, totals, testing_failed = parse_tests(lines)
     failed = [t for t in tests if t.status == "failed"]
@@ -119,11 +127,47 @@ def summarize_tests(log_path, out):
     skipped = [t for t in tests if t.status == "skipped"]
     passed = [t for t in tests if t.status == "passed"]
     seconds = sum(t.seconds or 0 for t in tests)
+    expected_tests = [t for t in tests if t.expected]
 
     ok = not failed and not unfinished and testing_failed is None and totals is not None
-    expected_tests = [t for t in tests if t.expected]
+    mismatch = None
+    if totals is not None:
+        number, (executed, executed_skipped, _, _, _) = totals
+        if int(executed) != len(tests) or int(executed_skipped or 0) != len(skipped):
+            ok = False
+            mismatch = (f"Count mismatch: XCTest reported {executed} tests and {executed_skipped or 0} skipped "
+                        f"at L{number}; this summary parsed {len(tests)} and {len(skipped)}. Check the log.")
+
+    by_issue, untracked = OrderedDict(), []
+    for test in expected_tests:
+        keys = {issue_key(reason) for _, reason in test.expected}
+        if None in keys:
+            untracked.append(test)
+        for key in sorted(k for k in keys if k):
+            by_issue.setdefault(key, []).append(test)
+    skipped_by_issue, skipped_untracked = OrderedDict(), 0
+    for test in skipped:
+        key = issue_key(test.skip_reason[1] if test.skip_reason else None)
+        if key:
+            skipped_by_issue.setdefault(key, []).append(test)
+        else:
+            skipped_untracked += 1
+
+    if ok and not untracked and not verbose:
+        # A green run: totals, and what's known to be broken, in a line or two.
+        parts = [f"Tests: PASSED. {len(passed)} passed"]
+        if skipped:
+            refs = issue_counts(skipped_by_issue)
+            extra = f", {skipped_untracked} without an issue" if skipped_untracked else ""
+            parts.append(f", {len(skipped)} skipped" + (f" ({refs}{extra})" if refs else ""))
+        if expected_tests:
+            parts.append(f"; expected failures in {len(expected_tests)} tests ({issue_counts(by_issue)})")
+        parts.append(f". {seconds:.0f} s. Log: {log_path} ({len(lines):,} lines)")
+        out.append(textwrap.fill("".join(parts), WIDTH, subsequent_indent="  ", break_long_words=False, break_on_hyphens=False))
+        return 0
+
     header = len(out)
-    out.append(f"Tests: {{}}. {len(tests)} run: {len(passed)} passed, "
+    out.append(f"Tests: {'PASSED' if ok else 'FAILED'}. {len(tests)} run: {len(passed)} passed, "
                f"{len(skipped)} skipped, {len(failed)} failed"
                + (f", {len(unfinished)} unfinished" if unfinished else "")
                + f". {sum(len(t.expected) for t in tests)} expected failures in {len(expected_tests)} tests."
@@ -131,12 +175,8 @@ def summarize_tests(log_path, out):
     out.append(f"Log: {log_path} ({len(lines):,} lines)")
     if totals is None:
         out.append("No final 'Executed N tests' line: the run did not finish. See the end of the log.")
-    else:
-        number, (executed, executed_skipped, failures, unexpected, _) = totals
-        if int(executed) != len(tests) or int(executed_skipped or 0) != len(skipped):
-            ok = False
-            out.append(f"Count mismatch: XCTest reported {executed} tests and {executed_skipped or 0} skipped "
-                       f"at L{number}; this summary parsed {len(tests)} and {len(skipped)}. Check the log.")
+    if mismatch:
+        out.append(mismatch)
 
     classes = OrderedDict()
     for test in tests:
@@ -144,7 +184,7 @@ def summarize_tests(log_path, out):
         entry[0] += 1
         entry[2] = max(entry[2], test.end or test.start)
     spans = ", ".join(f"{cls} {count} L{first}-{last}" for cls, (count, first, last) in classes.items())
-    out.append(textwrap.fill(f"Classes ({len(classes)}): {spans}", WIDTH, subsequent_indent="  "))
+    out.append(textwrap.fill(f"Classes ({len(classes)}): {spans}", WIDTH, subsequent_indent="  ", break_long_words=False, break_on_hyphens=False))
 
     for title, group in (("Failed", failed), ("Unfinished (crash or hang?)", unfinished)):
         if not group:
@@ -174,28 +214,17 @@ def summarize_tests(log_path, out):
             out.append(f"  {test.label} L{where}: {trim(reason, 140)}")
 
     if expected_tests:
-        by_issue = OrderedDict()
-        untracked = []
-        for test in expected_tests:
-            keys = {issue_key(reason) for _, reason in test.expected}
-            if None in keys:
-                untracked.append(test)
-            for key in sorted(k for k in keys if k):
-                by_issue.setdefault(key, []).append(test)
-        counts = ", ".join(f"{key} ({len(group)})" for key, group in
-                           sorted(by_issue.items(), key=lambda item: int(item[0][1:])))
-        out.append(textwrap.fill(f"Expected failures by issue (tests): {counts or 'none'}", WIDTH,
-                                 subsequent_indent="  "))
+        out.append(textwrap.fill(f"Expected failures by issue (tests): {issue_counts(by_issue) or 'none'}", WIDTH,
+                                 subsequent_indent="  ", break_long_words=False, break_on_hyphens=False))
         if untracked:
             out.append(f"Expected failures without an issue number ({len(untracked)}):")
             for test in untracked:
                 first = next(n for n, reason in test.expected if issue_key(reason) is None)
                 out.append(f"  {test.label} L{first}")
-    out[header] = out[header].format("PASSED" if ok else "FAILED")
     return 0 if ok else 1
 
 
-def summarize_build(build_log, out):
+def summarize_build(build_log, out, verbose=False):
     lines = build_log.read_text(errors="replace").splitlines()
     errors, warnings, other_warnings = OrderedDict(), OrderedDict(), []
     for number, line in enumerate(lines, 1):
@@ -211,6 +240,9 @@ def summarize_build(build_log, out):
         elif "warning:" in line and "/Lemuria/" not in line:
             other_warnings.append(number)
     succeeded = any("** TEST BUILD SUCCEEDED **" in l or "** BUILD SUCCEEDED **" in l for l in lines)
+    if succeeded and not errors and not warnings and not verbose:
+        out.append(f"Build: OK, no Atlantis errors or compiler warnings. Log: {build_log}")
+        return 0
     out.append(f"Build: {'OK' if succeeded and not errors else 'FAILED'}. "
                f"{len(errors)} errors, {len(warnings)} Atlantis compiler warnings"
                f" ({len(other_warnings)} other warning lines"
@@ -230,16 +262,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("results", type=Path, nargs="?", help="Runner output directory or test.log")
     parser.add_argument("--build-log", type=Path, help="Also summarize this build log")
+    parser.add_argument("--verbose", action="store_true",
+                        help="Give the full summary even when everything passed")
     args = parser.parse_args()
     if not args.results and not args.build_log:
         parser.error("give a results directory, a build log, or both")
 
     out, status = [], 0
     if args.build_log:
-        status = max(status, summarize_build(args.build_log, out))
+        status = max(status, summarize_build(args.build_log, out, args.verbose))
     if args.results:
         log = args.results / "test.log" if args.results.is_dir() else args.results
-        status = max(status, summarize_tests(log, out))
+        status = max(status, summarize_tests(log, out, args.verbose))
     print("\n".join(out))
     return status
 

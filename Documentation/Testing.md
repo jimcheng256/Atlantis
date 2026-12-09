@@ -155,8 +155,11 @@ rebuilding; add `--rebuild` to build into it first. `--test` and
 the build summary.
 
 `Tests/Smoke/summarize.py` writes the summary, and also works on a
-results directory from `run.py` directly. Passing tests take one line
-per class, with line ranges into `test.log`. Failed, unfinished and
+results directory from `run.py` directly. A fully green run, with every
+expected failure citing an issue, takes a line or two: the totals and
+the issues behind skipped tests and expected failures, with a clean
+build in one more line. Otherwise, or with `--verbose`, passing tests
+take one line per class, with line ranges into `test.log`. Failed, unfinished and
 skipped tests are listed with their source lines and the log lines
 where their messages start. Expected failures are counted by the issue
 number in their reason, and those without one are listed. The build

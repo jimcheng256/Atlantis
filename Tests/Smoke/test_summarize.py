@@ -48,16 +48,30 @@ Atlantis (12345) crashed: Restarting after unexpected exit, crash, or test timeo
 
 
 class SummarizeTests(unittest.TestCase):
-    def summarize(self, text):
+    def summarize(self, text, verbose=False):
         with tempfile.TemporaryDirectory() as directory:
             log = Path(directory) / "test.log"
             log.write_text(text)
             out = []
-            status = summarize.summarize_tests(log, out)
+            status = summarize.summarize_tests(log, out, verbose)
         return status, "\n".join(out)
 
-    def test_passing_run_is_one_line_per_class_group(self):
+    def test_green_run_is_brief(self):
         status, text = self.summarize(PASSING)
+        self.assertEqual(status, 0, text)
+        self.assertTrue(text.startswith("Tests: PASSED. 3 passed, 1 skipped (#81 (1)); expected failures in 1 tests"
+                                        " (#51 (1))."), text)
+        self.assertLessEqual(len(text.splitlines()), 2, text)
+        self.assertNotIn("Classes", text)
+
+    def test_untracked_expected_failure_gives_the_full_form(self):
+        status, text = self.summarize(PASSING.replace("Reason: (#51: the", "Reason: (the"))
+        self.assertEqual(status, 0, text)
+        self.assertIn("Classes (2):", text)
+        self.assertIn("Expected failures without an issue number (1):", text)
+
+    def test_verbose_run_is_one_line_per_class_group(self):
+        status, text = self.summarize(PASSING, verbose=True)
         self.assertEqual(status, 0, text)
         self.assertIn("Tests: PASSED. 4 run: 3 passed, 1 skipped, 0 failed.", text)
         self.assertIn("AMLParserTests 1 L2-3", text)
@@ -99,7 +113,12 @@ class SummarizeTests(unittest.TestCase):
                 "** TEST BUILD SUCCEEDED **\n")
             out = []
             status = summarize.summarize_build(log, out)
+            clean = []
+            log.write_text("/Users/x/Lemuria/Thing.m:1:2: warning: old lemuria warning\n** TEST BUILD SUCCEEDED **\n")
+            summarize.summarize_build(log, clean)
         text = "\n".join(out)
+        self.assertEqual(len(clean), 1)
+        self.assertIn("Build: OK, no Atlantis errors or compiler warnings.", clean[0])
         self.assertEqual(status, 0)
         self.assertIn("0 errors, 1 Atlantis compiler warnings", text)
         self.assertIn("Warning: A.m:10 L2: unused variable 'x'", text)
