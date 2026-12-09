@@ -18,6 +18,9 @@ The implementation is a category on `NSAttributedString` in
   into an attributed string.
 - `stringAsAML` converts an attributed string back to AML.
 
+`AMLValidator` checks AML for problems before it is parsed. See
+[Validation](#validation).
+
 A [design proposal](StyledTextProposal.md) describes a structured
 replacement for script use.
 
@@ -137,6 +140,53 @@ Atlantis uses the line classes `console` for its own status messages and
 `localEcho` for echoed input. Log replay skips `console` lines, and HTML
 logs already put every line in the `mushText` class. Avoid those three
 names for your own classes.
+
+## Validation
+
+[`Extensions/AMLValidator.swift`](../../Extensions/AMLValidator.swift)
+checks AML before it is parsed. It splits tags the way the parser does:
+a tag runs from `<` to the next `>`, a leading `/` marks a closing form,
+the rest is split on single spaces, and the first part is the tag name,
+in any case. Text outside tags isn't checked.
+
+Each problem has a rule and a severity. An **error** means the AML can't
+be used as written. A **warning** means the parser accepts it but
+probably not as intended. Each tag reports at most one problem, the
+first that applies.
+
+| Rule | Severity | Found when |
+| --- | --- | --- |
+| `unterminated-tag` | Error | A `<` has no `>` after it ([#20](https://github.com/jimcheng256/Atlantis/issues/20)). |
+| `missing-argument` | Error | `<ansi>`, `<ansi_bg>`, `<color>` or `<bg>` has no argument, including closing forms such as `</ansi>` ([#40](https://github.com/jimcheng256/Atlantis/issues/40)). |
+| `invalid-palette-index` | Error | The argument of `<ansi>` or `<ansi_bg>` isn't a whole number: an optional `-` and digits only. |
+| `invalid-color-code` | Error | The argument of `<color>` or `<bg>` is neither `-1` nor six hex digits with an optional `#`. This includes an empty argument from two spaces after the tag name. |
+| `unknown-tag` | Warning | The tag name isn't one the parser handles. The parser drops the tag. |
+| `palette-index-out-of-range` | Warning | `<ansi>` or `<ansi_bg>` has a whole number outside -1 to 15. The parser ignores the tag. |
+| `extra-arguments` | Warning | `<ansi>`, `<ansi_bg>`, `<color>` or `<bg>` has more than one argument. The parser uses the first. |
+| `empty-argument` | Warning | `<ansi>` or `<ansi_bg>` is followed by two spaces, giving an empty argument that reads as color 0. |
+| `no-palette-color-to-restore` | Warning | `<color -1>` comes before any `<ansi>` from 0 to 15, or after an `<ansi>` outside that range. Or `<bg -1>` comes after an `<ansi_bg>` outside 0 to 15. |
+
+The range checks assume the 16-color world palette. `<link>`,
+`<tooltip>`, `<class>` and `<gag>` aren't checked beyond their names.
+
+`<BR/>`, written exactly that way in any case, is accepted without a
+warning even though the parser drops it. Atlantis itself writes it in
+`event.script.lineAML` for each carriage return
+([#42](https://github.com/jimcheng256/Atlantis/issues/42)), so a script
+that passes that value back unchanged shouldn't be warned. The validator
+checks for it explicitly, so the exemption can be removed when #42 is
+fixed.
+
+Offsets in messages count UTF-16 units from the start of the string,
+which match JavaScript string indexes. A message reads like:
+
+```text
+AML error at offset 6: <color red> needs -1 or a six-digit hex color such as #FF8000.
+```
+
+To change a rule's severity, edit `AMLRule.severity` and the table above.
+`AMLValidatorTests` covers every rule and checks the severities against
+this table.
 
 ## Example
 
