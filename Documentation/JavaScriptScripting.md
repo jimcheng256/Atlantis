@@ -113,6 +113,15 @@ The AML, line replacement, and status bar functions all parse
 session argument while the event is running. Line replacement and routing
 are intended for line events.
 
+These three functions check the AML first, following the
+[validation rules](Developers/AML.md#validation). When the AML has an
+error, the function throws an `Error` whose message names the function,
+the offset and the problem. Nothing is appended, replaced or set. Atlantis
+also writes the message as a console line on the target spawn, or on the
+event's spawn or the world's main spawn when the target doesn't exist. Catch
+the error to continue the script. Warnings go only to the system log, and
+the AML is used as written.
+
 #### Routing one line to multiple spawns
 
 Each call to `setLineSpawnCopyInSession` adds a destination to the current

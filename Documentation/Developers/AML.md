@@ -184,6 +184,31 @@ which match JavaScript string indexes. A message reads like:
 AML error at offset 6: <color red> needs -1 or a six-digit hex color such as #FF8000.
 ```
 
+### What scripts see
+
+The three script bridge calls that take AML check it before parsing:
+`appendAMLToSpawnInWorld`, `replaceEventLineInSession` and
+`setStatusBarTextForSpawnInWorld` (`ScriptBridge -validateAML:forCall:spawnPath:inWorld:`).
+
+- **Warnings** are written to the system log, prefixed with the call's
+  name, and the AML is used.
+- **An error** stops the call before it changes anything. The bridge
+  throws a JavaScript `Error` in the calling script, which stops the
+  script unless it catches the error, and writes the message as a console
+  line (`%% `, line class `console`). The line goes to the call's target
+  spawn if it exists, otherwise the event's spawn (`event.spawn`),
+  otherwise the world's main spawn. The call never creates a spawn to
+  show an error. When the bridge is called outside JavaScript and no
+  spawn can be found, the message goes to the system log.
+
+The error message names the call:
+
+```text
+appendAMLToSpawnInWorld: AML error at offset 5: <color red> needs -1 or a six-digit hex color such as #FF8000.
+```
+
+`ScriptBridgeAMLTests` covers each call and each fallback.
+
 To change a rule's severity, edit `AMLRule.severity` and the table above.
 `AMLValidatorTests` covers every rule and checks the severities against
 this table.
@@ -247,6 +272,9 @@ were checked with a standalone probe that compiles the production
 | `stringAsAML` on text with no font attribute | Emits stray `<b>` or `<i>` tags from uninitialized flags |
 | Lua `Atlantis:setStatusText` | Calls `setStatusBarText_forSpawn`, which `ScriptBridge` doesn't implement. The bridge selector is `setStatusBarText:forSpawn:inWorld:`. Found by code inspection. |
 
-A script that hits one of these exceptions stops at that call. Until the
-parser is hardened, build AML from trusted fragments and escape any server
-or user text you insert into it.
+The script bridge rejects the unterminated tag, the missing arguments and
+the short color codes before parsing (see
+[What scripts see](#what-scripts-see)), so scripts get a JavaScript
+`Error` instead of an exception. `<color -1>` with no palette color to
+restore is only a warning, so it still reaches the parser and throws.
+The parser itself still throws on all of these.
