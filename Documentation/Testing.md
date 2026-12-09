@@ -214,6 +214,7 @@ The suite covers these areas:
 | Connection, input and output | Connects a real world to the loopback fixture. Checks ASCII and UTF-8 command bytes, a palette banner, a Truecolor prompt with a split sequence, disconnect and reconnect. |
 | Spawns and events | Exercises terminal input, scrollback, draft selection, spawn routing, splits, event confirmation, and JavaScript callbacks and timers. |
 | Script AML | Checks the AML validator, parser and serializer, the script bridge's validation errors, and a world event set up through the editor that runs JavaScript on a line from the loopback fixture. |
+| World events | Sets up world events through the World Events editor's controls and triggers them from the loopback fixture: `WorldEventConditionTests` and `WorldEventActionTests` check each condition and action, and `WorldEventEmptyFieldTests` compares fields left untouched with fields typed empty. Known bugs are expected failures that cite their issue. Gaps are listed in [#98](https://github.com/jimcheng256/Atlantis/issues/98). |
 | Logging | Checks plain, formatted and HTML output, including Truecolor rendering in WebKit. |
 
 Add targeted hosted tests when a change affects a path the suite does

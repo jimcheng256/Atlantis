@@ -150,9 +150,11 @@ against a [pattern](#patterns). The name doesn't use `%{}`, for example
   the event's data.
 - An unset variable makes the condition false.
 - An unset variable whose name is shorter than eight characters throws
-  `NSInvalidArgumentException`. That includes short names like `temp.hp`,
-  because the code checks for `command.` before `temp.` without checking
-  the length.
+  `NSInvalidArgumentException`. That includes short names like `temp.hp`
+  and a name typed empty, because the code checks for `command.` before
+  `temp.` without checking the length. Events evaluate every condition,
+  so it throws for every event the world sees, starting with **opened**
+  ([#44](https://github.com/jimcheng256/Atlantis/issues/44)).
 
 ## Worlds
 
@@ -167,6 +169,8 @@ open log.
 **World: User Idle for at least ...** True when the world is connected
 and nothing has been sent or received for at least the interval, in
 seconds. Despite its name, incoming text and connecting both reset it.
+It can fire as the world connects, before the connection is recorded
+and the idle time reset ([#96](https://github.com/jimcheng256/Atlantis/issues/96)).
 Its `-init` default is 600 seconds, and editor-created conditions start
 at 0 ([#12](https://github.com/jimcheng256/Atlantis/issues/12)).
 

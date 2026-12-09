@@ -269,13 +269,28 @@ Open those windows for the event's world. **Open Upload Panel** returns
 
 ## Known issues
 
-- **Delete all Scrollback ignores relative spawn names**, as described
-  above.
-- **Copy or Move to Spawn has one copy-or-move flag** for every target.
+- **Delete all Scrollback ignores relative spawn names** ([#49](https://github.com/jimcheng256/Atlantis/issues/49)), as
+  described above.
+- **Copy or Move to Spawn has one copy-or-move flag** for every target
+  ([#50](https://github.com/jimcheng256/Atlantis/issues/50)).
 - **Replace Regexp Register With uses stale offsets** after an earlier
-  replacement.
+  replacement ([#51](https://github.com/jimcheng256/Atlantis/issues/51)), and throws when its replacement was never set
+  ([#82](https://github.com/jimcheng256/Atlantis/issues/82)).
 - **Open Specific Logfile reads scrollback from the event's spawn**, not
-  the configured spawn.
+  the configured spawn ([#52](https://github.com/jimcheng256/Atlantis/issues/52)). Unchecking **For spawn** keeps the typed
+  spawn ([#94](https://github.com/jimcheng256/Atlantis/issues/94)).
+- **Send Text's split checkbox isn't connected**: it always shows
+  checked and doesn't change the action ([#93](https://github.com/jimcheng256/Atlantis/issues/93)).
+- **Script: Set variable.** throws when its name or value was never set
+  ([#81](https://github.com/jimcheng256/Atlantis/issues/81)).
+- **New script actions default to Perl**, whose engine is a stub, so they
+  do nothing until JavaScript is chosen ([#95](https://github.com/jimcheng256/Atlantis/issues/95)).
+- **Untouched and typed-empty fields differ** in Send Text, Display Status
+  Text, Open Specific Logfile and Copy or Move to Spawn ([#97](https://github.com/jimcheng256/Atlantis/issues/97)).
 - **Defaults are lost for actions created in the editor**
   ([#12](https://github.com/jimcheng256/Atlantis/issues/12)), as listed in
-  [Event system](EventSystem.md#creating-conditions-and-actions).
+  [Event system](EventSystem.md#creating-conditions-and-actions). That
+  includes the speech synthesizer, so a new **Speech: Speak a given
+  string** action is silent until its world is reloaded.
+
+`WorldEventActionTests` and `WorldEventEmptyFieldTests` record these.
