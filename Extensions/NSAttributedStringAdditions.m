@@ -25,6 +25,11 @@
 {
     if (!aml || !world)
         return nil;
+
+    // No default text color is saved until the user sets one (#91). Use the
+    // same fallback as RDAtlantisWorldInstance does for server text.
+    if (!defaultFG)
+        defaultFG = [NSColor colorWithCalibratedRed:0.8f green:0.8f blue:0.8f alpha:1.0f];
         
     int currentFG = -1;
     int currentBG = -1;

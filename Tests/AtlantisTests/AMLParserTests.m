@@ -191,4 +191,24 @@
     XCTAssertEqualObjects([string stringAsAML], @"<i><b>styled</i></b>plain");
 }
 
+#pragma mark Missing default text color (#91)
+
+- (void) testMissingDefaultTextColorFallsBackToTheWorldsGray
+{
+    NSColor *gray = [NSColor colorWithCalibratedRed:0.8f green:0.8f blue:0.8f alpha:1.0f];
+    NSAttributedString *result = nil;
+    @try {
+        result = [[[NSAttributedString alloc] initWithAML:@"plain <ansi 2>green<ansi -1> back" forWorld:[self world]
+                                                 withFont:[self baseFont] withDefaultFG:nil withDefaultBG:nil] autorelease];
+    }
+    @catch (NSException *exception) {
+        XCTFail(@"parsing without a default color threw %@: %@", [exception name], [exception reason]);
+    }
+
+    XCTAssertEqualObjects([result string], @"plain green back");
+    XCTAssertEqualObjects([self foreground:result at:0], gray);
+    XCTAssertEqualObjects([self foreground:result at:[@"plain " length]], [self palette:2]);
+    XCTAssertEqualObjects([self foreground:result at:[@"plain green " length]], gray);
+}
+
 @end

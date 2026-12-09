@@ -42,7 +42,9 @@ The paths differ in their defaults:
 - **Spawn output and line replacement** start from the world's font
   (`atlantis.formatting.font`), default text color
   (`atlantis.colors.default`), background (`atlantis.colors.background`),
-  and paragraph style.
+  and paragraph style. Until a default text color is saved, text starts
+  in the same 80% gray that Atlantis uses for server text
+  ([#91](https://github.com/jimcheng256/Atlantis/issues/91)).
 - **Status bar text** starts from the small system font, black text, and no
   background.
 - **Spawn output** adds a trailing newline if the result doesn't end with
