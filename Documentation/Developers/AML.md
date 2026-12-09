@@ -219,6 +219,14 @@ appendAMLToSpawnInWorld: AML error at offset 5: <color red> needs -1 or a six-di
 ```
 
 `ScriptBridgeAMLTests` covers each call and each fallback.
+`ScriptAMLFunctionalTests` covers the whole chain: it sets up a world event
+through the World Events editor's controls, sends the triggering line from
+the loopback fixture, and checks the script's `Error`, the console line,
+and the unchanged spawn, status bar or event line. It connects a real
+world, so it runs only under the [smoke runner](../Testing.md#smoke-runner).
+Scripts can't build text without a font, so the `stringAsAML` fix for
+[#41](https://github.com/jimcheng256/Atlantis/issues/41) is covered only by
+`AMLParserTests`.
 
 To change a rule's severity, edit `AMLRule.severity` and the table above.
 `AMLValidatorTests` covers every rule and checks the severities against
@@ -272,9 +280,9 @@ The round trip isn't lossless. Expect these differences when you modify
 
 ## Known issues
 
-`AMLParserTests` covers the parser fixes. The remaining cases below were
-checked with a standalone probe that compiles the production
-`NSAttributedStringAdditions.m` against a stub world.
+The parser no longer throws on malformed AML. `AMLParserTests` covers its
+fixes, and the [validation](#validation) tests cover what scripts see. One
+known issue remains:
 
 | Input or call | Result |
 | --- | --- |

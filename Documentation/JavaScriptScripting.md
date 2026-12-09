@@ -25,6 +25,11 @@ snippet. A bare identifier that evaluates to a function calls it with no
 arguments. For a command event, a bare function name receives the full
 command argument string. An explicit call uses its specified arguments.
 
+Snippets run in the same global context as the script files. A top-level
+`const` or `let` in a snippet therefore throws a redeclaration error the
+second time the action runs. Use `var`, or wrap the snippet in a function:
+`(() => { const line = AtlantisState["event.line"]; … })();`.
+
 A game script can also register a handler at load time. This example shows a
 status message when a line in the world named `Example MUD` matches the pattern.
 
