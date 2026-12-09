@@ -17,11 +17,17 @@ EXCLUDED_TESTS = {
     "RDAtlantisSpawnTests/testBackgroundSpawnActivityUpdatesApplicationDockBadge": "uses the macOS Dock",
 }
 
-# Slow checks for one area. They run only when --test names the test itself,
-# or with --include-opt-in.
+# Slow checks for one area. They run only when --test names the test or class
+# itself, or with --include-opt-in.
 OPT_IN_TESTS = {
     "ConnectionCharacterizationTests/testLiveCompressedSessionsSoak":
         "50 compressed sessions, about 30 seconds; run when changing MCCP",
+    "WorldEventConditionTests":
+        "every world event condition through the editor; run when changing conditions or the event editor",
+    "WorldEventActionTests":
+        "every world event action through the editor; run when changing actions or the event editor",
+    "WorldEventEmptyFieldTests":
+        "untouched and empty fields in each condition and action; run when changing their editors",
 }
 
 

@@ -145,7 +145,8 @@ same build, so build once and give each run its own results directory.
   Repeat it to run several. Write the class without the target, as in
   `--test EventSystemTests`. The xcodebuild form,
   `AtlantisTests/EventSystemTests`, is also accepted. Naming an opt-in
-  test with `--test` runs it. Naming its class doesn't.
+  test with `--test` runs it. Naming the class of an opt-in test doesn't,
+  unless the whole class is opt-in.
 - `--include-opt-in` also runs the opt-in tests: all of them in a full
   run, or those in the classes chosen with `--test`.
 
@@ -161,6 +162,7 @@ was given, and which opt-in tests were skipped.
 | Run an opt-in test on its own after the full suite has passed | `--test ConnectionCharacterizationTests/testLiveCompressedSessionsSoak` |
 | Verify a change that needs an opt-in test, in one pass | `--include-opt-in` |
 | Run one area including its opt-in tests | `--test ConnectionCharacterizationTests --include-opt-in` |
+| Check world event conditions and actions after changing them or the event editor | `--test WorldEventConditionTests --test WorldEventActionTests --test WorldEventEmptyFieldTests` |
 
 For example, to verify a compression change in one run:
 
@@ -214,7 +216,7 @@ The suite covers these areas:
 | Connection, input and output | Connects a real world to the loopback fixture. Checks ASCII and UTF-8 command bytes, a palette banner, a Truecolor prompt with a split sequence, disconnect and reconnect. |
 | Spawns and events | Exercises terminal input, scrollback, draft selection, spawn routing, splits, event confirmation, and JavaScript callbacks and timers. |
 | Script AML | Checks the AML validator, parser and serializer, the script bridge's validation errors, and a world event set up through the editor that runs JavaScript on a line from the loopback fixture. |
-| World events | Sets up world events through the World Events editor's controls and triggers them from the loopback fixture: `WorldEventConditionTests` and `WorldEventActionTests` check each condition and action, and `WorldEventEmptyFieldTests` compares fields left untouched with fields typed empty. Known bugs are expected failures that cite their issue. Gaps are listed in [#98](https://github.com/jimcheng256/Atlantis/issues/98). |
+| World events | Sets up world events through the World Events editor's controls and triggers them from the loopback fixture: `WorldEventConditionTests` and `WorldEventActionTests` check each condition and action, and `WorldEventEmptyFieldTests` compares fields left untouched with fields typed empty. Known bugs are expected failures that cite their issue. Gaps are listed in [#98](https://github.com/jimcheng256/Atlantis/issues/98). These classes are opt-in, so the full suite skips them; name them with `--test`. |
 | Logging | Checks plain, formatted and HTML output, including Truecolor rendering in WebKit. |
 
 Add targeted hosted tests when a change affects a path the suite does
