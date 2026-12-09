@@ -6,6 +6,34 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Script AML throws when no default text color is saved
+
+A profile has no default text color until the user saves one, and the
+AML parser passed the missing color into an attribute dictionary
+([#91](https://github.com/jimcheng256/Atlantis/issues/91)). It now falls
+back to the world's 80% gray. Fixed in `088778a`.
+
+## stringAsAML emits stray style tags for text without a font
+
+Runs without a font read uninitialized bold and italic flags
+([#41](https://github.com/jimcheng256/Atlantis/issues/41)). They now
+serialize as plain. Fixed in `347ac6d`.
+
+## AML color tags throw on missing or invalid arguments
+
+Color tags with no argument, `<color -1>` or `<bg -1>` with nothing to
+restore, and short hex codes threw
+([#40](https://github.com/jimcheng256/Atlantis/issues/40)). The parser
+now ignores or falls back, and the script bridge reports them as
+validation errors (`6967325`). Fixed in `ab38303`.
+
+## Unterminated AML tag throws NSInvalidArgumentException
+
+A `<` with no closing `>` built an out-of-range substring
+([#20](https://github.com/jimcheng256/Atlantis/issues/20)). It is now
+shown as text, and scripts get a validation error (`6967325`). Fixed in
+`ee5fe92`.
+
 ## Address Book asserts on load over its first responder
 
 The nib set the window's `initialFirstResponder` to the controller,
