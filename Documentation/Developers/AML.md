@@ -245,7 +245,9 @@ writes:
   character's attributes only.
 - `<ansi N>` and `<ansi_bg N>` wherever the stored palette index changes,
   with `-1` for no index.
-- `<b>`, `<i>`, and `<u>` switches.
+- `<b>`, `<i>`, and `<u>` switches. Text with no font attribute counts
+  as neither bold nor italic
+  ([#41](https://github.com/jimcheng256/Atlantis/issues/41)).
 - `<link URL>…</link>` around each linked run.
 - Text with the five entities escaped. Each `\r` becomes `<BR/>`.
 
@@ -274,6 +276,5 @@ checked with a standalone probe that compiles the production
 
 | Input or call | Result |
 | --- | --- |
-| `stringAsAML` on text with no font attribute | Emits stray `<b>` or `<i>` tags from uninitialized flags |
 | Lua `Atlantis:setStatusText` | Calls `setStatusBarText_forSpawn`, which `ScriptBridge` doesn't implement. The bridge selector is `setStatusBarText:forSpawn:inWorld:`. Found by code inspection. |
 

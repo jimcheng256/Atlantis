@@ -170,4 +170,25 @@
     XCTAssertEqualObjects([NSColor colorWithWebCode:@"A0B1C2"], expected);
 }
 
+#pragma mark Serializer style flags (#41)
+
+- (void) testTextWithoutAFontSerializesAsPlain
+{
+    NSAttributedString *plain = [[[NSAttributedString alloc] initWithString:@"nofont"] autorelease];
+    XCTAssertEqualObjects([plain stringAsAML], @"nofont");
+}
+
+- (void) testTextWithoutAFontEndsTheStylesBeforeIt
+{
+    NSFontManager *fonts = [NSFontManager sharedFontManager];
+    NSFont *boldItalic = [fonts convertFont:[fonts convertFont:[self baseFont] toHaveTrait:NSBoldFontMask]
+                                toHaveTrait:NSItalicFontMask];
+    NSMutableAttributedString *string = [[[NSMutableAttributedString alloc] init] autorelease];
+    [string appendAttributedString:[[[NSAttributedString alloc] initWithString:@"styled"
+        attributes:@{NSFontAttributeName: boldItalic}] autorelease]];
+    [string appendAttributedString:[[[NSAttributedString alloc] initWithString:@"plain"] autorelease]];
+
+    XCTAssertEqualObjects([string stringAsAML], @"<i><b>styled</i></b>plain");
+}
+
 @end

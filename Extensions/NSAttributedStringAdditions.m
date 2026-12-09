@@ -415,9 +415,10 @@
             else
                 newBG = -1;
                 
-            BOOL newItalic;
+            // A run without a font is plain (#41).
+            BOOL newItalic = NO;
             BOOL newUnderline;
-            BOOL newBold;
+            BOOL newBold = NO;
             
             NSFont *font = [attrs objectForKey:NSFontAttributeName];
             if (font) {
