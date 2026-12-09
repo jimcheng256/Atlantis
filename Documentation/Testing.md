@@ -181,8 +181,8 @@ same build, so build once and give each run its own results directory.
   Repeat it to run several. Write the class without the target, as in
   `--test EventSystemTests`. The xcodebuild form,
   `AtlantisTests/EventSystemTests`, is also accepted. Naming an opt-in
-  test with `--test` runs it. Naming the class of an opt-in test doesn't,
-  unless the whole class is opt-in.
+  test, an opt-in class, or a test in an opt-in class runs it. Naming the
+  class of a single opt-in test doesn't.
 - `--include-opt-in` also runs the opt-in tests: all of them in a full
   run, or those in the classes chosen with `--test`.
 

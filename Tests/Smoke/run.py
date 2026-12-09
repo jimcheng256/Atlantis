@@ -87,10 +87,14 @@ def main():
     staged_config = output / config.name
     staged_config.write_bytes(plistlib.dumps(settings))
 
-    # An opt-in test runs when named itself, or with --include-opt-in.
+    # An opt-in test or class runs when --test names it or a test in it,
+    # or with --include-opt-in.
+    def requested(entry):
+        return any(test == entry or test.startswith(f"{entry}/") for test in tests)
+
     skipped = {**EXCLUDED_TESTS, **{
         test: reason for test, reason in OPT_IN_TESTS.items()
-        if test not in tests and not args.include_opt_in
+        if not requested(test) and not args.include_opt_in
     }}
 
     log = output / "test.log"

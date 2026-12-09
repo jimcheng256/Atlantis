@@ -129,7 +129,7 @@ def summarize_tests(log_path, out, verbose=False):
     seconds = sum(t.seconds or 0 for t in tests)
     expected_tests = [t for t in tests if t.expected]
 
-    ok = not failed and not unfinished and testing_failed is None and totals is not None
+    ok = not failed and not unfinished and testing_failed is None and totals is not None and bool(tests)
     mismatch = None
     if totals is not None:
         number, (executed, executed_skipped, _, _, _) = totals
@@ -175,6 +175,8 @@ def summarize_tests(log_path, out, verbose=False):
     out.append(f"Log: {log_path} ({len(lines):,} lines)")
     if totals is None:
         out.append("No final 'Executed N tests' line: the run did not finish. See the end of the log.")
+    elif not tests:
+        out.append("No tests ran. Check the --test names, and whether an opt-in or excluded entry skipped them.")
     if mismatch:
         out.append(mismatch)
 
@@ -184,7 +186,8 @@ def summarize_tests(log_path, out, verbose=False):
         entry[0] += 1
         entry[2] = max(entry[2], test.end or test.start)
     spans = ", ".join(f"{cls} {count} L{first}-{last}" for cls, (count, first, last) in classes.items())
-    out.append(textwrap.fill(f"Classes ({len(classes)}): {spans}", WIDTH, subsequent_indent="  ", break_long_words=False, break_on_hyphens=False))
+    if classes:
+        out.append(textwrap.fill(f"Classes ({len(classes)}): {spans}", WIDTH, subsequent_indent="  ", break_long_words=False, break_on_hyphens=False))
 
     for title, group in (("Failed", failed), ("Unfinished (crash or hang?)", unfinished)):
         if not group:

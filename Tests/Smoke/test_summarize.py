@@ -98,6 +98,12 @@ class SummarizeTests(unittest.TestCase):
         self.assertIn("crash or unexpected exit at L2", text)
         self.assertIn("the run did not finish", text)
 
+    def test_run_with_no_tests_fails(self):
+        status, text = self.summarize("\t Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds\n")
+        self.assertEqual(status, 1)
+        self.assertIn("Tests: FAILED. 0 run", text)
+        self.assertIn("No tests ran.", text)
+
     def test_count_mismatch_fails(self):
         status, text = self.summarize(PASSING.replace("Executed 4 tests", "Executed 5 tests"))
         self.assertEqual(status, 1)
