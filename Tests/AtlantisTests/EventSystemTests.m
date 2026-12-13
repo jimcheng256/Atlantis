@@ -22,10 +22,16 @@
 @end
 
 @interface EventSystemTestWorld : RDAtlantisWorldInstance
+@property (nonatomic, retain) NSMutableArray *statusMessages;
 @end
 
 @implementation EventSystemTestWorld
 - (void) closeAndRemove {}
+- (void) handleStatusOutput:(NSString *)string onSpawn:(RDAtlantisSpawn *)spawn
+{
+    [self.statusMessages addObject:string];
+    [super handleStatusOutput:string onSpawn:spawn];
+}
 @end
 
 @interface EventSystemTests : XCTestCase
@@ -377,6 +383,60 @@
     [next eventAddAction:set(0, [global stringByAppendingString:@"NextWorld"], [NSString stringWithFormat:@"%%{worldtemp.%@}", perWorld])];
     [next executeForState:[self stateForWorld:world line:nil cause:@"timer"]];
     XCTAssertEqualObjects([controller tempStateVarForKey:[global stringByAppendingString:@"NextWorld"]], @"world");
+}
+
+#pragma mark Missing fields
+
+- (void) testSetVariableWithABlankNameOrValue
+{
+    EventSystemTestWorld *world = [self world];
+    RDAtlantisMainController *controller = [RDAtlantisMainController controller];
+    NSString *tag = [@"blank" stringByAppendingString:[[NSUUID UUID] UUIDString]];
+    BaseAction *(^set)(int, NSString *, NSString *) = ^BaseAction *(int scope, NSString *name, NSString *value) {
+        BaseAction *action = [self newObjectOfClass:@"Action_SetTempVar" fromEditor:YES];
+        [action setValue:name forKey:@"rdVariableName"];
+        [action setValue:value forKey:@"rdVariableValue"];
+        [action setValue:@(scope) forKey:@"rdVariableType"];
+        return action;
+    };
+    AtlantisState *state = [self stateForWorld:world line:nil cause:@"timer"];
+    NSDictionary *(^saved)(void) = ^NSDictionary *{
+        return [[world preferences] preferenceForKey:@"atlantis.userconf" withCharacter:nil fallback:NO];
+    };
+
+    // #81: a value that was never set is stored as an empty string.
+    world.statusMessages = [NSMutableArray array];
+    for (int scope = 0; scope < 3; scope++)
+        XCTAssertNoThrow([set(scope, tag, nil) executeForState:state], @"scope %d", scope);
+    XCTAssertEqualObjects([controller tempStateVarForKey:tag], @"");
+    XCTAssertEqualObjects([[world baseStateInfo] objectForKey:[@"worldtemp." stringByAppendingString:tag]], @"");
+    XCTAssertEqualObjects([saved() objectForKey:tag], @"");
+    XCTAssertEqualObjects(world.statusMessages, @[]);
+
+    // A blank name stores nothing, and warns once if there's a value.
+    for (int scope = 0; scope < 3; scope++) {
+        for (NSString *name in @[ [NSNull null], @"" ]) {
+            NSString *actual = (id)name == [NSNull null] ? nil : name;
+            NSDictionary *savedBefore = [[saved() copy] autorelease];
+            NSDictionary *infoBefore = [[[world baseStateInfo] copy] autorelease];
+            NSDictionary *tempBefore = [[[controller tempStateVars] copy] autorelease];
+            world.statusMessages = [NSMutableArray array];
+
+            BaseAction *blank = set(scope, actual, nil);
+            XCTAssertNoThrow([blank executeForState:state], @"scope %d", scope);
+            XCTAssertEqual([world.statusMessages count], (NSUInteger)0);
+
+            BaseAction *valued = set(scope, actual, @"value");
+            XCTAssertNoThrow([valued executeForState:state], @"scope %d", scope);
+            XCTAssertNoThrow([valued executeForState:state], @"scope %d", scope);
+            XCTAssertEqual([world.statusMessages count], (NSUInteger)1, @"%@", world.statusMessages);
+
+            XCTAssertEqualObjects(saved(), savedBefore);
+            XCTAssertEqualObjects([world baseStateInfo], infoBefore);
+            XCTAssertEqualObjects([controller tempStateVars], tempBefore);
+        }
+    }
+    world.statusMessages = nil;
 }
 
 @end

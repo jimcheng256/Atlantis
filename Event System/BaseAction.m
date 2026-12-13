@@ -7,6 +7,8 @@
 //
 
 #import "BaseAction.h"
+#import "AtlantisState.h"
+#import "RDAtlantisWorldInstance.h"
 
 
 @implementation BaseAction
@@ -73,6 +75,20 @@
 {
     // Subclasses override this
     return NO;
+}
+
+- (void) warnAboutConfiguration:(NSString *) message forState:(AtlantisState *) state
+{
+    if (_rdWarnedAboutConfiguration)
+        return;
+    _rdWarnedAboutConfiguration = YES;
+
+    NSLog(@"Atlantis warning: %@", message);
+    NSString *line = [message stringByAppendingString:@"\n"];
+    if ([state spawn])
+        [[state world] handleStatusOutput:line onSpawn:[state spawn]];
+    else
+        [[state world] handleStatusOutput:line];
 }
 
 @end

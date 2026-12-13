@@ -237,6 +237,17 @@ of three scopes:
 | `worldtemp.` | While the world is open | No |
 | `userconf.` | Saved to the character's preferences, or the world's if there's no character | No |
 
+A blank value stores an empty string. With a blank name the action does
+nothing, and it [warns](#configuration-warnings) if it has a value.
+
+## Configuration warnings
+
+An action that can't run because of its settings calls
+`-[BaseAction warnAboutConfiguration:forState:]`. It shows a status line in
+the event's spawn, or the world's main spawn if there is none, and writes
+the same message to the system log. Each action warns once until it's
+reloaded, so one that runs on every line doesn't repeat it.
+
 ## Notifications and sound
 
 **Atlantis: Display Notification.** Posts a Notification Center
@@ -281,8 +292,6 @@ Open those windows for the event's world. **Open Upload Panel** returns
   spawn ([#94](https://github.com/jimcheng256/Atlantis/issues/94)).
 - **Send Text's split checkbox isn't connected**: it always shows
   checked and doesn't change the action ([#93](https://github.com/jimcheng256/Atlantis/issues/93)).
-- **Script: Set variable.** throws when its name or value was never set
-  ([#81](https://github.com/jimcheng256/Atlantis/issues/81)).
 - **New script actions default to Perl**, whose engine is a stub, so they
   do nothing until JavaScript is chosen ([#95](https://github.com/jimcheng256/Atlantis/issues/95)).
 - **Untouched and typed-empty fields differ** in Send Text, Display Status

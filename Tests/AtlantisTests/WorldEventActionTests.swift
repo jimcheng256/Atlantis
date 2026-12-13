@@ -626,11 +626,24 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         let session = try openEventEditor(for: preferences)
         try addEvent(in: session)
         try addTextMatch("set nothing", in: session)
-        try addAction("Script: Set variable.", in: session)
+        let unnamed = try addAction("Script: Set variable.", in: session)
+        try setText("value", in: "rdVariableValueField", of: unnamed)
+        let unvalued = try addAction("Script: Set variable.", in: session)
+        try setText("\(testID)empty", in: "rdVariableNameField", of: unvalued)
+        try addSendText("after set", in: session)
+        try addBarrierEvent(in: session)
         commit(session)
-        _ = try await openWorld(preferences)
+        let world = try await openWorld(preferences)
 
-        throw XCTSkip("#81: a missing name or value throws NSInvalidArgumentException")
+        send("set nothing")
+        send("set nothing")
+        try await barrier()
+
+        // #81: the unnamed action warns once, and the rest of the event runs.
+        let warnings = output(world).components(separatedBy: "%% Set variable skipped").count - 1
+        XCTAssertEqual(warnings, 1, output(world))
+        XCTAssertEqual(temporaryVariable("\(testID)empty"), "")
+        XCTAssertEqual(sentLines().filter { $0 == "after set" }.count, 2, sentText())
     }
 
     func testNewScriptActionDefaultsToALanguageThatRuns() async throws {

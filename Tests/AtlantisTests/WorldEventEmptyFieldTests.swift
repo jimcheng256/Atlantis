@@ -190,22 +190,19 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
     }
 
     func testSetVariable() async throws {
-        try await checkAction("Script: Set variable.", fields: ["rdVariableNameField", "rdVariableValueField"],
-                              knownIssue: "#81: a missing name or value throws")
+        try await checkAction("Script: Set variable.", fields: ["rdVariableNameField", "rdVariableValueField"])
         clearTemporaryVariable("")
     }
 
     func testSetVariableName() async throws {
-        try await checkAction("Script: Set variable.", fields: ["rdVariableNameField"],
-                              knownIssue: "#81: a missing name throws") {
+        try await checkAction("Script: Set variable.", fields: ["rdVariableNameField"]) {
             try self.setText("value", in: "rdVariableValueField", of: $0)
         }
         clearTemporaryVariable("")
     }
 
     func testSetVariableValue() async throws {
-        try await checkAction("Script: Set variable.", fields: ["rdVariableValueField"],
-                              knownIssue: "#81: a missing value throws") {
+        try await checkAction("Script: Set variable.", fields: ["rdVariableValueField"]) {
             try self.setText("\(self.testID)name", in: "rdVariableNameField", of: $0)
         }
     }
