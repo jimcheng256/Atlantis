@@ -178,6 +178,42 @@
     }
 }
 
+- (void) testIntervalEditorsExplainAZeroInterval
+{
+    NSDictionary *notes = @{
+        @"Condition_Timer": @"At 0 seconds, this runs on every event, including every line.",
+        @"Condition_WorldIdle": @"At 0 seconds, this is always true while the world is connected.",
+        @"Condition_ComputerIdle": @"At 0 seconds, this is always true.",
+    };
+    for (NSString *name in notes) {
+        id condition = [self newObjectOfClass:name];
+        NSView *view = [condition conditionConfigurationView];
+        NSTextField *field = [condition valueForKey:@"rdActualText"];
+        NSTextField *note = [condition valueForKey:@"rdZeroIntervalNote"];
+        XCTAssertTrue([note isDescendantOf:view], @"%@", name);
+        XCTAssertEqualObjects([note stringValue], notes[name]);
+        XCTAssertGreaterThanOrEqual(NSWidth([note frame]), [[note cell] cellSize].width, @"%@", name);
+        XCTAssertLessThanOrEqual(NSMaxY([note frame]), NSMinY([field frame]), @"%@", name);
+        XCTAssertGreaterThanOrEqual(NSMinY([note frame]), 0, @"%@", name);
+        XCTAssertLessThanOrEqual(NSMaxY([field frame]), NSMaxY([view bounds]), @"%@", name);
+        XCTAssertTrue([note isHidden], @"%@ starts with a default", name);
+
+        // The note follows typing, before the edit is committed.
+        for (NSArray *entry in @[ @[ @"", @NO ], @[ @"5", @YES ], @[ @"0", @NO ], @[ @"0.5", @YES ], @[ @"soon", @NO ] ]) {
+            [field setStringValue:entry[0]];
+            [condition controlTextDidChange:[NSNotification notificationWithName:NSControlTextDidChangeNotification object:field]];
+            XCTAssertEqual([note isHidden], [entry[1] boolValue], @"%@ '%@'", name, entry[0]);
+            [condition controlTextDidEndEditing:[NSNotification notificationWithName:NSControlTextDidEndEditingNotification object:field]];
+            XCTAssertEqual([note isHidden], [entry[1] boolValue], @"%@ '%@'", name, entry[0]);
+        }
+
+        // A saved zero shows the note as soon as the editor loads.
+        id saved = [self roundTrip:condition];
+        [saved conditionConfigurationView];
+        XCTAssertFalse([[saved valueForKey:@"rdZeroIntervalNote"] isHidden], @"%@", name);
+    }
+}
+
 - (void) testConfigurationViewsSetTheDefaultTarget
 {
     for (NSString *name in @[@"Action_ClearSpawn", @"Action_StatusSend"]) {

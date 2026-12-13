@@ -131,8 +131,9 @@ starts out true. The condition relies on the last-run time that
 - The timer ticks once a second, and only for connected worlds.
 - The condition is true for any kind of event once the interval has
   passed, including lines. Combine it with other conditions carefully.
-- The default is 60 seconds. With 0, the event runs on every event it
-  sees.
+- The default is 60 seconds. With 0 or an empty field, the event runs
+  on every event it sees, and the editor says so under the field. The idle
+  conditions have a similar note.
 
 ## Variables
 

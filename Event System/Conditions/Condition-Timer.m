@@ -82,9 +82,21 @@
     [super dealloc];
 }
 
+// An empty field also counts as 0.
+- (void) updateZeroIntervalNote
+{
+    [_rdZeroIntervalNote setHidden:[_rdActualText doubleValue] > 0];
+}
+
+- (void) controlTextDidChange:(NSNotification *) notification
+{
+    [self updateZeroIntervalNote];
+}
+
 - (void) controlTextDidEndEditing:(NSNotification *) notification
 {
     _rdInterval = [_rdActualText doubleValue];
+    [self updateZeroIntervalNote];
 }
 
 
@@ -99,6 +111,7 @@
 
     [_rdActualText setDelegate:self];
     [_rdActualText setDoubleValue:_rdInterval];
+    [self updateZeroIntervalNote];
     
     return _rdInternalConfigurationView;
 }

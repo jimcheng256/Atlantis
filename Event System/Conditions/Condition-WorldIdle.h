@@ -15,6 +15,7 @@
 
     IBOutlet NSView *           _rdInternalConfigurationView;
     IBOutlet NSTextField *      _rdActualText;
+    IBOutlet NSTextField *      _rdZeroIntervalNote;
 
 }
 
