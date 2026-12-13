@@ -13,7 +13,9 @@ int main(int argc, char *argv[])
 {
     @autoreleasepool {
         NSError *error = nil;
-        if (!RDConfigureAtlantisProfile([[NSProcessInfo processInfo] arguments], &error)) {
+        NSProcessInfo *process = [NSProcessInfo processInfo];
+        if (!RDConfigureAtlantisProfile(process.arguments, &error) ||
+            !RDAtlantisCheckTestIsolation(process.environment, [[NSBundle mainBundle] bundleIdentifier], &error)) {
             fprintf(stderr, "Atlantis: %s\n", error.localizedDescription.UTF8String);
             return EXIT_FAILURE;
         }

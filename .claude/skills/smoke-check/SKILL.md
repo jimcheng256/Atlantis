@@ -48,6 +48,10 @@ runs in the same task, so each run costs one build at most.
 or only matter for one area, like the world event condition and action
 classes. Name an opt-in class with `--test` to run it.
 
+`--normal-launch` runs only the few tests of Atlantis launched without a
+profile directory. Use it after changing the default paths, the
+Preferences window's frame or the Dock badge.
+
 `--verbose` gives the full summary even for a green run.
 
 ## Order of work
@@ -114,8 +118,8 @@ lines.
   tests at the regular Atlantis profile.
 - Keep work directories, captures and logs under `/tmp`, outside the
   checkout. Don't commit them.
-- Live fixture tests skip unless they run under the smoke runner. A
-  test that passes only in Xcode's own runner hasn't been verified.
+- Atlantis refuses to host tests without isolated data, so tests can't
+  run from Xcode, Xcode MCP or a plain `xcodebuild test`. Use this script.
 - Mark a known bug in a test with `XCTExpectFailure("#NN: ...")`. If the
   bug throws an Objective-C exception, skip before the trigger with
   `XCTSkip("#NN: ...")`, or run it inside an XCTest assertion, which

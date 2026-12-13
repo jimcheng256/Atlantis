@@ -1,5 +1,6 @@
 #import "AtlantisProfile.h"
 #import <CommonCrypto/CommonDigest.h>
+#import <pwd.h>
 
 @implementation AtlantisProfile
 
@@ -90,6 +91,25 @@ BOOL RDConfigureAtlantisProfile(NSArray<NSString *> *arguments, NSError **error)
 BOOL RDAtlantisHasProfile(void)
 {
     return profile != nil;
+}
+
+BOOL RDAtlantisCheckTestIsolation(NSDictionary<NSString *, NSString *> *environment,
+                                  NSString *bundleIdentifier, NSError **error)
+{
+    BOOL hostsTests = environment[@"XCTestBundlePath"] || environment[@"XCTestConfigurationFilePath"];
+    if (!hostsTests || profile) return YES;
+
+    struct passwd *user = getpwuid(getuid());
+    NSString *home = environment[@"CFFIXED_USER_HOME"].stringByResolvingSymlinksInPath;
+    BOOL separateHome = home.length && user &&
+        ![home isEqualToString:@(user->pw_dir).stringByResolvingSymlinksInPath];
+    if (separateHome && [bundleIdentifier hasPrefix:@"net.riverdark.Atlantis.smoke."]) return YES;
+
+    if (error) *error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileWriteNoPermissionError
+                                        userInfo:@{NSLocalizedDescriptionKey:
+        @"Refusing to run tests with the regular Atlantis worlds and preferences. "
+        @"Run them with Tests/Smoke/check.py, as described in Documentation/Testing.md."}];
+    return NO;
 }
 
 NSUserDefaults *RDAtlantisDefaults(void)

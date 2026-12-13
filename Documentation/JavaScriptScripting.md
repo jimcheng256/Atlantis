@@ -237,7 +237,5 @@ warning and behaves like zero.
 ## Hosted tests
 
 ```sh
-xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
-  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO \
-  -only-testing:AtlantisTests/JSScriptingEngineTests test
+python3 Tests/Smoke/check.py --test JSScriptingEngineTests
 ```

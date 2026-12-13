@@ -3,17 +3,27 @@
 
 import argparse
 import json
+import os
 import plistlib
+import pwd
 import re
+import signal
 import subprocess
 import uuid
 from pathlib import Path
 
 
 EXCLUDED_TESTS = {
-    "AtlantisProfileTests/testDefaultPathsAndPreferencesWithoutFlag": "requires the normal launch mode",
     "AtlantisNotificationsTests/testLiveWorldEventNotificationDeliveryAndClick": "uses macOS notification delivery",
-    "AtlantisPreferenceControllerTests/testResizedWindowKeepsItsFrameAcrossPaneSwitchesAndReopening": "uses saved window frames",
+}
+
+# Tests of Atlantis launched without --profile-directory. They run only with
+# --normal-launch, which isolates them with the staged bundle identifier and a
+# disposable home folder.
+NORMAL_LAUNCH_TESTS = {
+    "AtlantisProfileTests/testDefaultPathsAndPreferencesWithoutFlag": "checks the default paths",
+    "AtlantisPreferenceControllerTests/testResizedWindowKeepsItsFrameAcrossPaneSwitchesAndReopening":
+        "uses saved window frames",
     "RDAtlantisSpawnTests/testBackgroundSpawnActivityUpdatesApplicationDockBadge": "uses the macOS Dock",
 }
 
@@ -30,6 +40,24 @@ OPT_IN_TESTS = {
         "untouched and empty fields in each condition and action; run when changing their editors",
 }
 
+SUITE_NAME = r"(?:net\.riverdark\.Atlantis\.profile\.[0-9a-f]{64}|[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12})"
+
+
+def disposable_domains(bundle_id, profile_suite, log):
+    """The preference domains this run created: its own two, and those its tests logged."""
+    logged = re.findall(rf"Atlantis test preferences: ({SUITE_NAME})$", log, re.MULTILINE)
+    return list(dict.fromkeys(filter(None, (bundle_id, profile_suite, *logged))))
+
+
+def remove_empty_preferences(domain, folder):
+    """Remove the empty file that `defaults delete` leaves for a domain."""
+    path = folder / f"{domain}.plist"
+    try:
+        if plistlib.loads(path.read_bytes()) == {}:
+            path.unlink()
+    except (FileNotFoundError, plistlib.InvalidFileException):
+        pass
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -45,14 +73,24 @@ def main():
         "--include-opt-in", action="store_true",
         help="Also run the opt-in tests in the selected classes, or in the full suite without --test.",
     )
+    parser.add_argument(
+        "--normal-launch", action="store_true",
+        help="Run only the tests of a launch without a profile directory, in a disposable home folder.",
+    )
     args = parser.parse_args()
+    if args.normal_launch and (args.test or args.include_opt_in):
+        parser.error("--normal-launch chooses its own tests")
     tests = []
     for test in args.test:
         # Accept the xcodebuild form too.
         test = test.removeprefix("AtlantisTests/")
         if not test or test.count("/") > 1 or "" in test.split("/"):
             parser.error(f"--test expects CLASS or CLASS/TEST, not {test!r}")
+        if test in NORMAL_LAUNCH_TESTS:
+            parser.error(f"{test} needs --normal-launch")
         tests.append(test)
+    if args.normal_launch:
+        tests = list(NORMAL_LAUNCH_TESTS)
 
     config = args.xctestrun.resolve()
     output = args.output.resolve()
@@ -80,10 +118,16 @@ def main():
     host_info.write_bytes(plistlib.dumps(plist))
 
     profile = output / "profile"
+    # Contains caches, and anything a test writes to the default storage folder.
+    # macOS keeps preferences in the user's real home, so those are removed below.
+    home = output / "home"
+    (home / "Library/Preferences").mkdir(parents=True)
     target["TestHostBundleIdentifier"] = bundle_id
-    target["CommandLineArguments"] = ["--profile-directory", str(profile)]
+    target["CommandLineArguments"] = [] if args.normal_launch else ["--profile-directory", str(profile)]
     target["TestingEnvironmentVariables"]["ATLANTIS_SMOKE_BUNDLE_ID"] = bundle_id
-    target["TestingEnvironmentVariables"]["ATLANTIS_SMOKE_PROFILE"] = str(profile)
+    if not args.normal_launch:
+        target["TestingEnvironmentVariables"]["ATLANTIS_SMOKE_PROFILE"] = str(profile)
+    target["TestingEnvironmentVariables"]["CFFIXED_USER_HOME"] = str(home)
     staged_config = output / config.name
     staged_config.write_bytes(plistlib.dumps(settings))
 
@@ -92,7 +136,7 @@ def main():
     def requested(entry):
         return any(test == entry or test.startswith(f"{entry}/") for test in tests)
 
-    skipped = {**EXCLUDED_TESTS, **{
+    skipped = {**EXCLUDED_TESTS, **({} if args.normal_launch else NORMAL_LAUNCH_TESTS), **{
         test: reason for test, reason in OPT_IN_TESTS.items()
         if not requested(test) and not args.include_opt_in
     }}
@@ -107,18 +151,25 @@ def main():
         "test-without-building",
     ]
     print(f"Running hosted Atlantis smoke tests. Log: {log}", flush=True)
-    with log.open("w") as stream:
-        completed = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT)
-    contents = log.read_text(errors="replace")
-    match = re.search(
-        r"Atlantis profile: preferences suite (net\.riverdark\.Atlantis\.profile\.[0-9a-f]{64}),"
-        r" storage directory ([^\n]+)", contents,
-    )
-    profile_suite = match.group(1) if match else None
-    started_profile = profile.is_dir() and match and Path(match.group(2).strip()).resolve() == profile
-    # Only touch the domains belonging to this run.
-    for domain in filter(None, (bundle_id, profile_suite if started_profile else None)):
-        subprocess.run(["defaults", "delete", domain], capture_output=True)
+    # Clean up after a terminated run too.
+    signal.signal(signal.SIGTERM, lambda *_: exit(1))
+    try:
+        with log.open("w") as stream:
+            completed = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT)
+    finally:
+        contents = log.read_text(errors="replace")
+        match = re.search(
+            r"Atlantis profile: preferences suite (net\.riverdark\.Atlantis\.profile\.[0-9a-f]{64}),"
+            r" storage directory ([^\n]+)", contents,
+        )
+        profile_suite = match.group(1) if match else None
+        started_profile = profile.is_dir() and match and Path(match.group(2).strip()).resolve() == profile
+        # Only touch the domains belonging to this run.
+        preferences = Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library/Preferences"
+        for domain in disposable_domains(bundle_id, profile_suite if started_profile else None, contents):
+            subprocess.run(["defaults", "delete", domain], capture_output=True)
+            remove_empty_preferences(domain, preferences)
+    isolated = not match if args.normal_launch else started_profile
 
     summary = subprocess.run(
         ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", str(result)],
@@ -133,19 +184,20 @@ def main():
         "build_sdks": sorted(set(re.findall(r"MacOSX[\d.]+\.sdk", build_log))),
         "profile_directory": str(profile),
         "profile_suite": profile_suite,
+        "normal_launch": args.normal_launch,
         "excluded_tests": EXCLUDED_TESTS,
         "tests": tests,
         "include_opt_in": args.include_opt_in,
-        "skipped_opt_in_tests": sorted(set(skipped) - set(EXCLUDED_TESTS)),
+        "skipped_opt_in_tests": sorted(set(skipped) - set(EXCLUDED_TESTS) - set(NORMAL_LAUNCH_TESTS)),
         "xcodebuild_exit_code": completed.returncode,
         "result_bundle": str(result),
     }
     if summary.returncode == 0:
         report["test_summary"] = json.loads(summary.stdout)
     (output / "capture.json").write_text(json.dumps(report, indent=2) + "\n")
-    if not started_profile:
-        print("The test host did not report starting with the disposable profile.", flush=True)
-    return completed.returncode or (0 if started_profile else 1)
+    if not isolated:
+        print("The test host did not start with the expected profile mode.", flush=True)
+    return completed.returncode or (0 if isolated else 1)
 
 
 if __name__ == "__main__":

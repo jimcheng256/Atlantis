@@ -11,6 +11,7 @@ final class AtlantisProfileTests: XCTestCase {
         let first = try AtlantisProfile(directory: firstPath)
         let second = try AtlantisProfile(directory: temporary.appendingPathComponent("second").path)
         for name in [first.suiteName, second.suiteName] {
+            logTemporaryDefaults(name)
             addTeardownBlock {
                 UserDefaults(suiteName: name)?.removePersistentDomain(forName: name)
             }

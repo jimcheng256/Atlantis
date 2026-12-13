@@ -56,15 +56,14 @@ final class WindowingPreferencesTests: XCTestCase {
         changeStatusVisibility: @escaping () -> Void = {},
         _ body: (WindowingPreferences.Settings) -> Void
     ) {
-        let suite = UUID().uuidString
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-        body(WindowingPreferences.Settings(
-            defaults: defaults,
-            changeStyle: changeStyle,
-            syncDisplay: syncDisplay,
-            changeStatusPosition: changeStatusPosition,
-            changeStatusVisibility: changeStatusVisibility
-        ))
+        withTemporaryDefaults { defaults in
+            body(WindowingPreferences.Settings(
+                defaults: defaults,
+                changeStyle: changeStyle,
+                syncDisplay: syncDisplay,
+                changeStatusPosition: changeStatusPosition,
+                changeStatusVisibility: changeStatusVisibility
+            ))
+        }
     }
 }
