@@ -119,9 +119,9 @@ final class GeneralPreferencesTests: XCTestCase {
         refreshBadge: @escaping () -> Void = {},
         _ body: (GeneralPreferences.Settings) throws -> Void
     ) rethrows {
-        let suite = UUID().uuidString
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-        try body(GeneralPreferences.Settings(defaults: defaults, shortcutChanged: shortcutChanged, refreshBadge: refreshBadge))
+        try withTemporaryDefaults { defaults in
+            try body(GeneralPreferences.Settings(
+                defaults: defaults, shortcutChanged: shortcutChanged, refreshBadge: refreshBadge))
+        }
     }
 }

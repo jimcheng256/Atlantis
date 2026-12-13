@@ -17,6 +17,13 @@ NSString *RDAtlantisStoragePath(NSString *component);
 NSString *RDAtlantisDefaultLogDirectory(void);
 BOOL RDAtlantisHasProfile(void);
 
+/// Returns NO when XCTest is hosting the app but its data isn't isolated, so a
+/// test run can't open or save the regular worlds and preferences. A test host
+/// needs --profile-directory, or both a staged bundle identifier and its own
+/// home folder. Call this after RDConfigureAtlantisProfile.
+BOOL RDAtlantisCheckTestIsolation(NSDictionary<NSString *, NSString *> *environment,
+                                  NSString *_Nullable bundleIdentifier, NSError **error);
+
 // Keyed archives in the profile use the classic NSCoding format. Secure coding
 // is deliberately off: the archived classes do not adopt NSSecureCoding, and
 // securing this format is a non-goal ahead of a planned format change. See

@@ -24,12 +24,12 @@ Atlantis has three kinds of tests:
   export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
   ```
 
-- When Xcode MCP is available, prefer it for routine builds, focused
-  hosted tests and diagnostics. Use `XcodeListWindows` to find the
-  Atlantis project, and check that the active scheme, destination and
-  test plan match the check. Use `xcodebuild` when MCP is unavailable,
-  or when the check needs explicit build settings, fresh Derived Data,
-  or the smoke runner's disposable profile.
+- When Xcode MCP is available, prefer it for routine builds and
+  diagnostics. Use `XcodeListWindows` to find the Atlantis project, and
+  check that the active scheme and destination match the check. Use
+  `xcodebuild` when MCP is unavailable, or when the check needs explicit
+  build settings or fresh Derived Data. Run hosted tests through the
+  [smoke runner](#smoke-runner), not from Xcode or Xcode MCP.
 - Use the shared `Atlantis` scheme with the Debug configuration. The app
   targets macOS 13.5, and the hosted tests target macOS 14.0.
 - Run tests in the current macOS user session. Isolate them with hosted
@@ -48,33 +48,42 @@ coverage in `Tests/AtlantisTests`, and add each new file to the
 
 ### Running
 
-Run the full suite:
+Run the tests through the [smoke runner](#summarized-runs):
 
 ```sh
-xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
-  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
+python3 Tests/Smoke/check.py                                          # full suite
+python3 Tests/Smoke/check.py --test EventSystemTests                  # one class
+python3 Tests/Smoke/check.py --test WorldCollectionTests --test AMLParserTests
 ```
 
-Run one class or one test by adding `-only-testing` before `test`:
+Atlantis refuses to host tests unless its data is isolated. Running the
+tests from Xcode, or with a plain `xcodebuild test`, ends with "Early
+unexpected exit, operation never finished bootstrapping", and the log
+says "Refusing to run tests with the regular Atlantis worlds and
+preferences." The hosted app loads worlds and preferences as it starts,
+and closing a world saves it, so those runs used to add blank worlds and
+window settings to the regular profile
+([#101](https://github.com/jimcheng256/Atlantis/issues/101)).
 
-```sh
-xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
-  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO \
-  -only-testing:AtlantisTests/EventSystemTests test
-```
+`main` makes the check with `RDAtlantisCheckTestIsolation`, before any
+world or preference is read. A test host needs `--profile-directory`, or
+both a staged bundle identifier and its own home folder. Normal launches
+are not affected.
 
-Use `-only-testing:AtlantisTests/<Class>/<test>` for a single test, and
-repeat the option to run several.
-
-If the environment builds and runs GUI tests separately, use
-`build-for-testing` followed by `test-without-building` with the same
-scheme, destination, build settings and Derived Data path. Report
-compile coverage and runtime coverage separately when they differ.
+To debug a test in Xcode, add `--profile-directory` and a path under
+`/tmp` to the scheme's test arguments without committing the change.
+Worlds and Atlantis preferences then use that profile, but window frames
+and toolbar layouts still go to the regular preferences, because Xcode
+runs the app under its regular bundle identifier.
 
 ### Fixtures and isolation
 
 - **Persistence:** use temporary defaults suites and archive paths.
-  Never read or write the regular Atlantis profile.
+  Never read or write the regular Atlantis profile. Create a suite with
+  `withTemporaryDefaults` from
+  [`TemporaryDefaults.swift`](../Tests/AtlantisTests/TemporaryDefaults.swift).
+  It logs the suite's name, so the smoke runner can remove the empty file
+  macOS leaves in `~/Library/Preferences`.
 - **Network:** [`LoopbackFixture`](../Tests/AtlantisTests/LoopbackFixture.swift)
   listens on 127.0.0.1, records bytes by connection, and can close a
   connection while continuing to accept reconnects. It can send delayed
@@ -110,15 +119,18 @@ of the Debug build:
 1. It copies the products from `build-for-testing` to a new directory
    outside the checkout, leaving the originals untouched.
 2. It gives the copy a random bundle identifier and launches it with
-   `--profile-directory` pointing at a new, empty profile.
+   `--profile-directory` pointing at a new, empty profile. It also gives
+   the app its own home folder in the results directory, which holds
+   WebKit's caches and anything written to the default storage folder.
 3. It runs `test-without-building` with parallel testing off, skipping
-   the tests that depend on this Mac's own state. These are listed in
-   `EXCLUDED_TESTS` in the script: normal launch mode, live
-   notification delivery, the Dock, and saved window frames. It also
-   skips the slow opt-in checks in `OPT_IN_TESTS` unless they are
-   [requested](#choosing-tests).
-4. It checks that the app reported starting with the disposable profile,
-   then deletes only the preference domains it created.
+   live notification delivery, which is listed in `EXCLUDED_TESTS` in
+   the script, and the tests in `NORMAL_LAUNCH_TESTS`, which need
+   [`--normal-launch`](#choosing-tests). It also skips the slow opt-in
+   checks in `OPT_IN_TESTS` unless they are [requested](#choosing-tests).
+4. It deletes only the preference domains the run created, along with
+   their empty files, even if the run is interrupted. macOS keeps these in
+   `~/Library/Preferences` whatever the app's home folder is. It then
+   checks that the app reported starting with the disposable profile.
 5. It writes `capture.json`, with the revision, Xcode version,
    architectures, SDK, profile and test summary, plus `test.log` and
    `Smoke.xcresult`.
@@ -150,9 +162,9 @@ python3 Tests/Smoke/check.py --reuse /tmp/atlantis-smoke.XXXX --test AMLParserTe
 It exports the full Xcode `DEVELOPER_DIR`, builds into a new work
 directory under `/tmp`, and gives each run its own `results-N`
 directory. `--reuse` runs again against that directory's build without
-rebuilding; add `--rebuild` to build into it first. `--test` and
-`--include-opt-in` are passed to `run.py`. `--build-only` stops after
-the build summary.
+rebuilding; add `--rebuild` to build into it first. `--test`,
+`--include-opt-in` and `--normal-launch` are passed to `run.py`.
+`--build-only` stops after the build summary.
 
 `Tests/Smoke/summarize.py` writes the summary, and also works on a
 results directory from `run.py` directly. A fully green run, with every
@@ -172,9 +184,17 @@ own checks are in `Tests/Smoke/test_summarize.py`:
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s Tests/Smoke -p 'test_summarize.py'
 ```
 
+`Tests/Smoke/test_isolation.py` checks the launch refusal and the
+runner's cleanup. Run it after changing `Core/AtlantisProfile.m`,
+`main.m` or `run.py`:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s Tests/Smoke -p 'test_isolation.py'
+```
+
 ### Choosing tests
 
-Two options change which tests the runner runs. Both work with the
+Three options change which tests the runner runs. They all work with the
 same build, so build once and give each run its own results directory.
 
 - `--test CLASS` or `--test CLASS/TEST` runs only that class or test.
@@ -185,6 +205,10 @@ same build, so build once and give each run its own results directory.
   class of a single opt-in test doesn't.
 - `--include-opt-in` also runs the opt-in tests: all of them in a full
   run, or those in the classes chosen with `--test`.
+- `--normal-launch` runs only the tests of Atlantis launched without a
+  profile directory: its default paths, saved Preferences window frames
+  and the Dock badge. The staged bundle identifier and home folder isolate
+  them instead. It can't be combined with the other two.
 
 `capture.json` records the `--test` values, whether `--include-opt-in`
 was given, and which opt-in tests were skipped.
@@ -197,6 +221,7 @@ was given, and which opt-in tests were skipped.
 | Check the old behavior with only the new tests, before applying a fix | `--test` for each new test, on a build of the old code |
 | Run an opt-in test on its own after the full suite has passed | `--test ConnectionCharacterizationTests/testLiveCompressedSessionsSoak` |
 | Verify a change that needs an opt-in test, in one pass | `--include-opt-in` |
+| Check a change to the default paths, the Preferences window's frame or the Dock badge | `--normal-launch` |
 | Run one area including its opt-in tests | `--test ConnectionCharacterizationTests --include-opt-in` |
 | Check world event conditions and actions after changing them or the event editor | `--test WorldEventConditionTests --test WorldEventActionTests --test WorldEventEmptyFieldTests` |
 

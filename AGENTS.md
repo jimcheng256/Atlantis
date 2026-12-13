@@ -63,10 +63,13 @@ Follow [Testing Atlantis](Documentation/Testing.md). It describes the
 hosted XCTest suite, focused test runs, the smoke runner, the standalone
 regression tests, the warning check, and the steps before each commit.
 
-- Prefer Xcode MCP for routine builds, focused hosted tests, and
-  diagnostics when it is available. Use full Xcode through `xcodebuild`
-  otherwise, with `DEVELOPER_DIR` exported to the full Xcode developer
-  directory.
+- Prefer Xcode MCP for routine builds and diagnostics when it is
+  available. Use full Xcode through `xcodebuild` otherwise, with
+  `DEVELOPER_DIR` exported to the full Xcode developer directory.
+- Run hosted tests, including focused ones, through
+  `Tests/Smoke/check.py`. Atlantis refuses to host tests started from
+  Xcode, Xcode MCP or a plain `xcodebuild test`, because they would use
+  the regular worlds and preferences.
 - Run the smallest relevant checks first, then the full hosted suite
   through the smoke runner before committing a fix or batch. Use
   `Tests/Smoke/check.py` to get a short summary with line numbers into

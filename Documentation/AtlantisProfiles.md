@@ -29,4 +29,5 @@ Lemuria and AppKit continue using the application preference domain for
 framework settings such as window grouping and view state. The Preferences
 window disables frame autosave in profile mode. The hosted smoke runner stages a separate app
 identity in the current user context, so framework settings use a
-disposable application domain.
+disposable application domain. Atlantis refuses to host tests without a
+profile or equivalent isolation. See [Testing Atlantis](Testing.md#running).

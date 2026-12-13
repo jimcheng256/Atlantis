@@ -19,12 +19,10 @@ existing coding keys so saved events continue to load. The scripting bridge
 sends notifications through `systemNotification:withTitle:`. The legacy
 `growlText:withTitle:` selector forwards to it.
 
-Run the hosted notification tests with the shared Atlantis scheme.
+Run the hosted notification tests through the smoke runner.
 
 ```sh
-xcodebuild -project Atlantis.xcodeproj -scheme Atlantis -configuration Debug \
-  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO \
-  -only-testing:AtlantisTests/AtlantisNotificationsTests test
+python3 Tests/Smoke/check.py --test AtlantisNotificationsTests
 ```
 
 The tests exercise the archived event action and spawn selection in the host
@@ -48,11 +46,17 @@ cp "$run_file" "$live_run"
 plutil -insert AtlantisTests.EnvironmentVariables.ATLANTIS_LIVE_NOTIFICATIONS \
   -string 1 "$live_run"
 plutil -replace AtlantisTests.CommandLineArguments -json \
-  '["-lemuria.display.style", "source"]' "$live_run"
+  '["-lemuria.display.style", "source", "--profile-directory", "/tmp/atlantis-live-notifications/profile"]' \
+  "$live_run"
 xcodebuild -xctestrun "$live_run" -destination 'platform=macOS' \
   -only-testing:AtlantisTests/AtlantisNotificationsTests/testLiveWorldEventNotificationDeliveryAndClick \
   test-without-building
 ```
+
+The profile directory keeps the test's worlds and Atlantis preferences out
+of the regular profile. The app keeps its regular bundle identifier, so
+macOS can reuse its notification permission, but window settings for the
+test spawns are still saved in the regular preferences.
 
 Allow Atlantis notifications if macOS prompts. When the test notification
 appears, open it from the banner or Notification Center and leave the test

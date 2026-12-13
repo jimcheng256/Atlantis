@@ -31,6 +31,7 @@ def main():
     parser.add_argument("--test", action="append", default=[], metavar="CLASS[/TEST]",
                         help="Run only this class or test; repeatable. Passed to run.py.")
     parser.add_argument("--include-opt-in", action="store_true", help="Passed to run.py.")
+    parser.add_argument("--normal-launch", action="store_true", help="Passed to run.py.")
     parser.add_argument("--reuse", type=Path, metavar="WORK_DIR",
                         help="Use this work directory's build instead of building in a new one.")
     parser.add_argument("--rebuild", action="store_true", help="With --reuse, build again first.")
@@ -75,6 +76,8 @@ def main():
     command += [f"--test={test}" for test in args.test]
     if args.include_opt_in:
         command.append("--include-opt-in")
+    if args.normal_launch:
+        command.append("--normal-launch")
     runner = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
     if not (results / "test.log").exists():
         print(f"run.py exited {runner.returncode} without a test log:")
@@ -83,7 +86,7 @@ def main():
 
     status = subprocess.run([*summarize, str(results)], env=env).returncode
     if runner.returncode and not status:
-        # The runner also fails when the app didn't start with the disposable profile.
+        # The runner also fails when the app didn't start in the expected profile mode.
         print(f"run.py exited {runner.returncode} although every test passed; see {results}/capture.json")
         status = 1
     return status

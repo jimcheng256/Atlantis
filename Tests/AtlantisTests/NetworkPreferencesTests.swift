@@ -66,9 +66,6 @@ final class NetworkPreferencesTests: XCTestCase {
 
     @MainActor
     private func withSettings(_ body: (NetworkPreferences.Settings) -> Void) {
-        let suite = UUID().uuidString
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-        body(NetworkPreferences.Settings(defaults: defaults))
+        withTemporaryDefaults { body(NetworkPreferences.Settings(defaults: $0)) }
     }
 }
