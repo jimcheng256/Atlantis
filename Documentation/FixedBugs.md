@@ -6,6 +6,14 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Hosted tests write to the regular Atlantis profile
+
+Tests started from Xcode saved blank worlds and window settings in the
+regular profile
+([#101](https://github.com/jimcheng256/Atlantis/issues/101)). Atlantis
+now refuses to host tests without isolated data, and the smoke runner
+removes the files its runs create. Fixed in `34faaf9`.
+
 ## Script AML throws when no default text color is saved
 
 A profile has no default text color until the user saves one, and the
