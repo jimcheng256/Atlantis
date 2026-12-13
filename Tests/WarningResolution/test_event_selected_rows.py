@@ -57,8 +57,8 @@ static NSInteger row, mode;
 - (void)eventSetConditionsAnded:(BOOL)anded { printf("anded %d\n", (int)anded); }
 - (NSArray *)eventConditions { return nil; }
 - (NSArray *)eventActions { return nil; }
-- (void)newConditionPicked:(BaseCondition *)item context:(void *)event { puts("add condition"); [item release]; }
-- (void)newActionPicked:(BaseAction *)item context:(void *)event { puts("add action"); [item release]; }
+- (void)newConditionPicked:(BaseCondition *)item context:(void *)event { puts("add condition"); }
+- (void)newActionPicked:(BaseAction *)item context:(void *)event { puts("add action"); }
 - (void)removeEvent:(id)event { puts("remove"); }
 - (void)removeAllItems { puts("clear"); }
 - (void)setNeedsDisplay:(BOOL)display {}

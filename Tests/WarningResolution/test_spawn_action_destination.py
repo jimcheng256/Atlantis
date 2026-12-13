@@ -24,6 +24,7 @@ FIXTURE = r'''
 @implementation ProbeState
 - (NSDictionary *)data { return @{}; }
 - (RDAtlantisSpawn *)spawn { return nil; }
+- (id)world { return nil; }
 @end
 
 int main(int argc, char **argv)
@@ -68,6 +69,11 @@ class SpawnActionDestinationTests(unittest.TestCase):
         directory = Path(temp.name)
         (directory / "RDAtlantisSpawn.h").write_text(
             "@interface RDAtlantisSpawn : NSObject\n- (NSView *)view;\n@end\n"
+        )
+        (directory / "RDAtlantisWorldInstance.h").write_text(
+            "@class RDAtlantisSpawn;\n@interface RDAtlantisWorldInstance : NSObject\n"
+            "- (void)handleStatusOutput:(NSString *)string;\n"
+            "- (void)handleStatusOutput:(NSString *)string onSpawn:(RDAtlantisSpawn *)spawn;\n@end\n"
         )
         source = directory / "probe.m"
         source.write_text(FIXTURE)
