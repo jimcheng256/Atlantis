@@ -110,7 +110,10 @@ Pattern** match:
 **Text: Replace Regexp Register With.** Replaces regex group N (0 for the
 whole match) from the last **Text: Matches Pattern** regex with the
 *expanded* text. The ranges come from the match, so a second replacement
-in the same event uses offsets that the first may have shifted.
+in the same event uses offsets that the first may have shifted. A blank
+replacement deletes the group's text. An action saved by an older version
+with no replacement leaves the line alone and
+[warns](#configuration-warnings), until its replacement is edited.
 
 **Text: Copy or Move to Spawn.** Also sends the line to the spawn at the
 *expanded* path. **Copy** keeps it in its original spawn too, and
@@ -285,8 +288,7 @@ Open those windows for the event's world. **Open Upload Panel** returns
 - **Copy or Move to Spawn has one copy-or-move flag** for every target
   ([#50](https://github.com/jimcheng256/Atlantis/issues/50)).
 - **Replace Regexp Register With uses stale offsets** after an earlier
-  replacement ([#51](https://github.com/jimcheng256/Atlantis/issues/51)), and throws when its replacement was never set
-  ([#82](https://github.com/jimcheng256/Atlantis/issues/82)).
+  replacement ([#51](https://github.com/jimcheng256/Atlantis/issues/51)).
 - **Open Specific Logfile reads scrollback from the event's spawn**, not
   the configured spawn ([#52](https://github.com/jimcheng256/Atlantis/issues/52)). Unchecking **For spawn** keeps the typed
   spawn ([#94](https://github.com/jimcheng256/Atlantis/issues/94)).

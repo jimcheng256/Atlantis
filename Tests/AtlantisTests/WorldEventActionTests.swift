@@ -235,10 +235,16 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         try addTextMatch(#"^(\w+) waves"#, type: RDPatternRegexp, in: session)
         let substitute = try addAction("Text: Replace Regexp Register With", in: session)
         try setText("1", in: "rdRegisterField", of: substitute)
+        try addBarrierEvent(in: session)
         commit(session)
-        _ = try await openWorld(preferences)
+        let world = try await openWorld(preferences)
 
-        throw XCTSkip("#82: an unset replacement throws NSInvalidArgumentException when the register matches")
+        send("Bob waves")
+        try await barrier()
+
+        // #82: a new action's blank replacement deletes the register.
+        XCTAssertTrue(output(world).contains(" waves"), output(world))
+        XCTAssertFalse(output(world).contains("Bob"), output(world))
     }
 
     func testCopyAndMoveToSpawn() async throws {

@@ -223,13 +223,11 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
     }
 
     func testReplaceRegexpRegister() async throws {
-        try await checkAction("Text: Replace Regexp Register With", fields: ["rdRegisterField", "rdSubstitutionField"],
-                              knownIssue: "#82: an unset replacement throws")
+        try await checkAction("Text: Replace Regexp Register With", fields: ["rdRegisterField", "rdSubstitutionField"])
     }
 
     func testReplaceRegexpRegisterReplacement() async throws {
-        try await checkAction("Text: Replace Regexp Register With", fields: ["rdSubstitutionField"],
-                              knownIssue: "#82: an unset replacement throws") {
+        try await checkAction("Text: Replace Regexp Register With", fields: ["rdSubstitutionField"]) {
             try self.setText("2", in: "rdRegisterField", of: $0)
         }
     }

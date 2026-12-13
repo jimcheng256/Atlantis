@@ -17,6 +17,7 @@
     IBOutlet NSView         *_rdInternalConfigurationView;
     IBOutlet NSTextField    *_rdRegisterField;
     IBOutlet NSTextField    *_rdSubstitutionField;
+    IBOutlet NSTextField    *_rdReplacementNote;
 
 }
 

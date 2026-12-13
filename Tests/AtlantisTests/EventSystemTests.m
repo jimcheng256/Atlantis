@@ -34,6 +34,20 @@
 }
 @end
 
+/// Archives the keys Action_Substitute wrote before #82 was fixed, when its
+/// replacement was never set.
+@interface UnsetSubstituteArchive : NSObject <NSCoding>
+@end
+
+@implementation UnsetSubstituteArchive
+- (id) initWithCoder:(NSCoder *)coder { return [self init]; }
+- (void) encodeWithCoder:(NSCoder *)coder
+{
+    [coder encodeObject:nil forKey:@"action.substitution"];
+    [coder encodeInt:1 forKey:@"action.register"];
+}
+@end
+
 @interface EventSystemTests : XCTestCase
 @end
 
@@ -437,6 +451,108 @@
         }
     }
     world.statusMessages = nil;
+}
+
+- (id) savedSubstituteWithoutReplacement
+{
+    NSData *data = [NSKeyedArchiver archivedDataWithRootObject:[[[UnsetSubstituteArchive alloc] init] autorelease]
+                                        requiringSecureCoding:NO error:NULL];
+    return [self unarchivedSubstitute:data];
+}
+
+- (id) unarchivedSubstitute:(NSData *)data
+{
+    NSKeyedUnarchiver *unarchiver = [[[NSKeyedUnarchiver alloc] initForReadingFromData:data error:NULL] autorelease];
+    unarchiver.requiresSecureCoding = NO;
+    [unarchiver setClass:NSClassFromString(@"Action_Substitute") forClassName:@"UnsetSubstituteArchive"];
+    id result = [unarchiver decodeObjectForKey:NSKeyedArchiveRootObjectKey];
+    [unarchiver finishDecoding];
+    return result;
+}
+
+- (NSString *) lineAfterSubstitute:(BaseAction *)action
+{
+    AtlantisState *state = [self stateForWorld:[self world] line:@"Bob waves\n" cause:@"line"];
+    XCTAssertTrue([[self patternCondition:@"^(\\w+) waves" type:RDPatternRegexp] isTrueForState:state]);
+    XCTAssertNoThrow([action executeForState:state]);
+    return [[state stringData] string];
+}
+
+- (void) endEditing:(NSTextField *)field of:(id)action
+{
+    [action controlTextDidEndEditing:[NSNotification notificationWithName:NSControlTextDidEndEditingNotification object:field]];
+}
+
+- (void) testNewSubstituteDefaultsToAnEmptyReplacement
+{
+    for (NSNumber *fromEditor in @[ @YES, @NO ]) {
+        id action = [self newObjectOfClass:@"Action_Substitute" fromEditor:[fromEditor boolValue]];
+        [action setValue:@1 forKey:@"rdRegister"];
+        XCTAssertEqualObjects([self lineAfterSubstitute:action], @" waves\n");
+        XCTAssertEqualObjects([self lineAfterSubstitute:[self roundTrip:action]], @" waves\n");
+    }
+}
+
+- (void) testSavedSubstituteWithoutReplacementWarnsAndKeepsTheLine
+{
+    EventSystemTestWorld *world = [self world];
+    id action = [self savedSubstituteWithoutReplacement];
+    world.statusMessages = [NSMutableArray array];
+    XCTAssertEqualObjects([self lineAfterSubstitute:action], @"Bob waves\n");
+    XCTAssertEqualObjects([self lineAfterSubstitute:action], @"Bob waves\n");
+    XCTAssertEqual([world.statusMessages count], (NSUInteger)1, @"%@", world.statusMessages);
+    world.statusMessages = nil;
+
+    // Viewing it, leaving the untouched field, and saving keep it unset.
+    [action actionConfigurationView];
+    [self endEditing:[action valueForKey:@"rdSubstitutionField"] of:action];
+    XCTAssertEqualObjects([self lineAfterSubstitute:action], @"Bob waves\n");
+    XCTAssertEqualObjects([self lineAfterSubstitute:[self roundTrip:action]], @"Bob waves\n");
+}
+
+- (void) testSubstituteEditorExplainsABlankReplacement
+{
+    NSString *deletes = @"An empty string will delete the text.";
+    NSString *unset = @"No replacement is set, so this action does nothing.";
+    NSNotification *(^changed)(NSTextField *) = ^NSNotification *(NSTextField *field) {
+        return [NSNotification notificationWithName:NSControlTextDidChangeNotification object:field];
+    };
+
+    id action = [self newObjectOfClass:@"Action_Substitute" fromEditor:YES];
+    NSView *view = [action actionConfigurationView];
+    NSTextField *field = [action valueForKey:@"rdSubstitutionField"];
+    NSTextField *note = [action valueForKey:@"rdReplacementNote"];
+    XCTAssertTrue([note isDescendantOf:view]);
+    XCTAssertGreaterThanOrEqual(NSMinY([note frame]), 0);
+    XCTAssertLessThanOrEqual(NSMaxY([note frame]), NSMaxY([view bounds]));
+    XCTAssertGreaterThanOrEqual(NSWidth([note frame]), [[note cell] cellSize].width);
+    for (NSView *sibling in [view subviews])
+        XCTAssertTrue(sibling == note || !NSIntersectsRect([sibling frame], [note frame]), @"%@", sibling);
+    XCTAssertFalse([note isHidden]);
+    XCTAssertEqualObjects([note stringValue], deletes);
+
+    [field setStringValue:@"x"];
+    [action controlTextDidChange:changed(field)];
+    XCTAssertTrue([note isHidden]);
+    [field setStringValue:@""];
+    [action controlTextDidChange:changed(field)];
+    XCTAssertFalse([note isHidden]);
+
+    // Typing in a saved, unset field and clearing it makes it a deletion.
+    id saved = [self savedSubstituteWithoutReplacement];
+    [saved actionConfigurationView];
+    field = [saved valueForKey:@"rdSubstitutionField"];
+    note = [saved valueForKey:@"rdReplacementNote"];
+    XCTAssertFalse([note isHidden]);
+    XCTAssertEqualObjects([note stringValue], unset);
+    XCTAssertGreaterThanOrEqual(NSWidth([note frame]), [[note cell] cellSize].width);
+    [field setStringValue:@"x"];
+    [saved controlTextDidChange:changed(field)];
+    [field setStringValue:@""];
+    [saved controlTextDidChange:changed(field)];
+    [self endEditing:field of:saved];
+    XCTAssertEqualObjects([note stringValue], deletes);
+    XCTAssertEqualObjects([self lineAfterSubstitute:saved], @" waves\n");
 }
 
 @end

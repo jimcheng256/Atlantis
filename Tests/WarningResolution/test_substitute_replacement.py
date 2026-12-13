@@ -43,6 +43,8 @@ FIXTURE = r'''
 - (BOOL)executeForState:(AtlantisState *)state;
 @end
 @implementation Probe
+- (NSString *)replacement { return _rdReplaceWith; }
+- (void)warnAboutConfiguration:(NSString *)message forState:(AtlantisState *)state { puts("warned"); }
 '''
 
 DRIVER = r'''
@@ -83,10 +85,8 @@ class SubstituteReplacementTests(unittest.TestCase):
         subprocess.run(["xcrun", "clang", "-fobjc-arc", "-framework", "Foundation",
                         str(source), "-o", str(cls.executable)], check=True)
 
-    def test_unset_replacement_raises_for_a_matching_register(self):
-        result = subprocess.run([self.executable], capture_output=True, text=True)
-        self.assertEqual(result.returncode, 1)
-        self.assertEqual(result.stderr, "NSInvalidArgumentException\n")
+    def test_unset_replacement_warns_and_keeps_the_text(self):
+        self.assertEqual(subprocess.check_output([self.executable], text=True), "warned\nold text\n")
 
     def test_explicit_empty_replacement_deletes_matched_text(self):
         self.assertEqual(subprocess.check_output([self.executable, ""], text=True), " text\n")
