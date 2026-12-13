@@ -138,10 +138,18 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
         try checkCondition("Spawn: Is Specific Spawn", fields: ["rdActualText"])
     }
 
+    /// Interval fields start with a default instead of blank, so clearing one
+    /// is a change: the interval becomes 0.
     func testTimerAndIdleIntervals() throws {
-        for title in ["Timer: Event Runs Every ...", "World: User Idle for at least ...",
-                      "Computer: System has been idle for at least ..."] {
-            try checkCondition(title, fields: ["rdActualText"])
+        for (title, interval) in [("Timer: Event Runs Every ...", 60.0),
+                                  ("World: User Idle for at least ...", 600.0),
+                                  ("Computer: System has been idle for at least ...", 600.0)] {
+            let (untouched, empty) = try pair({ try addCondition(title, in: session) }, emptying: ["rdActualText"])
+            let field: NSTextField = try control("rdActualText", of: untouched)
+            XCTAssertEqual(field.doubleValue, interval, title)
+            XCTAssertEqual((empty.value(forKey: "rdInterval") as? NSNumber)?.doubleValue, 0, title)
+            XCTAssertNotNil(evaluate(untouched, "\(title), untouched"))
+            XCTAssertNotNil(evaluate(empty, "\(title), typed empty"))
         }
     }
 
@@ -245,7 +253,6 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
 
     func testNewSpeakActionHasASpeechSynthesizer() throws {
         let action = try addAction("Speech: Speak a given string", in: session)
-        XCTExpectFailure("#12: created in the editor, it skips -init, which creates the synthesizer")
         XCTAssertNotNil(action.value(forKey: "rdSpeaker"), "a new speech action can speak before the world is reloaded")
     }
 

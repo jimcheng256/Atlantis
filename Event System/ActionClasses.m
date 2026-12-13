@@ -81,7 +81,7 @@ NSInteger actionSort(id obj1, id obj2, void *context)
         
     Class aClass = (Class)[_rdClasses objectAtIndex:index];
     if (aClass) {
-        result = (BaseAction *)class_createInstance(aClass,0);
+        result = [[[aClass alloc] init] autorelease];
     }
     
     return result;

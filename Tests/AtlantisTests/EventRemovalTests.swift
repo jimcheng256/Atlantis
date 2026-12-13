@@ -227,7 +227,7 @@ final class EventRemovalTests: XCTestCase {
     }
 
     @MainActor
-    func testNewComplexConditionDisplaysChildWithoutStoringIt() throws {
+    func testNewComplexConditionStoresTheChildItDisplays() throws {
         let collection = ToolbarCollection()
         let pane = ToolbarEventPreferences(collection: collection, save: {})
         defer { withExtendedLifetime(pane) {} }
@@ -245,14 +245,53 @@ final class EventRemovalTests: XCTestCase {
 
         let childPick = NSMenuItem()
         childPick.representedObject = try XCTUnwrap(NSClassFromString("Condition_ViewActive") as? BaseCondition.Type)
-        for (condition, storesChild) in [(fromMenu, false), (complexType.init(), true)] {
+        for condition in [fromMenu, complexType.init()] {
             XCTAssertNotNil(condition.conditionConfigurationView())
             condition.perform(NSSelectorFromString("addCondition:"), with: childPick)
             let chain = try XCTUnwrap(condition.value(forKey: "rdConditionsChain") as? RDChainedListView)
             XCTAssertNotNil(chain.item(atPosition: 0), "Both editors display the added child")
             let children = condition.value(forKey: "rdConditions") as? [BaseCondition]
-            XCTAssertEqual(children?.count ?? 0, storesChild ? 1 : 0)
+            XCTAssertEqual(children?.count, 1)
+
+            condition.perform(NSSelectorFromString("addCondition:"), with: nil)
+            XCTAssertEqual((condition.value(forKey: "rdConditions") as? [BaseCondition])?.count, 1)
         }
+    }
+
+    /// The event owns what the add menus create, so removing it frees it.
+    @MainActor
+    func testConditionsAndActionsFromTheAddMenusAreReleased() throws {
+        weak var condition: BaseCondition?
+        weak var action: BaseAction?
+        try autoreleasepool {
+            let collection = ToolbarCollection()
+            let pane = ToolbarEventPreferences(collection: collection, save: {})
+            let view = try XCTUnwrap(pane.preferencePaneView())
+            let editor = try XCTUnwrap(testPreferenceTable(in: view)?.dataSource as? EventEditor)
+            let window = testHostWindow(for: view)
+            defer {
+                window.contentView = nil
+                window.close()
+            }
+            editor.addEvent(nil)
+            let event = try XCTUnwrap(collection.events()?.first as? EventDataProtocol)
+            let pick = NSMenuItem()
+            pick.representedObject = try XCTUnwrap(NSClassFromString("Condition_HasWorld") as? BaseCondition.Type)
+            editor.addCondition(pick)
+            pick.representedObject = try XCTUnwrap(NSClassFromString("Action_Beep") as? BaseAction.Type)
+            editor.addAction(pick)
+            condition = event.eventConditions()?.first as? BaseCondition
+            action = event.eventActions()?.first as? BaseAction
+            XCTAssertNotNil(condition)
+            XCTAssertNotNil(action)
+            event.eventRemoveCondition(condition)
+            event.eventRemoveAction(action)
+            editor.updateDataRepresentation()
+            editor.perform(NSSelectorFromString("tableViewSelectionDidChange:"), with: nil)
+            withExtendedLifetime(pane) {}
+        }
+        XCTAssertNil(condition)
+        XCTAssertNil(action)
     }
 
     @MainActor

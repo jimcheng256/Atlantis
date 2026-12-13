@@ -74,8 +74,7 @@ frontmost.
 
 **Computer: System has been idle for at least ...** True when the
 system's input idle time is at least the interval, in seconds. Its
-`-init` default is 600 seconds, but conditions created in the editor
-start at 0 ([#12](https://github.com/jimcheng256/Atlantis/issues/12)).
+default is 600 seconds.
 
 **State: Has an Active World.** True when the event has a world.
 
@@ -88,10 +87,6 @@ isn't temporary. Quick-connect (`/qc`) worlds are temporary.
 or **any** (OR). Unlike an event's own list, a group short-circuits: AND
 stops at the first false and OR stops at the first true. An empty group
 is true with **all** and false with **any**.
-
-A group created in the editor has no list, so sub-conditions added to it
-are discarded until the event is saved and reloaded. The hosted probe
-confirmed this ([#12](https://github.com/jimcheng256/Atlantis/issues/12)).
 
 **Logic: Negated Condition.** True when its child condition is false.
 `-init` picks the first condition type as the child. Created in the
@@ -136,9 +131,8 @@ starts out true. The condition relies on the last-run time that
 - The timer ticks once a second, and only for connected worlds.
 - The condition is true for any kind of event once the interval has
   passed, including lines. Combine it with other conditions carefully.
-- `-init` defaults to 60 seconds, but editor-created timers start at 0,
-  which makes the event run on every event it sees
-  ([#12](https://github.com/jimcheng256/Atlantis/issues/12)).
+- The default is 60 seconds. With 0, the event runs on every event it
+  sees.
 
 ## Variables
 
@@ -165,8 +159,7 @@ and nothing has been sent or received for at least the interval, in
 seconds. Despite its name, incoming text and connecting both reset it.
 It can fire as the world connects, before the connection is recorded
 and the idle time reset ([#96](https://github.com/jimcheng256/Atlantis/issues/96)).
-Its `-init` default is 600 seconds, and editor-created conditions start
-at 0 ([#12](https://github.com/jimcheng256/Atlantis/issues/12)).
+Its default is 600 seconds.
 
 **World: World is a MUSH.** True when the world's codebase is
 TinyMU\* or unset.

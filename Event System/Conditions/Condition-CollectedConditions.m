@@ -168,8 +168,10 @@
     
     if ([sender isKindOfClass:[NSMenuItem class]]) {
         Class aClass = [(NSMenuItem*)sender representedObject];            
-        condition = (BaseCondition *)class_createInstance(aClass,0);
+        condition = [[[aClass alloc] init] autorelease];
     }        
+    if (!condition)
+        return;
     
     [_rdConditions addObject:condition];
     

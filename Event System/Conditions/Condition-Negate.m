@@ -111,7 +111,7 @@
         
     Class newClass = [conditionClasses objectAtIndex:(NSUInteger)index];
     if (newClass && ![_rdChildCondition isKindOfClass:newClass]) {    
-        newCondition = [(BaseCondition *)class_createInstance(newClass, 0) init];
+        newCondition = [[newClass alloc] init];
     }
     
     if (newCondition) {

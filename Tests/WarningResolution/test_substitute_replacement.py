@@ -43,7 +43,6 @@ FIXTURE = r'''
 - (BOOL)executeForState:(AtlantisState *)state;
 @end
 @implementation Probe
-- (NSString *)replacement { return _rdReplaceWith; }
 - (void)warnAboutConfiguration:(NSString *)message forState:(AtlantisState *)state { puts("warned"); }
 '''
 

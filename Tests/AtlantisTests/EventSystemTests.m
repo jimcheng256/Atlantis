@@ -4,7 +4,6 @@
 // list as known issues; update them together with the docs when fixing it.
 
 #import <XCTest/XCTest.h>
-#import <objc/runtime.h>
 #import "RDAtlantisMainController.h"
 #import "RDAtlantisWorldInstance.h"
 #import "RDAtlantisWorldPreferences.h"
@@ -78,18 +77,16 @@
     return state;
 }
 
-- (id) newObjectOfClass:(NSString *)name fromEditor:(BOOL)fromEditor
+- (id) newObjectOfClass:(NSString *)name
 {
     Class cls = NSClassFromString(name);
     XCTAssertNotNil(cls, @"%@ is missing", name);
-    // The editors create conditions and actions with class_createInstance,
-    // which skips -init (#12).
-    return fromEditor ? [class_createInstance(cls, 0) autorelease] : [[[cls alloc] init] autorelease];
+    return [[[cls alloc] init] autorelease];
 }
 
 - (BaseCondition *) patternCondition:(NSString *)pattern type:(int)type
 {
-    BaseCondition *condition = [self newObjectOfClass:@"Condition_StringMatch" fromEditor:NO];
+    BaseCondition *condition = [self newObjectOfClass:@"Condition_StringMatch"];
     [condition setValue:[RDStringPattern patternWithString:pattern type:type] forKey:@"rdPattern"];
     return condition;
 }
@@ -121,15 +118,25 @@
 
 #pragma mark Registration and configuration
 
-- (void) testEditorCreatedClassesLoadConfigurationAndArchive
+- (void) testRegisteredClassesLoadConfigurationAndArchive
 {
-    NSArray *conditions = [[[RDAtlantisMainController controller] eventConditions] conditions];
-    NSArray *actions = [self registeredActionClasses];
-    XCTAssertEqual([conditions count], (NSUInteger)24);
-    XCTAssertEqual([actions count], (NSUInteger)54);
+    ConditionClasses *conditions = [[RDAtlantisMainController controller] eventConditions];
+    ActionClasses *actions = [[RDAtlantisMainController controller] eventActions];
+    NSArray *conditionClasses = [conditions conditions];
+    NSArray *actionClasses = [self registeredActionClasses];
+    XCTAssertEqual([conditionClasses count], (NSUInteger)24);
+    XCTAssertEqual([actionClasses count], (NSUInteger)54);
 
-    for (Class cls in [conditions arrayByAddingObjectsFromArray:actions]) {
-        id object = [class_createInstance(cls, 0) autorelease];
+    NSMutableArray *objects = [NSMutableArray array];
+    for (unsigned index = 0; index < [conditionClasses count]; index++)
+        [objects addObject:[conditions instanceOfClassAtIndex:index]];
+    for (unsigned index = 0; index < [actionClasses count]; index++)
+        [objects addObject:[actions instanceOfClassAtIndex:index]];
+    NSArray *classes = [conditionClasses arrayByAddingObjectsFromArray:actionClasses];
+    for (NSUInteger index = 0; index < [classes count]; index++) {
+        Class cls = [classes objectAtIndex:index];
+        id object = [objects objectAtIndex:index];
+        XCTAssertEqualObjects([object class], cls);
         BOOL isCondition = [object isKindOfClass:[BaseCondition class]];
         XCTAssertNoThrow(isCondition ? [object conditionConfigurationView] : [object actionConfigurationView], @"%@", cls);
         id restored = nil;
@@ -138,56 +145,57 @@
     }
 }
 
-- (void) testEditorCreatedObjectsLoseInitDefaults
+- (void) testRegistriesKeepInitDefaults
 {
-    // #12: these values differ between -init and the editor's creation path.
-    XCTAssertEqualObjects([[self newObjectOfClass:@"Condition_Timer" fromEditor:NO] valueForKey:@"rdInterval"], @60);
-    XCTAssertEqualObjects([[self newObjectOfClass:@"Condition_Timer" fromEditor:YES] valueForKey:@"rdInterval"], @0);
-    for (NSString *name in @[@"Condition_WorldIdle", @"Condition_ComputerIdle"]) {
-        XCTAssertEqualObjects([[self newObjectOfClass:name fromEditor:NO] valueForKey:@"rdInterval"], @600, @"%@", name);
-        XCTAssertEqualObjects([[self newObjectOfClass:name fromEditor:YES] valueForKey:@"rdInterval"], @0, @"%@", name);
-    }
-    XCTAssertEqualObjects([[self newObjectOfClass:@"Action_TextSpawn" fromEditor:NO] valueForKey:@"rdCopyText"], @YES);
-    XCTAssertEqualObjects([[self newObjectOfClass:@"Action_TextSpawn" fromEditor:YES] valueForKey:@"rdCopyText"], @NO);
-    XCTAssertEqualObjects([[self newObjectOfClass:@"Action_OpenLog" fromEditor:NO] valueForKey:@"rdLogType"], @"Text");
-    XCTAssertNil([[self newObjectOfClass:@"Action_OpenLog" fromEditor:YES] valueForKey:@"rdLogType"]);
-    XCTAssertNotNil([[self newObjectOfClass:@"Condition_Negate" fromEditor:NO] valueForKey:@"rdChildCondition"]);
-    XCTAssertNil([[self newObjectOfClass:@"Condition_Negate" fromEditor:YES] valueForKey:@"rdChildCondition"]);
-    XCTAssertNotNil([[self newObjectOfClass:@"Condition_CollectedConditions" fromEditor:NO] valueForKey:@"rdConditions"]);
-    XCTAssertNil([[self newObjectOfClass:@"Condition_CollectedConditions" fromEditor:YES] valueForKey:@"rdConditions"]);
+    // #12: the registries used to skip -init.
+    ConditionClasses *conditions = [[RDAtlantisMainController controller] eventConditions];
+    ActionClasses *actions = [[RDAtlantisMainController controller] eventActions];
+    id (^create)(NSString *) = ^id(NSString *name) {
+        Class cls = NSClassFromString(name);
+        NSUInteger index = [[conditions conditions] indexOfObject:cls];
+        if (index != NSNotFound)
+            return [conditions instanceOfClassAtIndex:(unsigned)index];
+        return [actions instanceOfClassAtIndex:(unsigned)[[self registeredActionClasses] indexOfObject:cls]];
+    };
+    XCTAssertEqualObjects([create(@"Condition_Timer") valueForKey:@"rdInterval"], @60);
+    XCTAssertEqualObjects([create(@"Condition_WorldIdle") valueForKey:@"rdInterval"], @600);
+    XCTAssertEqualObjects([create(@"Condition_ComputerIdle") valueForKey:@"rdInterval"], @600);
+    XCTAssertNotNil([create(@"Condition_Negate") valueForKey:@"rdChildCondition"]);
+    XCTAssertNotNil([create(@"Condition_CollectedConditions") valueForKey:@"rdConditions"]);
+    XCTAssertEqualObjects([create(@"Action_TextSpawn") valueForKey:@"rdCopyText"], @YES);
+    XCTAssertEqualObjects([create(@"Action_OpenLog") valueForKey:@"rdLogType"], @"Text");
+    XCTAssertEqualObjects([create(@"Action_PerlEval") valueForKey:@"rdLanguage"], @"JavaScript");
+    XCTAssertNotNil([create(@"Action_TextSpeak") valueForKey:@"rdSpeaker"]);
 }
 
-- (void) testConfigurationViewsRestoreSomeDefaults
+- (void) testSavedZeroIntervalsStayZero
+{
+    // A saved zero may be deliberate, so fixing #12 doesn't change it.
+    for (NSString *name in @[@"Condition_Timer", @"Condition_WorldIdle", @"Condition_ComputerIdle"]) {
+        id condition = [self newObjectOfClass:name];
+        [condition setValue:@0 forKey:@"rdInterval"];
+        XCTAssertEqualObjects([[self roundTrip:condition] valueForKey:@"rdInterval"], @0, @"%@", name);
+    }
+}
+
+- (void) testConfigurationViewsSetTheDefaultTarget
 {
     for (NSString *name in @[@"Action_ClearSpawn", @"Action_StatusSend"]) {
-        BaseAction *action = [self newObjectOfClass:name fromEditor:YES];
+        BaseAction *action = [self newObjectOfClass:name];
         [action actionConfigurationView];
         XCTAssertEqualObjects([action valueForKey:@"rdTarget"], @"%{event.spawn}", @"%@", name);
     }
-    BaseAction *script = [self newObjectOfClass:@"Action_PerlEval" fromEditor:YES];
-    [script actionConfigurationView];
-    XCTAssertEqualObjects([script valueForKey:@"rdLanguage"], @"Perl");
 }
 
-- (void) testEditorCreatedComplexConditionDiscardsChildrenUntilReloaded
+- (void) testComplexConditionKeepsAddedChildren
 {
-    for (NSNumber *fromEditor in @[@NO, @YES]) {
-        id group = [self newObjectOfClass:@"Condition_CollectedConditions" fromEditor:[fromEditor boolValue]];
-        [group conditionConfigurationView];
-        [group newConditionPicked:[self newObjectOfClass:@"Condition_HasWorld" fromEditor:NO] context:NULL];
-        NSUInteger added = [[group valueForKey:@"rdConditions"] count];
-        id restored = [self roundTrip:group];
-        [restored newConditionPicked:[self newObjectOfClass:@"Condition_HasWorld" fromEditor:NO] context:NULL];
-        NSUInteger afterReload = [[restored valueForKey:@"rdConditions"] count];
-        if ([fromEditor boolValue]) {
-            XCTAssertEqual(added, (NSUInteger)0);
-            XCTAssertEqual(afterReload, (NSUInteger)1);
-        }
-        else {
-            XCTAssertEqual(added, (NSUInteger)1);
-            XCTAssertEqual(afterReload, (NSUInteger)2);
-        }
-    }
+    id group = [self newObjectOfClass:@"Condition_CollectedConditions"];
+    [group conditionConfigurationView];
+    [group newConditionPicked:[self newObjectOfClass:@"Condition_HasWorld"] context:NULL];
+    XCTAssertEqual([[group valueForKey:@"rdConditions"] count], (NSUInteger)1);
+    id restored = [self roundTrip:group];
+    [restored newConditionPicked:[self newObjectOfClass:@"Condition_HasWorld"] context:NULL];
+    XCTAssertEqual([[restored valueForKey:@"rdConditions"] count], (NSUInteger)2);
 }
 
 #pragma mark Patterns
@@ -257,17 +265,19 @@
 - (void) testTimerUsesLastRunTimeForAnyCause
 {
     RDAtlantisWorldInstance *world = [self world];
-    for (NSNumber *fromEditor in @[@NO, @YES]) {
-        BaseCondition *timer = [self newObjectOfClass:@"Condition_Timer" fromEditor:[fromEditor boolValue]];
+    for (NSNumber *interval in @[@60, @0]) {
+        BaseCondition *timer = [self newObjectOfClass:@"Condition_Timer"];
+        [timer setValue:interval forKey:@"rdInterval"];
         WorldEvent *event = [[[WorldEvent alloc] init] autorelease];
         [event eventSetEnabled:YES];
         [event eventAddCondition:timer];
 
         XCTAssertTrue([event shouldExecute:[self stateForWorld:world line:nil cause:@"timer"]]);
         [event executeForState:[self stateForWorld:world line:nil cause:@"timer"]];
-        // An editor-created timer has a zero interval (#12), so it stays true.
-        XCTAssertEqual([event shouldExecute:[self stateForWorld:world line:nil cause:@"timer"]], [fromEditor boolValue]);
-        XCTAssertEqual([event shouldExecute:[self stateForWorld:world line:@"x\n" cause:@"line"]], [fromEditor boolValue]);
+        // A zero interval has always passed, so the timer stays true.
+        BOOL repeats = [interval isEqual:@0];
+        XCTAssertEqual([event shouldExecute:[self stateForWorld:world line:nil cause:@"timer"]], repeats);
+        XCTAssertEqual([event shouldExecute:[self stateForWorld:world line:@"x\n" cause:@"line"]], repeats);
         // Outside a WorldEvent there's no last-run time, so it's false.
         XCTAssertFalse([timer isTrueForState:[self stateForWorld:world line:nil cause:@"timer"]]);
     }
@@ -276,19 +286,14 @@
 - (void) testLogicConditions
 {
     AtlantisState *state = [self stateForWorld:[self world] line:@"x\n" cause:@"line"];
-    BaseCondition *negate = [self newObjectOfClass:@"Condition_Negate" fromEditor:NO];
+    BaseCondition *negate = [self newObjectOfClass:@"Condition_Negate"];
     BaseCondition *child = [negate valueForKey:@"rdChildCondition"];
     XCTAssertEqual([negate isTrueForState:state], (BOOL)![child isTrueForState:state]);
-    XCTAssertTrue([[self newObjectOfClass:@"Condition_Negate" fromEditor:YES] isTrueForState:state]);
 
-    BaseCondition *group = [self newObjectOfClass:@"Condition_CollectedConditions" fromEditor:NO];
+    BaseCondition *group = [self newObjectOfClass:@"Condition_CollectedConditions"];
     XCTAssertFalse([group isTrueForState:state]);
     [group setValue:@YES forKey:@"rdConditionsAnded"];
     XCTAssertTrue([group isTrueForState:state]);
-
-    BaseCondition *editorGroup = [self newObjectOfClass:@"Condition_CollectedConditions" fromEditor:YES];
-    [editorGroup setValue:@YES forKey:@"rdConditionsAnded"];
-    XCTAssertFalse([editorGroup isTrueForState:state]);
 }
 
 #pragma mark Variables
@@ -297,7 +302,7 @@
 {
     AtlantisState *state = [self stateForWorld:[self world] line:@"x\n" cause:@"line"];
     BaseCondition *(^matcher)(NSString *) = ^BaseCondition *(NSString *name) {
-        BaseCondition *condition = [self newObjectOfClass:@"Condition_VariableMatch" fromEditor:NO];
+        BaseCondition *condition = [self newObjectOfClass:@"Condition_VariableMatch"];
         [condition setValue:name forKey:@"rdVariableName"];
         [condition setValue:[RDStringPattern patternWithString:@"Event" type:RDPatternBeginsWith] forKey:@"rdPattern"];
         return condition;
@@ -377,7 +382,7 @@
     NSString *global = [@"eventTestGlobal" stringByAppendingString:tag];
     NSString *perWorld = [@"eventTestWorld" stringByAppendingString:tag];
     BaseAction *(^set)(int, NSString *, NSString *) = ^BaseAction *(int scope, NSString *name, NSString *value) {
-        BaseAction *action = [self newObjectOfClass:@"Action_SetTempVar" fromEditor:NO];
+        BaseAction *action = [self newObjectOfClass:@"Action_SetTempVar"];
         [action setValue:name forKey:@"rdVariableName"];
         [action setValue:value forKey:@"rdVariableValue"];
         [action setValue:@(scope) forKey:@"rdVariableType"];
@@ -407,7 +412,7 @@
     RDAtlantisMainController *controller = [RDAtlantisMainController controller];
     NSString *tag = [@"blank" stringByAppendingString:[[NSUUID UUID] UUIDString]];
     BaseAction *(^set)(int, NSString *, NSString *) = ^BaseAction *(int scope, NSString *name, NSString *value) {
-        BaseAction *action = [self newObjectOfClass:@"Action_SetTempVar" fromEditor:YES];
+        BaseAction *action = [self newObjectOfClass:@"Action_SetTempVar"];
         [action setValue:name forKey:@"rdVariableName"];
         [action setValue:value forKey:@"rdVariableValue"];
         [action setValue:@(scope) forKey:@"rdVariableType"];
@@ -485,12 +490,10 @@
 
 - (void) testNewSubstituteDefaultsToAnEmptyReplacement
 {
-    for (NSNumber *fromEditor in @[ @YES, @NO ]) {
-        id action = [self newObjectOfClass:@"Action_Substitute" fromEditor:[fromEditor boolValue]];
-        [action setValue:@1 forKey:@"rdRegister"];
-        XCTAssertEqualObjects([self lineAfterSubstitute:action], @" waves\n");
-        XCTAssertEqualObjects([self lineAfterSubstitute:[self roundTrip:action]], @" waves\n");
-    }
+    id action = [self newObjectOfClass:@"Action_Substitute"];
+    [action setValue:@1 forKey:@"rdRegister"];
+    XCTAssertEqualObjects([self lineAfterSubstitute:action], @" waves\n");
+    XCTAssertEqualObjects([self lineAfterSubstitute:[self roundTrip:action]], @" waves\n");
 }
 
 - (void) testSavedSubstituteWithoutReplacementWarnsAndKeepsTheLine
@@ -518,7 +521,7 @@
         return [NSNotification notificationWithName:NSControlTextDidChangeNotification object:field];
     };
 
-    id action = [self newObjectOfClass:@"Action_Substitute" fromEditor:YES];
+    id action = [self newObjectOfClass:@"Action_Substitute"];
     NSView *view = [action actionConfigurationView];
     NSTextField *field = [action valueForKey:@"rdSubstitutionField"];
     NSTextField *note = [action valueForKey:@"rdReplacementNote"];

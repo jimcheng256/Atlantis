@@ -333,7 +333,6 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         let action = try addAction("Text: Copy or Move to Spawn", in: session)
         let button: NSPopUpButton = try control("rdCopyTextButton", of: action)
 
-        XCTExpectFailure("#12: actions created in the editor skip -init and default to Move")
         XCTAssertEqual(button.titleOfSelectedItem, "Copy")
         XCTAssertEqual((action.value(forKey: "rdCopyText") as? NSNumber)?.boolValue, true)
     }
@@ -537,7 +536,6 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         send("logged line")
         try await barrier()
 
-        XCTExpectFailure("#12: actions created in the editor have no log type, so nothing opens")
         XCTAssertEqual(world.logfiles()?.count, 1)
         XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
     }
@@ -667,9 +665,7 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         send("script please")
         try await barrier()
 
-        // Perl and Lua are listed but their engines are stubs, and a new
-        // action defaults to Perl, so it silently does nothing.
-        XCTExpectFailure("#95: new script actions default to Perl, which doesn't run")
+        // Perl and Lua are listed too, but their engines are stubs (#95).
         XCTAssertEqual(popup.titleOfSelectedItem, "JavaScript", "languages offered: \(popup.itemTitles)")
         XCTAssertEqual(temporaryVariable("\(testID)script"), "ran")
     }

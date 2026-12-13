@@ -119,8 +119,7 @@ with no replacement leaves the line alone and
 *expanded* path. **Copy** keeps it in its original spawn too, and
 **Move** doesn't. Several of these actions add several spawns, but one
 copy-or-move flag covers them all, so the last action's choice applies.
-The `-init` default is **Copy**, but actions created in the editor default
-to **Move** ([#12](https://github.com/jimcheng256/Atlantis/issues/12)).
+The default is **Copy**.
 With no destination set, the action routes nothing and shows an
 explanation, at most once per launch.
 
@@ -212,8 +211,6 @@ These act on the event spawn's input field.
 spawn; that path isn't expanded. **Log scrollback** first writes existing
 scrollback: from every spawn in the world, merged by time, or, with a
 spawn set, from the *event's* spawn rather than the configured one.
-Actions created in the editor have no log type
-([#12](https://github.com/jimcheng256/Atlantis/issues/12)).
 
 **Log: Close All Logs in World.** Closes the event world's logs without
 asking.
@@ -228,8 +225,8 @@ chosen language, with the event state available as `AtlantisState`.
 Expansion inserts values into the source without escaping, so server text
 in a variable can run as code
 ([#24](https://github.com/jimcheng256/Atlantis/issues/24)). Pass values
-through `AtlantisState` instead. New actions created in the editor
-default to Perl.
+through `AtlantisState` instead. New actions default to
+JavaScript, unless it is turned off in Preferences.
 
 **Script: Set variable.** Sets a variable to an *expanded* value in one
 of three scopes:
@@ -294,14 +291,9 @@ Open those windows for the event's world. **Open Upload Panel** returns
   spawn ([#94](https://github.com/jimcheng256/Atlantis/issues/94)).
 - **Send Text's split checkbox isn't connected**: it always shows
   checked and doesn't change the action ([#93](https://github.com/jimcheng256/Atlantis/issues/93)).
-- **New script actions default to Perl**, whose engine is a stub, so they
-  do nothing until JavaScript is chosen ([#95](https://github.com/jimcheng256/Atlantis/issues/95)).
+- **Perl and Lua are offered for script actions**, but their engines are
+  stubs, so those scripts do nothing ([#95](https://github.com/jimcheng256/Atlantis/issues/95)).
 - **Untouched and typed-empty fields differ** in Send Text, Display Status
   Text, Open Specific Logfile and Copy or Move to Spawn ([#97](https://github.com/jimcheng256/Atlantis/issues/97)).
-- **Defaults are lost for actions created in the editor**
-  ([#12](https://github.com/jimcheng256/Atlantis/issues/12)), as listed in
-  [Event system](EventSystem.md#creating-conditions-and-actions). That
-  includes the speech synthesizer, so a new **Speech: Speak a given
-  string** action is silent until its world is reloaded.
 
 `WorldEventActionTests` and `WorldEventEmptyFieldTests` record these.
