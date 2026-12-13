@@ -13,12 +13,15 @@
 
 @implementation Action_TextSpawn {
     NSArray *_configurationNibObjects;
+    BOOL _destinationEdited;
 }
 
 - (id) init
 {
     self = [super init];
     if (self) {
+        // With no destination the action does nothing. An empty one is the
+        // main spawn, so a half-configured Move mustn't start with that (#97).
         _rdSpawnPath = nil;
         _rdCopyText = YES;
     }
@@ -88,27 +91,14 @@
 
     NSString *expandPath = [_rdSpawnPath expandWithDataIn:[state data]];
     if (!expandPath) {
-        static dispatch_once_t missingDestinationAlert;
-        dispatch_once(&missingDestinationAlert, ^{
-            NSWindow *window = [[[state spawn] view] window];
-            dispatch_async(dispatch_get_main_queue(), ^{
-                NSAlert *alert = [[NSAlert alloc] init];
-                [alert setMessageText:NSLocalizedString(@"No destination spawn configured", nil)];
-                [alert setInformativeText:NSLocalizedString(@"The Copy or Move to Spawn action could not route the line. Edit the action in the event editor to choose a destination.", nil)];
-                [alert addButtonWithTitle:NSLocalizedString(@"OK", nil)];
-                NSWindow *parent = window ?: [NSApp keyWindow];
-                if (parent)
-                    [alert beginSheetModalForWindow:parent completionHandler:nil];
-                else
-                    [alert runModal];
-                [alert release];
-            });
-        });
+        [self warnAboutConfiguration:@"Copy or Move to Spawn skipped: the action has no destination. Edit it in the event editor to set one." forState:state];
         return NO;
     }
     
     attrs = [[state stringData] attributesAtIndex:0 effectiveRange:&effRange];
     tempArray = [attrs objectForKey:@"RDExtraSpawns"];
+    // Changing the line can release attrs, so read everything from it first.
+    NSArray *copies = [([attrs objectForKey:@"RDCopiedSpawns"] ?: @[]) arrayByAddingObject:expandPath];
     
     if (tempArray) {
         workArray = [tempArray mutableCopy];
@@ -123,6 +113,11 @@
     effRange = NSMakeRange(0,stringLen);
     
     [[state stringData] addAttribute:@"RDExtraSpawns" value:[NSArray arrayWithArray:workArray] range:effRange];
+    if (_rdCopyText) {
+        // The line's own spawn isn't known until its spawn patterns run, so
+        // the world skips a copy that turns out to go there (#97).
+        [[state stringData] addAttribute:@"RDCopiedSpawns" value:copies range:effRange];
+    }
     [[state stringData] addAttribute:@"RDExtraSpawnMove" value:[NSNumber numberWithBool:!_rdCopyText] range:effRange];
 
     [workArray release];
@@ -131,6 +126,15 @@
 }
 
 #pragma mark Configuration Glue
+
+- (void) updateDestinationNote
+{
+    BOOL unset = !_rdSpawnPath && !_destinationEdited;
+    [_rdDestinationNote setStringValue:unset
+        ? NSLocalizedString(@"No destination is set, so this action does nothing.", nil)
+        : NSLocalizedString(@"An empty destination is the world's main spawn.", nil)];
+    [_rdDestinationNote setHidden:[[_rdSpawnPathField stringValue] length] > 0];
+}
 
 - (NSView *) actionConfigurationView
 {
@@ -153,13 +157,29 @@
     else
         [_rdCopyTextButton selectItemAtIndex:1];
     
+    _destinationEdited = NO;
+    [self updateDestinationNote];
+
     return _rdInternalConfigurationView;
+}
+
+- (void) controlTextDidChange:(NSNotification *) notification
+{
+    _destinationEdited = YES;
+    [self updateDestinationNote];
 }
 
 - (void) controlTextDidEndEditing:(NSNotification *) notification
 {
-    [_rdSpawnPath release];
-    _rdSpawnPath = [[_rdSpawnPathField stringValue] retain];
+    // AppKit ends editing when the user only tabs through the field.
+    // That mustn't turn an unset destination into the main spawn.
+    NSString *path = [_rdSpawnPathField stringValue];
+    if (_destinationEdited || _rdSpawnPath || [path length]) {
+        [_rdSpawnPath release];
+        _rdSpawnPath = [path copy];
+    }
+    _destinationEdited = NO;
+    [self updateDestinationNote];
 }
 
 - (void) copyMoveChanged:(id) sender

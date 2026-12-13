@@ -623,4 +623,89 @@
     world.statusMessages = nil;
 }
 
+/// Types in `field` the way AppKit reports it: a change, then the end of editing.
+- (void) type:(NSString *)text in:(NSTextField *)field of:(id)action
+{
+    [field setStringValue:text];
+    [action controlTextDidChange:[NSNotification notificationWithName:NSControlTextDidChangeNotification object:field]];
+    [self endEditing:field of:action];
+}
+
+- (void) checkNote:(NSTextField *)note in:(NSView *)view says:(NSString *)text
+{
+    XCTAssertTrue([note isDescendantOf:view]);
+    XCTAssertFalse([note isHidden]);
+    XCTAssertEqualObjects([note stringValue], text);
+    XCTAssertTrue(NSContainsRect([view bounds], NSMakeRect(0, NSMinY([note frame]), 1, NSHeight([note frame]))));
+    XCTAssertGreaterThanOrEqual(NSWidth([note frame]), [[note cell] cellSize].width);
+    for (NSView *sibling in [view subviews])
+        XCTAssertTrue(sibling == note || !NSIntersectsRect([sibling frame], [note frame]), @"%@", sibling);
+}
+
+- (void) testSendTextKeepsUnsetAndBlankTextApart
+{
+    NSString *blankNote = @"With no text, this sends a blank line.";
+    id action = [self newObjectOfClass:@"Action_WorldSend"];
+    XCTAssertEqualObjects([action valueForKey:@"rdString"], @"");
+    NSView *view = [action actionConfigurationView];
+    NSTextField *field = [action valueForKey:@"rdActualText"];
+    NSTextField *note = [action valueForKey:@"rdBlankTextNote"];
+    [self checkNote:note in:view says:blankNote];
+    [self type:@"look" in:field of:action];
+    XCTAssertTrue([note isHidden]);
+    XCTAssertEqualObjects([action valueForKey:@"rdString"], @"look");
+    [self type:@"" in:field of:action];
+    XCTAssertFalse([note isHidden]);
+    XCTAssertEqualObjects([[self roundTrip:action] valueForKey:@"rdString"], @"");
+
+    // An older saved action with no text sends nothing, and tabbing through
+    // the field mustn't make it start sending blank lines.
+    id saved = [self savedActionWithoutText:@"Action_WorldSend"];
+    view = [saved actionConfigurationView];
+    field = [saved valueForKey:@"rdActualText"];
+    note = [saved valueForKey:@"rdBlankTextNote"];
+    [self checkNote:note in:view says:@"No text is set, so this action sends nothing."];
+    [self endEditing:field of:saved];
+    XCTAssertNil([saved valueForKey:@"rdString"]);
+    XCTAssertNil([[self roundTrip:saved] valueForKey:@"rdString"]);
+    [self type:@"x" in:field of:saved];
+    [self type:@"" in:field of:saved];
+    XCTAssertEqualObjects([saved valueForKey:@"rdString"], @"");
+    [self checkNote:note in:view says:blankNote];
+}
+
+- (void) testCopyOrMoveToSpawnEditorKeepsUnsetAndBlankDestinationsApart
+{
+    for (id action in @[[self newObjectOfClass:@"Action_TextSpawn"], [self savedActionWithoutText:@"Action_TextSpawn"]]) {
+        NSView *view = [action actionConfigurationView];
+        NSTextField *field = [action valueForKey:@"rdSpawnPathField"];
+        NSTextField *note = [action valueForKey:@"rdDestinationNote"];
+        [self checkNote:note in:view says:@"No destination is set, so this action does nothing."];
+        [self endEditing:field of:action];
+        XCTAssertNil([action valueForKey:@"rdSpawnPath"]);
+        XCTAssertNil([[self roundTrip:action] valueForKey:@"rdSpawnPath"]);
+
+        [self type:@"Loot" in:field of:action];
+        XCTAssertTrue([note isHidden]);
+        [self type:@"" in:field of:action];
+        XCTAssertEqualObjects([action valueForKey:@"rdSpawnPath"], @"");
+        [self checkNote:note in:view says:@"An empty destination is the world's main spawn."];
+    }
+}
+
+- (void) testCopyOrMoveToSpawnWithoutADestinationWarnsOnce
+{
+    EventSystemTestWorld *world = [self world];
+    AtlantisState *state = [self stateForWorld:world line:@"a line\n" cause:@"line"];
+    for (BaseAction *action in @[[self newObjectOfClass:@"Action_TextSpawn"], [self savedActionWithoutText:@"Action_TextSpawn"]]) {
+        world.statusMessages = [NSMutableArray array];
+        [action executeForState:state];
+        [action executeForState:state];
+        XCTAssertEqual([world.statusMessages count], (NSUInteger)1, @"%@", world.statusMessages);
+        XCTAssertTrue([[world.statusMessages firstObject] containsString:@"no destination"], @"%@", world.statusMessages);
+        XCTAssertEqualObjects([[state stringData] attributesAtIndex:0 effectiveRange:NULL], @{});
+    }
+    world.statusMessages = nil;
+}
+
 @end

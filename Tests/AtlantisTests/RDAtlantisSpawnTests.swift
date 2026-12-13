@@ -689,6 +689,104 @@ final class RDAtlantisSpawnTests: XCTestCase {
         XCTAssertTrue(world.mainSpawn().controller.outputView.string.contains("ordinary line"))
     }
 
+    /// Matches every line from the world.
+    private final class EveryLineCondition: BaseCondition {
+        override func isTrue(for state: AtlantisState!) -> Bool {
+            state.extraData(forKey: "event.cause") as? String == "line"
+        }
+    }
+
+    /// Routes the line as scripts do, with ScriptBridge's setLineSpawn attributes.
+    private final class ScriptCopyAction: BaseAction {
+        override func execute(for state: AtlantisState!) -> Bool {
+            let line = state.stringData()!
+            let range = NSRange(location: 0, length: line.length)
+            line.addAttribute(NSAttributedString.Key("RDExtraSpawns"), value: [""], range: range)
+            line.addAttribute(NSAttributedString.Key("RDExtraSpawnMove"), value: false, range: range)
+            return false
+        }
+    }
+
+    /// Counts how often a line appears in the main and "Captured" spawns after
+    /// an event runs `actions` on it. Lines with "capture" go to "Captured".
+    @MainActor
+    private func countLine(_ text: String, after actions: [BaseAction]) throws -> (main: Int, captured: Int) {
+        let preferences = RDAtlantisWorldPreferences()
+        let pattern = try XCTUnwrap(RDStringPattern(string: "capture", type: Int32(RDPatternContains)))
+        let record = try XCTUnwrap(RDSpawnConfigRecord(
+            path: "Captured", forPatterns: [pattern], withExceptions: nil, weight: 1, defaultsActive: true,
+            activePatterns: nil, maxLines: 0, prefix: nil, statusBar: true))
+        preferences.setPreference(["Captured": record], forKey: "atlantis.spawns", withCharacter: nil)
+        let event = WorldEvent()
+        event.eventSetEnabled(true)
+        event.eventAddCondition(EveryLineCondition())
+        for action in actions { event.eventAddAction(action) }
+        let events = EventCollection()
+        events.addEvent(event)
+        preferences.setPreference(events, forKey: "atlantis.events", withCharacter: nil)
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil,
+                                                          withBasePath: "Spawn Copy Tests \(UUID())"))
+        defer { world.closeAndRemove() }
+        let captured = try XCTUnwrap(world.spawn(forPath: "Captured", withPreferences: record))
+
+        world.handleOutput(NSAttributedString(string: "\(text)\n"))
+
+        func count(_ spawn: RDAtlantisSpawn) -> Int {
+            spawn.controller.outputView.commit()
+            return spawn.controller.outputView.string.components(separatedBy: text).count - 1
+        }
+        return (count(world.mainSpawn()), count(captured))
+    }
+
+    @MainActor
+    private func spawnAction(_ path: String, copy: Bool) throws -> BaseAction {
+        let action = try XCTUnwrap(NSClassFromString("Action_TextSpawn") as? BaseAction.Type).init()
+        action.setValue(path, forKey: "rdSpawnPath")
+        action.setValue(copy, forKey: "rdCopyText")
+        return action
+    }
+
+    @MainActor
+    func testCopyToTheLinesOwnSpawnShowsItOnce() throws {
+        // #97: the line is already in the main spawn.
+        var counts = try countLine("ordinary line", after: [spawnAction("", copy: true)])
+        XCTAssertEqual(counts.main, 1)
+        XCTAssertEqual(counts.captured, 0)
+
+        // A pattern routes this line to Captured.
+        counts = try countLine("please capture this", after: [spawnAction("Captured", copy: true)])
+        XCTAssertEqual(counts.main, 0)
+        XCTAssertEqual(counts.captured, 1)
+    }
+
+    @MainActor
+    func testCopyAndMoveStillReachOtherSpawns() throws {
+        // Events run before spawn patterns, so this line isn't in the main spawn.
+        var counts = try countLine("please capture this", after: [spawnAction("", copy: true)])
+        XCTAssertEqual(counts.main, 1)
+        XCTAssertEqual(counts.captured, 1)
+
+        counts = try countLine("ordinary line", after: [spawnAction("Captured", copy: true)])
+        XCTAssertEqual(counts.main, 1)
+        XCTAssertEqual(counts.captured, 1)
+
+        counts = try countLine("ordinary line", after: [spawnAction("", copy: false)])
+        XCTAssertEqual(counts.main, 1, "a move to its own spawn keeps the line")
+
+        counts = try countLine("ordinary line", after: [spawnAction("Captured", copy: false)])
+        XCTAssertEqual(counts.main, 0)
+        XCTAssertEqual(counts.captured, 1)
+    }
+
+    @MainActor
+    func testScriptCopyToTheLinesOwnSpawnStillRepeatsIt() throws {
+        var counts = try countLine("ordinary line", after: [ScriptCopyAction()])
+        XCTAssertEqual(counts.main, 2)
+        counts = try countLine("ordinary line", after: [ScriptCopyAction(), spawnAction("", copy: true)])
+        XCTAssertEqual(counts.main, 2, "only the action's copy is skipped")
+    }
+
     @MainActor
     private func statusMessageField(in view: NSView) -> NSTextField? {
         if let field = view as? NSTextField, field.accessibilityIdentifier() == "spawn-status-message" {

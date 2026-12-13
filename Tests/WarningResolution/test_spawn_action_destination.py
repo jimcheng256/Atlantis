@@ -55,6 +55,7 @@ int main(int argc, char **argv)
         NSArray *destinations = hasDestination ? @[@"Earlier", [NSString stringWithUTF8String:argv[2]]] : @[@"Earlier"];
         return !([state.stringData.string isEqualToString:@"incoming"] &&
                  [attrs[@"RDExtraSpawns"] isEqual:destinations] &&
+                 (attrs[@"RDCopiedSpawns"] != nil) == (hasDestination && !move) &&
                  [attrs[@"RDExtraSpawnMove"] boolValue] == (hasDestination && move));
     }
 }

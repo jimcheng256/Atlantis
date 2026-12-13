@@ -196,6 +196,7 @@ class WorldEventFunctionalTestCase: XCTestCase {
         let target = try XCTUnwrap(object.value(forKey: key) as? NSObject, key)
         if let field = target as? NSTextField {
             field.stringValue = value
+            NotificationCenter.default.post(name: NSControl.textDidChangeNotification, object: field)
             NotificationCenter.default.post(name: NSControl.textDidEndEditingNotification, object: field)
         } else if let view = target as? NSTextView {
             view.string = value

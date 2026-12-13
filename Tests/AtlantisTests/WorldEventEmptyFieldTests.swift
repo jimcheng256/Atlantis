@@ -156,8 +156,9 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
     // MARK: - Actions
 
     func testSendText() async throws {
-        try await checkAction("Connection: Send Text", fields: ["rdActualText"],
-                              knownIssue: "#97: untouched sends nothing, typed empty sends a blank line")
+        try await checkAction("Connection: Send Text", fields: ["rdActualText"])
+        // #97: both send a blank line.
+        XCTAssertTrue(sentText().hasSuffix("\r\n\r\n"), sentText().debugDescription)
     }
 
     func testDisplayStatusText() async throws {
@@ -239,11 +240,19 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
         }
     }
 
+    /// Unlike other fields, an untouched destination differs from a cleared
+    /// one, so a half-configured action doesn't route lines (#97).
     func testCopyOrMoveToSpawn() async throws {
-        try await checkAction("Text: Copy or Move to Spawn", fields: ["rdSpawnPathField"],
-                              knownIssue: "#97: an empty destination is treated as a spawn") {
+        let (untouched, empty) = try pair({ try addAction("Text: Copy or Move to Spawn", in: session) },
+                                          emptying: ["rdSpawnPathField"]) {
             try self.choose("Copy", in: "rdCopyTextButton", of: $0)
         }
+        let untouchedResult = try await run(untouched, "untouched")
+        XCTAssertTrue(untouchedResult.contains("marks=[]"), untouchedResult)
+        XCTAssertTrue(untouchedResult.contains("Copy or Move to Spawn skipped"), untouchedResult)
+        let emptyResult = try await run(empty, "typed empty")
+        XCTAssertTrue(emptyResult.contains("RDExtraSpawns="), emptyResult)
+        XCTAssertTrue(emptyResult.contains("shown=\"\""), emptyResult)
     }
 
     func testSpeakAGivenString() async throws {

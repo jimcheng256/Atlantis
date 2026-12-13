@@ -711,7 +711,7 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertEqual(configured.prefix(), "")
     }
 
-    func testMissingCopyOrMoveDestinationSkipsRoutingAndAlertsOncePerSession() throws {
+    func testMissingCopyOrMoveDestinationSkipsRoutingAndWarnsOnce() throws {
         let type = try XCTUnwrap(NSClassFromString("Action_TextSpawn") as? BaseAction.Type)
         let preferences = RDAtlantisWorldPreferences()
         preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
@@ -731,12 +731,13 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertEqual(line.string, "Incoming line")
         XCTAssertTrue(line.attributes(at: 0, effectiveRange: nil).isEmpty)
 
-        let deadline = Date().addingTimeInterval(2)
-        while parent.attachedSheet == nil && Date() < deadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.025))
-        }
-        let sheet = try XCTUnwrap(parent.attachedSheet)
-        parent.endSheet(sheet, returnCode: .alertFirstButtonReturn)
+        // #97: this used to open an alert, which blocked the app when no
+        // window could show it as a sheet.
+        XCTAssertFalse(action.execute(for: state))
+        _ = spawn.controller.outputView.commit()
+        let shown = spawn.controller.outputView.string
+        XCTAssertEqual(shown.components(separatedBy: "Copy or Move to Spawn skipped").count - 1, 1, shown)
+        XCTAssertTrue(shown.contains("%%"), shown)
 
         line.addAttribute(destinations, value: ["Other destination"], range: NSRange(location: 0, length: line.length))
         line.addAttribute(move, value: true, range: NSRange(location: 0, length: line.length))
@@ -754,8 +755,8 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertTrue(chooser.sendAction(chooser.action, to: chooser.target))
         for path in ["", "Configured"] {
             field.stringValue = path
-            action.perform(NSSelectorFromString("controlTextDidEndEditing:"),
-                           with: Notification(name: NSText.didEndEditingNotification, object: field))
+            NotificationCenter.default.post(name: NSControl.textDidChangeNotification, object: field)
+            NotificationCenter.default.post(name: NSControl.textDidEndEditingNotification, object: field)
             XCTAssertFalse(action.execute(for: state))
         }
         XCTAssertEqual(line.attribute(destinations, at: 0, effectiveRange: nil) as? [String],

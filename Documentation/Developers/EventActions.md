@@ -120,8 +120,13 @@ with no replacement leaves the line alone and
 **Move** doesn't. Several of these actions add several spawns, but one
 copy-or-move flag covers them all, so the last action's choice applies.
 The default is **Copy**.
-With no destination set, the action routes nothing and shows an
-explanation, at most once per launch.
+An empty destination is the world's main spawn. A copy to the spawn the
+line is already going to is skipped, so the line appears there once. The
+world checks this as it writes the line, because spawn patterns run after
+events. Copies made by scripts aren't skipped. Until a destination has
+been set, the action routes nothing and
+[warns](#configuration-warnings). The editor says which applies while the
+field is blank, and tabbing through the field doesn't change it.
 
 ## Sending and connections
 
@@ -130,6 +135,9 @@ if it's connected. With **Split into multiple lines on semicolon**, each
 `;`-separated part is sent as its own line. There's no way to escape a
 literal `;`. The text goes straight to the world, so it isn't processed
 as a command or alias. `/wait` uses this action for its delayed sends.
+Blank text sends a blank line, which is what a new action does until its
+text is set. An action saved by an older version with no text sends
+nothing until its text is edited. The editor says which applies.
 
 **Input: Repeat Last Command.** Sends the most recent command-history
 entry to the world, or beeps if there isn't one.
@@ -295,7 +303,5 @@ Open those windows for the event's world. **Open Upload Panel** returns
   checked and doesn't change the action ([#93](https://github.com/jimcheng256/Atlantis/issues/93)).
 - **Perl and Lua are offered for script actions**, but their engines are
   stubs, so those scripts do nothing ([#95](https://github.com/jimcheng256/Atlantis/issues/95)).
-- **Untouched and typed-empty fields differ** in Send Text and Copy or Move
-  to Spawn ([#97](https://github.com/jimcheng256/Atlantis/issues/97)).
 
 `WorldEventActionTests` and `WorldEventEmptyFieldTests` record these.

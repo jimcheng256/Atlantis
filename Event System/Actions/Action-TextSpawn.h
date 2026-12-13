@@ -17,6 +17,7 @@
     IBOutlet NSView             *_rdInternalConfigurationView;
     IBOutlet NSTextField        *_rdSpawnPathField;
     IBOutlet NSPopUpButton      *_rdCopyTextButton;
+    IBOutlet NSTextField        *_rdDestinationNote;
 
 }
 

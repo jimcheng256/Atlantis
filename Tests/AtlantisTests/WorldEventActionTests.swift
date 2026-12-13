@@ -304,7 +304,7 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         XCTAssertFalse(output(world).contains("both ways"), output(world))
     }
 
-    func testCopyToSpawnWithAnEmptyDestinationRoutesNothing() async throws {
+    func testCopyToSpawnWithAnEmptyDestinationKeepsOneCopyInTheMainSpawn() async throws {
         let preferences = try await makeWorldPreferences()
         let session = try openEventEditor(for: preferences)
         try addEvent(in: session)
@@ -321,7 +321,7 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         try await barrier()
 
         let main = output(world)
-        XCTExpectFailure("#97: an empty destination is treated as a spawn, so the line is copied into the main spawn again")
+        // #97: an empty destination is the main spawn, which already has the line.
         XCTAssertEqual(main.components(separatedBy: "going nowhere").count - 1, 1, main)
         XCTAssertEqual(world.countOpenSpawns(), spawnsBefore, "no spawn is created for an empty destination")
     }
