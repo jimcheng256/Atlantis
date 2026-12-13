@@ -33,16 +33,16 @@
 }
 @end
 
-/// Archives the keys Action_Substitute wrote before #82 was fixed, when its
-/// replacement was never set.
-@interface UnsetSubstituteArchive : NSObject <NSCoding>
+/// Stands in for an archived action whose text was never set. It has no text
+/// keys, so an action decoded from it has nil for them, as older versions
+/// saved (#82, #97).
+@interface UnsetActionArchive : NSObject <NSCoding>
 @end
 
-@implementation UnsetSubstituteArchive
+@implementation UnsetActionArchive
 - (id) initWithCoder:(NSCoder *)coder { return [self init]; }
 - (void) encodeWithCoder:(NSCoder *)coder
 {
-    [coder encodeObject:nil forKey:@"action.substitution"];
     [coder encodeInt:1 forKey:@"action.register"];
 }
 @end
@@ -496,16 +496,16 @@
 
 - (id) savedSubstituteWithoutReplacement
 {
-    NSData *data = [NSKeyedArchiver archivedDataWithRootObject:[[[UnsetSubstituteArchive alloc] init] autorelease]
-                                        requiringSecureCoding:NO error:NULL];
-    return [self unarchivedSubstitute:data];
+    return [self savedActionWithoutText:@"Action_Substitute"];
 }
 
-- (id) unarchivedSubstitute:(NSData *)data
+- (id) savedActionWithoutText:(NSString *)className
 {
+    NSData *data = [NSKeyedArchiver archivedDataWithRootObject:[[[UnsetActionArchive alloc] init] autorelease]
+                                        requiringSecureCoding:NO error:NULL];
     NSKeyedUnarchiver *unarchiver = [[[NSKeyedUnarchiver alloc] initForReadingFromData:data error:NULL] autorelease];
     unarchiver.requiresSecureCoding = NO;
-    [unarchiver setClass:NSClassFromString(@"Action_Substitute") forClassName:@"UnsetSubstituteArchive"];
+    [unarchiver setClass:NSClassFromString(className) forClassName:@"UnsetActionArchive"];
     id result = [unarchiver decodeObjectForKey:NSKeyedArchiveRootObjectKey];
     [unarchiver finishDecoding];
     return result;
@@ -592,6 +592,35 @@
     [self endEditing:field of:saved];
     XCTAssertEqualObjects([note stringValue], deletes);
     XCTAssertEqualObjects([self lineAfterSubstitute:saved], @" waves\n");
+}
+
+- (void) testDisplayStatusTextWithoutTextShowsAnEmptyLine
+{
+    EventSystemTestWorld *world = [self world];
+    AtlantisState *state = [self stateForWorld:world line:nil cause:@"timer"];
+    for (BaseAction *action in @[[self newObjectOfClass:@"Action_StatusSend"], [self savedActionWithoutText:@"Action_StatusSend"]]) {
+        [action setValue:@"" forKey:@"rdTarget"];
+        world.statusMessages = [NSMutableArray array];
+        [action executeForState:state];
+        XCTAssertEqualObjects(world.statusMessages, @[@"\n"]);
+    }
+    world.statusMessages = nil;
+}
+
+- (void) testOpenSpecificLogfileWithoutAFilenameWarnsOnce
+{
+    EventSystemTestWorld *world = [self world];
+    AtlantisState *state = [self stateForWorld:world line:nil cause:@"timer"];
+    id blank = [self newObjectOfClass:@"Action_OpenLog"];
+    [blank setValue:@"" forKey:@"rdPath"];
+    for (BaseAction *action in @[[self newObjectOfClass:@"Action_OpenLog"], blank, [self savedActionWithoutText:@"Action_OpenLog"]]) {
+        world.statusMessages = [NSMutableArray array];
+        [action executeForState:state];
+        [action executeForState:state];
+        XCTAssertEqual([world.statusMessages count], (NSUInteger)1, @"%@", world.statusMessages);
+        XCTAssertTrue([[world.statusMessages firstObject] containsString:@"no filename"], @"%@", world.statusMessages);
+    }
+    world.statusMessages = nil;
 }
 
 @end

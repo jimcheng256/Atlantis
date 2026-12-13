@@ -119,7 +119,10 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
 
 - (BOOL) executeForState:(AtlantisState *) state
 {
-    if ([state world]) {
+    if ([state world] && ![_rdPath length]) {
+        [self warnAboutConfiguration:@"Open Specific Logfile skipped: the action has no filename. Edit it in the event editor to set one." forState:state];
+    }
+    else if ([state world]) {
         NSString *filename =
             [_rdPath expandWithDataIn:[state data]];
             

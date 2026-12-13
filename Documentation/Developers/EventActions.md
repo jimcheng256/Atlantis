@@ -145,7 +145,7 @@ on every open world.
 **Spawn: Display Status Text.** Prints *expanded* text as a status line
 in a spawn. The target is *expanded*, and new actions default to
 `%{event.spawn}`. A target without the world prefix is resolved within
-the event's world.
+the event's world. Blank text prints an empty status line.
 
 **Spawn: Delete all Scrollback.** Clears a spawn's scrollback. The target
 is *expanded*, and new actions default to `%{event.spawn}`. Unlike
@@ -211,6 +211,8 @@ These act on the event spawn's input field.
 spawn; that path isn't expanded. **Log scrollback** first writes existing
 scrollback: from every spawn in the world, merged by time, or, with a
 spawn set, from the *event's* spawn rather than the configured one.
+Without a filename, the action does nothing and
+[warns](#configuration-warnings).
 
 **Log: Close All Logs in World.** Closes the event world's logs without
 asking.
@@ -293,7 +295,7 @@ Open those windows for the event's world. **Open Upload Panel** returns
   checked and doesn't change the action ([#93](https://github.com/jimcheng256/Atlantis/issues/93)).
 - **Perl and Lua are offered for script actions**, but their engines are
   stubs, so those scripts do nothing ([#95](https://github.com/jimcheng256/Atlantis/issues/95)).
-- **Untouched and typed-empty fields differ** in Send Text, Display Status
-  Text, Open Specific Logfile and Copy or Move to Spawn ([#97](https://github.com/jimcheng256/Atlantis/issues/97)).
+- **Untouched and typed-empty fields differ** in Send Text and Copy or Move
+  to Spawn ([#97](https://github.com/jimcheng256/Atlantis/issues/97)).
 
 `WorldEventActionTests` and `WorldEventEmptyFieldTests` record these.

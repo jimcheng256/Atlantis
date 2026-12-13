@@ -161,8 +161,8 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
     }
 
     func testDisplayStatusText() async throws {
-        try await checkAction("Spawn: Display Status Text", fields: ["rdActualText"],
-                              knownIssue: "#97: untouched text shows (null)")
+        try await checkAction("Spawn: Display Status Text", fields: ["rdActualText"])
+        XCTAssertFalse(output(world).contains("(null)"), output(world))
     }
 
     func testDisplayStatusTextTarget() async throws {
@@ -184,8 +184,7 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
     }
 
     func testOpenSpecificLogfile() async throws {
-        try await checkAction("Log: Open Specific Logfile", fields: ["rdFilename"],
-                              knownIssue: "#97: an untouched filename is reported as (null)") {
+        try await checkAction("Log: Open Specific Logfile", fields: ["rdFilename"]) {
             try self.choose("Plain Text", in: "rdLogTypes", of: $0)
         }
         world.closeAllLogfiles()
