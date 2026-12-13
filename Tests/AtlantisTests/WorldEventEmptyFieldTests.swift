@@ -127,8 +127,7 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
     }
 
     func testVariableMatchesPattern() throws {
-        try checkCondition("Variable: Matches Pattern", fields: ["rdActualVariable", "rdActualText"],
-                           knownIssue: "#44: an empty variable name throws")
+        try checkCondition("Variable: Matches Pattern", fields: ["rdActualVariable", "rdActualText"])
     }
 
     func testLineIsClass() throws {

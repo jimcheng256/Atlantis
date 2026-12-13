@@ -149,12 +149,6 @@ against a [pattern](#patterns). The name doesn't use `%{}`, for example
 - `command.*` and `temp.*` names are looked up even when they aren't in
   the event's data.
 - An unset variable makes the condition false.
-- An unset variable whose name is shorter than eight characters throws
-  `NSInvalidArgumentException`. That includes short names like `temp.hp`
-  and a name typed empty, because the code checks for `command.` before
-  `temp.` without checking the length. Events evaluate every condition,
-  so it throws for every event the world sees, starting with **opened**
-  ([#44](https://github.com/jimcheng256/Atlantis/issues/44)).
 
 ## Worlds
 

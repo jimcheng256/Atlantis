@@ -297,8 +297,6 @@ most of them, so a fix needs a matching test update.
   its in-quote flag. In `-name "Bob Smith" -v 3 hi`, `-v` becomes `3 hi`
   and `command.data` is empty.
 
-- **Variable Matches throws** when the variable isn't set and its name is
-  shorter than eight characters, such as `temp.hp`.
 - **Disabled world aliases still run.** Only global aliases check
   `isEnabled`.
 - **Is never matches server lines**, because they keep their newline.

@@ -273,7 +273,7 @@
 
 #pragma mark Variables
 
-- (void) testVariableMatchThrowsForShortUnsetNames
+- (void) testVariableMatchIsFalseForUnsetNames
 {
     AtlantisState *state = [self stateForWorld:[self world] line:@"x\n" cause:@"line"];
     BaseCondition *(^matcher)(NSString *) = ^BaseCondition *(NSString *name) {
@@ -285,8 +285,17 @@
     XCTAssertTrue([matcher(@"world.name") isTrueForState:state]);
     XCTAssertFalse([matcher(@"command.data") isTrueForState:state]);
     XCTAssertFalse([matcher(@"temp.unsetvariable") isTrueForState:state]);
-    XCTAssertThrows([matcher(@"temp.hp") isTrueForState:state]);
-    XCTAssertThrows([matcher(@"nothere") isTrueForState:state]);
+    // #44: names shorter than "command." used to throw.
+    for (NSString *name in @[ @"temp.hp", @"nothere", @"temp.", @"temp", @"" ]) {
+        BOOL result = YES;
+        XCTAssertNoThrow(result = [matcher(name) isTrueForState:state], @"%@", name);
+        XCTAssertFalse(result, @"%@", name);
+    }
+    XCTAssertFalse([matcher(nil) isTrueForState:state]);
+
+    NSString *shortName = [@"q" stringByAppendingString:[[[NSUUID UUID] UUIDString] substringToIndex:1]];
+    [[RDAtlantisMainController controller] setStateVar:@"Event" forKey:shortName];
+    XCTAssertTrue([matcher([@"temp." stringByAppendingString:shortName]) isTrueForState:state]);
 }
 
 - (void) testExpansionRules

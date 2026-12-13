@@ -161,11 +161,16 @@ final class WorldEventConditionTests: WorldEventFunctionalTestCase {
             try choose(index: RDPatternBeginsWith, in: "rdPatternType", of: condition)
             try setText("1", in: "rdActualText", of: condition)
         }
+        try addBarrierEvent(in: session)
         commit(session)
 
-        // Events evaluate every condition, so this throws for the first
-        // event the world sees, its "opened" state change, not only for lines.
-        throw XCTSkip("#44: an unset variable name shorter than eight characters throws NSInvalidArgumentException")
+        // Events evaluate every condition, so #44 threw for the first event
+        // the world saw, its "opened" state change, not only for lines.
+        _ = try await openWorld(preferences)
+        send("check")
+        try await barrier()
+
+        XCTAssertEqual(count("short-fired"), 0, sentText())
     }
 
     // MARK: - Timer and idle
