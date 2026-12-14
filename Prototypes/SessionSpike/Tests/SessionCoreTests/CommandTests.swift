@@ -79,6 +79,20 @@ import Testing
         #expect(session.sentToServer == ["look"])
     }
 
+    /// The partial line's rules finish before the reply is sent (P2, S2).
+    @Test("A rule on a partial line can send before the reply that closed it")
+    func replyAfterRule() throws {
+        var session = try makeSession([
+            Rule(
+                name: "Log in", when: .text([.partial]), conditions: [.matches(.line, Pattern(template: "Name: "))],
+                steps: [.send(.template("Bob"))]),
+        ])
+        session.receive("Name: ")
+        session.submit("Ann", at: start)
+        #expect(session.sentToServer == ["Bob", "Ann"])
+        #expect(session.journal.entries.map(\.kind) == [.received, .automaticSend, .typedInput, .typedSend])
+    }
+
     @Test("K6: rules run on nothing local")
     func localEntriesRunNoRules() throws {
         var session = try makeSession([

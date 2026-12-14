@@ -288,8 +288,10 @@ public struct Session<Engine: SessionEventEngine>: Sendable {
     // MARK: Readers
 
     private mutating func updateReaders() {
-        for path in spawns.keys { spawns[path]?.update(from: journal) }
-        for name in logs.keys { logs[name]?.update(from: journal) }
+        // Copies of the keys. Looping over `keys` itself shares the dictionary's
+        // storage, so the first change would copy every line of every spawn.
+        for path in Array(spawns.keys) { spawns[path]?.update(from: journal) }
+        for name in Array(logs.keys) { logs[name]?.update(from: journal) }
         // An entry that shows in a spawn opens it.
         for delivery in journal.entries.last?.deliveries ?? [] where delivery.options.show {
             openSpawn(delivery.spawn)
