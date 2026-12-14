@@ -17,6 +17,12 @@ let package = Package(
             dependencies: ["SessionTypes", "LineIntake", "RuleEngine", "SessionJournal"]),
         .executableTarget(name: "SessionSpike", dependencies: ["SessionCore"]),
         .testTarget(name: "SessionTypesTests", dependencies: ["SessionTypes"]),
+        .testTarget(name: "LineIntakeTests", dependencies: ["LineIntake", "SessionTypes"]),
+        .testTarget(name: "RuleEngineTests", dependencies: ["RuleEngine", "SessionTypes"]),
+        .testTarget(name: "SessionJournalTests", dependencies: ["SessionJournal", "SessionTypes"]),
+        .testTarget(
+            name: "SessionCoreTests",
+            dependencies: ["SessionCore", "LineIntake", "RuleEngine", "SessionJournal", "SessionTypes"]),
     ],
     swiftLanguageModes: [.v6]
 )
