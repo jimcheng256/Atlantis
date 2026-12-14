@@ -240,10 +240,23 @@ to accept, because most lines finish almost at once.
 
 **Showing unfinished text.** It appears in the main spawn only, and is
 replaced when the line is finished, so a rule can still gag or move it.
-A line that arrives slowly may show there briefly first. Logs and other
-spawns get finished lines only. The ANSI filter already holds back
-incomplete escape sequences. Multibyte characters split between reads need
-the same care
+A line that arrives slowly may show there briefly first.
+
+A world setting could choose between the two:
+
+| Unfinished text | Result |
+| --- | --- |
+| Show at once (default) | Prompts always appear. A line that a rule gags or moves may flash first |
+| Wait until it's finished | Nothing flashes. A prompt that nothing recognizes stays hidden until the user replies |
+
+Waiting suits worlds that send GA or EOR, or have a prompt check. The
+setting changes only what's on screen. It doesn't affect when a line is
+finished, which rules run or what is recorded, and it doesn't depend on the
+codebase.
+
+Logs and other spawns get finished lines only, whatever the setting. The
+ANSI filter already holds back incomplete escape sequences. Multibyte
+characters split between reads need the same care
 ([#83](https://github.com/jimcheng256/Atlantis/issues/83)).
 
 **Partial lines are their own kind.** When the user presses Return, the text

@@ -330,7 +330,9 @@ These follow
   at once, so it comes before the line being received, which can have an
   earlier time (L8).
 - **S6.** Unfinished text shows in the main spawn after everything else,
-  and is replaced or removed when the line is finished. *Trial.*
+  and is replaced or removed when the line is finished. A setting can hide
+  it until then. The setting starts as shown, and changes nothing but the
+  main spawn. *Trial.*
 - **S7.** A world log writes a finished line once if any of its
   destinations has logging on. A spawn's log writes it if that destination
   does. *Trial.*
@@ -458,7 +460,11 @@ check, and every ending. Cover L2 to L8, P1 to P8, S5 and S6, including:
 - The same session with no check and with a pattern, to compare what closes
   as a prompt and what closes as a partial line.
 - A function that fails, and one used after a GA.
-- A gag on a line whose first half was already showing.
+- A gag on a line whose first half was already showing, and the same line
+  with unfinished text hidden, where none of it ever shows.
+- The same session with unfinished text shown and hidden. The journal, rules
+  and logs are identical. Include a prompt that nothing recognizes, which
+  stays hidden until the reply.
 
 Exit: the intake and prompt tests pass, and the stage notes say whether
 keeping unfinished text out of the journal caused any problem.
