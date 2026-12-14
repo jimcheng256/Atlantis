@@ -475,9 +475,9 @@ variable, and the last shows the result:
 returns text and has no other effect, so it can't call the script bridge. If
 it fails, takes too long or returns something that isn't text, the rest of
 the rule doesn't run, and it's reported like a step that reads an unset
-variable. Scripts have no time limit
-today ([#30](https://github.com/jimcheng256/Atlantis/issues/30)), so this
-needs one first.
+variable. Scripts have no time limit today
+([#30](https://github.com/jimcheng256/Atlantis/issues/30)), so this needs
+one first.
 
 The [test panel](#the-editor) can show the text after every step, which is
 what makes a long chain practical to build and fix.
@@ -764,6 +764,9 @@ Agreed in discussion by 2026-12-13:
   both engines.
 - A condition that reads an unset variable doesn't match. A step that reads
   one stops its rule and shows an error in the main spawn.
+- When a step fails, the steps before it keep their effect. A rule may need
+  debugging, but the error and the trace show where it stopped, so nothing
+  is hidden.
 - The visual editor stays a goal alongside scripting.
 - A session stays open exactly as long as its main spawn, as it does now.
 

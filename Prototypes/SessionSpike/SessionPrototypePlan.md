@@ -238,7 +238,8 @@ how well it worked.
   was set, and nothing done later to the source or the output changes it.
 - **V10.** A function can be a step. It takes text and returns text or an
   error. An error stops the rest of that rule, and the trace gives the
-  reason. Steps that already ran keep their effect. *Trial.*
+  reason. Steps that already ran keep their effect. The trace shows
+  which steps ran and which didn't.
 
 ### Edits and destinations
 
