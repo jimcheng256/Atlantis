@@ -781,3 +781,25 @@ Then propose matching edits to the two drafts for the user to review.
 - **Not proven:** that the current engine's events can be written beside the new
   rules in the same file. The format has room, since a new key doesn't change
   the others, but nothing was tried.
+
+### Stage 6 (66cd360)
+
+- **Awkward case 5 passes.** A block holds the IDs of its lines, skips a chat
+  line and local entries in the middle, and never changes the journal. Blocks
+  built from the start match those built line by line, checked after every line.
+- **Neither experiment needed a change** to `SessionTypes`, `SessionJournal` or
+  `SessionCore`. Checked with `git diff`.
+- **`Delivery.text` is enough for an engine that edits per spawn.** But such an
+  engine has no single presented line, so a world log set to presented text can
+  only write the received text.
+- **Running once per spawn repeats effects.** A rule that sends ran twice for a
+  line in two spawns. This is the reason for running once per event.
+- **The journal doesn't show every disconnection.** If nothing was unfinished,
+  no line ends as `disconnected`, so a block can run on into the next connection.
+  A test records this. The journal draft's `connection` number on each entry
+  would fix it, so the port should keep that field.
+- **A block needs three patterns and a limit:** first, member and last lines,
+  and how long to wait for the last. Without a member pattern, an unrelated line
+  can't be told apart.
+- **Not tried:** real `WHO` formats, or blocks that set variables for rules. The
+  event model's question about multi-line output is still open.
