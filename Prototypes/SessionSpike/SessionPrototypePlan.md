@@ -98,7 +98,9 @@ Out of scope:
 - Other uses of scripts, external tools, aliases, hotkeys and toolbar items.
 - Networking, telnet negotiation, MCP, and encodings other than UTF-8. GA
   and EOR reach the prototype as a mark in its input.
-- Saving anything to disk, and limits on scrollback.
+- Saving the journal to disk, and limits on scrollback. The journal draft
+  describes a
+  [possible format](../../Documentation/ProposedJournalModel.md#if-the-journal-is-saved).
 - Deciding what is sensitive, such as detecting a password prompt. Tests
   and scenarios mark input as sensitive, and the prototype checks that its
   text is never recorded.
@@ -313,6 +315,9 @@ These follow
   it's recorded, and the entry keeps its time. This applies to local
   commands as well as sends. The original never appears in the journal, a
   spawn, a log or the trace. The server still receives what is sent.
+- **K9.** Each log writes either the received or the presented text. It
+  starts with the received text. The entry holds both under one ID, and the
+  choice doesn't change it.
 - **K8.** Input is recorded when it's submitted, not while it's typed.
   Prototype errors go to standard error, not the journal.
 
@@ -510,7 +515,7 @@ Exit: awkward cases 1 and 2 pass from bytes to spawn text.
 
 Add sends, writes to a spawn, notifications, status entries, input entries,
 local commands, log settings, and readers that start from a position. Cover
-S2 to S4, S7, J5 to J7 and K1 to K8, including:
+S2 to S4, S7, J5 to J7 and K1 to K9, including:
 
 - A rule that writes to a spawn whose rules would match the new text.
 - A spawn opened late that fills in from the journal.
@@ -522,6 +527,8 @@ S2 to S4, S7, J5 to J7 and K1 to K8, including:
   that only that kind of line appears or disappears.
 - A setting changed partway through a session, and two logs with different
   settings open at once.
+- A rewritten line and a highlighted line, read by one log set to received
+  text and one set to presented text.
 - A line gagged everywhere, one with logging off for one spawn, and one with
   logging off for every spawn. The world log writes each of them once, and a
   spawn's log follows its own option.

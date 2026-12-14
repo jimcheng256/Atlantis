@@ -516,6 +516,10 @@ it's shown nowhere. Gagging changes what's on screen, not the record of what
 came in, so no rule can keep a line out of the journal or a world log. What a
 log leaves out is decided by its own settings for each kind of entry.
 
+Each log also chooses which text to write: the line as received, which is the
+default, or as presented, with rewrites and highlights. The journal keeps
+both in one entry, so the ID always says which line a replacement belongs to.
+
 Private input, such as a password, is recorded with its time and the text
 `[private]`; see
 [Sensitive entries](ProposedJournalModel.md#sensitive-entries).
@@ -779,6 +783,8 @@ Agreed in discussion by 2026-12-13:
 - A world log always writes each finished line once, whatever the spawns'
   options are. Gagging only affects the screen. Private input is recorded
   as `[private]` with its time.
+- Each log chooses the received or the presented text, starting with the
+  received text. The journal keeps both under one ID.
 - The journal stays line-based. Atlantis takes ordered records with stable
   IDs from event sourcing, and not rebuilding state by replay.
 - The engine and the journal are tried together first, in a standalone
@@ -816,9 +822,6 @@ Agreed in discussion by 2026-12-13:
   matching…", and what cancels the wait?
 - **Password prompts.** When the server turns off echo, it's asking for
   input. Should that close unfinished text as a prompt?
-- **Logs.** Does each log choose the received or the presented text? The proposed defaults for other kinds of
-  entry are in
-  [What is recorded, shown and logged](ProposedJournalModel.md#what-is-recorded-shown-and-logged).
 - **Script order.** Where do scripts that react to lines fit in the order of
   rules?
 - **Styles in script functions.** Does a function receive plain text, which

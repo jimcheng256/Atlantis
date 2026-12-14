@@ -150,6 +150,9 @@ The defaults approximate what Atlantis does now. Each log has a setting for
 each kind of entry, so a user can include or leave out any of them, which
 isn't possible today. Rules can't keep a server line out of a world log.
 
+- **Each log chooses received or presented text,** starting with received.
+  Both are in the same entry, so they share its ID. Today's logs get the text
+  after events have changed it, so this default is a difference.
 - **A typed line is two entries,** `.input` and `.outbound`, with the same
   text. Echo and logs show the `.outbound` one, so it appears once.
 - **A local command is recorded even if it prints nothing.** Its output
@@ -577,6 +580,32 @@ scan every main-spawn line to find its own. Each
 [projection](#projections) keeps its own list of matching sequences as
 entries arrive. A route index in the journal is needed only if backfill
 for a newly opened spawn, which reads `history` by route, proves slow.
+
+## If the journal is saved
+
+The journal stays in memory, and saving it isn't planned. If it's ever saved,
+plain or styled text would lose the IDs, kinds, causes and deliveries. JSON
+Lines, with one JSON object per entry, would keep them:
+
+```json
+{"type":"session","format":1,"session":"…","started":"2026-12-14T21:10:00Z"}
+{"id":41,"kind":"inbound","arrival":"2026-12-14T21:14:03Z","ending":"newline","text":{"string":"Bob pages: hi"},"presented":{"string":"Bob: hi","styles":[{"start":0,"length":3,"fg":"#ffcc00"}]},"deliveries":[{"spawn":"Pages","show":true}]}
+{"id":42,"kind":"input","arrival":"2026-12-14T21:14:07Z","private":true,"text":{"string":"[private]"}}
+```
+
+- **One entry per line suits a journal that only grows.** Entries that never
+  change can be appended as they finish. After a crash, at most the last
+  line is incomplete, and a reader can skip it.
+- **Newlines in text are escaped,** so an entry is always one line of the
+  file, and common tools can search it.
+- **IDs are unique only within a session,** so the first line identifies the
+  session and the version of the format.
+- **Styles are ranges beside the text,** which keeps the text searchable.
+  The format has to say what the positions count, such as UTF-8 bytes or
+  UTF-16 units.
+
+This is separate from logs, which are still written as text or HTML for
+people to read.
 
 ## Prior art
 
