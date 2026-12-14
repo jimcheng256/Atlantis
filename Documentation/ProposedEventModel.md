@@ -306,10 +306,21 @@ The dependency is written in the second rule, so the editor can show and
 check it.
 
 - **Variables belong to the context by default,** so `cleaned` starts
-  unset for each line. A rule that reads an unset variable doesn't run.
-  Without this, the second rule above could act on the value from an
-  earlier line. Keeping a value longer is an
+  unset for each line. Otherwise the second rule above could act on the
+  value from an earlier line. Keeping a value longer is an
   [explicit choice](#variable-lifetimes).
+- **A condition can read an unset variable.** It doesn't match, and that
+  isn't an error, because `cleaned` is unset on every line that isn't a page.
+  Rules can also ask whether a variable is set or not set.
+- **A step can't.** The rule stops there, and an error line in the main spawn
+  names the rule, the step and the variable:
+
+  ```text
+  %% Rule "Color dragons", step 1: "a" isn't set. The rule was stopped.
+  ```
+
+  Steps that already ran keep their effect. The line appears once per rule
+  and variable for each connection, and the trace shows every time.
 - **Changes are visible at once** to the steps that follow in the same rule,
   and to the rules after it.
 - **Text keeps its colors and styles** when it's stored in a variable.
@@ -463,7 +474,8 @@ variable, and the last shows the result:
 `tidy(a)`". It follows the same rules as the other steps. It takes text,
 returns text and has no other effect, so it can't call the script bridge. If
 it fails, takes too long or returns something that isn't text, the rest of
-the rule doesn't run and the trace says why. Scripts have no time limit
+the rule doesn't run, and it's reported like a step that reads an unset
+variable. Scripts have no time limit
 today ([#30](https://github.com/jimcheng256/Atlantis/issues/30)), so this
 needs one first.
 
@@ -750,6 +762,8 @@ Agreed in discussion by 2026-12-13:
 - The current engine may be put behind the new boundary with a shim, only
   for comparison or for prototyping a new major version. No build contains
   both engines.
+- A condition that reads an unset variable doesn't match. A step that reads
+  one stops its rule and shows an error in the main spawn.
 - The visual editor stays a goal alongside scripting.
 - A session stays open exactly as long as its main spawn, as it does now.
 

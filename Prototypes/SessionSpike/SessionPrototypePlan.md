@@ -209,7 +209,15 @@ how well it worked.
 
 - **V1.** A variable lasts for the event unless the rule chooses the
   session. It starts unset for each event.
-- **V2.** A rule that reads an unset variable doesn't run.
+- **V2.** A condition that reads an unset variable doesn't match, and the
+  trace gives the reason. A step that reads one stops the rule there. Steps
+  that already ran keep their effect, and later rules still run. A condition
+  can also ask whether a variable is set or not set.
+- **V11.** When a step stops its rule, under V2 or V10, the session shows an
+  error line in the main spawn. It names the rule, the step and the variable
+  or function, and appears once per connection for each rule and variable or
+  function. The trace shows every time. The error line is a status entry, so
+  rules don't run on it (K6).
 - **V3.** A change is visible to later steps in the same rule and to the
   rules after it.
 - **V4.** Text keeps its styles when stored, matched and written.
@@ -449,7 +457,7 @@ keeping unfinished text out of the journal caused any problem.
 
 Add patterns with named captures, guards, cooldowns, event and session
 variables, edits, destination changes, and the trace. Add one event without
-a line, a timer tick. Cover R3 to R7, V1 to V10 and D2 to D7, including:
+a line, a timer tick. Cover R3 to R7, V1 to V11 and D2 to D7, including:
 
 - A line gagged in one of two spawns.
 - The "Clean up pages" and "Urgent pages" example from the event model, and
@@ -471,6 +479,11 @@ a line, a timer tick. Cover R3 to R7, V1 to V10 and D2 to D7, including:
   variable before it, then showing the result. Check the text after every
   step in the trace.
 - The same chain with a function that fails in the middle.
+- An unset variable read by a condition, which causes no error, and by a
+  first and a middle step, which stop the rule. Check which effects remain,
+  that the next rule still runs, and that the error appears once over several
+  lines and again after reconnecting.
+- Conditions for a variable being set and not set.
 - Two rules that each change a different word, done by passing a variable
   from the first to the second.
 - The same inputs run twice on copies of the state (R4).
