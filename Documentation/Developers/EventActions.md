@@ -110,7 +110,12 @@ Pattern** match:
 **Text: Replace Regexp Register With.** Replaces regex group N (0 for the
 whole match) from the last **Text: Matches Pattern** regex with the
 *expanded* text. The ranges come from the match, so a second replacement
-in the same event uses offsets that the first may have shifted. A blank
+in the same event uses offsets that the first may have shifted. One that
+no longer fits in the line does nothing. To change several groups, replace
+group 0 once with a template that includes the groups to keep. For
+`^(\w+) says, "(.*)"`, use `Someone Else says, "%{regexp.2}"`. The
+replacement takes the style of the first character it replaces, so colors
+inside the match are lost. A blank
 replacement deletes the group's text. An action saved by an older version
 with no replacement leaves the line alone and
 [warns](#configuration-warnings), until its replacement is edited.
@@ -298,6 +303,10 @@ Open those windows for the event's world. **Open Upload Panel** returns
   ([#50](https://github.com/jimcheng256/Atlantis/issues/50)).
 - **Replace Regexp Register With uses stale offsets** after an earlier
   replacement ([#51](https://github.com/jimcheng256/Atlantis/issues/51)).
+  Replacing group 0 with a template avoids this.
+- **`%{event.line}` isn't updated by Replace Regexp Register With**, so
+  later actions, and scripts they run, still get the line from before the
+  replacement.
 - **Open Specific Logfile reads scrollback from the event's spawn**, not
   the configured spawn ([#52](https://github.com/jimcheng256/Atlantis/issues/52)).
 - **Perl and Lua are offered for script actions**, but their engines are

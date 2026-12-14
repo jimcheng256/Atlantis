@@ -100,7 +100,9 @@
         if (matchRange.location != NSNotFound && !newString) {
             [self warnAboutConfiguration:@"Replace Regexp Register skipped: the action has no replacement text. Edit it in the event editor to set one." forState:state];
         }
-        else if (matchRange.location != NSNotFound) {
+        // #51: the range is from the original match, so an earlier change to
+        // the line can leave it past the end. Replacing it then would throw.
+        else if (matchRange.location != NSNotFound && NSMaxRange(matchRange) <= [[state stringData] length]) {
             [[state stringData] replaceCharactersInRange:matchRange withString:newString];
         }
     }

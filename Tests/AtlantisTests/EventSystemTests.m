@@ -495,6 +495,62 @@
     }
 }
 
+- (BaseAction *) replaceRegister:(int)number with:(NSString *)text
+{
+    BaseAction *action = [self newObjectOfClass:@"Action_Substitute"];
+    [action setValue:@(number) forKey:@"rdRegister"];
+    [action setValue:text forKey:@"rdReplaceWith"];
+    return action;
+}
+
+- (void) testReplacingRegisterZeroRewritesTheMatchFromOtherRegisters
+{
+    // #51: the way to change several registers at once. The template's
+    // registers come from the original match, in any order.
+    AtlantisState *state = [self stateForWorld:[self world] line:@"> Bob says, \"hi\" <\n" cause:@"line"];
+    NSUInteger name = [[[state stringData] string] rangeOfString:@"Bob"].location;
+    NSUInteger said = [[[state stringData] string] rangeOfString:@"hi"].location;
+    [[state stringData] addAttribute:@"name" value:@YES range:NSMakeRange(name, 3)];
+    [[state stringData] addAttribute:@"said" value:@YES range:NSMakeRange(said, 2)];
+    XCTAssertTrue([[self patternCondition:@"(\\w+) says, \"(.*)\"" type:RDPatternRegexp] isTrueForState:state]);
+    [[self replaceRegister:0 with:@"%{regexp.2} (said %{regexp.1}, %{regexp.2})"] executeForState:state];
+    XCTAssertEqualObjects([[state stringData] string], @"> hi (said Bob, hi) <\n");
+
+    // The new text takes the style of the first character it replaces, so a
+    // register's own style is lost.
+    NSRange range;
+    XCTAssertNotNil([[state stringData] attribute:@"name" atIndex:2 effectiveRange:&range]);
+    XCTAssertTrue(NSEqualRanges(range, NSMakeRange(2, 17)), @"%@", NSStringFromRange(range));
+    XCTAssertNil([[state stringData] attribute:@"said" atIndex:2 effectiveRange:NULL]);
+}
+
+- (void) testReplacingARegisterPastTheEndOfTheLineLeavesItAlone
+{
+    // #51: replacements use the match's original positions. One that no
+    // longer fits used to throw, which skipped the rest of the event.
+    NSString *variable = [@"eventTest" stringByAppendingString:[[NSUUID UUID] UUIDString]];
+    BaseAction *last = [self newObjectOfClass:@"Action_SetTempVar"];
+    [last setValue:variable forKey:@"rdVariableName"];
+    [last setValue:@"ran" forKey:@"rdVariableValue"];
+    AtlantisState *state = [self stateForWorld:[self world] line:@"Bob says, \"hello\"\n" cause:@"line"];
+    WorldEvent *event = [[[WorldEvent alloc] init] autorelease];
+    [event eventSetEnabled:YES];
+    [event eventAddCondition:[self patternCondition:@"^(\\w+) says, \"(.*)\"" type:RDPatternRegexp]];
+    [event eventAddAction:[self replaceRegister:0 with:@"short"]];
+    [event eventAddAction:[self replaceRegister:2 with:@"[redacted]"]];
+    [event eventAddAction:last];
+    XCTAssertTrue([event shouldExecute:state]);
+    XCTAssertNoThrow([event executeForState:state]);
+    XCTAssertEqualObjects([[state stringData] string], @"short\n");
+    XCTAssertEqualObjects([[RDAtlantisMainController controller] tempStateVarForKey:variable], @"ran");
+
+    // A range that ends exactly at the end of the line still fits.
+    AtlantisState *whole = [self stateForWorld:[self world] line:@"Bob waves" cause:@"line"];
+    XCTAssertTrue([[self patternCondition:@"(\\w+)$" type:RDPatternRegexp] isTrueForState:whole]);
+    [[self replaceRegister:1 with:@"nods"] executeForState:whole];
+    XCTAssertEqualObjects([[whole stringData] string], @"Bob nods");
+}
+
 - (void) testVariableVisibilityWithinAnEvent
 {
     RDAtlantisWorldInstance *world = [self world];
