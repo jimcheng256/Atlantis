@@ -3,6 +3,8 @@
 Status: draft for discussion, started 2026-12-13. Nothing in the app
 adopts this model, and no work on it is scheduled. [Decisions](#decisions)
 lists what has been agreed so far. Everything else here is a proposal.
+Decisions apply to the replacement as a whole. They aren't a list of changes
+or bugs for the current app.
 
 This sketches a future replacement for the event engine described in
 [Event system](Developers/EventSystem.md). It covers how events run, the
@@ -31,12 +33,12 @@ tests.
 - **One model.** Rules, scripts and external tools receive the same
   events and ask for the same effects.
 
-**Full compatibility isn't a goal.** This is future work. It should do a
-similar job to today's event system and keep most of its power, but it
-doesn't have to match it one for one. Where a simpler or more predictable
-rule conflicts with current behavior, the new rule wins and the difference
-is written down. The comparisons with today below are there to make those
-differences deliberate.
+**Moving to this model is a breaking change.** This is future work. It
+should do a similar job to today's event system and keep most of its power,
+without matching it one for one. Saved events and scripts won't carry over:
+there's no plan to convert them, or to support the current script interface
+in the new engine. The comparisons with today below explain the design and
+record what's different.
 
 ## Problems today
 
@@ -347,7 +349,7 @@ inconsistent:
 
 The new model uses one set of rules for every lifetime, and the same
 store for rules, scripts and external tools. The existing names and
-`setVariableForKeyInWorld` keep working for saved events and scripts.
+`setVariableForKeyInWorld` stay in the current engine only.
 
 Other rule systems suggest the same default. This comparison is from
 general knowledge and hasn't been checked against their documentation:
@@ -496,11 +498,12 @@ Scripts and external tools receive the same events and return the same
 effects. They add power without a second set of rules about order, reach
 or timing.
 
-Most of the current ScriptBridge API already fits:
+The script interface is new. This table shows how the jobs that scripts do
+today would fit, not methods that would be kept:
 
-| What it does | Methods | Change |
+| What it does | Today's methods | In the new model |
 | --- | --- | --- |
-| Writes to a named spawn | `sendStatus…`, `appendAML…`, `appendHTML…`, `setStatusBarText…`, `setPrefix…` | None in meaning; applied after the line is delivered |
+| Writes to a named spawn | `sendStatus…`, `appendAML…`, `appendHTML…`, `setStatusBarText…`, `setPrefix…` | Applied after the line is delivered |
 | Uses the input, selection or focus | `getTextFromInput…`, `sendTextToInput`, `setTextToInput…`, `selectedStringInSpawn`, `focusSpawn` | Reads are immediate. Writes wait like other outside effects |
 | Changes the current line | `replaceEventLine…`, `setLineSpawn…` | Apply to the presented line and its destinations |
 
@@ -540,20 +543,17 @@ A rule reads as a sentence:
 
 ## Existing events
 
-The current engine keeps its behavior until a replacement is agreed. Three
-differences need care if saved events are converted:
+Saved events won't be converted. These are the main differences for someone
+writing a similar rule in the new model:
 
-- **Order-dependent matches.** An event that matches text changed by an
-  earlier one would stop matching. It has to read a variable instead.
+- **Order-dependent matches.** A rule can't match text changed by an earlier
+  one. It reads a variable instead.
 - **Per-spawn edits.** An event that combines a spawn condition with an
-  action that edits the line applies to one spawn today. Run once, a gag
-  meant for `Chat` would hide the line everywhere. It converts to a change
-  to that destination.
-- **Events that react to unfinished text.** See
+  action that edits the line applies to one spawn today. Rules run once, so
+  a gag meant for `Chat` has to name that destination, or it hides the line
+  everywhere.
+- **Unfinished text.** See
   [Prompts and the world type](#prompts-and-the-world-type).
-
-Most other events should convert directly. Conversion should flag these
-cases for review instead of guessing, and keep the original events.
 
 In the new model, **Is Active Spawn** would be true if any destination is
 focused, and **Is Not Active Spawn** if none is. `%{event.spawn}` would
@@ -575,7 +575,7 @@ decides what happens to text that arrives without a newline, GA or EOR:
 Finishing lines won't depend on the codebase. The prompt check is a setting
 of its own.
 
-**What changes for saved events.** In a MUD world, an event can match a
+**What's different.** In a MUD world, an event can match a
 prompt as soon as it arrives. It can also run on half a line, and misses
 text that is split between reads. After the change:
 
@@ -583,10 +583,6 @@ text that is split between reads. After the change:
   prompt arrives.
 - Without one, a rule has to include partial lines, and runs only when the
   user replies or the world disconnects.
-
-Conversion can't tell whether an event was meant for a prompt. For worlds
-set to MUD, it should say that prompts now need a check and offer to set one
-up, and flag events whose pattern looks like a prompt.
 
 **The codebase setting stays as it is for now.** It will be replaced later as
 a whole component, in a change that breaks compatibility on purpose, so it
@@ -678,11 +674,13 @@ spawn displays it, so a status message or script output can appear in a
 different order. The tests from step 1 show whether that matters. If it
 does, the adapter has to deliver to each spawn as it goes.
 
-Steps 1 and 2 are useful without a new engine. They separate deciding from
-delivering, and give the [session journal](ProposedJournalModel.md) one
-place to record a line and where it went. They overlap step 1 of the
-journal's [migration order](SessionOwnershipModel.md#migration-order), so
-the two should be planned together.
+Step 2 is a shim around the current engine, so that both can run behind the
+same boundary. Old scripts stay with the current engine, and the new engine
+doesn't run them. The shim also gives the
+[session journal](ProposedJournalModel.md) one place to record a line and
+where it went. It overlaps step 1 of the journal's
+[migration order](SessionOwnershipModel.md#migration-order), so the two
+should be planned together.
 
 ### Testing both engines
 
@@ -699,8 +697,7 @@ actions need a live world or window. It should be tested in the hosted
 suite, where those exist, rather than against stand-ins for all of them.
 
 Scenarios stored as files can serve both: rules, conditions, incoming text
-and the expected result. Each needs the rules in both formats until a
-converter can produce the new one. Every difference between the engines is
+and the expected result. Each needs the rules written in both formats. Every difference between the engines is
 either intended, such as running once instead of once per spawn, or a bug.
 
 The current engine's plan shows only what happened to the line. Its other
@@ -735,8 +732,9 @@ Agreed in discussion by 2026-12-13:
   several rules set one, the last wins, with a warning.
 - A rule can replace every match in a line or variable, and the result goes
   only to a variable. Running actions for each match is left to scripts.
-- The new model is similar to today's event system, without full
-  compatibility.
+- Moving to the new model is a breaking change. Saved events and scripts
+  aren't converted or supported by the new engine.
+- The current engine may be put behind the new boundary with a shim.
 - The visual editor stays a goal alongside scripting.
 - A session stays open exactly as long as its main spawn, as it does now.
 
@@ -759,13 +757,11 @@ Agreed in discussion by 2026-12-13:
   a world log write each line once? The proposed defaults for other kinds of
   entry are in
   [What is recorded, shown and logged](ProposedJournalModel.md#what-is-recorded-shown-and-logged).
-- **Scripts.** Scripted line events run before routing today, and calls
-  take effect immediately. Where do they fit in the rule order, and which
-  scripts depend on immediate effects?
+- **Script order.** Where do scripts that react to lines fit in the order of
+  rules?
 - **Styles in script functions.** Does a function receive plain text, which
   loses colors, or text with its styles in some form?
 - **Global rules.** Can a world turn off or replace one?
-- **Both engines at once.** While old events and new rules coexist, which
-  run first, and does a new rule see a line that an old event gagged?
-- **Old events.** Are they converted, or does the current engine stay for
-  them?
+- **Both engines at once.** Does the shimmed current engine ship beside the
+  new one for a time, or only serve for comparison? If both run, which runs
+  first, and does a new rule see a line that an old event gagged?
