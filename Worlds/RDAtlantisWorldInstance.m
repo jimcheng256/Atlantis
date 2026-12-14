@@ -1241,6 +1241,9 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
         
         if (otherSpawns) {
             NSEnumerator *otherSpawnEnum = [otherSpawns objectEnumerator];
+            // Copy or Move to Spawn's copies, which are skipped if the line
+            // already goes to that spawn. Script copies aren't listed here.
+            NSMutableArray *actionCopies = [[[attrs objectForKey:@"RDCopiedSpawns"] mutableCopy] autorelease];
             
             NSString *walk;
             
@@ -1248,6 +1251,13 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
                 RDSpawnConfigRecord *spawnConfig = [self configForSpawn:walk];
                 RDAtlantisSpawn *tempSpawn = [self spawnForPath:walk withPreferences:spawnConfig];
             
+                NSUInteger copyIndex = actionCopies ? [actionCopies indexOfObject:walk] : NSNotFound;
+                if (copyIndex != NSNotFound) {
+                    [actionCopies removeObjectAtIndex:copyIndex];
+                    if (tempSpawn == spawn && ![moveNotCopy boolValue])
+                        continue;
+                }
+
                 activity = [tempSpawn wantsActiveFor:[workString string]];
                 
                 [tempSpawn appendString:workString];

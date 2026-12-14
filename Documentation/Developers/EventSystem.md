@@ -241,26 +241,14 @@ under its old class name, `Action_Growl`.
 
 ## Creating conditions and actions
 
-The Event Editor, the condition and action pickers, the class
-registries, **Complex Condition**, and **Negated Condition** all create
-new objects with `class_createInstance`, which skips `-init`
-([#12](https://github.com/jimcheng256/Atlantis/issues/12)). A probe that
-loaded each class's configuration view, as the editor does, found that
-only some defaults are restored:
+The Event Editor's add menus, **Complex Condition**, **Negated
+Condition** and the class registries create new objects with `-init`, so
+set defaults there. `-initWithCoder:` runs `-init` first and then reads the
+saved values.
 
-| Class | `-init` default | From the editor |
-| --- | --- | --- |
-| Timer | Every 60 seconds | 0, so the event runs on every event it sees, including every timer tick |
-| World idle, Computer idle | 600 seconds | 0 |
-| Negated Condition | First condition type | No child, so it's always true |
-| Complex Condition | Empty list | No list. Added sub-conditions are discarded until the event is saved and reloaded. |
-| Copy or Move to Spawn | Copy | Move |
-| Open Specific Logfile | Text log | No type |
-| Script action | First available language (JavaScript) | Perl |
-| Display Status Text, Delete all Scrollback | No target | `%{event.spawn}` |
-
-Archived objects are decoded normally, so this affects only newly
-created items.
+Versions before `-init` was called could save a timer or idle condition
+with an interval of 0, or a **Copy or Move to Spawn** action set to
+**Move**. Those values load unchanged, because they may be deliberate.
 
 ## Adding a condition or action
 
@@ -281,8 +269,7 @@ created items.
    `-dealloc`, and clear control delegates and targets there. Set the
    XIB's deployment target to macOS 13.0, and add it to the `MIGRATED`
    table in `Tests/WarningResolution/test_xib_deployment_targets.py`.
-   Don't rely on `-init` for defaults until #12 is fixed. Set them lazily,
-   or when the configuration view loads.
+   Set defaults in `-init`.
 6. Register the class in `RDAtlantisMainController` with
    `addConditionClass:` or `addActionClass:`.
 7. Expand user text with `expandWithDataIn:[state data]`.
@@ -296,13 +283,9 @@ most of them, so a fix needs a matching test update.
 - **Quoted options break later ones.** `optionsFromString` never clears
   its in-quote flag. In `-name "Bob Smith" -v 3 hi`, `-v` becomes `3 hi`
   and `command.data` is empty.
-
-- **Variable Matches throws** when the variable isn't set and its name is
-  shorter than eight characters, such as `temp.hp`.
 - **Disabled world aliases still run.** Only global aliases check
   `isEnabled`.
 - **Is never matches server lines**, because they keep their newline.
-- **Picker defaults are lost**, as listed above.
 - **Line events run once per routed spawn.**
 
 Action-specific issues are listed in [Event actions](EventActions.md).

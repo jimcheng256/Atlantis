@@ -127,8 +127,7 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
     }
 
     func testVariableMatchesPattern() throws {
-        try checkCondition("Variable: Matches Pattern", fields: ["rdActualVariable", "rdActualText"],
-                           knownIssue: "#44: an empty variable name throws")
+        try checkCondition("Variable: Matches Pattern", fields: ["rdActualVariable", "rdActualText"])
     }
 
     func testLineIsClass() throws {
@@ -139,23 +138,32 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
         try checkCondition("Spawn: Is Specific Spawn", fields: ["rdActualText"])
     }
 
+    /// Interval fields start with a default instead of blank, so clearing one
+    /// is a change: the interval becomes 0.
     func testTimerAndIdleIntervals() throws {
-        for title in ["Timer: Event Runs Every ...", "World: User Idle for at least ...",
-                      "Computer: System has been idle for at least ..."] {
-            try checkCondition(title, fields: ["rdActualText"])
+        for (title, interval) in [("Timer: Event Runs Every ...", 60.0),
+                                  ("World: User Idle for at least ...", 600.0),
+                                  ("Computer: System has been idle for at least ...", 600.0)] {
+            let (untouched, empty) = try pair({ try addCondition(title, in: session) }, emptying: ["rdActualText"])
+            let field: NSTextField = try control("rdActualText", of: untouched)
+            XCTAssertEqual(field.doubleValue, interval, title)
+            XCTAssertEqual((empty.value(forKey: "rdInterval") as? NSNumber)?.doubleValue, 0, title)
+            XCTAssertNotNil(evaluate(untouched, "\(title), untouched"))
+            XCTAssertNotNil(evaluate(empty, "\(title), typed empty"))
         }
     }
 
     // MARK: - Actions
 
     func testSendText() async throws {
-        try await checkAction("Connection: Send Text", fields: ["rdActualText"],
-                              knownIssue: "#97: untouched sends nothing, typed empty sends a blank line")
+        try await checkAction("Connection: Send Text", fields: ["rdActualText"])
+        // #97: both send a blank line.
+        XCTAssertTrue(sentText().hasSuffix("\r\n\r\n"), sentText().debugDescription)
     }
 
     func testDisplayStatusText() async throws {
-        try await checkAction("Spawn: Display Status Text", fields: ["rdActualText"],
-                              knownIssue: "#97: untouched text shows (null)")
+        try await checkAction("Spawn: Display Status Text", fields: ["rdActualText"])
+        XCTAssertFalse(output(world).contains("(null)"), output(world))
     }
 
     func testDisplayStatusTextTarget() async throws {
@@ -177,8 +185,7 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
     }
 
     func testOpenSpecificLogfile() async throws {
-        try await checkAction("Log: Open Specific Logfile", fields: ["rdFilename"],
-                              knownIssue: "#97: an untouched filename is reported as (null)") {
+        try await checkAction("Log: Open Specific Logfile", fields: ["rdFilename"]) {
             try self.choose("Plain Text", in: "rdLogTypes", of: $0)
         }
         world.closeAllLogfiles()
@@ -191,22 +198,19 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
     }
 
     func testSetVariable() async throws {
-        try await checkAction("Script: Set variable.", fields: ["rdVariableNameField", "rdVariableValueField"],
-                              knownIssue: "#81: a missing name or value throws")
+        try await checkAction("Script: Set variable.", fields: ["rdVariableNameField", "rdVariableValueField"])
         clearTemporaryVariable("")
     }
 
     func testSetVariableName() async throws {
-        try await checkAction("Script: Set variable.", fields: ["rdVariableNameField"],
-                              knownIssue: "#81: a missing name throws") {
+        try await checkAction("Script: Set variable.", fields: ["rdVariableNameField"]) {
             try self.setText("value", in: "rdVariableValueField", of: $0)
         }
         clearTemporaryVariable("")
     }
 
     func testSetVariableValue() async throws {
-        try await checkAction("Script: Set variable.", fields: ["rdVariableValueField"],
-                              knownIssue: "#81: a missing value throws") {
+        try await checkAction("Script: Set variable.", fields: ["rdVariableValueField"]) {
             try self.setText("\(self.testID)name", in: "rdVariableNameField", of: $0)
         }
     }
@@ -227,22 +231,28 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
     }
 
     func testReplaceRegexpRegister() async throws {
-        try await checkAction("Text: Replace Regexp Register With", fields: ["rdRegisterField", "rdSubstitutionField"],
-                              knownIssue: "#82: an unset replacement throws")
+        try await checkAction("Text: Replace Regexp Register With", fields: ["rdRegisterField", "rdSubstitutionField"])
     }
 
     func testReplaceRegexpRegisterReplacement() async throws {
-        try await checkAction("Text: Replace Regexp Register With", fields: ["rdSubstitutionField"],
-                              knownIssue: "#82: an unset replacement throws") {
+        try await checkAction("Text: Replace Regexp Register With", fields: ["rdSubstitutionField"]) {
             try self.setText("2", in: "rdRegisterField", of: $0)
         }
     }
 
+    /// Unlike other fields, an untouched destination differs from a cleared
+    /// one, so a half-configured action doesn't route lines (#97).
     func testCopyOrMoveToSpawn() async throws {
-        try await checkAction("Text: Copy or Move to Spawn", fields: ["rdSpawnPathField"],
-                              knownIssue: "#97: an empty destination is treated as a spawn") {
+        let (untouched, empty) = try pair({ try addAction("Text: Copy or Move to Spawn", in: session) },
+                                          emptying: ["rdSpawnPathField"]) {
             try self.choose("Copy", in: "rdCopyTextButton", of: $0)
         }
+        let untouchedResult = try await run(untouched, "untouched")
+        XCTAssertTrue(untouchedResult.contains("marks=[]"), untouchedResult)
+        XCTAssertTrue(untouchedResult.contains("Copy or Move to Spawn skipped"), untouchedResult)
+        let emptyResult = try await run(empty, "typed empty")
+        XCTAssertTrue(emptyResult.contains("RDExtraSpawns="), emptyResult)
+        XCTAssertTrue(emptyResult.contains("shown=\"\""), emptyResult)
     }
 
     func testSpeakAGivenString() async throws {
@@ -251,7 +261,6 @@ final class WorldEventEmptyFieldTests: WorldEventFunctionalTestCase {
 
     func testNewSpeakActionHasASpeechSynthesizer() throws {
         let action = try addAction("Speech: Speak a given string", in: session)
-        XCTExpectFailure("#12: created in the editor, it skips -init, which creates the synthesizer")
         XCTAssertNotNil(action.value(forKey: "rdSpeaker"), "a new speech action can speak before the world is reloaded")
     }
 

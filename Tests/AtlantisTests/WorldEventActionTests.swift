@@ -235,10 +235,16 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         try addTextMatch(#"^(\w+) waves"#, type: RDPatternRegexp, in: session)
         let substitute = try addAction("Text: Replace Regexp Register With", in: session)
         try setText("1", in: "rdRegisterField", of: substitute)
+        try addBarrierEvent(in: session)
         commit(session)
-        _ = try await openWorld(preferences)
+        let world = try await openWorld(preferences)
 
-        throw XCTSkip("#82: an unset replacement throws NSInvalidArgumentException when the register matches")
+        send("Bob waves")
+        try await barrier()
+
+        // #82: a new action's blank replacement deletes the register.
+        XCTAssertTrue(output(world).contains(" waves"), output(world))
+        XCTAssertFalse(output(world).contains("Bob"), output(world))
     }
 
     func testCopyAndMoveToSpawn() async throws {
@@ -298,7 +304,7 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         XCTAssertFalse(output(world).contains("both ways"), output(world))
     }
 
-    func testCopyToSpawnWithAnEmptyDestinationRoutesNothing() async throws {
+    func testCopyToSpawnWithAnEmptyDestinationKeepsOneCopyInTheMainSpawn() async throws {
         let preferences = try await makeWorldPreferences()
         let session = try openEventEditor(for: preferences)
         try addEvent(in: session)
@@ -315,7 +321,7 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         try await barrier()
 
         let main = output(world)
-        XCTExpectFailure("#97: an empty destination is treated as a spawn, so the line is copied into the main spawn again")
+        // #97: an empty destination is the main spawn, which already has the line.
         XCTAssertEqual(main.components(separatedBy: "going nowhere").count - 1, 1, main)
         XCTAssertEqual(world.countOpenSpawns(), spawnsBefore, "no spawn is created for an empty destination")
     }
@@ -327,7 +333,6 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         let action = try addAction("Text: Copy or Move to Spawn", in: session)
         let button: NSPopUpButton = try control("rdCopyTextButton", of: action)
 
-        XCTExpectFailure("#12: actions created in the editor skip -init and default to Move")
         XCTAssertEqual(button.titleOfSelectedItem, "Copy")
         XCTAssertEqual((action.value(forKey: "rdCopyText") as? NSNumber)?.boolValue, true)
     }
@@ -531,7 +536,6 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         send("logged line")
         try await barrier()
 
-        XCTExpectFailure("#12: actions created in the editor have no log type, so nothing opens")
         XCTAssertEqual(world.logfiles()?.count, 1)
         XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
     }
@@ -626,11 +630,24 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         let session = try openEventEditor(for: preferences)
         try addEvent(in: session)
         try addTextMatch("set nothing", in: session)
-        try addAction("Script: Set variable.", in: session)
+        let unnamed = try addAction("Script: Set variable.", in: session)
+        try setText("value", in: "rdVariableValueField", of: unnamed)
+        let unvalued = try addAction("Script: Set variable.", in: session)
+        try setText("\(testID)empty", in: "rdVariableNameField", of: unvalued)
+        try addSendText("after set", in: session)
+        try addBarrierEvent(in: session)
         commit(session)
-        _ = try await openWorld(preferences)
+        let world = try await openWorld(preferences)
 
-        throw XCTSkip("#81: a missing name or value throws NSInvalidArgumentException")
+        send("set nothing")
+        send("set nothing")
+        try await barrier()
+
+        // #81: the unnamed action warns once, and the rest of the event runs.
+        let warnings = output(world).components(separatedBy: "%% Set variable skipped").count - 1
+        XCTAssertEqual(warnings, 1, output(world))
+        XCTAssertEqual(temporaryVariable("\(testID)empty"), "")
+        XCTAssertEqual(sentLines().filter { $0 == "after set" }.count, 2, sentText())
     }
 
     func testNewScriptActionDefaultsToALanguageThatRuns() async throws {
@@ -648,9 +665,7 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         send("script please")
         try await barrier()
 
-        // Perl and Lua are listed but their engines are stubs, and a new
-        // action defaults to Perl, so it silently does nothing.
-        XCTExpectFailure("#95: new script actions default to Perl, which doesn't run")
+        // Perl and Lua are listed too, but their engines are stubs (#95).
         XCTAssertEqual(popup.titleOfSelectedItem, "JavaScript", "languages offered: \(popup.itemTitles)")
         XCTAssertEqual(temporaryVariable("\(testID)script"), "ran")
     }

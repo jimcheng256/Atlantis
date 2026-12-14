@@ -32,7 +32,7 @@ PROBE = r'''
     return @{};
 }
 - (void)addAttribute:(NSString *)name value:(id)value range:(NSRange)range {
-    if ([name isEqualToString:@"RDExtraSpawns"]) {
+    if ([name isEqualToString:@"RDExtraSpawns"] || [name isEqualToString:@"RDCopiedSpawns"]) {
         assert([value isEqual:@[@"destination"]]);
     } else {
         assert([name isEqualToString:@"RDExtraSpawnMove"]);
@@ -72,7 +72,7 @@ int main(void) {
             probe->_rdCopyText = fixture.length <= 8;
             [probe executeForState:fixture];
         }
-        assert(fixture.writes == 4);
+        assert(fixture.writes == 5);
     }
 }
 '''
@@ -92,7 +92,7 @@ class TextSpawnIndexTests(unittest.TestCase):
             subprocess.run(["xcrun", "clang", "-framework", "AppKit", str(path), "-o", str(binary)], check=True)
             self.assertEqual(subprocess.check_output([binary], text=True).splitlines(), [
                 "copy 1", "copy 0", "copy 0", "copy 0",
-                "RDExtraSpawns 0 8", "RDExtraSpawnMove 0 8",
+                "RDExtraSpawns 0 8", "RDCopiedSpawns 0 8", "RDExtraSpawnMove 0 8",
                 "RDExtraSpawns 0 4294967297", "RDExtraSpawnMove 0 4294967297",
             ])
 

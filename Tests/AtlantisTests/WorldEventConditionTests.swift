@@ -161,11 +161,16 @@ final class WorldEventConditionTests: WorldEventFunctionalTestCase {
             try choose(index: RDPatternBeginsWith, in: "rdPatternType", of: condition)
             try setText("1", in: "rdActualText", of: condition)
         }
+        try addBarrierEvent(in: session)
         commit(session)
 
-        // Events evaluate every condition, so this throws for the first
-        // event the world sees, its "opened" state change, not only for lines.
-        throw XCTSkip("#44: an unset variable name shorter than eight characters throws NSInvalidArgumentException")
+        // Events evaluate every condition, so #44 threw for the first event
+        // the world saw, its "opened" state change, not only for lines.
+        _ = try await openWorld(preferences)
+        send("check")
+        try await barrier()
+
+        XCTAssertEqual(count("short-fired"), 0, sentText())
     }
 
     // MARK: - Timer and idle
@@ -177,7 +182,6 @@ final class WorldEventConditionTests: WorldEventFunctionalTestCase {
         let timer = try addCondition("Timer: Event Runs Every ...", in: session)
         let field: NSTextField = try control("rdActualText", of: timer)
 
-        XCTExpectFailure("#12: conditions created in the editor skip -init and start at 0 seconds")
         XCTAssertEqual(field.doubleValue, 60)
         XCTAssertEqual((timer.value(forKey: "rdInterval") as? NSNumber)?.doubleValue, 60)
     }
@@ -202,7 +206,6 @@ final class WorldEventConditionTests: WorldEventFunctionalTestCase {
         let idle = try addCondition("World: User Idle for at least ...", in: session)
         let field: NSTextField = try control("rdActualText", of: idle)
 
-        XCTExpectFailure("#12: conditions created in the editor skip -init and start at 0 seconds")
         XCTAssertEqual(field.doubleValue, 600)
     }
 
@@ -257,7 +260,6 @@ final class WorldEventConditionTests: WorldEventFunctionalTestCase {
         let idle = try addCondition("Computer: System has been idle for at least ...", in: session)
         let field: NSTextField = try control("rdActualText", of: idle)
 
-        XCTExpectFailure("#12: conditions created in the editor skip -init and start at 0 seconds")
         XCTAssertEqual(field.doubleValue, 600)
     }
 
@@ -309,7 +311,6 @@ final class WorldEventConditionTests: WorldEventFunctionalTestCase {
         let negate = try addCondition("Logic: Negated Condition", in: session)
         let picker: NSPopUpButton = try control("rdConditionPicker", of: negate)
 
-        XCTExpectFailure("#12: created in the editor, it has no child and is always true")
         XCTAssertNotNil(negate.value(forKey: "rdChildCondition"))
         XCTAssertGreaterThanOrEqual(picker.indexOfSelectedItem, 0)
     }
@@ -343,7 +344,6 @@ final class WorldEventConditionTests: WorldEventFunctionalTestCase {
         for _ in patterns {
             try pick("Text: Matches Pattern", fromMenuOf: add)
         }
-        XCTExpectFailure("#12: a group created in the editor has no list, so its sub-conditions are discarded")
         let children = try XCTUnwrap(complex.value(forKey: "rdConditions") as? [BaseCondition])
         XCTAssertEqual(children.count, patterns.count)
         for (child, pattern) in zip(children, patterns) {

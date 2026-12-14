@@ -110,16 +110,23 @@ Pattern** match:
 **Text: Replace Regexp Register With.** Replaces regex group N (0 for the
 whole match) from the last **Text: Matches Pattern** regex with the
 *expanded* text. The ranges come from the match, so a second replacement
-in the same event uses offsets that the first may have shifted.
+in the same event uses offsets that the first may have shifted. A blank
+replacement deletes the group's text. An action saved by an older version
+with no replacement leaves the line alone and
+[warns](#configuration-warnings), until its replacement is edited.
 
 **Text: Copy or Move to Spawn.** Also sends the line to the spawn at the
 *expanded* path. **Copy** keeps it in its original spawn too, and
 **Move** doesn't. Several of these actions add several spawns, but one
 copy-or-move flag covers them all, so the last action's choice applies.
-The `-init` default is **Copy**, but actions created in the editor default
-to **Move** ([#12](https://github.com/jimcheng256/Atlantis/issues/12)).
-With no destination set, the action routes nothing and shows an
-explanation, at most once per launch.
+The default is **Copy**.
+An empty destination is the world's main spawn. A copy to the spawn the
+line is already going to is skipped, so the line appears there once. The
+world checks this as it writes the line, because spawn patterns run after
+events. Copies made by scripts aren't skipped. Until a destination has
+been set, the action routes nothing and
+[warns](#configuration-warnings). The editor says which applies while the
+field is blank, and tabbing through the field doesn't change it.
 
 ## Sending and connections
 
@@ -128,6 +135,9 @@ if it's connected. With **Split into multiple lines on semicolon**, each
 `;`-separated part is sent as its own line. There's no way to escape a
 literal `;`. The text goes straight to the world, so it isn't processed
 as a command or alias. `/wait` uses this action for its delayed sends.
+Blank text sends a blank line, which is what a new action does until its
+text is set. An action saved by an older version with no text sends
+nothing until its text is edited. The editor says which applies.
 
 **Input: Repeat Last Command.** Sends the most recent command-history
 entry to the world, or beeps if there isn't one.
@@ -143,7 +153,7 @@ on every open world.
 **Spawn: Display Status Text.** Prints *expanded* text as a status line
 in a spawn. The target is *expanded*, and new actions default to
 `%{event.spawn}`. A target without the world prefix is resolved within
-the event's world.
+the event's world. Blank text prints an empty status line.
 
 **Spawn: Delete all Scrollback.** Clears a spawn's scrollback. The target
 is *expanded*, and new actions default to `%{event.spawn}`. Unlike
@@ -209,8 +219,8 @@ These act on the event spawn's input field.
 spawn; that path isn't expanded. **Log scrollback** first writes existing
 scrollback: from every spawn in the world, merged by time, or, with a
 spawn set, from the *event's* spawn rather than the configured one.
-Actions created in the editor have no log type
-([#12](https://github.com/jimcheng256/Atlantis/issues/12)).
+Without a filename, the action does nothing and
+[warns](#configuration-warnings).
 
 **Log: Close All Logs in World.** Closes the event world's logs without
 asking.
@@ -225,8 +235,8 @@ chosen language, with the event state available as `AtlantisState`.
 Expansion inserts values into the source without escaping, so server text
 in a variable can run as code
 ([#24](https://github.com/jimcheng256/Atlantis/issues/24)). Pass values
-through `AtlantisState` instead. New actions created in the editor
-default to Perl.
+through `AtlantisState` instead. New actions default to
+JavaScript, unless it is turned off in Preferences.
 
 **Script: Set variable.** Sets a variable to an *expanded* value in one
 of three scopes:
@@ -236,6 +246,17 @@ of three scopes:
 | `temp.` | Until Atlantis quits, shared by all worlds | Yes |
 | `worldtemp.` | While the world is open | No |
 | `userconf.` | Saved to the character's preferences, or the world's if there's no character | No |
+
+A blank value stores an empty string. With a blank name the action does
+nothing, and it [warns](#configuration-warnings) if it has a value.
+
+## Configuration warnings
+
+An action that can't run because of its settings calls
+`-[BaseAction warnAboutConfiguration:forState:]`. It shows a status line in
+the event's spawn, or the world's main spawn if there is none, and writes
+the same message to the system log. Each action warns once until it's
+reloaded, so one that runs on every line doesn't repeat it.
 
 ## Notifications and sound
 
@@ -274,23 +295,13 @@ Open those windows for the event's world. **Open Upload Panel** returns
 - **Copy or Move to Spawn has one copy-or-move flag** for every target
   ([#50](https://github.com/jimcheng256/Atlantis/issues/50)).
 - **Replace Regexp Register With uses stale offsets** after an earlier
-  replacement ([#51](https://github.com/jimcheng256/Atlantis/issues/51)), and throws when its replacement was never set
-  ([#82](https://github.com/jimcheng256/Atlantis/issues/82)).
+  replacement ([#51](https://github.com/jimcheng256/Atlantis/issues/51)).
 - **Open Specific Logfile reads scrollback from the event's spawn**, not
   the configured spawn ([#52](https://github.com/jimcheng256/Atlantis/issues/52)). Unchecking **For spawn** keeps the typed
   spawn ([#94](https://github.com/jimcheng256/Atlantis/issues/94)).
 - **Send Text's split checkbox isn't connected**: it always shows
   checked and doesn't change the action ([#93](https://github.com/jimcheng256/Atlantis/issues/93)).
-- **Script: Set variable.** throws when its name or value was never set
-  ([#81](https://github.com/jimcheng256/Atlantis/issues/81)).
-- **New script actions default to Perl**, whose engine is a stub, so they
-  do nothing until JavaScript is chosen ([#95](https://github.com/jimcheng256/Atlantis/issues/95)).
-- **Untouched and typed-empty fields differ** in Send Text, Display Status
-  Text, Open Specific Logfile and Copy or Move to Spawn ([#97](https://github.com/jimcheng256/Atlantis/issues/97)).
-- **Defaults are lost for actions created in the editor**
-  ([#12](https://github.com/jimcheng256/Atlantis/issues/12)), as listed in
-  [Event system](EventSystem.md#creating-conditions-and-actions). That
-  includes the speech synthesizer, so a new **Speech: Speak a given
-  string** action is silent until its world is reloaded.
+- **Perl and Lua are offered for script actions**, but their engines are
+  stubs, so those scripts do nothing ([#95](https://github.com/jimcheng256/Atlantis/issues/95)).
 
 `WorldEventActionTests` and `WorldEventEmptyFieldTests` record these.

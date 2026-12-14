@@ -17,6 +17,7 @@
     IBOutlet NSView         *_rdInternalConfigurationView;
     IBOutlet NSTextField    *_rdActualText;
     IBOutlet NSButton       *_rdSplitLineToggle;
+    IBOutlet NSTextField    *_rdBlankTextNote;
 
 }
 

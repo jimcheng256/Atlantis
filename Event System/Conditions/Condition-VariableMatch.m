@@ -89,7 +89,7 @@
     NSString *string = [state extraDataForKey:_rdVariableName];
     
     if (!string) {
-        if ([[_rdVariableName substringWithRange:NSMakeRange(0,8)] isEqualToString:@"command."]) {
+        if ([_rdVariableName hasPrefix:@"command."]) {
             NSDictionary *commandParams = [state extraDataForKey:@"RDCommandParams"];    
             NSString *cmdData = [commandParams objectForKey:@"RDOptsMainData"];                                            
 			NSString *cmdFull = [commandParams objectForKey:@"RDOptsFullString"];                                            
@@ -108,7 +108,7 @@
                 }
             }                        
         }
-        else if ([[_rdVariableName substringWithRange:NSMakeRange(0,5)] isEqualToString:@"temp."]) {
+        else if ([_rdVariableName hasPrefix:@"temp."]) {
             NSString *restOfString = [_rdVariableName substringFromIndex:5];
             
             if ([restOfString length]) {

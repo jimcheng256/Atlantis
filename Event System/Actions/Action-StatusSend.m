@@ -24,7 +24,7 @@
 {
     self = [super init];
     if (self) {
-        _rdString = nil;
+        _rdString = @"";
     }
     return self;
 }
@@ -53,7 +53,8 @@
 {
     self = [super initWithCoder:coder];
     if (self) {
-        _rdString = [[coder decodeObjectForKey:@"action.statusText"] retain];
+        // #97: text that was never set used to show as (null).
+        _rdString = [([coder decodeObjectForKey:@"action.statusText"] ?: @"") retain];
         _rdTarget = [[coder decodeObjectForKey:@"action.statusTarget"] retain];
         
         if (!_rdTarget)

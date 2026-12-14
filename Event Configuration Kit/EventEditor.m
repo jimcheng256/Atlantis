@@ -663,7 +663,7 @@ static NSImage *s_downArrow;
         
         if ([sender isKindOfClass:[NSMenuItem class]]) {
             Class aClass = [(NSMenuItem*)sender representedObject];            
-            condition = (BaseCondition *)class_createInstance(aClass,0);
+            condition = [[[aClass alloc] init] autorelease];
         }        
         
         if (event && condition) {
@@ -736,7 +736,7 @@ static NSImage *s_downArrow;
         
         if ([sender isKindOfClass:[NSMenuItem class]]) {
             Class aClass = [(NSMenuItem*)sender representedObject];            
-            action = (BaseAction *)class_createInstance(aClass,0);
+            action = [[[aClass alloc] init] autorelease];
         }        
         
         if (event && action && _rdDelegate) {

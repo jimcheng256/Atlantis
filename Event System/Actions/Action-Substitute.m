@@ -14,6 +14,7 @@
 
 @implementation Action_Substitute {
     NSArray *_configurationNibObjects;
+    BOOL _replacementEdited;
 }
 
 
@@ -23,7 +24,7 @@
 {
     self = [super init];
     if (self) {
-        _rdReplaceWith = nil;
+        _rdReplaceWith = @"";
         _rdRegister = 0;
     }
     return self;
@@ -42,6 +43,9 @@
 {
     self = [super initWithCoder:coder];
     if (self) {
+        // #82: a blank replacement deletes the register's text. Actions saved
+        // before that was fixed can have none, which used to throw. Those stay
+        // unset, and do nothing, until someone edits the field.
         _rdReplaceWith = [[coder decodeObjectForKey:@"action.substitution"] retain];
         _rdRegister = [coder decodeIntForKey:@"action.register"];
     }
@@ -93,7 +97,10 @@
     OGRegularExpressionMatch *regMatch = [state extraDataForKey:@"RDRegexpMatchInternalData"];
     if (regMatch) {
         NSRange matchRange = [regMatch rangeOfSubstringAtIndex:_rdRegister];
-        if (matchRange.location != NSNotFound) {
+        if (matchRange.location != NSNotFound && !newString) {
+            [self warnAboutConfiguration:@"Replace Regexp Register skipped: the action has no replacement text. Edit it in the event editor to set one." forState:state];
+        }
+        else if (matchRange.location != NSNotFound) {
             [[state stringData] replaceCharactersInRange:matchRange withString:newString];
         }
     }
@@ -102,6 +109,15 @@
 }
 
 #pragma mark Configuration Glue
+
+- (void) updateReplacementNote
+{
+    BOOL unset = !_rdReplaceWith && !_replacementEdited;
+    [_rdReplacementNote setStringValue:unset
+        ? NSLocalizedString(@"No replacement is set, so this action does nothing.", nil)
+        : NSLocalizedString(@"An empty string will delete the text.", nil)];
+    [_rdReplacementNote setHidden:[[_rdSubstitutionField stringValue] length] > 0];
+}
 
 - (NSView *) actionConfigurationView
 {
@@ -121,8 +137,18 @@
         [_rdSubstitutionField setStringValue:@""];
 
     [_rdRegisterField setIntValue:_rdRegister];
+    _replacementEdited = NO;
+    [self updateReplacementNote];
     
     return _rdInternalConfigurationView;
+}
+
+- (void) controlTextDidChange:(NSNotification *) notification
+{
+    if ([notification object] == _rdSubstitutionField) {
+        _replacementEdited = YES;
+        [self updateReplacementNote];
+    }
 }
 
 - (void) controlTextDidEndEditing:(NSNotification *) notification
@@ -131,8 +157,15 @@
         _rdRegister = [_rdRegisterField intValue];
     }
     else if ([notification object] == _rdSubstitutionField) {
-        [_rdReplaceWith release];
-        _rdReplaceWith = [[_rdSubstitutionField stringValue] copy];
+        // AppKit ends editing when the user only tabs through the field.
+        // That mustn't turn an unset replacement into a deletion.
+        NSString *text = [_rdSubstitutionField stringValue];
+        if (_replacementEdited || _rdReplaceWith || [text length]) {
+            [_rdReplaceWith release];
+            _rdReplaceWith = [text copy];
+        }
+        _replacementEdited = NO;
+        [self updateReplacementNote];
     }
 }
 

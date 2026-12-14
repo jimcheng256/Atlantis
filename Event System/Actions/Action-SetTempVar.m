@@ -92,7 +92,14 @@
 
 - (BOOL) executeForState:(AtlantisState *) state
 {
-    NSString *newValue = [_rdVariableValue expandWithDataIn:[state data]];  
+    // #81: the editor shows a name or value that was never set as blank.
+    if (![_rdVariableName length]) {
+        if ([_rdVariableValue length])
+            [self warnAboutConfiguration:@"Set variable skipped: the action has a value but no variable name." forState:state];
+        return NO;
+    }
+
+    NSString *newValue = _rdVariableValue ? [_rdVariableValue expandWithDataIn:[state data]] : @"";
 
     int variableType = [_rdVariableType intValue];
     
