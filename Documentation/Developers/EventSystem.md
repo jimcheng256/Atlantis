@@ -131,10 +131,13 @@ General preferences, any input is checked as one:
 1. Built-in commands run first, but only with a leading `/`.
 2. Otherwise Atlantis looks for an alias with that name,
    case-insensitively. The world's aliases are checked first, then global
-   aliases. Spaces in alias names are stored as underscores.
+   aliases. Disabled aliases are skipped, so a disabled world alias
+   doesn't hide an enabled global one. Spaces in alias names are stored
+   as underscores.
 3. Otherwise scripted aliases are tried. If nothing handles the command,
-   Atlantis prints `Unknown command`. With **No Slashies**, it sends the
-   text to the world instead.
+   Atlantis prints `Unknown command`, and says so if a disabled alias has
+   that name. With **No Slashies**, it sends the text to the world
+   instead.
 4. Without **No Slashies**, `//text` sends `/text` to the world.
 
 The text after the command name is parsed into options for `command.*`.
@@ -146,9 +149,7 @@ An option always takes the next word as its value, so `/cmd -quiet hi`
 sets `quiet` to `hi`. An option is empty only when another option follows
 it, as in `-quiet -v 2 go`. An empty value expands as `0`, so
 `%{command.quiet}` reads the same whether or not `-quiet` was given. A
-trailing option with no value is dropped. After a quoted value, the next
-unquoted value runs to the end of the input; see
-[Known issues](#known-issues).
+trailing option with no value is dropped.
 
 ### Hotkeys, toolbar items, and menus
 
@@ -280,11 +281,6 @@ These were confirmed with focused probes against the production code.
 `Tests/AtlantisTests/EventSystemTests.m` pins the current behavior of
 most of them, so a fix needs a matching test update.
 
-- **Quoted options break later ones.** `optionsFromString` never clears
-  its in-quote flag. In `-name "Bob Smith" -v 3 hi`, `-v` becomes `3 hi`
-  and `command.data` is empty.
-- **Disabled world aliases still run.** Only global aliases check
-  `isEnabled`.
 - **Is never matches server lines**, because they keep their newline.
 - **Line events run once per routed spawn.**
 

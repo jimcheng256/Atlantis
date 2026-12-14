@@ -199,7 +199,7 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
         [_rdPath release];
         _rdPath = [[_rdFilename stringValue] retain];
     }
-    if ([notification object] == _rdSpawnTextfield) {
+    if ([notification object] == _rdSpawnTextfield && [_rdSpawnEnabled state] == NSControlStateValueOn) {
         [_rdSpawnPath release];
         _rdSpawnPath = [[_rdSpawnTextfield stringValue] retain];
     }
@@ -227,10 +227,17 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
 
 - (void) spawnEnabledChanged:(id) sender
 {
+    [_rdSpawnPath release];
     if ([_rdSpawnEnabled state] == NSControlStateValueOn) {
+        _rdSpawnPath = [[_rdSpawnTextfield stringValue] copy];
         [_rdSpawnTextfield setEnabled:YES];    
     }
     else {
+        // #94: unchecked means the whole world. The field keeps its text, so
+        // checking it again restores the path. Disabling a field discards
+        // text that's still being edited, so store that first.
+        _rdSpawnPath = nil;
+        [_rdSpawnTextfield validateEditing];
         [_rdSpawnTextfield setEnabled:NO];
     }
 }

@@ -9,6 +9,8 @@
 #import "RDAtlantisWorldPreferences.h"
 #import "AtlantisState.h"
 #import "WorldEvent.h"
+#import "AliasEvent.h"
+#import "EventCollection.h"
 #import "BaseCondition.h"
 #import "BaseAction.h"
 #import "ConditionClasses.h"
@@ -400,14 +402,153 @@
     XCTAssertEqualObjects([@"go -v 2" optionsFromString][@"RDOptsMainData"], @"go -v 2");
     XCTAssertNil([@"-a -b" optionsFromString][@"b"]);
 
-    // The parser doesn't reset its quote state, so after a quoted value the
-    // next unquoted value runs to the end of the input.
-    XCTAssertEqualObjects(options[@"v"], @"3 -quiet hi there");
-    XCTAssertNil(options[@"quiet"]);
-    XCTAssertNil(options[@"RDOptsMainData"]);
-    NSDictionary *quoted = [@"-a \"x\" -b \"y\" text" optionsFromString];
-    XCTAssertEqualObjects(quoted[@"b"], @"y");
+    // #45: a quoted value used to leave the parser in its quoted state, so
+    // the next unquoted value ran to the end of the input.
+    XCTAssertEqualObjects(options[@"v"], @"3");
+    XCTAssertEqualObjects(options[@"quiet"], @"hi");
+    XCTAssertEqualObjects(options[@"RDOptsMainData"], @"there");
+    NSDictionary *after = [@"-name \"Bob\" -v 3 hi" optionsFromString];
+    XCTAssertEqualObjects(after[@"name"], @"Bob");
+    XCTAssertEqualObjects(after[@"v"], @"3");
+    XCTAssertEqualObjects(after[@"RDOptsMainData"], @"hi");
+    NSDictionary *quoted = [@"-a \"x\" -b \"y z\" text" optionsFromString];
+    XCTAssertEqualObjects(quoted[@"a"], @"x");
+    XCTAssertEqualObjects(quoted[@"b"], @"y z");
     XCTAssertEqualObjects(quoted[@"RDOptsMainData"], @"text");
+}
+
+/// An alias that sets a global temporary variable to `value`.
+- (AliasEvent *) aliasNamed:(NSString *)name setting:(NSString *)variable to:(NSString *)value enabled:(BOOL)enabled
+{
+    AliasEvent *alias = [[[AliasEvent alloc] init] autorelease];
+    [alias eventSetName:name];
+    [alias eventSetEnabled:enabled];
+    BaseAction *action = [self newObjectOfClass:@"Action_SetTempVar"];
+    [action setValue:variable forKey:@"rdVariableName"];
+    [action setValue:value forKey:@"rdVariableValue"];
+    [alias eventAddAction:action];
+    return alias;
+}
+
+- (void) testDisabledAliasesDontRun
+{
+    EventSystemTestWorld *world = [self world];
+    RDAtlantisMainController *controller = [RDAtlantisMainController controller];
+    RDAtlantisWorldPreferences *globalWorld = [controller globalWorld];
+    NSString *tag = [[[NSUUID UUID] UUIDString] stringByReplacingOccurrencesOfString:@"-" withString:@""];
+    NSString *name = [@"alias" stringByAppendingString:tag];
+    NSString *command = [@"/" stringByAppendingString:name];
+    NSArray *savedAliases = [[[world valueForKey:@"rdAliases"] retain] autorelease];
+    id savedGlobals = [[[globalWorld preferenceForKey:@"atlantis.aliases" withCharacter:nil fallback:NO] retain] autorelease];
+
+    AliasEvent *(^alias)(NSString *, BOOL) = ^AliasEvent *(NSString *value, BOOL enabled) {
+        return [self aliasNamed:name setting:tag to:value enabled:enabled];
+    };
+    void (^setGlobals)(NSArray *) = ^(NSArray *aliases) {
+        EventCollection *collection = [[[EventCollection alloc] init] autorelease];
+        for (AliasEvent *event in aliases)
+            [collection addEvent:event];
+        [globalWorld setPreference:collection forKey:@"atlantis.aliases" withCharacter:nil];
+    };
+    // Returns the value set by the alias that ran, or "" if none did.
+    NSString *(^run)(NSArray *) = ^NSString *(NSArray *worldAliases) {
+        [[controller valueForKey:@"rdTempStateVars"] setObject:@"" forKey:tag];
+        [world setValue:worldAliases forKey:@"rdAliases"];
+        world.statusMessages = [NSMutableArray array];
+        [world processInputString:command onSpawn:nil];
+        return [controller tempStateVarForKey:tag];
+    };
+    NSString *disabled = [NSString stringWithFormat:@"Unknown command '%@'. The alias with that name is disabled.\n", name];
+    NSString *unknown = [NSString stringWithFormat:@"Unknown command '%@'\n", name];
+
+    @try {
+        setGlobals(@[]);
+        XCTAssertEqualObjects(run(@[ alias(@"world", YES) ]), @"world");
+        XCTAssertEqualObjects(world.statusMessages, @[]);
+
+        // #46: a disabled world alias used to run.
+        XCTAssertEqualObjects(run(@[ alias(@"world", NO) ]), @"");
+        XCTAssertEqualObjects(world.statusMessages, @[ disabled ]);
+        XCTAssertEqualObjects(run(@[ alias(@"first", NO), alias(@"second", YES) ]), @"second");
+
+        // It doesn't hide an enabled global alias with the same name.
+        setGlobals(@[ alias(@"global", YES) ]);
+        XCTAssertEqualObjects(run(@[ alias(@"world", NO) ]), @"global");
+        XCTAssertEqualObjects(world.statusMessages, @[]);
+        XCTAssertEqualObjects(run(@[ alias(@"world", YES) ]), @"world");
+
+        setGlobals(@[ alias(@"global", NO) ]);
+        XCTAssertEqualObjects(run(@[]), @"");
+        XCTAssertEqualObjects(world.statusMessages, @[ disabled ]);
+
+        setGlobals(@[]);
+        XCTAssertEqualObjects(run(@[]), @"");
+        XCTAssertEqualObjects(world.statusMessages, @[ unknown ]);
+    }
+    @finally {
+        [world setValue:savedAliases forKey:@"rdAliases"];
+        if (savedGlobals)
+            [globalWorld setPreference:savedGlobals forKey:@"atlantis.aliases" withCharacter:nil];
+        else
+            [globalWorld removePreferenceForKey:@"atlantis.aliases" withCharacter:nil];
+        world.statusMessages = nil;
+    }
+}
+
+- (BaseAction *) replaceRegister:(int)number with:(NSString *)text
+{
+    BaseAction *action = [self newObjectOfClass:@"Action_Substitute"];
+    [action setValue:@(number) forKey:@"rdRegister"];
+    [action setValue:text forKey:@"rdReplaceWith"];
+    return action;
+}
+
+- (void) testReplacingRegisterZeroRewritesTheMatchFromOtherRegisters
+{
+    // #51: the way to change several registers at once. The template's
+    // registers come from the original match, in any order.
+    AtlantisState *state = [self stateForWorld:[self world] line:@"> Bob says, \"hi\" <\n" cause:@"line"];
+    NSUInteger name = [[[state stringData] string] rangeOfString:@"Bob"].location;
+    NSUInteger said = [[[state stringData] string] rangeOfString:@"hi"].location;
+    [[state stringData] addAttribute:@"name" value:@YES range:NSMakeRange(name, 3)];
+    [[state stringData] addAttribute:@"said" value:@YES range:NSMakeRange(said, 2)];
+    XCTAssertTrue([[self patternCondition:@"(\\w+) says, \"(.*)\"" type:RDPatternRegexp] isTrueForState:state]);
+    [[self replaceRegister:0 with:@"%{regexp.2} (said %{regexp.1}, %{regexp.2})"] executeForState:state];
+    XCTAssertEqualObjects([[state stringData] string], @"> hi (said Bob, hi) <\n");
+
+    // The new text takes the style of the first character it replaces, so a
+    // register's own style is lost.
+    NSRange range;
+    XCTAssertNotNil([[state stringData] attribute:@"name" atIndex:2 effectiveRange:&range]);
+    XCTAssertTrue(NSEqualRanges(range, NSMakeRange(2, 17)), @"%@", NSStringFromRange(range));
+    XCTAssertNil([[state stringData] attribute:@"said" atIndex:2 effectiveRange:NULL]);
+}
+
+- (void) testReplacingARegisterPastTheEndOfTheLineLeavesItAlone
+{
+    // #51: replacements use the match's original positions. One that no
+    // longer fits used to throw, which skipped the rest of the event.
+    NSString *variable = [@"eventTest" stringByAppendingString:[[NSUUID UUID] UUIDString]];
+    BaseAction *last = [self newObjectOfClass:@"Action_SetTempVar"];
+    [last setValue:variable forKey:@"rdVariableName"];
+    [last setValue:@"ran" forKey:@"rdVariableValue"];
+    AtlantisState *state = [self stateForWorld:[self world] line:@"Bob says, \"hello\"\n" cause:@"line"];
+    WorldEvent *event = [[[WorldEvent alloc] init] autorelease];
+    [event eventSetEnabled:YES];
+    [event eventAddCondition:[self patternCondition:@"^(\\w+) says, \"(.*)\"" type:RDPatternRegexp]];
+    [event eventAddAction:[self replaceRegister:0 with:@"short"]];
+    [event eventAddAction:[self replaceRegister:2 with:@"[redacted]"]];
+    [event eventAddAction:last];
+    XCTAssertTrue([event shouldExecute:state]);
+    XCTAssertNoThrow([event executeForState:state]);
+    XCTAssertEqualObjects([[state stringData] string], @"short\n");
+    XCTAssertEqualObjects([[RDAtlantisMainController controller] tempStateVarForKey:variable], @"ran");
+
+    // A range that ends exactly at the end of the line still fits.
+    AtlantisState *whole = [self stateForWorld:[self world] line:@"Bob waves" cause:@"line"];
+    XCTAssertTrue([[self patternCondition:@"(\\w+)$" type:RDPatternRegexp] isTrueForState:whole]);
+    [[self replaceRegister:1 with:@"nods"] executeForState:whole];
+    XCTAssertEqualObjects([[whole stringData] string], @"Bob nods");
 }
 
 - (void) testVariableVisibilityWithinAnEvent
@@ -706,6 +847,52 @@
         XCTAssertEqualObjects([[state stringData] attributesAtIndex:0 effectiveRange:NULL], @{});
     }
     world.statusMessages = nil;
+}
+
+- (void) testSendTextSplitCheckboxShowsAndChangesTheAction
+{
+    // Actions saved before the setting existed split.
+    BaseAction *older = [self savedActionWithoutText:@"Action_WorldSend"];
+    BaseAction *fresh = [self newObjectOfClass:@"Action_WorldSend"];
+    for (BaseAction *action in @[ older, fresh ]) {
+        BOOL splits = action == older;
+        XCTAssertEqual([[action valueForKey:@"rdSplitLines"] boolValue], splits);
+        [action actionConfigurationView];
+        NSButton *toggle = [action valueForKey:@"rdSplitLineToggle"];
+        XCTAssertNotNil(toggle);
+        XCTAssertEqual(toggle.state, splits ? NSControlStateValueOn : NSControlStateValueOff);
+        [toggle performClick:nil];
+        XCTAssertEqual([[action valueForKey:@"rdSplitLines"] boolValue], !splits);
+        XCTAssertEqual([[[self roundTrip:action] valueForKey:@"rdSplitLines"] boolValue], !splits);
+    }
+}
+
+- (void) testOpenLogForSpawnCheckboxControlsTheSpawn
+{
+    BaseAction *action = [self newObjectOfClass:@"Action_OpenLog"];
+    NSView *view = [action actionConfigurationView];
+    NSWindow *window = [[[NSWindow alloc] initWithContentRect:view.frame styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO] autorelease];
+    window.releasedWhenClosed = NO;
+    [window.contentView addSubview:view];
+    NSButton *toggle = [action valueForKey:@"rdSpawnEnabled"];
+    NSTextField *field = [action valueForKey:@"rdSpawnTextfield"];
+
+    // Type with a real field editor, and click the checkbox while it's active.
+    [toggle performClick:nil];
+    XCTAssertTrue([window makeFirstResponder:field]);
+    [[field currentEditor] insertText:@"Elsewhere"];
+    [toggle performClick:nil];
+    XCTAssertFalse([field isEnabled]);
+    [window makeFirstResponder:nil];
+    XCTAssertEqual([[action valueForKey:@"rdSpawnPath"] length], (NSUInteger)0, @"#94: unchecked means the whole world");
+    XCTAssertNil([[self roundTrip:action] valueForKey:@"rdSpawnPath"]);
+
+    // Checking it again uses the path still in the field.
+    XCTAssertEqualObjects([field stringValue], @"Elsewhere");
+    [toggle performClick:nil];
+    XCTAssertEqualObjects([action valueForKey:@"rdSpawnPath"], @"Elsewhere");
+    XCTAssertEqualObjects([[self roundTrip:action] valueForKey:@"rdSpawnPath"], @"Elsewhere");
+    [window close];
 }
 
 @end

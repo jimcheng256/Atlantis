@@ -110,7 +110,12 @@ Pattern** match:
 **Text: Replace Regexp Register With.** Replaces regex group N (0 for the
 whole match) from the last **Text: Matches Pattern** regex with the
 *expanded* text. The ranges come from the match, so a second replacement
-in the same event uses offsets that the first may have shifted. A blank
+in the same event uses offsets that the first may have shifted. One that
+no longer fits in the line does nothing. To change several groups, replace
+group 0 once with a template that includes the groups to keep. For
+`^(\w+) says, "(.*)"`, use `Someone Else says, "%{regexp.2}"`. The
+replacement takes the style of the first character it replaces, so colors
+inside the match are lost. A blank
 replacement deletes the group's text. An action saved by an older version
 with no replacement leaves the line alone and
 [warns](#configuration-warnings), until its replacement is edited.
@@ -132,7 +137,8 @@ field is blank, and tabbing through the field doesn't change it.
 
 **Connection: Send Text.** Sends the *expanded* text to the event's world
 if it's connected. With **Split into multiple lines on semicolon**, each
-`;`-separated part is sent as its own line. There's no way to escape a
+`;`-separated part is sent as its own line. New actions don't split, and
+actions saved before the setting existed do. There's no way to escape a
 literal `;`. The text goes straight to the world, so it isn't processed
 as a command or alias. `/wait` uses this action for its delayed sends.
 Blank text sends a blank line, which is what a new action does until its
@@ -216,7 +222,8 @@ These act on the event spawn's input field.
 
 **Log: Open Specific Logfile.** Opens a log of the chosen type at the
 *expanded* filename and appends to it. **For spawn** limits it to one
-spawn; that path isn't expanded. **Log scrollback** first writes existing
+spawn; that path isn't expanded, and unchecking it logs the whole world.
+**Log scrollback** first writes existing
 scrollback: from every spawn in the world, merged by time, or, with a
 spawn set, from the *event's* spawn rather than the configured one.
 Without a filename, the action does nothing and
@@ -296,11 +303,12 @@ Open those windows for the event's world. **Open Upload Panel** returns
   ([#50](https://github.com/jimcheng256/Atlantis/issues/50)).
 - **Replace Regexp Register With uses stale offsets** after an earlier
   replacement ([#51](https://github.com/jimcheng256/Atlantis/issues/51)).
+  Replacing group 0 with a template avoids this.
+- **`%{event.line}` isn't updated by Replace Regexp Register With**, so
+  later actions, and scripts they run, still get the line from before the
+  replacement.
 - **Open Specific Logfile reads scrollback from the event's spawn**, not
-  the configured spawn ([#52](https://github.com/jimcheng256/Atlantis/issues/52)). Unchecking **For spawn** keeps the typed
-  spawn ([#94](https://github.com/jimcheng256/Atlantis/issues/94)).
-- **Send Text's split checkbox isn't connected**: it always shows
-  checked and doesn't change the action ([#93](https://github.com/jimcheng256/Atlantis/issues/93)).
+  the configured spawn ([#52](https://github.com/jimcheng256/Atlantis/issues/52)).
 - **Perl and Lua are offered for script actions**, but their engines are
   stubs, so those scripts do nothing ([#95](https://github.com/jimcheng256/Atlantis/issues/95)).
 

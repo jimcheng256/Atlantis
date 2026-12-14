@@ -56,11 +56,9 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         let toggle = try XCTUnwrap(checkbox(titled: "Split into multiple lines on semicolon", in: action.actionConfigurationView()))
         try addBarrierEvent(in: session)
 
-        // The checkbox has no outlet or action in ActionConf_SendText.xib, so
-        // it always shows the nib's checked state and clicking it does nothing.
-        XCTExpectFailure("#93: the Send Text split checkbox isn't connected")
+        // #93: the checkbox used to show checked and do nothing.
         XCTAssertEqual(toggle.state, .off, "a new action doesn't split, so the checkbox should be clear")
-        if toggle.state == .off { toggle.performClick(nil) }
+        toggle.performClick(nil)
         XCTAssertEqual(toggle.state, .on)
         commit(session)
         _ = try await openWorld(preferences)
@@ -584,8 +582,7 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         send("main spawn line")
         try await barrier()
 
-        // Unchecking only disables the field; the typed path is kept.
-        XCTExpectFailure("#94: unchecking For spawn still limits the log to the typed spawn")
+        // #94: the typed path used to be kept when the field was disabled.
         let logs = try XCTUnwrap(world.logfiles() as? [RDLogType])
         XCTAssertEqual(logs.count, 1)
         XCTAssertNil(logs.first?.spawnPath(), "with For spawn unchecked, the log isn't limited to a spawn")
