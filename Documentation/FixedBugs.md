@@ -6,6 +6,35 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Quoted alias options break later options
+
+After a quoted value, the next unquoted one ran to the end of the line
+and `command.data` was lost
+([#45](https://github.com/jimcheng256/Atlantis/issues/45)). A quoted value
+now ends at its closing quote. Fixed in `6670da6`.
+
+## Unchecking For spawn in Open Specific Logfile keeps the spawn
+
+The checkbox only disabled the field, so the log was still limited to
+the spawn typed there
+([#94](https://github.com/jimcheng256/Atlantis/issues/94)). Unchecking it now
+logs the whole world. Fixed in `3dc9d18`.
+
+## Send Text's split checkbox does nothing
+
+The checkbox wasn't connected, so it always showed checked and clicking
+it changed nothing
+([#93](https://github.com/jimcheng256/Atlantis/issues/93)). It now shows and
+changes the action's setting. Fixed in `4a1811e`.
+
+## Disabled world aliases still run
+
+Only global aliases checked whether they were enabled, so a disabled
+world alias ran and hid an enabled global one
+([#46](https://github.com/jimcheng256/Atlantis/issues/46)). Disabled aliases
+are now skipped, and the unknown command message mentions them. Fixed in
+`698f57f`.
+
 ## Blank event action fields behave differently once edited
 
 Tabbing through a blank field changed what Send Text and Copy or Move to
