@@ -1,0 +1,38 @@
+{
+  "about": "Awkward case 2: one rule rewrites a line and stores the result, and a later rule reads it.",
+  "spawns": [{ "path": "Pages", "patterns": [{ "template": " pages: ", "part": true }] }],
+  "rules": [
+    {
+      "name": "Clean up pages",
+      "if": [{ "matches": "[{time}] {who} pages: {message}" }],
+      "then": [
+        { "set": "cleaned", "to": "{who}: {message}" },
+        { "show": { "highlight": { "regex": "^\\w+" }, "in": "cleaned", "foreground": 3 } }
+      ]
+    },
+    {
+      "name": "Urgent pages",
+      "if": [{ "text": "cleaned", "matches": "{who}: URGENT {rest}" }],
+      "atMostEvery": 60,
+      "then": [{ "notify": "{who} needs you" }]
+    }
+  ],
+  "inputs": [
+    { "at": 0, "read": ["[9:14] Bob pages: URGENT the ship is leaving\r\n[9:14] Ann pages: hi\r\n"] },
+    { "at": 5, "read": ["[9:14] Bob pages: URGENT hurry\r\nIt rains.\r\n"] },
+    { "at": 61, "read": ["[9:15] Bob pages: URGENT too late\r\n"] }
+  ],
+  "expect": {
+    "spawns": {
+      "Main": ["It rains."],
+      "Pages": ["Bob: URGENT the ship is leaving", "Ann: hi", "Bob: URGENT hurry", "Bob: URGENT too late"]
+    },
+    "logs": {
+      "World": [
+        "[9:14] Bob pages: URGENT the ship is leaving", "[9:14] Ann pages: hi", "[9:14] Bob pages: URGENT hurry",
+        "It rains.", "[9:15] Bob pages: URGENT too late"
+      ]
+    },
+    "notifications": ["Bob needs you", "Bob needs you"]
+  }
+}

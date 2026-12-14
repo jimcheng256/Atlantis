@@ -12,8 +12,13 @@ public enum ServerInput: Equatable, Sendable {
 }
 
 public struct TraceRecord<Trace: Sendable>: Sendable {
-    /// Nil for an event without a line.
-    public let line: LineID?
+    public enum Source: Equatable, Sendable {
+        case line(LineID)
+        case event(SessionEvent)
+    }
+
+    public let source: Source
+    public let time: Date
     public let trace: Trace
 }
 
@@ -125,13 +130,17 @@ public struct Session<Engine: SessionEventEngine>: Sendable {
     public mutating func raise(_ event: SessionEvent, at time: Date) {
         conditions.time = time
         let (plan, trace) = engine.handle(event, context: conditions, state: &engineState)
-        traces.append(TraceRecord(line: nil, trace: trace))
+        traces.append(TraceRecord(source: .event(event), time: time, trace: trace))
         carryOut(plan.notices, plan.commands, causedBy: nil, at: time)
     }
 
     // MARK: Spawns and logs
 
     public func spawn(_ path: SpawnPath) -> SpawnView? { spawns[path] }
+
+    public var openSpawns: [SpawnView] { Array(spawns.values) }
+
+    public var openLogs: [String: Log] { logs }
 
     /// Opens a spawn, filled in from the journal.
     public mutating func openSpawn(_ path: SpawnPath) {
@@ -201,7 +210,7 @@ public struct Session<Engine: SessionEventEngine>: Sendable {
         conditions.time = time
         let (plan, trace) = engine.process(
             line, destinations: destinations(for: line), context: conditions, state: &engineState)
-        traces.append(TraceRecord(line: line.id, trace: trace))
+        traces.append(TraceRecord(source: .line(line.id), time: time, trace: trace))
         let entry = journal.append(
             .received, arrival: line.arrival, text: line.text, presented: plan.presented?.singleLine,
             deliveries: plan.deliveries, ending: line.ending)

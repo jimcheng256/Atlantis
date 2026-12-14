@@ -1,0 +1,23 @@
+{
+  "about": "Awkward case 1: a line is hidden in one spawn and shown in another.",
+  "spawns": [
+    { "path": "Chat", "patterns": [{ "regex": "^\\[Chat\\]" }] },
+    { "path": "Friends", "patterns": [{ "regex": "\\b(Ann|Bob)\\b" }] }
+  ],
+  "logs": { "World": {}, "Chat": { "spawn": "Chat" } },
+  "rules": [
+    {
+      "name": "Friends have their own spawn",
+      "if": [{ "matches": { "regex": "\\b(Ann|Bob)\\b" } }],
+      "then": [{ "options": { "show": false }, "for": "Chat" }]
+    }
+  ],
+  "inputs": [{ "read": ["[Chat] Ann: hi\n[Chat] Zed: hello\nBob waves.\n"] }],
+  "expect": {
+    "spawns": { "Chat": ["[Chat] Zed: hello"], "Friends": ["[Chat] Ann: hi", "Bob waves."] },
+    "logs": {
+      "World": ["[Chat] Ann: hi", "[Chat] Zed: hello", "Bob waves."],
+      "Chat": ["[Chat] Ann: hi", "[Chat] Zed: hello"]
+    }
+  }
+}

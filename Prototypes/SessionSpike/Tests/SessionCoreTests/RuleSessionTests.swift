@@ -66,9 +66,9 @@ import Testing
         #expect(session.journal.entries[1].causedBy == session.journal.entries[0].id)
         #expect(session.spawn("Other")?.plainText == "1\n2\n3")
         // The trace shows it every time.
-        let traces = session.traces.filter { $0.line != nil }
+        let traces = session.traces.filter { if case .line = $0.source { true } else { false } }
         #expect(traces.map { $0.trace[0].outcome } == Array(repeating: .stopped(step: 1, .unset("x")), count: 3))
-        #expect(traces.map(\.line) == [1, 3, 4].map(LineID.init(rawValue:)))
+        #expect(traces.map(\.source) == [1, 3, 4].map { .line(LineID(rawValue: $0)) })
     }
 
     @Test("D6: a discarded change is reported once per session")

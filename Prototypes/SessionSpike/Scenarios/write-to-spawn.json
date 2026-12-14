@@ -1,0 +1,31 @@
+{
+  "about": "Awkward case 3: a rule writes a new line to another spawn. Rules and patterns don't run on it.",
+  "spawns": [{ "path": "Alerts", "patterns": [{ "regex": "^ALERT" }] }],
+  "variables": { "hits": "" },
+  "logs": { "World": { "write": { "written": true } } },
+  "rules": [
+    {
+      "name": "Count hits",
+      "if": [{ "matches": "{who} hits you{how}" }],
+      "then": [
+        { "set": "session.hits", "to": "{session.hits}|" },
+        { "write": "ALERT {who} hits you ({session.hits})", "to": "Fight" },
+        { "send": "flee" }
+      ]
+    },
+    { "name": "Alerts", "if": [{ "matches": { "regex": "ALERT" } }], "then": [{ "notify": { "copy": "line" } }] }
+  ],
+  "inputs": [{ "read": ["A rat hits you.\nA rat hits you hard.\n"] }],
+  "expect": {
+    "spawns": {
+      "Main": ["A rat hits you.", "A rat hits you hard."],
+      "Fight": ["ALERT A rat hits you (|)", "ALERT A rat hits you (||)"]
+    },
+    "logs": {
+      "World": [
+        "A rat hits you.", "ALERT A rat hits you (|)", "A rat hits you hard.", "ALERT A rat hits you (||)"
+      ]
+    },
+    "sent": ["flee", "flee"]
+  }
+}

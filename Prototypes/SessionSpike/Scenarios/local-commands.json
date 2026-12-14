@@ -1,0 +1,34 @@
+{
+  "about": "Awkward case 6: local commands and their output are recorded but left out of the log. Private input shows only that something was entered.",
+  "logs": {
+    "World": {},
+    "Full": { "write": { "typedSends": "on", "automaticSends": true, "localCommands": true, "status": true } }
+  },
+  "inputs": [
+    { "read": ["Password: "] },
+    { "at": 1, "type": "hunter2", "private": true },
+    { "at": 2, "read": ["\nHello.\n"] },
+    { "at": 3, "type": "/logs" },
+    { "at": 4, "type": "/quiet" },
+    { "at": 5, "type": "/broken" },
+    { "at": 6, "send": "keepalive" },
+    { "at": 7, "localEcho": false },
+    { "at": 8, "type": "look" }
+  ],
+  "expect": {
+    "spawns": {
+      "Main": [
+        "Password: ", "[private]", "Hello.", "No logs are open.", "Use /log to open one.",
+        "The command /broken failed."
+      ]
+    },
+    "logs": {
+      "World": ["Password: ", "[private]", "Hello."],
+      "Full": [
+        "Password: ", "[private]", "Hello.", "/logs", "No logs are open.", "Use /log to open one.", "/quiet",
+        "/broken", "The command /broken failed.", "keepalive", "look"
+      ]
+    },
+    "sent": ["hunter2", "keepalive", "look"]
+  }
+}

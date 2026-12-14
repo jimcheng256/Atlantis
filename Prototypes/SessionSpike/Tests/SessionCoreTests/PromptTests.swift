@@ -3,22 +3,9 @@ import LineIntake
 import RuleEngine
 import SessionCore
 import SessionJournal
+import SessionScenarios
 import SessionTypes
 import Testing
-
-/// A made-up game with a status prompt, a pager, and a menu whose prompt
-/// looks like text that appears elsewhere.
-struct GamePrompts: PromptChecking {
-    func check(_ candidate: PromptCandidate) throws -> Pending {
-        let text = candidate.text.string
-        if text.hasPrefix("<") && text.hasSuffix("> ") && text.contains("hp") { return .closeAsPrompt }
-        if text.hasPrefix("[More ") && text.hasSuffix("%]") { return .closeAsPrompt }
-        if text == "> " {
-            return candidate.recent.suffix(5).contains { $0.text.string == "== Menu ==" } ? .closeAsPrompt : .wait
-        }
-        return .wait
-    }
-}
 
 private struct Failing: PromptChecking {
     struct Failure: Error {}
@@ -118,7 +105,7 @@ private struct Checking: PromptChecking {
         #expect(try endings(PatternPromptCheck(try Pattern(template: "<{hp}hp {mv}mv>"))) == [
             "prompt: <50hp 9mv> ", "inputSent: <48hp 9mv rat:bad> ", "inputSent: > ", "inputSent: [More 50%]",
         ])
-        #expect(try endings(GamePrompts()) == [
+        #expect(try endings(AdventurePromptCheck()) == [
             "prompt: <50hp 9mv> ", "prompt: <48hp 9mv rat:bad> ", "prompt: > ", "prompt: [More 50%]",
         ])
     }
@@ -153,12 +140,12 @@ private struct Checking: PromptChecking {
             return session.journal.entries.filter { $0.ending == .prompt }.map(\.text.string)
         }
         #expect(try prompts(PatternPromptCheck(try Pattern(template: "<{hp}hp>"))) == ["<1hp> ", "<3hp> "])
-        #expect(try prompts(GamePrompts()) == ["<1hp> ", "<2hp> ", "<3hp> "])
+        #expect(try prompts(AdventurePromptCheck()) == ["<1hp> ", "<2hp> ", "<3hp> "])
     }
 
     @Test("P3: recent lines are from this connection only")
     func recentLinesAfterReconnecting() throws {
-        var session = try makeSession(promptCheck: GamePrompts())
+        var session = try makeSession(promptCheck: AdventurePromptCheck())
         session.receive("== Menu ==\n")
         session.disconnect(at: start)
         session.connect(at: start)
@@ -234,7 +221,7 @@ private struct Checking: PromptChecking {
     @Test("S6: hiding unfinished text changes nothing but the main spawn")
     func sameRecord() throws {
         func run(shown: Bool) throws -> Session<RuleListEngine> {
-            var session = try makeSession(promptCheck: GamePrompts(), showsUnfinishedText: shown)
+            var session = try makeSession(promptCheck: AdventurePromptCheck(), showsUnfinishedText: shown)
             for text in ["a\nb", "c\n<5hp> ", "Password: "] { session.receive(text) }
             #expect(session.spawn("Main")?.plainText == "a\nbc\n<5hp> " + (shown ? "\nPassword: " : ""))
             session.submit("x", at: start)
