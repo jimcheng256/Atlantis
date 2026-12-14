@@ -658,3 +658,36 @@ Then propose matching edits to the two drafts for the user to review.
 - **The shared types haven't been reviewed with the user.** On 2026-12-14
   they asked for the work to continue without stopping at each stage. The
   types to look at are in `Sources/SessionTypes`.
+
+### Stage 2 (d35a6ba)
+
+- **Keeping unfinished text out of the journal caused no problem.** The
+  session holds it, and an entry never changes. The only cost seen is the
+  expected one: a status message that arrives in the middle of a line has a
+  lower ID and a later time. Verified.
+- **L8 was changed, and the user should confirm it.** It said a line's time is
+  when its first *byte* arrived. Games often send a style reset after a
+  newline, and some end lines with `\n\r`. Counting those bytes gave the next
+  line, even ten minutes later, the time of the line before it. The time is
+  now when the first *character* started to arrive, which matches the comment
+  on `ReceivedLine.arrival`. Verified by a test.
+- **Decoding one byte at a time makes L5 true by construction.** Tests still
+  divide one input at every pair of positions, and compare invalid bytes with
+  Swift's own decoder.
+- **A newline ends a broken escape sequence.** Otherwise an unfinished window
+  title would hide every line after it. A title with neither an end nor a
+  newline is still held without limit.
+- **A prompt check that accepts half a line does lasting damage.** The user
+  sees two lines and a rule for the whole line never runs. Verified. Text that
+  ends in half a character is certainly not complete, but the check still runs
+  on the text before it, as P3 says. Waiting in that case would be safer.
+- **Rules on a partial line can send before the user's reply.** The partial
+  line closes first (P2), and its commands finish before the reply is sent
+  (S2). A rule that answers a login prompt would get in ahead of what the user
+  typed. Follows from the rules; not tested.
+- **Interpretations.** Recent lines for the prompt check are cleared by a new
+  connection, like the prompt mark. A mark and the bytes before it in one read
+  are handled before the check runs.
+- **Departure.** Entry kinds, status messages, input and local commands were
+  added here, because this stage's tests need them. Stage 4 still covers logs
+  and display.
