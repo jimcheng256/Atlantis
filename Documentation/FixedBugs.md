@@ -6,6 +6,43 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Blank event action fields behave differently once edited
+
+Tabbing through a blank field changed what Send Text and Copy or Move to
+Spawn did, and other actions printed `(null)`
+([#97](https://github.com/jimcheng256/Atlantis/issues/97)). Blank fields
+now have defined behavior, explained in the editor. Fixed in `f94d91d`
+and `b24193e`.
+
+## New event conditions and actions lose their defaults
+
+The event editor created items without running `-init`, so timers and
+idle conditions started at 0 seconds and some new actions did nothing
+([#12](https://github.com/jimcheng256/Atlantis/issues/12)). New items now
+get their defaults, and saved ones keep their values. Fixed in
+`eb54a05`.
+
+## Replace Regexp Register With throws without a replacement
+
+A replacement that was never set threw
+([#82](https://github.com/jimcheng256/Atlantis/issues/82)). New actions
+delete the matched text, and saved ones without a replacement leave the
+line alone and warn. Fixed in `b881c74`.
+
+## Set Variable throws on a missing name or value
+
+Storing a name or value that was never set threw and skipped the rest of
+the event ([#81](https://github.com/jimcheng256/Atlantis/issues/81)). A
+blank value is now an empty string, and a blank name stores nothing.
+Fixed in `f7431ea`.
+
+## Variable: Matches Pattern throws for short unset names
+
+Unset variables with names shorter than `command.` threw while the event
+was evaluated
+([#44](https://github.com/jimcheng256/Atlantis/issues/44)). The condition is
+now false. Fixed in `962a406`.
+
 ## Hosted tests write to the regular Atlantis profile
 
 Tests started from Xcode saved blank worlds and window settings in the
