@@ -638,3 +638,22 @@ Then propose matching edits to the two drafts for the user to review.
 - **Departures.** Added a `SessionTypesTests` target, which the layout had
   left out. An engine's trace isn't in the shared types yet, because the
   session has no use for it.
+
+### Stage 1 (c9a9276)
+
+- **Patterns are a shared type.** Spawn patterns, prompt checks and rule
+  conditions all match text the same way, so `Pattern` and its template
+  parser are in `SessionTypes`. The plan hadn't listed them.
+- **A template matches the whole text and a regular expression searches it.**
+  A regular expression's dot and dollar sign treat U+2028, U+0085 and a final
+  newline specially, so templates compile to `\A`, `\z` and a dot that
+  matches everything. Verified by tests.
+- **A match can't split a character.** A regular expression can otherwise
+  match the `e` in a decomposed `é`, or one person in a joined emoji. Such
+  matches are ignored. Verified.
+- **A precomposed and a decomposed letter still don't match each other.** A
+  pattern typed in Atlantis could miss text that a server sends in the other
+  form. Not handled here.
+- **The shared types haven't been reviewed with the user.** On 2026-12-14
+  they asked for the work to continue without stopping at each stage. The
+  types to look at are in `Sources/SessionTypes`.
