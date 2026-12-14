@@ -31,8 +31,8 @@ runner. It does not change the Atlantis app.
 
 Read this section first when picking up the prototype in a new session.
 
-1. **Next step.** Nothing has been built. Start with stage 0, once the
-   user asks for it.
+1. **Next step.** Stage 1. On 2026-12-14 the user asked for the stages to
+   continue one after another, stopping only for a major open question.
 2. **Toolchain.** Swift Testing does not load under the Command Line
    Tools. Export the full Xcode directory first:
 
@@ -43,7 +43,8 @@ Read this section first when picking up the prototype in a new session.
 
 3. **Verification for each stage.**
    - Check warnings with a clean build in a fresh scratch directory:
-     `swift build --build-tests --scratch-path /path/to/scratch/clean-build`.
+     `swift build --build-tests --scratch-path /path/to/scratch/clean-build
+     --explicit-target-dependency-import-check error`.
    - Run `swift test` and confirm the summary line,
      `Test run with N tests in M suites passed`. A run that stops partway
      can exit 0.
@@ -51,17 +52,17 @@ Read this section first when picking up the prototype in a new session.
      time, confirm each run executed every test, then restore the code.
 4. **Working with the user.**
    - Commit locally only. Do not push or open a pull request unless asked.
-   - Report at the end of each stage: what was built, the findings, the
-     departures from this plan, and the open items. Wait for the user
-     before starting the next stage.
+   - Record at the end of each stage: what was built, the findings, the
+     departures from this plan, and the open items. Stop for the user only
+     if a major question is open.
    - Leave AI attribution out of commits, as
      [AGENTS.md](../../AGENTS.md) requires.
 
-## Status as of 2026-12-13
+## Status as of 2026-12-14
 
 | Stage | Status | Verification |
 | --- | --- | --- |
-| 0. Scaffold and shared types | Not started | |
+| 0. Scaffold and shared types | Done | 9 tests; clean build without warnings; 6 deliberate bugs caught |
 | 1. One line through every part | Not started | |
 | 2. Unfinished lines and prompts | Not started | |
 | 3. Rules, variables and destinations | Not started | |
@@ -124,6 +125,7 @@ Prototypes/SessionSpike/
     SessionCore/      The session, which connects the other parts
     SessionSpike/     Executable: the scenario runner (stage 5)
   Tests/
+    SessionTypesTests/
     LineIntakeTests/
     RuleEngineTests/
     SessionJournalTests/
@@ -141,7 +143,8 @@ Package settings:
 - `LineIntake`, `RuleEngine` and `SessionJournal` each depend on
   `SessionTypes` and on nothing else in the package. Only `SessionCore`
   depends on all of them. The compiler then enforces the separation that
-  the prototype is testing.
+  the prototype is testing, given
+  `--explicit-target-dependency-import-check error`.
 
 ## Behavior specification
 
@@ -600,7 +603,8 @@ Then propose matching edits to the two drafts for the user to review.
 
 ## Instructions for the coding agent
 
-- Don't start a stage until the user asks for it.
+- Start the next stage only when the last one is committed and no major
+  question is open.
 - Work on a `session-spike` branch. Do not modify the Atlantis app target,
   its tests, or the Lemuria checkout.
 - Write each stage's tests before its implementation.
