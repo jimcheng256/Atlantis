@@ -244,6 +244,6 @@ private struct Checking: PromptChecking {
         #expect(shown.journal.entries == hidden.journal.entries)
         #expect(shown.worldLog.lines == hidden.worldLog.lines)
         #expect(shown.spawn("Main")?.plainText == hidden.spawn("Main")?.plainText)
-        #expect(hidden.spawn("Main")?.plainText.hasSuffix("\nPassword: ") == true)
+        #expect(hidden.spawn("Main")?.plainText.hasSuffix("\nPassword: \nx") == true)
     }
 }

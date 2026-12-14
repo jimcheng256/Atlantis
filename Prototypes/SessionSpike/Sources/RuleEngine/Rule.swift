@@ -139,6 +139,9 @@ public enum Step: Equatable, Sendable {
     case addDestination(SpawnPath)
     case removeDestination(SpawnPath)
     case setOptions(DestinationScope, OptionsChange)
+    case send(TextExpression)
+    case write(TextExpression, to: SpawnPath)
+    case notify(TextExpression)
 
     /// Hides the line everywhere.
     public static let gag = Step.setOptions(.all, OptionsChange(show: false))

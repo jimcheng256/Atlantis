@@ -112,6 +112,20 @@ import Testing
         #expect(bench.state.variables["n"] == "i")
     }
 
+    @Test("S2: commands are returned in order, from rules for lines and for timers")
+    func commands() throws {
+        let steps: [Step] = [
+            .send(.template("say {session.n}")), .write(.copy(.variable("session.n")), to: "Log"),
+            .notify(.template("done")),
+        ]
+        let expected: [Command] = [.send("say 1"), .write("1", to: "Log"), .notify("done")]
+        var bench = try Bench(
+            Rule(name: "a", steps: steps), Rule(name: "b", when: .event(.timer("t")), steps: steps),
+            variables: ["n": "1"])
+        #expect(bench.run("x").plan.commands == expected)
+        #expect(bench.raise(.timer("t")).plan.commands == expected)
+    }
+
     @Test("V5: mistakes in the rule list are found before any line")
     func problems() {
         func problems(_ rules: Rule..., variables: [String: StyledText?] = [:]) -> [RuleProblem.Reason] {

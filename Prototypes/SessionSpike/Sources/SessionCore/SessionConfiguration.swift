@@ -1,4 +1,5 @@
 import LineIntake
+import SessionJournal
 import SessionTypes
 
 public struct SpawnConfiguration: Equatable, Sendable {
@@ -19,14 +20,17 @@ public struct SessionConfiguration: Sendable {
     public var promptCheck: (any PromptChecking)?
     /// Whether the main spawn shows text before its line is finished.
     public var showsUnfinishedText: Bool
+    /// The logs open from the start.
+    public var logs: [String: Log]
 
     public init(
         mainSpawn: SpawnPath, spawns: [SpawnConfiguration] = [], promptCheck: (any PromptChecking)? = nil,
-        showsUnfinishedText: Bool = true
+        showsUnfinishedText: Bool = true, logs: [String: Log] = ["World": Log()]
     ) {
         self.mainSpawn = mainSpawn
         self.spawns = spawns
         self.promptCheck = promptCheck
         self.showsUnfinishedText = showsUnfinishedText
+        self.logs = logs
     }
 }

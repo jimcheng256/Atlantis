@@ -12,6 +12,8 @@ public enum EntryKind: String, CaseIterable, Sendable {
     case automaticSend
     /// A status message or the output of a local command.
     case status
+    /// Text a rule wrote to a spawn.
+    case written
 }
 
 /// One finished thing that happened in a session. Never changes once recorded.
@@ -25,4 +27,6 @@ public struct JournalEntry: Equatable, Sendable {
     public let deliveries: [Delivery]
     public let ending: Ending?
     public let causedBy: LineID?
+    /// Whether the text was replaced, because it held a password or the like.
+    public let isPrivate: Bool
 }

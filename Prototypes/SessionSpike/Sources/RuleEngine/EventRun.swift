@@ -11,6 +11,7 @@ struct EventRun {
     let functions: [String: TextFunction]
     /// The last write to what the line shows, and the rule that made it.
     var output: (rule: String, text: StyledText)?
+    var commands: [Command] = []
     var notices: [Notice] = []
     private var variables: [String: StyledText] = [:]
 
@@ -139,6 +140,12 @@ struct EventRun {
             for index in deliveries.indices where scope == .all || scope == .spawn(deliveries[index].spawn) {
                 deliveries[index].options.apply(change)
             }
+        case .send(let expression):
+            commands.append(.send(try evaluate(expression, captures, &trace)))
+        case .write(let expression, let spawn):
+            commands.append(.write(try evaluate(expression, captures, &trace), to: spawn))
+        case .notify(let expression):
+            commands.append(.notify(try evaluate(expression, captures, &trace)))
         }
     }
 

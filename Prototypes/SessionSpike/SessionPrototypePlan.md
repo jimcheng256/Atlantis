@@ -31,7 +31,7 @@ runner. It does not change the Atlantis app.
 
 Read this section first when picking up the prototype in a new session.
 
-1. **Next step.** Stage 4. On 2026-12-14 the user asked for the stages to
+1. **Next step.** Stage 5. On 2026-12-14 the user asked for the stages to
    continue one after another, stopping only for a major open question.
 2. **Toolchain.** Swift Testing does not load under the Command Line
    Tools. Export the full Xcode directory first:
@@ -66,7 +66,7 @@ Read this section first when picking up the prototype in a new session.
 | 1. One line through every part | Done | 24 tests; clean build without warnings; 12 deliberate bugs caught |
 | 2. Unfinished lines and prompts | Done | 55 tests; clean build without warnings; 21 deliberate bugs caught |
 | 3. Rules, variables and destinations | Done | 91 tests; clean build without warnings; 27 deliberate bugs caught |
-| 4. Commands, local entries and readers | Not started | |
+| 4. Commands, local entries and readers | Done | 115 tests; clean build without warnings; 23 deliberate bugs caught |
 | 5. Scenario runner | Not started | |
 | 6. Second engine and blocks | Not started | |
 | 7. Findings | Not started | |

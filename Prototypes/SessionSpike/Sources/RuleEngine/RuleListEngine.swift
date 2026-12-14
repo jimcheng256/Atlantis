@@ -49,7 +49,8 @@ public struct RuleListEngine: SessionEventEngine {
         let presented = run.output?.text
         return (
             LinePlan(
-                presented: presented == line.text ? nil : presented, deliveries: run.deliveries, notices: run.notices),
+                presented: presented == line.text ? nil : presented, deliveries: run.deliveries,
+                commands: run.commands, notices: run.notices),
             trace
         )
     }
@@ -60,6 +61,6 @@ public struct RuleListEngine: SessionEventEngine {
         var run = EventRun(received: nil, deliveries: [], state: state, functions: functions)
         let trace = rules.map { run.consider($0, applies: $0.when == .event(event), conditions: context) }
         state = run.state
-        return (EventPlan(notices: run.notices), trace)
+        return (EventPlan(commands: run.commands, notices: run.notices), trace)
     }
 }

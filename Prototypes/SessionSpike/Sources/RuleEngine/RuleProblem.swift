@@ -76,6 +76,8 @@ extension Rule {
             case .show(let expression):
                 if !hasLine { reasons.append(.needsLine) }
                 check(expression)
+            case .send(let expression), .write(let expression, _), .notify(let expression):
+                check(expression)
             case .addDestination, .removeDestination, .setOptions:
                 if !hasLine { reasons.append(.needsLine) }
             }

@@ -15,6 +15,11 @@ extension Session {
     }
 }
 
+extension Session {
+    /// The log that every session in these tests opens at the start.
+    var worldLog: Log { log("World")! }
+}
+
 extension JournalEntry {
     /// The kind and text, such as `received: Bob waves.`
     var summary: String { "\(kind): \(text.string)" }
@@ -26,11 +31,11 @@ extension Journal {
 
 func makeSession(
     _ rules: [Rule] = [], spawns: [SpawnConfiguration] = [], promptCheck: (any PromptChecking)? = nil,
-    showsUnfinishedText: Bool = true
+    showsUnfinishedText: Bool = true, variables: [String: StyledText?] = [:]
 ) throws -> Session<RuleListEngine> {
     try Session(
         configuration: SessionConfiguration(
             mainSpawn: "Main", spawns: spawns, promptCheck: promptCheck,
             showsUnfinishedText: showsUnfinishedText),
-        engine: RuleListEngine(rules: rules))
+        engine: RuleListEngine(rules: rules, sessionVariables: variables))
 }
