@@ -5,7 +5,6 @@ import SessionJournal
 import SessionTypes
 import Testing
 
-let start = Date(timeIntervalSinceReferenceDate: 0)
 
 @Suite struct OneLineTests {
     private func makeSession() throws -> Session<RuleListEngine> {

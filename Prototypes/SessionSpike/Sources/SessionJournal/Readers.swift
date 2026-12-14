@@ -8,21 +8,22 @@ public struct ReaderLine: Equatable, Sendable {
     public let text: StyledText
 }
 
-extension [ReaderLine] {
-    fileprivate var plainText: String { map(\.text.string).joined(separator: "\n") }
-}
-
 /// What a spawn shows, read from the journal.
 public struct SpawnView: Sendable {
     public let path: SpawnPath
     public private(set) var lines: [ReaderLine] = []
+    /// Text from the server that has no ending yet. It isn't in the journal.
+    public var unfinished: StyledText?
     private var position: LineID?
 
     public init(path: SpawnPath) {
         self.path = path
     }
 
-    public var plainText: String { lines.plainText }
+    /// Everything on screen. Unfinished text is always last.
+    public var plainText: String {
+        (lines.map(\.text) + [unfinished].compactMap(\.self)).map(\.string).joined(separator: "\n")
+    }
 
     public mutating func update(from journal: Journal) {
         for entry in journal.entries(after: position) {
@@ -42,11 +43,12 @@ public struct Log: Sendable {
 
     public init() {}
 
-    public var plainText: String { lines.plainText }
+    public var plainText: String { lines.map(\.text.string).joined(separator: "\n") }
 
     public mutating func update(from journal: Journal) {
         for entry in journal.entries(after: position) {
             position = entry.id
+            guard entry.kind == .received else { continue }
             lines.append(ReaderLine(id: entry.id, time: entry.arrival, text: entry.text))
         }
     }

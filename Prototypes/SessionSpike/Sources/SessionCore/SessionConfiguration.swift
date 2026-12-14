@@ -1,3 +1,4 @@
+import LineIntake
 import SessionTypes
 
 public struct SpawnConfiguration: Equatable, Sendable {
@@ -11,13 +12,21 @@ public struct SpawnConfiguration: Equatable, Sendable {
     }
 }
 
-public struct SessionConfiguration: Equatable, Sendable {
+public struct SessionConfiguration: Sendable {
     /// Gets lines that no pattern matches.
     public var mainSpawn: SpawnPath
     public var spawns: [SpawnConfiguration]
+    public var promptCheck: (any PromptChecking)?
+    /// Whether the main spawn shows text before its line is finished.
+    public var showsUnfinishedText: Bool
 
-    public init(mainSpawn: SpawnPath, spawns: [SpawnConfiguration] = []) {
+    public init(
+        mainSpawn: SpawnPath, spawns: [SpawnConfiguration] = [], promptCheck: (any PromptChecking)? = nil,
+        showsUnfinishedText: Bool = true
+    ) {
         self.mainSpawn = mainSpawn
         self.spawns = spawns
+        self.promptCheck = promptCheck
+        self.showsUnfinishedText = showsUnfinishedText
     }
 }

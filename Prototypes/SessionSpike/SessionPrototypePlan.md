@@ -31,7 +31,7 @@ runner. It does not change the Atlantis app.
 
 Read this section first when picking up the prototype in a new session.
 
-1. **Next step.** Stage 2. On 2026-12-14 the user asked for the stages to
+1. **Next step.** Stage 3. On 2026-12-14 the user asked for the stages to
    continue one after another, stopping only for a major open question.
 2. **Toolchain.** Swift Testing does not load under the Command Line
    Tools. Export the full Xcode directory first:
@@ -64,7 +64,7 @@ Read this section first when picking up the prototype in a new session.
 | --- | --- | --- |
 | 0. Scaffold and shared types | Done | 9 tests; clean build without warnings; 6 deliberate bugs caught |
 | 1. One line through every part | Done | 24 tests; clean build without warnings; 12 deliberate bugs caught |
-| 2. Unfinished lines and prompts | Not started | |
+| 2. Unfinished lines and prompts | Done | 55 tests; clean build without warnings; 21 deliberate bugs caught |
 | 3. Rules, variables and destinations | Not started | |
 | 4. Commands, local entries and readers | Not started | |
 | 5. Scenario runner | Not started | |
@@ -169,9 +169,10 @@ how well it worked.
   entry.
 - **L7.** There is no world type. Only the input and the prompt check decide
   how text is finished.
-- **L8.** A line's time is when its first byte arrived, however the line
-  ends and even if that byte was held back under L3. A newline dropped under
-  P6 doesn't count. IDs follow the order in which lines finish, so a line's
+- **L8.** A line's time is when the first byte of its first character
+  arrived, however the line ends and even if that byte was held back under
+  L3. A carriage return, a style, or a newline dropped under P6 doesn't count.
+  A blank line has the time of its newline. IDs follow the order in which lines finish, so a line's
   time can be earlier than that of the entry before it.
 
 ### Prompts

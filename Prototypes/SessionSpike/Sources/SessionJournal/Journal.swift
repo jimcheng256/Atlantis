@@ -16,12 +16,12 @@ public struct Journal: Sendable {
 
     @discardableResult
     public mutating func append(
-        arrival: Date, text: StyledText, presented: StyledText? = nil, deliveries: [Delivery] = [],
+        _ kind: EntryKind, arrival: Date, text: StyledText, presented: StyledText? = nil, deliveries: [Delivery] = [],
         ending: Ending? = nil, causedBy: LineID? = nil
     ) -> JournalEntry {
         let entry = JournalEntry(
-            id: nextID, arrival: arrival, text: text, presented: presented == text ? nil : presented,
-            deliveries: deliveries, ending: ending, causedBy: causedBy)
+            id: nextID, kind: kind, arrival: arrival, text: text,
+            presented: presented == text ? nil : presented, deliveries: deliveries, ending: ending, causedBy: causedBy)
         entries.append(entry)
         return entry
     }

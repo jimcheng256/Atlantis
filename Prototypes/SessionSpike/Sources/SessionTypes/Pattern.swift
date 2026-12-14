@@ -53,6 +53,7 @@ public struct Pattern: Sendable {
     public let ignoresCase: Bool
     public let captureNames: [String]
     private let first: NSRegularExpression
+    private let whole: NSRegularExpression
     /// The name of each template group, which can hold characters that a
     /// regular expression doesn't allow in a group name.
     private let groupNames: [String]?
@@ -78,7 +79,10 @@ public struct Pattern: Sendable {
         self.ignoresCase = ignoresCase
         captureNames = names
         groupNames = names
-        first = try Self.compile(#"\A(?:"# + expression + #")\z"#, ignoresCase, .dotMatchesLineSeparators)
+        let options = NSRegularExpression.Options.dotMatchesLineSeparators
+        first = try Self.compile(#"\A(?:"# + expression + #")\z"#, ignoresCase, options)
+        while expression.hasSuffix(" ") { expression.removeLast() }
+        whole = try Self.compile(#"\A(?:"# + expression + #") *\z"#, ignoresCase, options)
     }
 
     /// A regular expression can match any part of the text.
@@ -89,6 +93,7 @@ public struct Pattern: Sendable {
         self.ignoresCase = ignoresCase
         groupNames = nil
         first = try Self.compile(source, ignoresCase)
+        whole = try Self.compile(#"\A(?:"# + source + #") *\z"#, ignoresCase)
         captureNames = Self.groupNames(in: source)
     }
 
@@ -111,6 +116,12 @@ public struct Pattern: Sendable {
 
     public func firstMatch(in text: String) -> PatternMatch? {
         matches(of: first, in: text).first
+    }
+
+    /// Whether the pattern matches the text from start to end. Spaces at the
+    /// end don't count.
+    public func matchesAll(of text: String) -> Bool {
+        !matches(of: whole, in: text).isEmpty
     }
 
     private func matches(of expression: NSRegularExpression, in text: String) -> [PatternMatch] {

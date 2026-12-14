@@ -23,3 +23,17 @@ public struct PromptCandidate: Equatable, Sendable {
 public enum Pending: Equatable, Sendable {
     case wait, closeAsPrompt
 }
+
+/// Accepts text that a pattern matches from start to end. Not used once the
+/// world has marked a prompt itself.
+public struct PatternPromptCheck: PromptChecking {
+    public let pattern: Pattern
+
+    public init(_ pattern: Pattern) {
+        self.pattern = pattern
+    }
+
+    public func check(_ candidate: PromptCandidate) -> Pending {
+        !candidate.sawPromptMark && pattern.matchesAll(of: candidate.text.string) ? .closeAsPrompt : .wait
+    }
+}
