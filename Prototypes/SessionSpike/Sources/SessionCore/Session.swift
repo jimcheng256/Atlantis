@@ -11,6 +11,12 @@ public enum ServerInput: Equatable, Sendable {
     case promptMark
 }
 
+public struct TraceRecord<Trace: Sendable>: Sendable {
+    /// Nil for an event without a line.
+    public let line: LineID?
+    public let trace: Trace
+}
+
 /// Connects intake, the engine, the journal and its readers. Synchronous, so
 /// each call has finished its work when it returns.
 public struct Session<Engine: SessionEventEngine>: Sendable {
@@ -20,15 +26,19 @@ public struct Session<Engine: SessionEventEngine>: Sendable {
     public private(set) var engineState: Engine.State
     /// Stands in for the connection.
     public private(set) var sentToServer: [String] = []
-    public private(set) var isConnected = true
+    /// What rules can ask about. The session sets the time and the connection
+    /// itself.
+    public var conditions = Conditions(time: .distantPast)
+    /// How the engine reached each plan, for a test panel.
+    public private(set) var traces: [TraceRecord<Engine.Trace>] = []
 
     private let engine: Engine
     private var assembler = LineAssembler()
     private var spawns: [SpawnPath: SpawnView]
     /// Finished lines for the prompt check, oldest first.
     private var recentLines: [ReceivedLine] = []
-    /// Problems already reported on this connection.
-    private var reported: Set<String> = []
+    /// Keys of the notices already shown.
+    private var shownNotices: [Notice.Scope: Set<[String]>] = [:]
 
     private static var recentLineLimit: Int { 20 }
 
@@ -81,14 +91,14 @@ public struct Session<Engine: SessionEventEngine>: Sendable {
     }
 
     public mutating func connect(at time: Date) {
-        isConnected = true
-        reported = []
+        conditions.isConnected = true
+        shownNotices[.connection] = nil
         recentLines = []
         raise(.connected, at: time)
     }
 
     public mutating func disconnect(at time: Date) {
-        isConnected = false
+        conditions.isConnected = false
         let dropped = assembler.heldByteCount
         take(.disconnected, at: time)
         showUnfinishedText()
@@ -101,7 +111,10 @@ public struct Session<Engine: SessionEventEngine>: Sendable {
     }
 
     public mutating func raise(_ event: SessionEvent, at time: Date) {
-        _ = engine.handle(event, context: conditions(at: time), state: &engineState)
+        conditions.time = time
+        let (plan, trace) = engine.handle(event, context: conditions, state: &engineState)
+        traces.append(TraceRecord(line: nil, trace: trace))
+        plan.notices.forEach { show($0, causedBy: nil, at: time) }
     }
 
     // MARK: Lines
@@ -119,21 +132,26 @@ public struct Session<Engine: SessionEventEngine>: Sendable {
         do {
             if try check.check(candidate) == .closeAsPrompt { take(.promptAccepted, at: time) }
         } catch {
-            report("The prompt check failed: \(error)", once: "prompt check", at: time)
+            let notice = Notice(
+                text: StyledText("The prompt check failed: \(error)"), key: ["prompt check"], scope: .connection)
+            show(notice, causedBy: nil, at: time)
         }
     }
 
     private mutating func process(_ finished: FinishedText, at time: Date) {
         let line = ReceivedLine(
             id: journal.nextID, arrival: finished.arrival, text: finished.text, ending: finished.ending)
-        let plan = engine.process(
-            line, destinations: destinations(for: line), context: conditions(at: time), state: &engineState)
+        conditions.time = time
+        let (plan, trace) = engine.process(
+            line, destinations: destinations(for: line), context: conditions, state: &engineState)
+        traces.append(TraceRecord(line: line.id, trace: trace))
         let entry = journal.append(
             .received, arrival: line.arrival, text: line.text, presented: plan.presented,
             deliveries: plan.deliveries, ending: line.ending)
         assert(entry.id == line.id)
         recentLines = (recentLines + [line]).suffix(Self.recentLineLimit)
         updateReaders()
+        plan.notices.forEach { show($0, causedBy: line.id, at: time) }
     }
 
     private func destinations(for line: ReceivedLine) -> [SpawnPath] {
@@ -141,10 +159,6 @@ public struct Session<Engine: SessionEventEngine>: Sendable {
             spawn.patterns.contains { $0.firstMatch(in: line.text.string) != nil }
         }
         return matching.isEmpty ? [configuration.mainSpawn] : matching.map(\.path)
-    }
-
-    private func conditions(at time: Date) -> Conditions {
-        Conditions(time: time, isConnected: isConnected)
     }
 
     // MARK: Recording
@@ -170,13 +184,16 @@ public struct Session<Engine: SessionEventEngine>: Sendable {
             at: time)
     }
 
-    /// Shows a problem once per connection.
-    private mutating func report(_ message: String, once key: String, at time: Date) {
-        guard reported.insert(key).inserted else { return }
-        recordStatus(StyledText(message), causedBy: nil, at: time)
+    private mutating func show(_ notice: Notice, causedBy: LineID?, at time: Date) {
+        guard shownNotices[notice.scope, default: []].insert(notice.key).inserted else { return }
+        recordStatus(notice.text, causedBy: causedBy, at: time)
     }
 
     private mutating func updateReaders() {
+        // A line that shows in a spawn opens it.
+        for delivery in journal.entries.last?.deliveries ?? [] where delivery.options.show {
+            if spawns[delivery.spawn] == nil { spawns[delivery.spawn] = SpawnView(path: delivery.spawn) }
+        }
         for path in spawns.keys { spawns[path]?.update(from: journal) }
         worldLog.update(from: journal)
     }

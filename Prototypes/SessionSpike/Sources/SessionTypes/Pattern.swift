@@ -45,11 +45,20 @@ public enum TemplatePart: Hashable, Sendable {
     }
 }
 
+/// How much of the text a template has to match.
+public enum TemplateExtent: Sendable {
+    case whole
+    /// Any part. A placeholder then stands for text without spaces, because
+    /// nothing else says where it ends.
+    case part
+}
+
 /// A template such as `{who} pages: {message}`, or a regular expression.
 /// Spawn patterns, prompt checks and rules all use this.
 public struct Pattern: Sendable {
     public let source: String
-    public let isTemplate: Bool
+    /// Nil for a regular expression.
+    public let extent: TemplateExtent?
     public let ignoresCase: Bool
     public let captureNames: [String]
     private let first: NSRegularExpression
@@ -58,29 +67,34 @@ public struct Pattern: Sendable {
     /// regular expression doesn't allow in a group name.
     private let groupNames: [String]?
 
-    /// A template has to match all of the text.
-    public init(template source: String, ignoresCase: Bool = false) throws {
+    public init(template source: String, extent: TemplateExtent = .whole, ignoresCase: Bool = false) throws {
         let parts = TemplatePart.parse(source)
         guard !parts.isEmpty else { throw PatternError.empty }
         var names: [String] = []
         var expression = ""
-        for part in parts {
+        for (index, part) in parts.enumerated() {
             switch part {
             case .fixed(let text):
                 expression += NSRegularExpression.escapedPattern(for: text)
             case .placeholder(let name):
                 guard !names.contains(name) else { throw PatternError.duplicateName(name) }
                 names.append(name)
-                expression += "(.+?)"
+                switch extent {
+                case .whole: expression += "(.+?)"
+                case .part: expression += index == parts.count - 1 ? #"(\S+)"# : #"(\S+?)"#
+                }
             }
         }
         self.source = source
-        isTemplate = true
+        self.extent = extent
         self.ignoresCase = ignoresCase
         captureNames = names
         groupNames = names
         let options = NSRegularExpression.Options.dotMatchesLineSeparators
-        first = try Self.compile(#"\A(?:"# + expression + #")\z"#, ignoresCase, options)
+        first = switch extent {
+        case .whole: try Self.compile(#"\A(?:"# + expression + #")\z"#, ignoresCase, options)
+        case .part: try Self.compile(expression, ignoresCase, options)
+        }
         while expression.hasSuffix(" ") { expression.removeLast() }
         whole = try Self.compile(#"\A(?:"# + expression + #") *\z"#, ignoresCase, options)
     }
@@ -89,7 +103,7 @@ public struct Pattern: Sendable {
     public init(regularExpression source: String, ignoresCase: Bool = false) throws {
         guard !source.isEmpty else { throw PatternError.empty }
         self.source = source
-        isTemplate = false
+        extent = nil
         self.ignoresCase = ignoresCase
         groupNames = nil
         first = try Self.compile(source, ignoresCase)
@@ -118,6 +132,11 @@ public struct Pattern: Sendable {
         matches(of: first, in: text).first
     }
 
+    /// Every match that isn't empty, from left to right, without overlaps.
+    public func matches(in text: String) -> [PatternMatch] {
+        matches(of: first, in: text).filter { !$0.range.isEmpty }
+    }
+
     /// Whether the pattern matches the text from start to end. Spaces at the
     /// end don't count.
     public func matchesAll(of text: String) -> Bool {
@@ -141,7 +160,7 @@ public struct Pattern: Sendable {
 
 extension Pattern: Equatable {
     public static func == (left: Pattern, right: Pattern) -> Bool {
-        (left.source, left.isTemplate, left.ignoresCase) == (right.source, right.isTemplate, right.ignoresCase)
+        (left.source, left.extent, left.ignoresCase) == (right.source, right.extent, right.ignoresCase)
     }
 }
 

@@ -12,7 +12,7 @@ import Testing
         let rule = Rule(
             name: "Pages", conditions: [.matches(.line, pages)],
             steps: [.show(.highlighting(.line, pages, capture: "who", Highlight(foreground: .indexed(1))))])
-        return Session(
+        return try Session(
             configuration: SessionConfiguration(
                 mainSpawn: "Main", spawns: [
                     SpawnConfiguration(path: "Pages", patterns: [pages]),
@@ -44,11 +44,13 @@ import Testing
     private struct HidingEngine: SessionEventEngine {
         func process(
             _ line: ReceivedLine, destinations: [SpawnPath], context: Conditions, state: inout [LineID]
-        ) -> LinePlan {
+        ) -> (plan: LinePlan, trace: Void) {
             state.append(line.id)
-            return LinePlan(deliveries: destinations.map { Delivery(spawn: $0, options: .init(show: false)) })
+            return (LinePlan(deliveries: destinations.map { Delivery(spawn: $0, options: .init(show: false)) }), ())
         }
-        func handle(_ event: SessionEvent, context: Conditions, state: inout [LineID]) -> EventPlan { EventPlan() }
+        func handle(
+            _ event: SessionEvent, context: Conditions, state: inout [LineID]
+        ) -> (plan: EventPlan, trace: Void) { (EventPlan(), ()) }
     }
 
     @Test("J4: a line hidden everywhere is recorded under the ID the engine saw")

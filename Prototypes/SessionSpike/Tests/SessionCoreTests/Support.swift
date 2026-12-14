@@ -27,8 +27,8 @@ extension Journal {
 func makeSession(
     _ rules: [Rule] = [], spawns: [SpawnConfiguration] = [], promptCheck: (any PromptChecking)? = nil,
     showsUnfinishedText: Bool = true
-) -> Session<RuleListEngine> {
-    Session(
+) throws -> Session<RuleListEngine> {
+    try Session(
         configuration: SessionConfiguration(
             mainSpawn: "Main", spawns: spawns, promptCheck: promptCheck,
             showsUnfinishedText: showsUnfinishedText),
