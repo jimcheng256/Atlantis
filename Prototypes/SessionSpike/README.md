@@ -80,5 +80,7 @@ text, or `{"bytes": "C3 A9"}` to divide a character.
 | `RuleEngine` | Rules, conditions, variables and plans |
 | `SessionJournal` | Entries, filters, cursors and readers |
 | `SessionCore` | The session, which connects the other parts |
+| `PerSpawnEngine` | Experiment: an engine that runs once for each spawn |
+| `JournalBlocks` | Experiment: lines from the journal grouped into blocks |
 | `SessionScenarios` | The scenario format, its runner, and a made-up game's prompts |
 | `SessionSpike` | Executable: prints a scenario's result |

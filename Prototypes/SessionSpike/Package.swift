@@ -18,6 +18,10 @@ let package = Package(
         .target(
             name: "SessionScenarios",
             dependencies: ["SessionTypes", "LineIntake", "RuleEngine", "SessionJournal", "SessionCore"]),
+        // Stage 6: two experiments that test whether the shared types are
+        // general enough.
+        .target(name: "PerSpawnEngine", dependencies: ["SessionTypes"]),
+        .target(name: "JournalBlocks", dependencies: ["SessionTypes", "SessionJournal"]),
         .executableTarget(name: "SessionSpike", dependencies: ["SessionScenarios"]),
         .testTarget(name: "SessionTypesTests", dependencies: ["SessionTypes"]),
         .testTarget(name: "LineIntakeTests", dependencies: ["LineIntake", "SessionTypes"]),
@@ -27,6 +31,11 @@ let package = Package(
             name: "SessionCoreTests",
             dependencies: [
                 "SessionCore", "SessionScenarios", "LineIntake", "RuleEngine", "SessionJournal", "SessionTypes",
+            ]),
+        .testTarget(
+            name: "ExperimentTests",
+            dependencies: [
+                "PerSpawnEngine", "JournalBlocks", "SessionCore", "RuleEngine", "SessionJournal", "SessionTypes",
             ]),
         .testTarget(name: "SessionScenariosTests", dependencies: ["SessionScenarios"]),
     ],

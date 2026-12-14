@@ -31,7 +31,7 @@ runner. It does not change the Atlantis app.
 
 Read this section first when picking up the prototype in a new session.
 
-1. **Next step.** Stage 6. On 2026-12-14 the user asked for the stages to
+1. **Next step.** Stage 7. On 2026-12-14 the user asked for the stages to
    continue one after another, stopping only for a major open question.
 2. **Toolchain.** Swift Testing does not load under the Command Line
    Tools. Export the full Xcode directory first:
@@ -68,7 +68,7 @@ Read this section first when picking up the prototype in a new session.
 | 3. Rules, variables and destinations | Done | 91 tests; clean build without warnings; 27 deliberate bugs caught |
 | 4. Commands, local entries and readers | Done | 115 tests; clean build without warnings; 23 deliberate bugs caught |
 | 5. Scenario runner | Done | 123 tests and 5 scenario files; clean build without warnings; 12 deliberate bugs caught |
-| 6. Second engine and blocks | Not started | |
+| 6. Second engine and blocks | Done | 133 tests; clean build without warnings; 9 deliberate bugs caught |
 | 7. Findings | Not started | |
 
 The agent updates this table at the end of each stage.
@@ -123,6 +123,8 @@ Prototypes/SessionSpike/
     RuleEngine/       Rules, conditions, variables and plans
     SessionJournal/   Entries, filters, cursors and readers
     SessionCore/      The session, which connects the other parts
+    PerSpawnEngine/   Experiment: a second engine (stage 6)
+    JournalBlocks/    Experiment: lines grouped into blocks (stage 6)
     SessionScenarios/ The scenario format and its runner (stage 5)
     SessionSpike/     Executable: prints a scenario's result (stage 5)
   Tests/
@@ -132,6 +134,7 @@ Prototypes/SessionSpike/
     SessionJournalTests/
     SessionCoreTests/
     SessionScenariosTests/
+    ExperimentTests/
   Scenarios/          Scenario files (stage 5)
   README.md           How to build, run and test the prototype (stage 0)
   SessionPrototypePlan.md
