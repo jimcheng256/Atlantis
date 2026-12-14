@@ -17,7 +17,8 @@ sends: what arrives from the server, what the user types (including local
 slash commands that run scripts), what is sent upstream, text that
 scripts display, and local status messages such as a dropped connection.
 Where the design notes leave a question open, this document names the
-question rather than settling it.
+question rather than settling it. How rules and scripts act on a line is
+covered by the [proposed event model](ProposedEventModel.md).
 
 ## Scope
 
@@ -75,7 +76,8 @@ struct JournalEntry: Sendable {
     let correlation: JournalSequence? // the root entry of the chain, usually an .input;
                                       // nil for entries nothing caused
     let isSensitive: Bool             // credentials: redacted before storage
-    var text: JournalText
+    var text: JournalText             // as received; never changes once final
+    var presented: JournalText?       // as changed by rules; nil when the same as text
     var annotations: LineAnnotations? // nil for most lines
 
     // Routing recorded when the line arrives
@@ -128,6 +130,38 @@ enum FinalizationCause: UInt8, Sendable {
 
 App diagnostics stay in unified logging (`os_log`) and are not journal
 entries.
+
+### What is recorded, shown and logged
+
+The journal records all session activity, whether or not any log includes
+it. Leaving something out of a log is a filter that can be changed later.
+Leaving it out of the journal can't be undone.
+
+| Entry | In logs by default | Today |
+| --- | --- | --- |
+| Server line | Yes | Logged |
+| Typed line, and the send it becomes | Once, when local echo is on | Logged when local echo is on |
+| What an alias sends | No | Not echoed or logged |
+| Local command, such as `/logs` | No | Not echoed or logged |
+| Command output and other status messages | No | Shown as `%%` lines, not logged |
+| Text a rule or script writes to a spawn | No | Not logged |
+
+The defaults approximate what Atlantis does now. Each log has a setting for
+each kind of entry, so a user can include or leave out any of them, which
+isn't possible today. A setting can't bring back a line that a rule kept
+out of the log.
+
+- **A typed line is two entries,** `.input` and `.outbound`, with the same
+  text. Echo and logs show the `.outbound` one, so it appears once.
+- **A local command is recorded even if it prints nothing.** Its output
+  points back to it with `causedBy`, so that field is needed as soon as
+  local commands are recorded.
+- **Rules don't run on local entries:** input, sends, status messages and
+  text written by rules or scripts. This prevents loops.
+- **Secrets are removed before recording,** from local commands as well as
+  from what is sent; see [Sensitive entries](#sensitive-entries).
+- **Only session activity is recorded.** App diagnostics stay in unified
+  logging, and input isn't recorded until it's submitted.
 
 ### Input handling
 
@@ -183,7 +217,8 @@ Open questions:
 
 Outbound text includes login commands with passwords, and logs write
 journal entries. The code that sends credentials marks the entry
-`isSensitive`. Its text is redacted before it is stored, logs and exports
+`isSensitive`. A local command can contain a secret too, so the same check
+applies to `.input` entries. The text is redacted before it is stored, logs and exports
 never write it, and views show it masked. Atlantis decides this in the
 log writers today; a shared journal has to decide it when the entry is
 created.
@@ -193,11 +228,13 @@ created.
 The first version can leave out fields that only grouping needs:
 
 - **Keep** `sequence`, `arrival`, `connection`, `kind`, `isSensitive`,
-  `text`, `annotations`, `routing`, `revision` and `completion`. Views,
-  logs, exports and the live entry need these.
-- **Defer** `causedBy` and `correlation` until views group entries; see
-  [Grouping in views](#grouping-in-views). They are optional fields, so
-  adding them later does not change existing readers.
+  `text`, `presented`, `annotations`, `routing`, `revision` and
+  `completion`. Views, logs, exports and the live entry need these.
+- **Keep** `causedBy` if local commands are recorded, to link a command to
+  its output.
+- **Defer** `correlation` until views group entries; see
+  [Grouping in views](#grouping-in-views). It is an optional field, so
+  adding it later does not change existing readers.
 
 ## Text and styles
 
@@ -263,6 +300,27 @@ struct OmitFlags: OptionSet, Sendable {
 /// A session's internal spawn path, the key logs and `_rdSpawns` use today.
 struct SpawnPath: Hashable, Sendable { let rawValue: String }
 ```
+
+## Changes proposed by the event model
+
+The [proposed event model](ProposedEventModel.md#types-shared-with-the-journal)
+shares types with the journal, and differs from this draft in three places.
+The [session prototype](../Prototypes/SessionSpike/SessionPrototypePlan.md)
+tries its version. This draft is unchanged until that has results.
+
+- **Deliveries replace `routing` and `omit`.** A list of deliveries, each
+  with its spawn and its own show, log and activity options, covers copies,
+  moves and gags. A delivery can also carry its own text, which the current
+  event engine needs to edit a line for one spawn.
+- **Unfinished text stays outside the journal.** The session holds it, and
+  an entry is created once the line is finished. Entries then never change,
+  which removes the live entry, `revision`, and entries split when a status
+  message arrives in the middle of a line. The cost is order: a status
+  message that arrives while a line is unfinished comes before that line,
+  even though the line started first.
+- **`ending` replaces the finalization causes.** It says whether the line
+  ended with a newline, as a prompt, because input was sent, or because the
+  world disconnected.
 
 ## Invariants
 
@@ -478,13 +536,14 @@ are pending".
    which layer owns spawn identity when a path is reused.
 2. **Highlights applied at arrival.** Highlights change line colors when
    the line arrives, and HTML logs record those colors, so they become
-   style runs. Highlighting applied later is a view decoration, which
-   keeps logs faithful to what arrived.
-3. **Events per entry or per delivery.** This shape assumes line events
-   run once per entry, so `annotations` is a single value. Keeping
-   per-delivery events would need per-route results, such as
-   `[SpawnPath: LineAnnotations]`. Decide after inventorying conditions
-   and actions that read the spawn path or active state.
+   style runs in `presented`. `text` keeps the line as received.
+   Highlighting applied later is a view decoration and changes neither.
+3. **Events once per entry.** Line events run once per entry, so
+   `presented` and `annotations` are single values. This was decided after
+   an inventory of the actions and conditions that use a spawn; see
+   [Problems today](ProposedEventModel.md#problems-today). Rules can set
+   options for one destination, so `omit` would need to be kept per
+   destination instead of per line.
 4. **Partial-line routing.** `routing.decided` records which policy
    applied, so tests can distinguish them. MUD worlds today route each
    fragment separately
