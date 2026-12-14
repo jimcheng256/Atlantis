@@ -31,8 +31,9 @@ runner. It does not change the Atlantis app.
 
 Read this section first when picking up the prototype in a new session.
 
-1. **Next step.** Stage 7. On 2026-12-14 the user asked for the stages to
-   continue one after another, stopping only for a major open question.
+1. **Next step.** Every stage is done. The user reviews the
+   [findings](#findings) and the [proposed edits](#proposed-edits-to-the-drafts)
+   to the two drafts, which haven't been made.
 2. **Toolchain.** Swift Testing does not load under the Command Line
    Tools. Export the full Xcode directory first:
 
@@ -69,9 +70,133 @@ Read this section first when picking up the prototype in a new session.
 | 4. Commands, local entries and readers | Done | 115 tests; clean build without warnings; 23 deliberate bugs caught |
 | 5. Scenario runner | Done | 123 tests and 5 scenario files; clean build without warnings; 12 deliberate bugs caught |
 | 6. Second engine and blocks | Done | 133 tests; clean build without warnings; 9 deliberate bugs caught |
-| 7. Findings | Not started | |
+| 7. Findings | Done; proposed edits await review | 134 tests; clean build without warnings |
 
 The agent updates this table at the end of each stage.
+
+## Findings
+
+**Yes, the rule engine and the journal can be built as separate parts.** All six
+awkward cases pass, from bytes to spawn text, without exceptions to the design.
+Neither part imports the other, and the build fails if one tries to. 134 tests
+and 5 scenario files cover the behavior rules.
+
+### Can they be built separately from here?
+
+Yes. They share only what's in `SessionTypes`:
+
+| Shared | Used by |
+| --- | --- |
+| Styled text, IDs, spawn paths, endings, received lines, deliveries | Both |
+| `Pattern` and its template parser | The engine, spawn patterns and the prompt check. Not the journal |
+| `Conditions`, plans, commands, notices and the engine protocol | The engine and the session. Not the journal |
+
+The journal needs only the first row. An engine that works differently, running
+once for each spawn, fitted the same types with no changes.
+
+### Which shared types changed after stage 1?
+
+- **Plans gained notices.** An engine can't know what was already reported on
+  this connection, so it returns each problem with a key, and the session
+  decides whether to show it.
+- **The engine protocol gained a trace type,** which each engine chooses and the
+  session never reads.
+- **A template says whether it matches the whole line or part of it.** Both are
+  needed, and guessing was ambiguous.
+
+`StyledText`, the line types and `Delivery` didn't change. `Pattern` was added
+to the plan's list in stage 1.
+
+### How did the trial rule work out?
+
+S6, showing unfinished text last in the main spawn, worked, and so did the
+setting to hide it. With the setting on or off, the journal, rules and logs were
+identical. The drafts can adopt it. Whether a line that flashes and disappears
+is annoying in practice can only be judged on screen.
+
+### Does keeping unfinished text out of the journal hold up?
+
+Yes. The live entry isn't needed, nor are `revision`, `Completion` and joining
+an interrupted line. The cost is the known one: a status message that arrives in
+the middle of a line is recorded first, with a later time.
+
+### What was wrong or missing in the plan
+
+- **A line's time (L8) was changed.** Counting a style or carriage return that
+  arrives after a newline gave the next line the time of the one before. The
+  time now starts with the first character. *The user should confirm this.*
+- **Echo has to be recorded with each send,** not applied by each view, or a
+  reopened spawn differs from the one that was closed.
+- **The journal doesn't show a disconnection between two lines.** Each entry
+  needs its connection number.
+- **A rule can answer a prompt before the user does.** When the user replies,
+  the partial line closes first and its rules send before the reply.
+- **A password that starts with `/` would run as a local command.**
+- **Output from a private command is hidden completely,** which is safe but
+  hides useful messages.
+
+### The first increment in Atlantis
+
+Nothing is scheduled. If this goes ahead, the first step stays the one in the
+event model: tests that record today's order of events, logs and display. The
+first code after that should be the **journal, recording what the current engine
+decides**. It depends on the smallest set of types, works with an engine that
+edits text per spawn, and changes nothing the user sees. The new engine comes
+later, with the new major version.
+
+### What remains unproven
+
+- **Order in the app.** The prototype is synchronous, with one entry point for
+  each kind of input. Atlantis's scripts and actions can act in the middle of a
+  line.
+- **Real text.** All text was made up. Telnet, MCP and other encodings were out
+  of scope.
+- **Scripts.** Swift functions stood in for JavaScript, without a time limit.
+- **Speed at scale.** 50,000 lines with two rules and one pattern took 2.4 s in a
+  release build, about 0.05 ms a line, and time grew in line with input. It was
+  measured once, on one machine. An early version took 117 s because it copied
+  every spawn's history for each line (ec7eced). Keeping the journal in
+  value types makes that mistake easy, and tests didn't reveal it.
+- **Memory.** Traces are kept for every event. An app should keep them only
+  while a test panel is open.
+- **Activity options** are recorded with each delivery, but nothing reads them.
+- **The editor,** and whether the rules are easy to write.
+
+### Proposed edits to the drafts
+
+For the user to review. None has been made.
+
+**[Event model](../../Documentation/ProposedEventModel.md)**
+
+1. Add `notices` to `LinePlan` and `EventPlan`, and make the trace a type that
+   the engine chooses.
+2. Say that a pattern matches either the whole line or part of it, and that a
+   placeholder in the second kind stands for text without spaces.
+3. Define a line's time as when its first character started to arrive. A style or
+   carriage return before it doesn't count.
+4. Say that a capture that took part in no text is empty, and only variables can
+   be unset.
+5. Say that reading a session variable that isn't in the list is an error in the
+   rule, as setting one is.
+6. Add an open question: should rules on a partial line run before or after the
+   reply that closed it is sent?
+7. Under password prompts, add that a line typed while echo is off should go to
+   the server even if it starts with `/`.
+
+**[Journal entry model](../../Documentation/ProposedJournalModel.md)**
+
+1. Adopt the three changes it lists as proposed by the event model, and remove
+   the live entry, `revision`, `Completion` and the invariants about them.
+2. Keep `connection`, and say that readers which group lines need it.
+3. Measure style runs in UTF-8 bytes instead of grapheme clusters. Joining a
+   letter and a combining mark changes the number of clusters.
+4. Split `input` into typed lines and local commands, and `outbound` into typed
+   and automatic sends, since each has its own log setting.
+5. Record local echo as a delivery to the main spawn with `show` on or off,
+   instead of calling it a view rule. Deliver input there even when it isn't
+   shown, so that the spawn's own log can include it.
+6. Say that everything a private command prints is private too, until a command
+   can mark output as safe.
 
 ## Scope
 
@@ -689,7 +814,7 @@ Then propose matching edits to the two drafts for the user to review.
 - **Rules on a partial line can send before the user's reply.** The partial
   line closes first (P2), and its commands finish before the reply is sent
   (S2). A rule that answers a login prompt would get in ahead of what the user
-  typed. Follows from the rules; not tested.
+  typed. Verified by a test added in ec7eced.
 - **Interpretations.** Recent lines for the prompt check are cleared by a new
   connection, like the prompt mark. A mark and the bytes before it in one read
   are handled before the check runs.
@@ -803,3 +928,14 @@ Then propose matching edits to the two drafts for the user to review.
   can't be told apart.
 - **Not tried:** real `WHO` formats, or blocks that set variables for rules. The
   event model's question about multi-line output is still open.
+
+### Stage 7 (ec7eced)
+
+- **The findings are near the top of this plan.** The hash is for the last code
+  change, made while checking them.
+- **A large scenario found what the tests couldn't.** Looping over a
+  dictionary's own `keys` while changing its values shares its storage, so the
+  first change in each loop copied every line of every spawn. Found by timing
+  50,000 lines and profiling. Results were correct throughout.
+- **There's no speed test in the suite,** so a similar mistake could return
+  unnoticed.

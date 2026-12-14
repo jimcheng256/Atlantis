@@ -3,7 +3,7 @@
 A standalone prototype of how a session could handle incoming text:
 finishing lines, running rules on them, recording the result, and showing it
 in spawns and logs. The plan, behavior rules, stage status and findings are
-in [SessionPrototypePlan.md](SessionPrototypePlan.md).
+in [SessionPrototypePlan.md](SessionPrototypePlan.md). Every stage is done.
 
 This is a proof of concept, not production code. It isn't part of
 `Atlantis.xcodeproj` and doesn't link Atlantis or Lemuria.
