@@ -164,6 +164,10 @@ how well it worked.
   entry.
 - **L7.** There is no world type. Only the input and the prompt check decide
   how text is finished.
+- **L8.** A line's time is when its first byte arrived, however the line
+  ends and even if that byte was held back under L3. A newline dropped under
+  P6 doesn't count. IDs follow the order in which lines finish, so a line's
+  time can be earlier than that of the entry before it.
 
 ### Prompts
 
@@ -323,7 +327,8 @@ These follow
   Rules don't run on it.
 - **S4.** A send is recorded as an entry caused by the line.
 - **S5.** A status message doesn't finish unfinished text. It's recorded
-  at once, so it comes before the line being received. *Trial.*
+  at once, so it comes before the line being received, which can have an
+  earlier time (L8).
 - **S6.** Unfinished text shows in the main spawn after everything else,
   and is replaced or removed when the line is finished. *Trial.*
 - **S7.** A world log writes a finished line once if any of its
@@ -432,7 +437,7 @@ before more is built on them.
 ### 2. Unfinished lines and prompts
 
 Add held-back characters and escape sequences, unfinished text, the prompt
-check, and every ending. Cover L2 to L7, P1 to P8, S5 and S6, including:
+check, and every ending. Cover L2 to L8, P1 to P8, S5 and S6, including:
 
 - The same bytes divided at every possible position (L5).
 - A prompt answered by the user, with the reply starting with and without
@@ -441,6 +446,10 @@ check, and every ending. Cover L2 to L7, P1 to P8, S5 and S6, including:
   line and isn't joined to the partial one.
 - An automatic send, a status message and a local command while text is
   unfinished.
+- The time of a line split between reads, one whose first character was
+  split, a prompt, and a partial line closed by a reply much later.
+- A status message during unfinished text, checking both the order of IDs
+  and the times.
 - A prompt check that accepts a line split by the network. Record what the
   user sees and what rules run on.
 - A function for a made-up game with several prompts: a status prompt whose

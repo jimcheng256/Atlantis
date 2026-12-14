@@ -233,6 +233,11 @@ a pattern has to match all of the unfinished text, and isn't used once the
 world has sent a GA or EOR. A function decides for itself, since a game may
 mark only some of its prompts.
 
+**A line's time is when it started,** not when it finished. Its place in the
+journal is when it finished. If a status message is written while a line is
+unfinished, the message comes first with a later time. This is rare enough
+to accept, because most lines finish almost at once.
+
 **Showing unfinished text.** It appears in the main spawn only, and is
 replaced when the line is finished, so a rule can still gag or move it.
 A line that arrives slowly may show there briefly first. Logs and other
@@ -746,6 +751,8 @@ Agreed in discussion by 2026-12-13:
 - The journal records local commands, their output and status messages even
   when no log includes them. Rules don't run on them, secrets are removed
   first, and app diagnostics aren't included.
+- A line keeps the time it started, even if that puts times out of order when
+  something local is written while it's unfinished.
 - The journal stays line-based. Atlantis takes ordered records with stable
   IDs from event sourcing, and not rebuilding state by replay.
 - The engine and the journal are tried together first, in a standalone
