@@ -155,5 +155,7 @@ user for usage figures before a batch.
   [proposed session journal](Documentation/ProposedJournalModel.md)
 - [AML markup format](Documentation/Developers/AML.md)
 - [Event system](Documentation/Developers/EventSystem.md),
-  [conditions](Documentation/Developers/EventConditions.md), and
-  [actions](Documentation/Developers/EventActions.md)
+  [conditions](Documentation/Developers/EventConditions.md),
+  [actions](Documentation/Developers/EventActions.md), and the
+  [proposed event model](Documentation/ProposedEventModel.md) with its
+  [prototype plan](Prototypes/SessionSpike/SessionPrototypePlan.md)

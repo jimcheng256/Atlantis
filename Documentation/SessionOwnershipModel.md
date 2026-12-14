@@ -471,12 +471,11 @@ Improvements:
 
 Costs and decisions:
 
-- **Events per entry or per delivery.** Events now fire once per
-  receiving spawn with spawn-specific state and change each copy
-  separately. Firing once per entry is simpler but changes events that
-  depend on the spawn. Keeping per-delivery events requires storing their
-  results per route. Conditions and actions that read the spawn path or
-  active state need an inventory before choosing.
+- **Events once per entry.** Events now fire once per receiving spawn
+  with spawn-specific state and change each copy separately. The agreed
+  direction is to fire once per entry, at the level of the session. This
+  changes events that edit the line for one spawn; see
+  [Existing events](ProposedEventModel.md#existing-events).
 - **Local text.** Local echo, `handleStatusOutput:`, script echo and
   console lines each need a routing default and an export rule, including
   the current export exclusion of `console` lines. Sensitive outbound
@@ -511,21 +510,24 @@ These steps cover the journal model within its
 [scope](ProposedJournalModel.md#scope): what Atlantis needs for correct
 views and logs.
 
+## Decisions
+
+Agreed by 2026-12-13:
+
+- Closing the main spawn closes the session, as it does now. A session
+  doesn't survive without its main view, so any model can treat closing
+  the main spawn as a session close request, and any remaining holder of
+  a closed session as a defect.
+- Line events fire once per line, for the session. See the
+  [proposed event model](ProposedEventModel.md).
+- A world log records each line once, not once per receiving spawn.
+
 ## Open questions
 
-- Should closing the main spawn always close the session, or should a
-  session survive with no main view (for example with logs, uploads or
-  triggers running in the background)? Current behavior ties the two
-  together, so surviving without a main view would be a new feature.
-  Keeping the current rule lets any model treat closing the main spawn
-  as a session close request, and treat any remaining holder of a closed
-  session as a defect.
 - Should a disconnected session with no open views remain registered?
 - Which layer owns spawn identity when a path is reused after close?
-- Should the session assign line identifiers at ingest? If so, should a
-  world log record a line once or once per receiving spawn, should copied
-  and moved lines reach their target spawns' logs, and should line events
-  fire per line or per delivery?
+- Should the session assign line identifiers at ingest? If so, should
+  copied and moved lines reach their target spawns' logs?
 - Should the journal belong to the session, as in the extension above,
   or to each spawn, as in [SpawnOutputPane.md](SpawnOutputPane.md#journal)?
 - What should a manually opened or reopened spawn show from earlier

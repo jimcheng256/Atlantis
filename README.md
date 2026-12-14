@@ -122,6 +122,8 @@ Instructions for AI coding agents are in [AGENTS.md](AGENTS.md).
 - [AML markup reference](Documentation/Developers/AML.md)
 - [Lemuria migration plan](Documentation/LemuriaMigrationPlan.md) and the
   [layout prototype](Prototypes/LayoutSpike/LayoutPrototypePlan.md)
+- [Proposed event model](Documentation/ProposedEventModel.md) and the
+  [session prototype plan](Prototypes/SessionSpike/SessionPrototypePlan.md)
 - [Warning resolution workplan](Documentation/WarningResolutionWorkplan.md)
   (complete) and its [archive](Documentation/WarningResolutionArchive.md)
 - [Testing Atlantis](Documentation/Testing.md)

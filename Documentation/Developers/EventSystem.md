@@ -10,6 +10,8 @@ toolbar buttons, and some built-in menu items.
 This page covers the model, how events fire, and the variables actions
 can use. The individual pieces are described in
 [Event conditions](EventConditions.md) and [Event actions](EventActions.md).
+A draft of a possible replacement is in the
+[proposed event model](../ProposedEventModel.md).
 
 The code lives in `Event System/` (base classes, state, registries,
 conditions, and actions) and `Event Configuration Kit/` (protocols and

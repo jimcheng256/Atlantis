@@ -1,0 +1,623 @@
+# Session prototype plan
+
+This plan describes a standalone prototype of how a session could handle
+incoming text: finishing lines, running rules on them, recording the
+result, and showing it in spawns and logs. It's a thin slice through two
+proposals that share types, the
+[event model](../../Documentation/ProposedEventModel.md) and the
+[journal entry model](../../Documentation/ProposedJournalModel.md). A coding
+agent should follow the stages in order.
+
+The prototype is a proof of concept. It answers one question: can the rule
+engine and the journal be built as separate parts that share only a few
+types, and does that still handle the awkward cases without exceptions to
+the design? The awkward cases are:
+
+1. A line hidden in one spawn and shown in another.
+2. A line rewritten by one rule and read by a later one.
+3. A rule that writes a new line to another spawn.
+4. A prompt with no ending, and a line split between reads.
+5. Several lines that belong together, with unrelated lines in between.
+6. A local command and its output, recorded but left out of the log.
+
+It explores future work. The result should do a similar job to Atlantis's
+current event system, without matching it one for one. Don't add a special
+case only to reproduce current behavior; record the difference instead.
+
+It is not production code and has no user interface beyond a command-line
+runner. It does not change the Atlantis app.
+
+## Resuming work
+
+Read this section first when picking up the prototype in a new session.
+
+1. **Next step.** Nothing has been built. Start with stage 0, once the
+   user asks for it.
+2. **Toolchain.** Swift Testing does not load under the Command Line
+   Tools. Export the full Xcode directory first:
+
+   ```sh
+   export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+   cd Prototypes/SessionSpike
+   ```
+
+3. **Verification for each stage.**
+   - Check warnings with a clean build in a fresh scratch directory:
+     `swift build --build-tests --scratch-path /path/to/scratch/clean-build`.
+   - Run `swift test` and confirm the summary line,
+     `Test run with N tests in M suites passed`. A run that stops partway
+     can exit 0.
+   - Check that the tests can fail. Introduce deliberate bugs one at a
+     time, confirm each run executed every test, then restore the code.
+4. **Working with the user.**
+   - Commit locally only. Do not push or open a pull request unless asked.
+   - Report at the end of each stage: what was built, the findings, the
+     departures from this plan, and the open items. Wait for the user
+     before starting the next stage.
+   - Leave AI attribution out of commits, as
+     [AGENTS.md](../../AGENTS.md) requires.
+
+## Status as of 2026-12-13
+
+| Stage | Status | Verification |
+| --- | --- | --- |
+| 0. Scaffold and shared types | Not started | |
+| 1. One line through every part | Not started | |
+| 2. Unfinished lines and prompts | Not started | |
+| 3. Rules, variables and destinations | Not started | |
+| 4. Commands, local entries and readers | Not started | |
+| 5. Scenario runner | Not started | |
+| 6. Second engine and blocks | Not started | |
+| 7. Findings | Not started | |
+
+The agent updates this table at the end of each stage.
+
+## Scope
+
+In scope:
+
+- Decoding incoming bytes as UTF-8, and basic SGR styles, enough to prove
+  that split characters and escape sequences never reach a line or the
+  screen.
+- Finishing lines, and the prompt check.
+- A rule engine with a small set of triggers, guards, edits and commands.
+- An in-memory journal with filtered readers, covering server lines, typed
+  input, sends, local commands, status messages and written text.
+- Spawns and logs as readers that produce plain text for tests.
+- A command-line runner for scenarios stored as files.
+
+Out of scope:
+
+- The Atlantis app, its tests, Lemuria, and any AppKit or SwiftUI code.
+- The rule editor, the test panel, and converting saved events.
+- Running the current event engine. Comparing against it needs the hosted
+  suite; see
+  [Testing both engines](../../Documentation/ProposedEventModel.md#testing-both-engines).
+- Running JavaScript. Functions written in Swift stand in for script
+  functions (V10) and script prompt checks (P3), without a time limit.
+- Other uses of scripts, external tools, aliases, hotkeys and toolbar items.
+- Networking, telnet negotiation, MCP, and encodings other than UTF-8. GA
+  and EOR reach the prototype as a mark in its input.
+- Saving the journal to disk, and limits on scrollback. The journal draft
+  describes a
+  [possible format](../../Documentation/ProposedJournalModel.md#if-the-journal-is-saved).
+- Deciding what is sensitive, such as detecting a password prompt. Tests
+  and scenarios mark input as sensitive, and the prototype checks that its
+  text is never recorded.
+- A chain of rules that trigger each other, and its limit. No command in
+  the prototype raises an event.
+
+## Project layout
+
+Build the prototype as a Swift package in `Prototypes/SessionSpike/`. It is
+not referenced by `Atlantis.xcodeproj` and does not link Atlantis or
+Lemuria.
+
+```text
+Prototypes/SessionSpike/
+  Package.swift
+  Sources/
+    SessionTypes/     Shared types only
+    LineIntake/       Bytes to finished lines, and the prompt check
+    RuleEngine/       Rules, conditions, variables and plans
+    SessionJournal/   Entries, filters, cursors and readers
+    SessionCore/      The session, which connects the other parts
+    SessionSpike/     Executable: the scenario runner (stage 5)
+  Tests/
+    LineIntakeTests/
+    RuleEngineTests/
+    SessionJournalTests/
+    SessionCoreTests/
+  Scenarios/          Scenario files (stage 5)
+  README.md           How to build, run and test the prototype (stage 0)
+  SessionPrototypePlan.md
+```
+
+Package settings:
+
+- `swift-tools-version` 6.0 or later, `platforms: [.macOS(.v13)]`, and the
+  Swift 6 language mode.
+- Foundation only. No target imports AppKit or SwiftUI.
+- `LineIntake`, `RuleEngine` and `SessionJournal` each depend on
+  `SessionTypes` and on nothing else in the package. Only `SessionCore`
+  depends on all of them. The compiler then enforces the separation that
+  the prototype is testing.
+
+## Behavior specification
+
+Tests cite these IDs in their names or comments. A rule marked *trial*
+settles a question that the drafts leave open, so the findings must say
+how well it worked.
+
+### Finishing lines
+
+- **L1.** A newline finishes a line. Carriage returns are removed.
+- **L2.** Text without an ending is unfinished. It isn't in the journal and
+  rules don't see it.
+- **L3.** An incomplete UTF-8 character or escape sequence at the end of a
+  read is held back until it's complete. It's never shown, checked as a
+  prompt or recorded as text.
+- **L4.** Styles that are still on at the end of a line or a read carry
+  over to the next text.
+- **L5.** However the same bytes are divided into reads, the finished lines
+  are the same. The prompt check is off for this rule.
+- **L6.** Disconnecting finishes unfinished text as `disconnected`. Bytes
+  held back under L3 are dropped, and the drop is reported as a status
+  entry.
+- **L7.** There is no world type. Only the input and the prompt check decide
+  how text is finished.
+- **L8.** A line's time is when its first byte arrived, however the line
+  ends and even if that byte was held back under L3. A newline dropped under
+  P6 doesn't count. IDs follow the order in which lines finish, so a line's
+  time can be earlier than that of the entry before it.
+
+### Prompts
+
+- **P1.** A GA or EOR mark finishes unfinished text as a prompt. A mark
+  with no unfinished text does nothing.
+- **P2.** Input from the user that is sent to the server finishes
+  unfinished text as it is, with the ending `inputSent`. It gets its own
+  entry, before the entry for the input, and the two are never joined. A local
+  command that sends nothing doesn't, and neither does an automatic send.
+- **P3.** The prompt check runs once at the end of each read that leaves
+  unfinished text. It takes the text, up to 20 recent finished lines, and
+  whether a GA or EOR has been seen. It returns whether to wait or close,
+  and keeps nothing between calls.
+- **P4.** A prompt pattern has to match all of the unfinished text, apart
+  from trailing spaces. A world has no check, a pattern or a function.
+- **P5.** After the first GA or EOR on a connection, a pattern isn't used.
+  A function still is, and is told. A new connection starts again.
+- **P6.** If the first character received after a prompt or an `inputSent`
+  line is a newline, it's dropped. Only one is dropped.
+- **P7.** There is no timeout.
+- **P8.** A function that fails counts as waiting. The failure is reported
+  once per connection as a status message.
+
+### Rules
+
+- **R1.** Each enabled rule is considered once per event, in list order.
+- **R2.** A rule matches the received line unless it names a variable. What
+  earlier rules did to the presented line doesn't change a match.
+- **R3.** Captures are visible only within their rule.
+- **R4.** The engine reads nothing but its arguments. Equal arguments give
+  an equal plan and equal state.
+- **R5.** A rule's cooldown starts when it runs, not when it matches and is
+  stopped by a guard.
+- **R6.** Every rule appears in the trace with its outcome: ran, or the
+  first reason it didn't. For a rule that ran, the trace lists each step
+  with the text it read and the text it produced.
+- **R7.** Rules choose any of three kinds of text: lines (`newline`),
+  prompts (`prompt`) and partial lines (`inputSent` or `disconnected`). A
+  new rule starts with lines only. A partial line is never treated as a
+  prompt or a complete line.
+
+### Variables
+
+- **V1.** A variable lasts for the event unless the rule chooses the
+  session. It starts unset for each event.
+- **V2.** A condition that reads an unset variable doesn't match, and the
+  trace gives the reason. A step that reads one stops the rule there. Steps
+  that already ran keep their effect, and later rules still run. A condition
+  can also ask whether a variable is set or not set.
+- **V11.** When a step stops its rule, under V2 or V10, the session shows an
+  error line in the main spawn. It names the rule, the step and the variable
+  or function, and appears once per connection for each rule and variable or
+  function. The trace shows every time. The error line is a status entry, so
+  rules don't run on it (K6).
+- **V3.** A change is visible to later steps in the same rule and to the
+  rules after it.
+- **V4.** Text keeps its styles when stored, matched and written.
+- **V5.** Setting a session variable that wasn't declared is an error in
+  the rule list, found before any line is processed.
+- **V6.** A value is always text. A semicolon or newline in one doesn't
+  create a second command or a second line.
+
+- **V7.** A rule can set a variable to the line, or to another variable,
+  with every match of a pattern replaced. It makes one pass from left to
+  right over matches that don't overlap, and never searches its own
+  replacements. Empty matches are skipped. With no matches, the result is
+  the unchanged text.
+- **V8.** In V7, captures belong to the match being replaced. Unmatched text
+  keeps its styles, and fixed text in the replacement takes the style at the
+  start of the match.
+- **V9.** A variable holds a copy. It keeps the colors its text had when it
+  was set, and nothing done later to the source or the output changes it.
+- **V10.** A function can be a step. It takes text and returns text or an
+  error. An error stops the rest of that rule, and the trace gives the
+  reason. Steps that already ran keep their effect. The trace shows
+  which steps ran and which didn't.
+
+### Edits and destinations
+
+- **D1.** Destinations start as the spawns whose patterns match the
+  received line, in configuration order, or the main spawn if none match.
+- **D2.** Adding a destination that's already listed changes nothing.
+- **D3.** Show, log and activity options can be set for one destination or
+  all of them.
+- **D4.** Gagging a line turns off show and leaves log alone, as it does
+  today. Removing a destination turns off everything for that spawn.
+- **D5.** What a line shows is an output separate from the received line. A
+  rule writes all of it, from captures, variables and fixed text. Rules
+  can't edit part of it in place.
+- **D6.** The last write to the output wins. If it discards an earlier write
+  that differed from the received line, the trace warns, naming both rules,
+  and the session reports each pair of rules once as a status message.
+- **D7.** A highlight is a step that reads the received line or a variable
+  and produces the same text with different colors. The result goes to a
+  variable or to the output, where D6 applies. It never changes its source.
+  With no matches, the result is the unchanged text.
+
+### The journal
+
+- **J1.** Entries never change once added.
+- **J2.** IDs increase by one and are never reused within a session.
+- **J3.** An entry holds its received text, its presented text if that
+  differs, its deliveries, its ending, its arrival time, and the entry that
+  caused it, if any.
+- **J4.** A line hidden everywhere is still recorded.
+- **J5.** A reader that starts from a position gets everything after it
+  that matches its filter, once and in order, and then new entries.
+- **J6.** A reader that skipped entries can tell how far it has read, so it
+  never rescans them.
+- **J7.** Reading never runs rules or commands.
+
+### Kinds and logs
+
+These follow
+[What is recorded, shown and logged](../../Documentation/ProposedJournalModel.md#what-is-recorded-shown-and-logged).
+
+- **K1.** Server lines, typed input, sends, local commands, status messages
+  and text written by rules are all recorded, each with its kind, whether or
+  not a log includes them.
+- **K2.** A local command is recorded even if it prints nothing. Each entry
+  it produces names it as the cause.
+- **K3.** A typed line that is sent is recorded as input and as a send that
+  names it as the cause. With local echo on, a spawn or log shows it once.
+- **K4.** Each log has its own setting for each kind of entry. The starting
+  values approximate what Atlantis does today:
+
+  | Setting | Starts as |
+  | --- | --- |
+  | Server lines | On |
+  | Typed lines that are sent | Follows local echo. Can also be on or off |
+  | Automatic sends, such as a rule's | Off |
+  | Local commands | Off |
+  | Command output and status messages | Off |
+  | Text written by rules | Off |
+
+- **K5.** Each setting works independently of the others. Changing one
+  applies to entries recorded from then on. It doesn't change what the log
+  has already written, the journal, spawns or other logs. A new log can
+  instead start from an earlier position and apply its settings to the
+  entries from there.
+- **K6.** Rules don't run on local entries of any kind.
+- **K7.** The text of sensitive input is replaced with `[private]` before
+  it's recorded, and the entry keeps its time. This applies to local
+  commands as well as sends. The original never appears in the journal, a
+  spawn, a log or the trace. The server still receives what is sent.
+- **K9.** Each log writes either the received or the presented text. It
+  starts with the received text. The entry holds both under one ID, and the
+  choice doesn't change it.
+- **K8.** Input is recorded when it's submitted, not while it's typed.
+  Prototype errors go to standard error, not the journal.
+
+### The session
+
+- **S1.** For each finished line, the order is: choose destinations, run
+  the rules, record the entry, update spawns and logs, then run commands.
+- **S2.** Commands run in the order the rules returned them, and all of
+  them finish before the next line is processed.
+- **S3.** Text a rule writes to a spawn is a new entry caused by the line.
+  Rules don't run on it.
+- **S4.** A send is recorded as an entry caused by the line.
+- **S5.** A status message doesn't finish unfinished text. It's recorded
+  at once, so it comes before the line being received, which can have an
+  earlier time (L8).
+- **S6.** Unfinished text shows in the main spawn after everything else,
+  and is replaced or removed when the line is finished. A setting can hide
+  it until then. The setting starts as shown, and changes nothing but the
+  main spawn. *Trial.*
+- **S7.** A world log always writes a finished line once, whatever its
+  destinations are and even if it has none. A spawn's log writes it if that
+  destination has logging on. No rule can keep a line out of a world log,
+  though a log can leave out a kind of entry (K4).
+
+## Architecture
+
+These are starting points. Change them when a stage shows a better shape,
+and record why.
+
+```swift
+// SessionTypes
+struct LineID: Hashable, Comparable, Sendable { let rawValue: UInt64 }
+struct SpawnPath: Hashable, Sendable { let rawValue: String }
+enum Ending: Sendable { case newline, prompt, inputSent, disconnected }
+
+struct ReceivedLine: Sendable {
+    let id: LineID
+    let arrival: Date              // when its first text arrived
+    let text: StyledText
+    let ending: Ending
+}
+
+struct Delivery: Equatable, Sendable {
+    var spawn: SpawnPath
+    var text: StyledText?          // nil means the line's presented text
+    var options: DeliveryOptions   // show, log, activity
+}
+
+// LineIntake
+struct FinishedText { let text: StyledText; let arrival: Date; let ending: Ending }
+
+struct LineAssembler {
+    mutating func receive(_ input: IntakeInput, at: Date) -> [FinishedText]
+    var unfinished: StyledText { get }
+}
+enum IntakeInput { case bytes(Data), promptMark, inputSent, disconnected }
+
+protocol PromptChecking: Sendable {
+    func check(_ candidate: PromptCandidate) throws -> Pending
+}
+struct PromptCandidate: Sendable {
+    let text: StyledText
+    let recent: [ReceivedLine]
+    let sawPromptMark: Bool
+}
+enum Pending { case wait, closeAsPrompt }
+
+// SessionTypes, used by RuleEngine and SessionCore
+protocol SessionEventEngine {
+    associatedtype State: Sendable
+    func process(_ line: ReceivedLine, destinations: [SpawnPath],
+                 context: Conditions, state: inout State) -> LinePlan
+    func handle(_ event: SessionEvent, context: Conditions,
+                state: inout State) -> EventPlan
+}
+```
+
+- **`Conditions`** holds the time, focused spawn, whether the app is
+  active, idle time and connection state. The scenario or test supplies
+  them. Nothing in the package calls `Date()` outside the runner.
+- **`RuleState`**, the new engine's `State`, holds session variables and
+  when each rule last ran.
+- **`Command`** covers a send, writing to a spawn, and a notification. The
+  session records sends and writes. A recorder that tests can inspect
+  stands in for notifications.
+- **Local commands** are stand-ins: one that prints two status lines, one
+  that prints nothing, and one that fails with a message. The prototype
+  doesn't parse Atlantis's real commands.
+- **The session is synchronous** and has one entry point for each kind of
+  input. Tests then need no waiting.
+- **The ID is assigned by the session** just before it calls the engine,
+  from the journal's next position.
+
+## Stages
+
+Each stage ends with:
+
+- A clean build without warnings and a passing `swift test`.
+- A review of the stage's changes, with the problems it finds fixed.
+- Two local commits: the code, tests, plan changes and status table, then
+  the stage's entry in [Stage notes](#stage-notes), which cites the first
+  commit's hash. Keep both within `Prototypes/SessionSpike/`.
+
+### 0. Scaffold and shared types
+
+Create the package, its targets, `.gitignore` and the README. Write
+`SessionTypes`, including `StyledText` with slicing and joining that
+keep styles correct.
+
+Exit: every target builds with the dependencies described above, and
+`StyledText` tests cover empty text, emoji and combining characters, and
+slices at style boundaries.
+
+### 1. One line through every part
+
+Connect the parts with as little as possible in each: complete lines only,
+spawn patterns, one highlight rule, the journal, and two spawns and a world
+log that read from it. Cover L1, D1, R1, R2, J1 to J4, and the order in S1.
+
+Exit: a test sends bytes to the session and checks the text of both spawns,
+the log and the journal entry. The shared types are reviewed with the user
+before more is built on them.
+
+### 2. Unfinished lines and prompts
+
+Add held-back characters and escape sequences, unfinished text, the prompt
+check, and every ending. Cover L2 to L8, P1 to P8, S5 and S6, including:
+
+- The same bytes divided at every possible position (L5).
+- A prompt answered by the user, with the reply starting with and without
+  a newline.
+- Text that arrives after a partial line was closed by input. It starts a new
+  line and isn't joined to the partial one.
+- An automatic send, a status message and a local command while text is
+  unfinished.
+- The time of a line split between reads, one whose first character was
+  split, a prompt, and a partial line closed by a reply much later.
+- A status message during unfinished text, checking both the order of IDs
+  and the times.
+- A prompt check that accepts a line split by the network. Record what the
+  user sees and what rules run on.
+- A function for a made-up game with several prompts: a status prompt whose
+  fields change in combat, a pager, and a menu whose `> ` counts as a
+  prompt only after a menu was shown. The same `> ` elsewhere waits.
+- The same session with no check and with a pattern, to compare what closes
+  as a prompt and what closes as a partial line.
+- A function that fails, and one used after a GA.
+- A gag on a line whose first half was already showing, and the same line
+  with unfinished text hidden, where none of it ever shows.
+- The same session with unfinished text shown and hidden. The journal, rules
+  and logs are identical. Include a prompt that nothing recognizes, which
+  stays hidden until the reply.
+
+Exit: the intake and prompt tests pass, and the stage notes say whether
+keeping unfinished text out of the journal caused any problem.
+
+### 3. Rules, variables and destinations
+
+Add patterns with named captures, guards, cooldowns, event and session
+variables, edits, destination changes, and the trace. Add one event without
+a line, a timer tick. Cover R3 to R7, V1 to V11 and D2 to D7, including:
+
+- A line gagged in one of two spawns.
+- The "Clean up pages" and "Urgent pages" example from the event model, and
+  the same rules on the next line, where the first doesn't match.
+- The same text finished with each ending, against rules for lines, prompts
+  and partial lines. Each rule runs only for its own kind.
+- Two rules that write the output for the same line, as two templates, two
+  highlights and one of each in both orders. The last wins, every time is in
+  the trace, and the status message appears once.
+- A first write that leaves the line unchanged, which causes no warning.
+- Two highlights combined through a variable, where either one or neither
+  matches.
+- A capture from the received line used after another rule's highlight, which
+  doesn't carry the highlight.
+- Every match replaced: none, one and several; next to each other; a
+  replacement that contains the pattern; a pattern that can match nothing;
+  styles that change inside a match; and emoji and combining characters.
+- A chain in one rule: two replacements and a function, each reading the
+  variable before it, then showing the result. Check the text after every
+  step in the trace.
+- The same chain with a function that fails in the middle.
+- An unset variable read by a condition, which causes no error, and by a
+  first and a middle step, which stop the rule. Check which effects remain,
+  that the next rule still runs, and that the error appears once over several
+  lines and again after reconnecting.
+- Conditions for a variable being set and not set.
+- Two rules that each change a different word, done by passing a variable
+  from the first to the second.
+- The same inputs run twice on copies of the state (R4).
+
+Exit: awkward cases 1 and 2 pass from bytes to spawn text.
+
+### 4. Commands, local entries and readers
+
+Add sends, writes to a spawn, notifications, status entries, input entries,
+local commands, log settings, and readers that start from a position. Cover
+S2 to S4, S7, J5 to J7 and K1 to K9, including:
+
+- A rule that writes to a spawn whose rules would match the new text.
+- A spawn opened late that fills in from the journal.
+- A value containing `;` and a newline in a send (V6).
+- The order of entries when a rule sends, writes and notifies.
+- One session with every kind of entry, read by a log with the starting
+  settings, with local echo on and off.
+- The same session with each log setting switched on and off by itself, so
+  that only that kind of line appears or disappears.
+- A setting changed partway through a session, and two logs with different
+  settings open at once.
+- A rewritten line and a highlighted line, read by one log set to received
+  text and one set to presented text.
+- A line gagged everywhere, one with logging off for one spawn, and one with
+  logging off for every spawn. The world log writes each of them once, and a
+  spawn's log follows its own option.
+- A local command that prints, one that prints nothing and one that fails.
+- A rule whose pattern matches a status message, a typed line and a rule's
+  own text, which must not run on any of them.
+- A sensitive local command and a sensitive typed line, searching the
+  journal, spawns, logs and trace for the original text. Where that kind of
+  entry is shown or logged, it appears as its time and `[private]`.
+- A spawn closed and reopened, which shows its status messages again in the
+  same order.
+
+Exit: awkward cases 3, 4 and 6 pass, and a test rebuilds a spawn's text from
+the journal and gets what the live spawn shows.
+
+### 5. Scenario runner
+
+Define a JSON scenario: spawn patterns, rules, conditions, log settings, a list
+of inputs with times, and the expected text of each spawn, the logs and the
+commands. Inputs include typed lines and local commands. A scenario can
+give a prompt pattern or name one of the built-in prompt functions.
+Text is given as strings with escapes, divided into reads. Add the
+executable, which runs a scenario and prints the result:
+
+```sh
+swift run SessionSpike Scenarios/pages.json
+swift run SessionSpike Scenarios/pages.json --trace
+```
+
+`--trace` prints each rule's steps in order, which serves as a text version
+of the step-by-step tester.
+
+The format should let a hosted Atlantis test read the same file later, with
+its events in the current format beside the new rules. Don't build that
+part.
+
+Exit: each awkward case except the fifth has a scenario file that the tests
+also run, and changing an expected value makes its test fail.
+
+### 6. Second engine and blocks
+
+Two small experiments test whether the shared types are general enough:
+
+- **A second engine** that conforms to `SessionEventEngine` and runs once
+  per destination, giving each spawn different text, as the current engine
+  does. The journal, spawns and logs should need no changes.
+- **A block reader** that reads finished entries and groups a `WHO` list by
+  its first and last lines, skipping a chat line in the middle. It holds
+  entry IDs and never changes the journal. Rebuilding it gives the same
+  blocks.
+
+Exit: awkward case 5 passes. If either experiment needed a change to
+`SessionTypes` or `SessionJournal`, the stage notes say what and why.
+
+### 7. Findings
+
+Add a Findings section near the top of this plan that answers:
+
+- Can the engine and the journal be built separately from here? If not,
+  what is still shared?
+- Which shared types changed after stage 1, and why?
+- How did each *trial* rule work out, and which should the drafts adopt?
+- Does keeping unfinished text out of the journal hold up, or is the
+  journal draft's live entry needed?
+- What would the first increment in Atlantis be, and what remains
+  unproven?
+
+Then propose matching edits to the two drafts for the user to review.
+
+## Instructions for the coding agent
+
+- Don't start a stage until the user asks for it.
+- Work on a `session-spike` branch. Do not modify the Atlantis app target,
+  its tests, or the Lemuria checkout.
+- Write each stage's tests before its implementation.
+- Keep the dependency rule in [Project layout](#project-layout). If a part
+  needs something from another, change `SessionTypes` or the session, and
+  record it. That is the main evidence this prototype collects.
+- Write idiomatic Swift: value types, enums with associated values, and
+  typed errors. Do not force unwrap outside tests.
+- Don't reproduce defects in the current event engine. If a rule here looks
+  wrong, record it and ask before changing it.
+- Use made-up game text in tests and scenarios, not text from the user's
+  logs or worlds.
+- In the stage notes, record what a later session would otherwise have to
+  rediscover: surprises and how they were checked, problems found in
+  review, departures from this plan, and open items. Keep entries brief,
+  and say whether each finding was verified.
+
+## Stage notes
+
+None yet.
