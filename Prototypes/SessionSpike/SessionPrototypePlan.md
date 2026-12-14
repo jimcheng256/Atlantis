@@ -691,3 +691,37 @@ Then propose matching edits to the two drafts for the user to review.
 - **Departure.** Entry kinds, status messages, input and local commands were
   added here, because this stage's tests need them. Stage 4 still covers logs
   and display.
+
+### Stage 3 (f92e25a)
+
+- **Awkward cases 1 and 2 pass from bytes to spawn text,** with no exception
+  to the design.
+- **Plans needed a list of notices.** The engine can't know what was already
+  reported on this connection without keeping state that isn't its own, so it
+  returns a notice every time, with a key and a scope, and the session shows
+  each key once per connection (V11) or per session (D6). The prompt check's
+  failure (P8) uses the same path. This is a shared type added after stage 1.
+- **The trace is opaque to the session.** The engine protocol has a `Trace`
+  type of its own choosing, which the session keeps and passes on unread. The
+  details of rules and steps stay out of the shared types.
+- **A template needs to say whether it matches the whole line or part of it.**
+  `{who} pages: {message}` has to match the whole line, or `{message}` would
+  end after one letter. "Every `{word}`" has to match parts. Guessing was
+  ambiguous, so it's a setting of the pattern, and a placeholder in a partial
+  template stands for text without spaces. The event model uses both forms
+  without distinguishing them.
+- **A capture that took part in no text is empty.** The plan covers unset
+  variables only. Treating an optional part of a regular expression the same
+  way would stop the rule on ordinary lines.
+- **Reading an undeclared session variable is also an error in the rule list,**
+  not only setting one (V5). Both are typos, and the first would otherwise
+  silently never match.
+- **More mistakes are found before any line runs:** unknown functions, repeated
+  rule or capture names, and steps that need a line in a rule for a timer.
+- **A template looks a name up as a capture first, then as a variable.** A
+  misspelled capture therefore reads as an unset variable, and the rule stops
+  with a message that names it. An editor could warn earlier.
+- **A clock set back ends a cooldown.** Otherwise the rule could stay off for
+  as long as the clock moved.
+- **A line that shows in a spawn opens it,** as Atlantis does. A hidden one
+  doesn't.
