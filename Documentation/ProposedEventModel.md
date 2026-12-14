@@ -510,6 +510,12 @@ patterns. Rules can then:
 - **set options for one or all**, such as no activity notice or not
   logged.
 
+Logging options on a destination affect only that spawn's own log. **A world
+log always writes each finished line once,** wherever it goes and even if
+it's shown nowhere. The one exception is a rule that says "keep this line out
+of all logs", which covers the whole line and not one destination. The trace
+names that rule.
+
 Removing every destination gags the line. Text that differs from spawn to
 spawn is a separate line: remove the destination, then write the other
 version to it.
@@ -677,6 +683,7 @@ protocol SessionEventEngine {
 struct LinePlan {
     var presented: StyledText    // the line as changed by rules
     var deliveries: [Delivery]   // spawn, text, show, log and activity options
+    var keepOutOfLogs: Bool      // set only by an explicit rule
     var commands: [Command]      // run after delivery
     var trace: [RuleOutcome]     // what matched, and why other rules didn't
 }
@@ -766,6 +773,8 @@ Agreed in discussion by 2026-12-13:
   first, and app diagnostics aren't included.
 - A line keeps the time it started, even if that puts times out of order when
   something local is written while it's unfinished.
+- A world log always writes each finished line once, whatever the spawns'
+  options are, unless a rule keeps the line out of all logs.
 - The journal stays line-based. Atlantis takes ordered records with stable
   IDs from event sourcing, and not rebuilding state by replay.
 - The engine and the journal are tried together first, in a standalone
@@ -803,8 +812,7 @@ Agreed in discussion by 2026-12-13:
   matching…", and what cancels the wait?
 - **Password prompts.** When the server turns off echo, it's asking for
   input. Should that close unfinished text as a prompt?
-- **Logs.** Does each log choose the received or the presented text? Should
-  a world log write each line once? The proposed defaults for other kinds of
+- **Logs.** Does each log choose the received or the presented text? The proposed defaults for other kinds of
   entry are in
   [What is recorded, shown and logged](ProposedJournalModel.md#what-is-recorded-shown-and-logged).
 - **Script order.** Where do scripts that react to lines fit in the order of

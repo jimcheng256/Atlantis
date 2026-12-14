@@ -520,13 +520,13 @@ Agreed by 2026-12-13:
   a closed session as a defect.
 - Line events fire once per line, for the session. See the
   [proposed event model](ProposedEventModel.md).
+- A world log records each line once, not once per receiving spawn.
 
 ## Open questions
 
 - Should a disconnected session with no open views remain registered?
 - Which layer owns spawn identity when a path is reused after close?
-- Should the session assign line identifiers at ingest? If so, should a
-  world log record a line once or once per receiving spawn, and should
+- Should the session assign line identifiers at ingest? If so, should
   copied and moved lines reach their target spawns' logs?
 - Should the journal belong to the session, as in the extension above,
   or to each spawn, as in [SpawnOutputPane.md](SpawnOutputPane.md#journal)?

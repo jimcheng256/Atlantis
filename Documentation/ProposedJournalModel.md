@@ -311,7 +311,9 @@ tries its version. This draft is unchanged until that has results.
 - **Deliveries replace `routing` and `omit`.** A list of deliveries, each
   with its spawn and its own show, log and activity options, covers copies,
   moves and gags. A delivery can also carry its own text, which the current
-  event engine needs to edit a line for one spawn.
+  event engine needs to edit a line for one spawn. Keeping a line out of all
+  logs is a separate flag on the entry, because a world log doesn't depend on
+  the deliveries.
 - **Unfinished text stays outside the journal.** The session holds it, and
   an entry is created once the line is finished. Entries then never change,
   which removes the live entry, `revision`, and entries split when a status
