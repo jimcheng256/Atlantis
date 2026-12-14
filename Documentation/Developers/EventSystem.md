@@ -149,9 +149,7 @@ An option always takes the next word as its value, so `/cmd -quiet hi`
 sets `quiet` to `hi`. An option is empty only when another option follows
 it, as in `-quiet -v 2 go`. An empty value expands as `0`, so
 `%{command.quiet}` reads the same whether or not `-quiet` was given. A
-trailing option with no value is dropped. After a quoted value, the next
-unquoted value runs to the end of the input; see
-[Known issues](#known-issues).
+trailing option with no value is dropped.
 
 ### Hotkeys, toolbar items, and menus
 
@@ -283,9 +281,6 @@ These were confirmed with focused probes against the production code.
 `Tests/AtlantisTests/EventSystemTests.m` pins the current behavior of
 most of them, so a fix needs a matching test update.
 
-- **Quoted options break later ones.** `optionsFromString` never clears
-  its in-quote flag. In `-name "Bob Smith" -v 3 hi`, `-v` becomes `3 hi`
-  and `command.data` is empty.
 - **Is never matches server lines**, because they keep their newline.
 - **Line events run once per routed spawn.**
 

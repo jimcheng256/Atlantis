@@ -402,13 +402,18 @@
     XCTAssertEqualObjects([@"go -v 2" optionsFromString][@"RDOptsMainData"], @"go -v 2");
     XCTAssertNil([@"-a -b" optionsFromString][@"b"]);
 
-    // The parser doesn't reset its quote state, so after a quoted value the
-    // next unquoted value runs to the end of the input.
-    XCTAssertEqualObjects(options[@"v"], @"3 -quiet hi there");
-    XCTAssertNil(options[@"quiet"]);
-    XCTAssertNil(options[@"RDOptsMainData"]);
-    NSDictionary *quoted = [@"-a \"x\" -b \"y\" text" optionsFromString];
-    XCTAssertEqualObjects(quoted[@"b"], @"y");
+    // #45: a quoted value used to leave the parser in its quoted state, so
+    // the next unquoted value ran to the end of the input.
+    XCTAssertEqualObjects(options[@"v"], @"3");
+    XCTAssertEqualObjects(options[@"quiet"], @"hi");
+    XCTAssertEqualObjects(options[@"RDOptsMainData"], @"there");
+    NSDictionary *after = [@"-name \"Bob\" -v 3 hi" optionsFromString];
+    XCTAssertEqualObjects(after[@"name"], @"Bob");
+    XCTAssertEqualObjects(after[@"v"], @"3");
+    XCTAssertEqualObjects(after[@"RDOptsMainData"], @"hi");
+    NSDictionary *quoted = [@"-a \"x\" -b \"y z\" text" optionsFromString];
+    XCTAssertEqualObjects(quoted[@"a"], @"x");
+    XCTAssertEqualObjects(quoted[@"b"], @"y z");
     XCTAssertEqualObjects(quoted[@"RDOptsMainData"], @"text");
 }
 

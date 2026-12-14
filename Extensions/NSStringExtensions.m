@@ -84,6 +84,7 @@
                         
                         [options setObject:argTemp forKey:argName];
                         state = optionParseNone;
+                        inQuote = NO;
                     }
                 }
                 break;
