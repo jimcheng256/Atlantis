@@ -592,7 +592,8 @@ condition. The new engine shouldn't read it.
 
 ## Migration path
 
-This is a proposal, and no step is scheduled. The current engine has no
+This is a proposal, and no step is scheduled. The new engine would arrive in
+a new major version. No build contains both engines. The current engine has no
 boundary where a replacement could be dropped in, because its results
 aren't returned. Actions change shared objects, and the app looks at what
 changed.
@@ -660,13 +661,15 @@ new engine normally uses the same text for all of them.
 1. **Record today's behavior in tests,** including the order of events,
    logs and display when a line goes to several spawns, and what scripts
    and status messages do in between.
-2. **Put the current engine behind the boundary.** An adapter runs the
+2. **Put the current engine behind the boundary** with a shim, for
+   comparison or for prototyping the new major version. An adapter runs the
    per-spawn loop, reads the attributes and returns a plan. Its actions
    still take effect at once, so its command list is empty.
-3. **Add the new engine beside it,** with its own rules and saved data.
-   Start with lines, then state changes and timers.
-4. **Move aliases, hotkeys and toolbar items later, if at all.** They
-   share the action classes but don't depend on how lines are handled.
+3. **Replace it with the new engine** in the new major version, with new
+   rules and saved data. Start with lines, then state changes and timers.
+4. **Decide what happens to aliases, hotkeys and toolbar items.** They don't
+   depend on how lines are handled, but they share the action classes that
+   step 3 replaces.
 
 Step 2 carries the most risk. Each spawn's events now run just before that
 spawn displays the line. With a plan, every spawn's events run before any
@@ -674,11 +677,8 @@ spawn displays it, so a status message or script output can appear in a
 different order. The tests from step 1 show whether that matters. If it
 does, the adapter has to deliver to each spawn as it goes.
 
-Step 2 is a shim around the current engine, so that both can run behind the
-same boundary. Old scripts stay with the current engine, and the new engine
-doesn't run them. The shim also gives the
-[session journal](ProposedJournalModel.md) one place to record a line and
-where it went. It overlaps step 1 of the journal's
+The shim also gives the [session journal](ProposedJournalModel.md) one place
+to record a line and where it went. It overlaps step 1 of the journal's
 [migration order](SessionOwnershipModel.md#migration-order), so the two
 should be planned together.
 
@@ -695,6 +695,7 @@ the actions that only edit the line depend on little else, but
 created, `temp.` variables come from the main controller, and other
 actions need a live world or window. It should be tested in the hosted
 suite, where those exist, rather than against stand-ins for all of them.
+Each engine runs in its own build, and the results are compared afterwards.
 
 Scenarios stored as files can serve both: rules, conditions, incoming text
 and the expected result. Each needs the rules written in both formats. Every difference between the engines is
@@ -734,7 +735,9 @@ Agreed in discussion by 2026-12-13:
   only to a variable. Running actions for each match is left to scripts.
 - Moving to the new model is a breaking change. Saved events and scripts
   aren't converted or supported by the new engine.
-- The current engine may be put behind the new boundary with a shim.
+- The current engine may be put behind the new boundary with a shim, only
+  for comparison or for prototyping a new major version. No build contains
+  both engines.
 - The visual editor stays a goal alongside scripting.
 - A session stays open exactly as long as its main spawn, as it does now.
 
@@ -762,6 +765,6 @@ Agreed in discussion by 2026-12-13:
 - **Styles in script functions.** Does a function receive plain text, which
   loses colors, or text with its styles in some form?
 - **Global rules.** Can a world turn off or replace one?
-- **Both engines at once.** Does the shimmed current engine ship beside the
-  new one for a time, or only serve for comparison? If both run, which runs
-  first, and does a new rule see a line that an old event gagged?
+- **Aliases, hotkeys and toolbar items.** Do they move to the new commands in
+  the same major version, or keep the action classes they share with events
+  today?
