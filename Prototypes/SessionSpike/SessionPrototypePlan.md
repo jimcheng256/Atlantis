@@ -264,17 +264,13 @@ how well it worked.
   and produces the same text with different colors. The result goes to a
   variable or to the output, where D6 applies. It never changes its source.
   With no matches, the result is the unchanged text.
-- **D8.** A rule can keep a line out of all logs. That applies to the whole
-  line, not to a destination, and the trace names the rule. Gagging a line,
-  removing its destinations or turning off logging for each of them doesn't
-  keep it out of a world log.
 
 ### The journal
 
 - **J1.** Entries never change once added.
 - **J2.** IDs increase by one and are never reused within a session.
 - **J3.** An entry holds its received text, its presented text if that
-  differs, its deliveries, whether it's kept out of logs, its ending, its arrival time, and the entry that
+  differs, its deliveries, its ending, its arrival time, and the entry that
   caused it, if any.
 - **J4.** A line hidden everywhere is still recorded.
 - **J5.** A reader that starts from a position gets everything after it
@@ -312,12 +308,11 @@ These follow
   has already written, the journal, spawns or other logs. A new log can
   instead start from an earlier position and apply its settings to the
   entries from there.
-- **K9.** A setting can't bring back a line that a rule kept out of all logs
-  (D8). A log still writes only the kinds that are on (K4).
 - **K6.** Rules don't run on local entries of any kind.
-- **K7.** The text of sensitive input is replaced before it's recorded, for
-  local commands as well as sends. The original never appears in the
-  journal, a spawn, a log or the trace. The server still receives it.
+- **K7.** The text of sensitive input is replaced with `[private]` before
+  it's recorded, and the entry keeps its time. This applies to local
+  commands as well as sends. The original never appears in the journal, a
+  spawn, a log or the trace. The server still receives what is sent.
 - **K8.** Input is recorded when it's submitted, not while it's typed.
   Prototype errors go to standard error, not the journal.
 
@@ -339,7 +334,8 @@ These follow
   main spawn. *Trial.*
 - **S7.** A world log always writes a finished line once, whatever its
   destinations are and even if it has none. A spawn's log writes it if that
-  destination has logging on. D8 is the only exception.
+  destination has logging on. No rule can keep a line out of a world log,
+  though a log can leave out a kind of entry (K4).
 
 ## Architecture
 
@@ -477,7 +473,7 @@ keeping unfinished text out of the journal caused any problem.
 
 Add patterns with named captures, guards, cooldowns, event and session
 variables, edits, destination changes, and the trace. Add one event without
-a line, a timer tick. Cover R3 to R7, V1 to V11 and D2 to D8, including:
+a line, a timer tick. Cover R3 to R7, V1 to V11 and D2 to D7, including:
 
 - A line gagged in one of two spawns.
 - The "Clean up pages" and "Urgent pages" example from the event model, and
@@ -514,7 +510,7 @@ Exit: awkward cases 1 and 2 pass from bytes to spawn text.
 
 Add sends, writes to a spawn, notifications, status entries, input entries,
 local commands, log settings, and readers that start from a position. Cover
-S2 to S4, S7, J5 to J7 and K1 to K9, including:
+S2 to S4, S7, J5 to J7 and K1 to K8, including:
 
 - A rule that writes to a spawn whose rules would match the new text.
 - A spawn opened late that fills in from the journal.
@@ -526,7 +522,6 @@ S2 to S4, S7, J5 to J7 and K1 to K9, including:
   that only that kind of line appears or disappears.
 - A setting changed partway through a session, and two logs with different
   settings open at once.
-- A line a rule kept out of all logs, with every setting on.
 - A line gagged everywhere, one with logging off for one spawn, and one with
   logging off for every spawn. The world log writes each of them once, and a
   spawn's log follows its own option.
@@ -534,7 +529,8 @@ S2 to S4, S7, J5 to J7 and K1 to K9, including:
 - A rule whose pattern matches a status message, a typed line and a rule's
   own text, which must not run on any of them.
 - A sensitive local command and a sensitive typed line, searching the
-  journal, spawns, logs and trace for the original text.
+  journal, spawns, logs and trace for the original text. Where that kind of
+  entry is shown or logged, it appears as its time and `[private]`.
 - A spawn closed and reopened, which shows its status messages again in the
   same order.
 

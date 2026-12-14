@@ -512,9 +512,13 @@ patterns. Rules can then:
 
 Logging options on a destination affect only that spawn's own log. **A world
 log always writes each finished line once,** wherever it goes and even if
-it's shown nowhere. The one exception is a rule that says "keep this line out
-of all logs", which covers the whole line and not one destination. The trace
-names that rule.
+it's shown nowhere. Gagging changes what's on screen, not the record of what
+came in, so no rule can keep a line out of the journal or a world log. What a
+log leaves out is decided by its own settings for each kind of entry.
+
+Private input, such as a password, is recorded with its time and the text
+`[private]`; see
+[Sensitive entries](ProposedJournalModel.md#sensitive-entries).
 
 Removing every destination gags the line. Text that differs from spawn to
 spawn is a separate line: remove the destination, then write the other
@@ -683,7 +687,6 @@ protocol SessionEventEngine {
 struct LinePlan {
     var presented: StyledText    // the line as changed by rules
     var deliveries: [Delivery]   // spawn, text, show, log and activity options
-    var keepOutOfLogs: Bool      // set only by an explicit rule
     var commands: [Command]      // run after delivery
     var trace: [RuleOutcome]     // what matched, and why other rules didn't
 }
@@ -774,7 +777,8 @@ Agreed in discussion by 2026-12-13:
 - A line keeps the time it started, even if that puts times out of order when
   something local is written while it's unfinished.
 - A world log always writes each finished line once, whatever the spawns'
-  options are, unless a rule keeps the line out of all logs.
+  options are. Gagging only affects the screen. Private input is recorded
+  as `[private]` with its time.
 - The journal stays line-based. Atlantis takes ordered records with stable
   IDs from event sourcing, and not rebuilding state by replay.
 - The engine and the journal are tried together first, in a standalone

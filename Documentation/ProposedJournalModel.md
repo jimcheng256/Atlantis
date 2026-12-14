@@ -148,8 +148,7 @@ Leaving it out of the journal can't be undone.
 
 The defaults approximate what Atlantis does now. Each log has a setting for
 each kind of entry, so a user can include or leave out any of them, which
-isn't possible today. A setting can't bring back a line that a rule kept
-out of the log.
+isn't possible today. Rules can't keep a server line out of a world log.
 
 - **A typed line is two entries,** `.input` and `.outbound`, with the same
   text. Echo and logs show the `.outbound` one, so it appears once.
@@ -218,8 +217,10 @@ Open questions:
 Outbound text includes login commands with passwords, and logs write
 journal entries. The code that sends credentials marks the entry
 `isSensitive`. A local command can contain a secret too, so the same check
-applies to `.input` entries. The text is redacted before it is stored, logs and exports
-never write it, and views show it masked. Atlantis decides this in the
+applies to `.input` entries. The text is replaced with `[private]` before
+the entry is stored, and the entry keeps its time. Views, logs and exports
+that include that kind of entry show the time and `[private]`, so the record
+shows that something was entered without saying what. Atlantis decides this in the
 log writers today; a shared journal has to decide it when the entry is
 created.
 
@@ -311,9 +312,9 @@ tries its version. This draft is unchanged until that has results.
 - **Deliveries replace `routing` and `omit`.** A list of deliveries, each
   with its spawn and its own show, log and activity options, covers copies,
   moves and gags. A delivery can also carry its own text, which the current
-  event engine needs to edit a line for one spawn. Keeping a line out of all
-  logs is a separate flag on the entry, because a world log doesn't depend on
-  the deliveries.
+  event engine needs to edit a line for one spawn.
+  A world log doesn't depend on the deliveries, and writes every finished
+  line once.
 - **Unfinished text stays outside the journal.** The session holds it, and
   an entry is created once the line is finished. Entries then never change,
   which removes the live entry, `revision`, and entries split when a status
