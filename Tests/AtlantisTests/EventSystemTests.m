@@ -9,6 +9,8 @@
 #import "RDAtlantisWorldPreferences.h"
 #import "AtlantisState.h"
 #import "WorldEvent.h"
+#import "AliasEvent.h"
+#import "EventCollection.h"
 #import "BaseCondition.h"
 #import "BaseAction.h"
 #import "ConditionClasses.h"
@@ -408,6 +410,84 @@
     NSDictionary *quoted = [@"-a \"x\" -b \"y\" text" optionsFromString];
     XCTAssertEqualObjects(quoted[@"b"], @"y");
     XCTAssertEqualObjects(quoted[@"RDOptsMainData"], @"text");
+}
+
+/// An alias that sets a global temporary variable to `value`.
+- (AliasEvent *) aliasNamed:(NSString *)name setting:(NSString *)variable to:(NSString *)value enabled:(BOOL)enabled
+{
+    AliasEvent *alias = [[[AliasEvent alloc] init] autorelease];
+    [alias eventSetName:name];
+    [alias eventSetEnabled:enabled];
+    BaseAction *action = [self newObjectOfClass:@"Action_SetTempVar"];
+    [action setValue:variable forKey:@"rdVariableName"];
+    [action setValue:value forKey:@"rdVariableValue"];
+    [alias eventAddAction:action];
+    return alias;
+}
+
+- (void) testDisabledAliasesDontRun
+{
+    EventSystemTestWorld *world = [self world];
+    RDAtlantisMainController *controller = [RDAtlantisMainController controller];
+    RDAtlantisWorldPreferences *globalWorld = [controller globalWorld];
+    NSString *tag = [[[NSUUID UUID] UUIDString] stringByReplacingOccurrencesOfString:@"-" withString:@""];
+    NSString *name = [@"alias" stringByAppendingString:tag];
+    NSString *command = [@"/" stringByAppendingString:name];
+    NSArray *savedAliases = [[[world valueForKey:@"rdAliases"] retain] autorelease];
+    id savedGlobals = [[[globalWorld preferenceForKey:@"atlantis.aliases" withCharacter:nil fallback:NO] retain] autorelease];
+
+    AliasEvent *(^alias)(NSString *, BOOL) = ^AliasEvent *(NSString *value, BOOL enabled) {
+        return [self aliasNamed:name setting:tag to:value enabled:enabled];
+    };
+    void (^setGlobals)(NSArray *) = ^(NSArray *aliases) {
+        EventCollection *collection = [[[EventCollection alloc] init] autorelease];
+        for (AliasEvent *event in aliases)
+            [collection addEvent:event];
+        [globalWorld setPreference:collection forKey:@"atlantis.aliases" withCharacter:nil];
+    };
+    // Returns the value set by the alias that ran, or "" if none did.
+    NSString *(^run)(NSArray *) = ^NSString *(NSArray *worldAliases) {
+        [[controller valueForKey:@"rdTempStateVars"] setObject:@"" forKey:tag];
+        [world setValue:worldAliases forKey:@"rdAliases"];
+        world.statusMessages = [NSMutableArray array];
+        [world processInputString:command onSpawn:nil];
+        return [controller tempStateVarForKey:tag];
+    };
+    NSString *disabled = [NSString stringWithFormat:@"Unknown command '%@'. The alias with that name is disabled.\n", name];
+    NSString *unknown = [NSString stringWithFormat:@"Unknown command '%@'\n", name];
+
+    @try {
+        setGlobals(@[]);
+        XCTAssertEqualObjects(run(@[ alias(@"world", YES) ]), @"world");
+        XCTAssertEqualObjects(world.statusMessages, @[]);
+
+        // #46: a disabled world alias used to run.
+        XCTAssertEqualObjects(run(@[ alias(@"world", NO) ]), @"");
+        XCTAssertEqualObjects(world.statusMessages, @[ disabled ]);
+        XCTAssertEqualObjects(run(@[ alias(@"first", NO), alias(@"second", YES) ]), @"second");
+
+        // It doesn't hide an enabled global alias with the same name.
+        setGlobals(@[ alias(@"global", YES) ]);
+        XCTAssertEqualObjects(run(@[ alias(@"world", NO) ]), @"global");
+        XCTAssertEqualObjects(world.statusMessages, @[]);
+        XCTAssertEqualObjects(run(@[ alias(@"world", YES) ]), @"world");
+
+        setGlobals(@[ alias(@"global", NO) ]);
+        XCTAssertEqualObjects(run(@[]), @"");
+        XCTAssertEqualObjects(world.statusMessages, @[ disabled ]);
+
+        setGlobals(@[]);
+        XCTAssertEqualObjects(run(@[]), @"");
+        XCTAssertEqualObjects(world.statusMessages, @[ unknown ]);
+    }
+    @finally {
+        [world setValue:savedAliases forKey:@"rdAliases"];
+        if (savedGlobals)
+            [globalWorld setPreference:savedGlobals forKey:@"atlantis.aliases" withCharacter:nil];
+        else
+            [globalWorld removePreferenceForKey:@"atlantis.aliases" withCharacter:nil];
+        world.statusMessages = nil;
+    }
 }
 
 - (void) testVariableVisibilityWithinAnEvent

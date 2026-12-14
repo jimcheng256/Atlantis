@@ -1449,11 +1449,15 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
             else {
                 AliasEvent *eventResult = nil;
                 AliasEvent *walk;
+                BOOL foundDisabled = NO;
                 NSEnumerator *aliasEnum = [_rdAliases objectEnumerator];
                 
                 while (!eventResult && (walk = [aliasEnum nextObject])) {
                     if ([[[walk eventName] lowercaseString] isEqualToString:[commandName lowercaseString]]) {
-                        eventResult = walk;
+                        if ([walk isEnabled])
+                            eventResult = walk;
+                        else
+                            foundDisabled = YES;
                     }
                 }
                 
@@ -1461,8 +1465,11 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
                     aliasEnum = [[[RDAtlantisMainController controller] globalAliases] objectEnumerator];
                     
                     while (!eventResult && (walk = [aliasEnum nextObject])) {
-                        if ([walk isEnabled] && [[[walk eventName] lowercaseString] isEqualToString:[commandName lowercaseString]]) {
-                            eventResult = walk;
+                        if ([[[walk eventName] lowercaseString] isEqualToString:[commandName lowercaseString]]) {
+                            if ([walk isEnabled])
+                                eventResult = walk;
+                            else
+                                foundDisabled = YES;
                         }
                     }
                 }
@@ -1481,6 +1488,8 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
                                   
                     if (noSlashies && !handledInScripts)
                         handledAsCommand = NO;
+                    else if (!handledInScripts && foundDisabled)
+                        [self handleStatusOutput:[NSString stringWithFormat:@"Unknown command '%@'. The alias with that name is disabled.\n", commandName] onSpawn:spawn];
                     else if (!handledInScripts)
                         [self handleStatusOutput:[NSString stringWithFormat:@"Unknown command '%@'\n", commandName] onSpawn:spawn];
                     else
