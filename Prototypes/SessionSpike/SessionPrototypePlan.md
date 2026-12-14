@@ -758,3 +758,23 @@ Then propose matching edits to the two drafts for the user to review.
   Semicolons are left alone, because nothing splits on them.
 - **Saving the reader's position as "read through here" worked as drafted** (J6).
   It stays correct with a limit on each read, and when nothing matched.
+
+### Stage 5 (045b9fd)
+
+- **The trace works as a text version of the step-by-step tester.** It needed
+  nothing from the app and no new information from the engine beyond the trace
+  made in stage 3, apart from the time, to say how long a cooldown has left.
+- **Testing a rule can't send anything,** because the engine only returns
+  commands. A test panel could run it on a copy of the session's state.
+- **Every expected value is checked.** A test changes and removes each one in
+  each file, and confirms that the scenario then fails. Spawns, logs and sends
+  that a file doesn't mention are expected to be empty.
+- **A character split between reads is written as bytes,** since JSON text
+  can't hold half a character.
+- **Expected text has no styles,** so a scenario can't check a highlight. The
+  rule tests do.
+- **Departure.** The format and runner are in a library, `SessionScenarios`, so
+  that tests can use them. The executable only prints.
+- **Not proven:** that the current engine's events can be written beside the new
+  rules in the same file. The format has room, since a new key doesn't change
+  the others, but nothing was tried.
