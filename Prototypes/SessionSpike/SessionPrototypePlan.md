@@ -725,3 +725,34 @@ Then propose matching edits to the two drafts for the user to review.
   as long as the clock moved.
 - **A line that shows in a spawn opens it,** as Atlantis does. A hidden one
   doesn't.
+
+### Stage 4 (4dff9eb)
+
+- **Awkward cases 3, 4 and 6 pass.** A spawn rebuilt from the journal shows
+  exactly what the live one shows.
+- **Local echo has to be recorded with the send, not applied by each view.**
+  The journal draft calls echo a view rule. If it were, turning echo on and
+  reopening a spawn would show lines that weren't there before, and the rebuilt
+  spawn would differ from the live one. A typed send is now delivered to the
+  main spawn with `show` on or off, like any other entry. Verified by changing
+  the setting partway through a session.
+- **Input is delivered to the main spawn even when it doesn't show.** Without
+  that, a spawn's own log could never include typed lines or local commands.
+- **Seven kinds of entry are needed, not five.** The settings in K4 treat local
+  commands apart from typed lines, and typed sends apart from automatic ones.
+  The draft's `input` and `outbound` can't tell these apart.
+- **Private input affects more than its own text.** A command can repeat its
+  argument in what it prints, as the failing stand-in does, so everything a
+  private command prints is recorded as `[private]`. That's safe but hides
+  useful messages. A real command would need a way to say which output is safe
+  to show.
+- **A password that starts with `/` would run as a local command.** The
+  prototype decides from the first character, as a client does. When the server
+  has turned off echo, a typed line should probably always be sent. Not tested,
+  since detecting a password prompt is out of scope.
+- **A send while disconnected is refused,** with a status message. The plan
+  didn't say. A rule on a line closed by disconnecting reaches this case.
+- **A newline in a value becomes a space** where text is sent, written or shown.
+  Semicolons are left alone, because nothing splits on them.
+- **Saving the reader's position as "read through here" worked as drafted** (J6).
+  It stays correct with a limit on each read, and when nothing matched.
