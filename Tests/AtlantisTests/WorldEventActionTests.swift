@@ -56,11 +56,9 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         let toggle = try XCTUnwrap(checkbox(titled: "Split into multiple lines on semicolon", in: action.actionConfigurationView()))
         try addBarrierEvent(in: session)
 
-        // The checkbox has no outlet or action in ActionConf_SendText.xib, so
-        // it always shows the nib's checked state and clicking it does nothing.
-        XCTExpectFailure("#93: the Send Text split checkbox isn't connected")
+        // #93: the checkbox used to show checked and do nothing.
         XCTAssertEqual(toggle.state, .off, "a new action doesn't split, so the checkbox should be clear")
-        if toggle.state == .off { toggle.performClick(nil) }
+        toggle.performClick(nil)
         XCTAssertEqual(toggle.state, .on)
         commit(session)
         _ = try await openWorld(preferences)

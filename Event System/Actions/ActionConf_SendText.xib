@@ -11,6 +11,7 @@
                 <outlet property="_rdActualText" destination="21" id="23"/>
                 <outlet property="_rdBlankTextNote" destination="27" id="29"/>
                 <outlet property="_rdInternalConfigurationView" destination="5" id="20"/>
+                <outlet property="_rdSplitLineToggle" destination="piR-If-xYy" id="30"/>
             </connections>
         </customObject>
         <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
@@ -44,6 +45,9 @@
                         <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                         <font key="font" metaFont="smallSystem"/>
                     </buttonCell>
+                    <connections>
+                        <action selector="lineSplitToggled:" target="-2" id="31"/>
+                    </connections>
                 </button>
                 <textField verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="27" userLabel="Blank Text Note">
                     <rect key="frame" x="-3" y="0.0" width="457" height="14"/>

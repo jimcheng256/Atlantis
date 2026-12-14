@@ -788,4 +788,22 @@
     world.statusMessages = nil;
 }
 
+- (void) testSendTextSplitCheckboxShowsAndChangesTheAction
+{
+    // Actions saved before the setting existed split.
+    BaseAction *older = [self savedActionWithoutText:@"Action_WorldSend"];
+    BaseAction *fresh = [self newObjectOfClass:@"Action_WorldSend"];
+    for (BaseAction *action in @[ older, fresh ]) {
+        BOOL splits = action == older;
+        XCTAssertEqual([[action valueForKey:@"rdSplitLines"] boolValue], splits);
+        [action actionConfigurationView];
+        NSButton *toggle = [action valueForKey:@"rdSplitLineToggle"];
+        XCTAssertNotNil(toggle);
+        XCTAssertEqual(toggle.state, splits ? NSControlStateValueOn : NSControlStateValueOff);
+        [toggle performClick:nil];
+        XCTAssertEqual([[action valueForKey:@"rdSplitLines"] boolValue], !splits);
+        XCTAssertEqual([[[self roundTrip:action] valueForKey:@"rdSplitLines"] boolValue], !splits);
+    }
+}
+
 @end

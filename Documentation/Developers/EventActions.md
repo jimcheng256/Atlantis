@@ -132,7 +132,8 @@ field is blank, and tabbing through the field doesn't change it.
 
 **Connection: Send Text.** Sends the *expanded* text to the event's world
 if it's connected. With **Split into multiple lines on semicolon**, each
-`;`-separated part is sent as its own line. There's no way to escape a
+`;`-separated part is sent as its own line. New actions don't split, and
+actions saved before the setting existed do. There's no way to escape a
 literal `;`. The text goes straight to the world, so it isn't processed
 as a command or alias. `/wait` uses this action for its delayed sends.
 Blank text sends a blank line, which is what a new action does until its
@@ -299,8 +300,6 @@ Open those windows for the event's world. **Open Upload Panel** returns
 - **Open Specific Logfile reads scrollback from the event's spawn**, not
   the configured spawn ([#52](https://github.com/jimcheng256/Atlantis/issues/52)). Unchecking **For spawn** keeps the typed
   spawn ([#94](https://github.com/jimcheng256/Atlantis/issues/94)).
-- **Send Text's split checkbox isn't connected**: it always shows
-  checked and doesn't change the action ([#93](https://github.com/jimcheng256/Atlantis/issues/93)).
 - **Perl and Lua are offered for script actions**, but their engines are
   stubs, so those scripts do nothing ([#95](https://github.com/jimcheng256/Atlantis/issues/95)).
 
