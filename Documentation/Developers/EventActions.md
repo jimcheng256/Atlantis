@@ -217,7 +217,8 @@ These act on the event spawn's input field.
 
 **Log: Open Specific Logfile.** Opens a log of the chosen type at the
 *expanded* filename and appends to it. **For spawn** limits it to one
-spawn; that path isn't expanded. **Log scrollback** first writes existing
+spawn; that path isn't expanded, and unchecking it logs the whole world.
+**Log scrollback** first writes existing
 scrollback: from every spawn in the world, merged by time, or, with a
 spawn set, from the *event's* spawn rather than the configured one.
 Without a filename, the action does nothing and
@@ -298,8 +299,7 @@ Open those windows for the event's world. **Open Upload Panel** returns
 - **Replace Regexp Register With uses stale offsets** after an earlier
   replacement ([#51](https://github.com/jimcheng256/Atlantis/issues/51)).
 - **Open Specific Logfile reads scrollback from the event's spawn**, not
-  the configured spawn ([#52](https://github.com/jimcheng256/Atlantis/issues/52)). Unchecking **For spawn** keeps the typed
-  spawn ([#94](https://github.com/jimcheng256/Atlantis/issues/94)).
+  the configured spawn ([#52](https://github.com/jimcheng256/Atlantis/issues/52)).
 - **Perl and Lua are offered for script actions**, but their engines are
   stubs, so those scripts do nothing ([#95](https://github.com/jimcheng256/Atlantis/issues/95)).
 

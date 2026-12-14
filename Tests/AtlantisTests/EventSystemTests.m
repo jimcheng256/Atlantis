@@ -806,4 +806,32 @@
     }
 }
 
+- (void) testOpenLogForSpawnCheckboxControlsTheSpawn
+{
+    BaseAction *action = [self newObjectOfClass:@"Action_OpenLog"];
+    NSView *view = [action actionConfigurationView];
+    NSWindow *window = [[[NSWindow alloc] initWithContentRect:view.frame styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO] autorelease];
+    window.releasedWhenClosed = NO;
+    [window.contentView addSubview:view];
+    NSButton *toggle = [action valueForKey:@"rdSpawnEnabled"];
+    NSTextField *field = [action valueForKey:@"rdSpawnTextfield"];
+
+    // Type with a real field editor, and click the checkbox while it's active.
+    [toggle performClick:nil];
+    XCTAssertTrue([window makeFirstResponder:field]);
+    [[field currentEditor] insertText:@"Elsewhere"];
+    [toggle performClick:nil];
+    XCTAssertFalse([field isEnabled]);
+    [window makeFirstResponder:nil];
+    XCTAssertEqual([[action valueForKey:@"rdSpawnPath"] length], (NSUInteger)0, @"#94: unchecked means the whole world");
+    XCTAssertNil([[self roundTrip:action] valueForKey:@"rdSpawnPath"]);
+
+    // Checking it again uses the path still in the field.
+    XCTAssertEqualObjects([field stringValue], @"Elsewhere");
+    [toggle performClick:nil];
+    XCTAssertEqualObjects([action valueForKey:@"rdSpawnPath"], @"Elsewhere");
+    XCTAssertEqualObjects([[self roundTrip:action] valueForKey:@"rdSpawnPath"], @"Elsewhere");
+    [window close];
+}
+
 @end
