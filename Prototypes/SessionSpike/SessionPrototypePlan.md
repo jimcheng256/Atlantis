@@ -624,4 +624,17 @@ Then propose matching edits to the two drafts for the user to review.
 
 ## Stage notes
 
-None yet.
+### Stage 0 (b2fc10b)
+
+- **Style runs are measured in UTF-8 bytes, not characters.** The journal
+  draft counts grapheme clusters. Joining `e` and a combining accent from two
+  reads or two styles turns two clusters into one, so cluster counts would
+  have to be recalculated on every join. Verified by a test.
+- **`StyledText` compares bytes.** Swift's `String` says a precomposed and a
+  decomposed `é` are equal, though their lengths differ. Verified.
+- **The build option is needed to enforce the dependency rule.** A plain
+  `swift build` accepted an undeclared import once the other module had been
+  built. Verified by adding one.
+- **Departures.** Added a `SessionTypesTests` target, which the layout had
+  left out. An engine's trace isn't in the shared types yet, because the
+  session has no use for it.
