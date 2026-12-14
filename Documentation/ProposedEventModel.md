@@ -391,7 +391,7 @@ A rule returns what it wants done and doesn't do it itself.
 ```swift
 enum Effect {
     case variable(VariableChange)  // applied at once
-    case line(LineEdit)            // show as a template, highlight, classify
+    case line(LineEdit)            // write what it shows, classify
     case route(RouteEdit)          // add, remove or set options for a destination
     case outside(Command)          // send, write to a spawn, notify, disconnect
 }
@@ -400,25 +400,34 @@ enum Effect {
 Text from variables stays data. A value can't add a second command, or
 become script source, unless the rule explicitly allows it.
 
-### Changing a line's text
+### Changing what a line shows
 
-A rule changes what a line shows by giving a template for the whole line:
+What a line shows is an output of its own. It's the received line unless a
+rule writes something else, and a rule always writes the whole of it:
 
 > **Then** show this line as "{who}: {message}"
 
-Rules can't replace part of a line in place. Two such edits can overlap or
+> **Then** show this line with `{who}` highlighted
+
+Both are the same kind of step. A highlight reads the received line or a
+variable and produces new text, even if only the colors differ. Nothing
+links the result to the line it came from, and the received line never
+changes.
+
+Rules can't edit part of the output in place. Two such edits can overlap or
 move each other's text, which is the problem with today's **Replace Regexp
 Register With**
 ([#51](https://github.com/jimcheng256/Atlantis/issues/51)).
 
-- **Captures keep their styles,** including highlights that any rule puts on
-  that text. Highlights apply to the received line, so it doesn't matter
-  whether they come before or after the template.
-- **The last template wins** if several rules set one, so a world's rule can
-  override a global one. The trace shows a warning that names both rules,
-  and Atlantis reports each pair of rules once, not on every line.
-- **To combine changes,** the first rule stores its result in a variable and
-  the next one reads it.
+- **The last write wins,** whether it's a template or a highlight, so a
+  world's rule can override a global one. If it discards an earlier change,
+  the trace shows a warning that names both rules, and Atlantis reports each
+  pair of rules once, not on every line.
+- **To combine changes,** write the steps in between to a variable, and write
+  the output once at the end.
+- **Captures keep the colors of the text they were taken from.** A capture
+  from the received line doesn't pick up a highlight that a rule wrote
+  somewhere else.
 - **To change every match,** a rule replaces them while storing the text in
   a variable:
 
@@ -437,6 +446,8 @@ order of rules means what it did before:
   takes the style at the start of the match.
 - With no matches, the variable is set to the unchanged text.
 
+Highlighting every match works the same way, and changes only colors.
+
 Anything that has to decide or act separately for each match is left to
 scripts.
 
@@ -446,7 +457,7 @@ variable, and the last shows the result:
 > **Then**
 > 1. set `a` to this line with every `{word}` replaced by "***"
 > 2. set `b` to `a` with every `<{name}>` replaced by "{name}"
-> 3. show this line as `b`
+> 3. show this line as `b` with every `{name}` highlighted
 
 **A script function can be one of the steps:** "set `b` to the result of
 `tidy(a)`". It follows the same rules as the other steps. It takes text,
@@ -729,8 +740,9 @@ Agreed in discussion by 2026-12-13:
   prototype.
 - An event's context carries its variables, which last as long as the
   event by default. Longer lifetimes are explicit.
-- A line's text is changed only with a template for the whole line. If
-  several rules set one, the last wins, with a warning.
+- What a line shows is a separate output, and a rule writes all of it. A
+  highlight is a write like any other. The last write wins, with a warning,
+  and steps in between go to variables.
 - A rule can replace every match in a line or variable, and the result goes
   only to a variable. Running actions for each match is left to scripts.
 - Moving to the new model is a breaking change. Saved events and scripts
@@ -754,8 +766,6 @@ Agreed in discussion by 2026-12-13:
   matching…", and what cancels the wait?
 - **Password prompts.** When the server turns off echo, it's asking for
   input. Should that close unfinished text as a prompt?
-- **Highlights.** Are they ordinary rules, or a separate step before them
-  as they are now?
 - **Logs.** Does each log choose the received or the presented text? Should
   a world log write each line once? The proposed defaults for other kinds of
   entry are in

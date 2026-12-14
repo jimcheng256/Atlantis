@@ -226,9 +226,8 @@ how well it worked.
 - **V8.** In V7, captures belong to the match being replaced. Unmatched text
   keeps its styles, and fixed text in the replacement takes the style at the
   start of the match.
-- **V9.** A variable holds a copy. It keeps the styles and highlights the
-  text had when it was set, and later highlights don't reach it. *Trial.*
-
+- **V9.** A variable holds a copy. It keeps the colors its text had when it
+  was set, and nothing done later to the source or the output changes it.
 - **V10.** A function can be a step. It takes text and returns text or an
   error. An error stops the rest of that rule, and the trace gives the
   reason. Steps that already ran keep their effect. *Trial.*
@@ -242,15 +241,16 @@ how well it worked.
   all of them.
 - **D4.** Gagging a line turns off show and leaves log alone, as it does
   today. Removing a destination turns off everything for that spawn.
-- **D5.** The only way to change a line's text is to show it as a template
-  made of captures, variables and fixed text. Rules can't replace part of a
-  line in place.
-- **D6.** If more than one rule sets a template, the last one wins. The
-  trace warns, naming both rules, and the session reports each pair of rules
-  once as a status message.
-- **D7.** Highlights apply to positions in the received line, and a later
-  one wins where they overlap. A capture shown through a template keeps the
-  highlights on its text, whichever rule ran first. *Trial.*
+- **D5.** What a line shows is an output separate from the received line. A
+  rule writes all of it, from captures, variables and fixed text. Rules
+  can't edit part of it in place.
+- **D6.** The last write to the output wins. If it discards an earlier write
+  that differed from the received line, the trace warns, naming both rules,
+  and the session reports each pair of rules once as a status message.
+- **D7.** A highlight is a step that reads the received line or a variable
+  and produces the same text with different colors. The result goes to a
+  variable or to the output, where D6 applies. It never changes its source.
+  With no matches, the result is the unchanged text.
 
 ### The journal
 
@@ -456,10 +456,14 @@ a line, a timer tick. Cover R3 to R7, V1 to V10 and D2 to D7, including:
   the same rules on the next line, where the first doesn't match.
 - The same text finished with each ending, against rules for lines, prompts
   and partial lines. Each rule runs only for its own kind.
-- Two rules that set a template for the same line: the last wins, every
-  time is in the trace, and the status message appears once.
-- A highlight set before and after a template that includes its text, and
-  one on text the template leaves out.
+- Two rules that write the output for the same line, as two templates, two
+  highlights and one of each in both orders. The last wins, every time is in
+  the trace, and the status message appears once.
+- A first write that leaves the line unchanged, which causes no warning.
+- Two highlights combined through a variable, where either one or neither
+  matches.
+- A capture from the received line used after another rule's highlight, which
+  doesn't carry the highlight.
 - Every match replaced: none, one and several; next to each other; a
   replacement that contains the pattern; a pattern that can match nothing;
   styles that change inside a match; and emoji and combining characters.
