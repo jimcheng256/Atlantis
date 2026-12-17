@@ -124,7 +124,7 @@ the middle of a line is recorded first, with a later time.
 
 - **A line's time (L8) was changed.** Counting a style or carriage return that
   arrives after a newline gave the next line the time of the one before. The
-  time now starts with the first character. *The user should confirm this.*
+  time now starts with the first character. The user confirmed this change.
 - **Echo has to be recorded with each send,** not applied by each view, or a
   reopened spawn differs from the one that was closed.
 - **The journal doesn't show a disconnection between two lines.** Each entry
@@ -795,7 +795,7 @@ Then propose matching edits to the two drafts for the user to review.
   session holds it, and an entry never changes. The only cost seen is the
   expected one: a status message that arrives in the middle of a line has a
   lower ID and a later time. Verified.
-- **L8 was changed, and the user should confirm it.** It said a line's time is
+- **L8 was changed, and the user confirmed it.** It said a line's time is
   when its first *byte* arrived. Games often send a style reset after a
   newline, and some end lines with `\n\r`. Counting those bytes gave the next
   line, even ten minutes later, the time of the line before it. The time is
