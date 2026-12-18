@@ -233,8 +233,11 @@ a pattern has to match all of the unfinished text, and isn't used once the
 world has sent a GA or EOR. A function decides for itself, since a game may
 mark only some of its prompts.
 
-**A line's time is when it started,** not when it finished. Its place in the
-journal is when it finished. If a status message is written while a line is
+**A line's time is when its first character started to arrive,** not when it
+finished. A style change or carriage return before that character doesn't
+count, because games often send a style reset or `\r` right after a newline,
+and counting those bytes gave a line the time of the one before it. Its place
+in the journal is when it finished. If a status message is written while a line is
 unfinished, the message comes first with a later time. This is rare enough
 to accept, because most lines finish almost at once.
 
@@ -346,6 +349,8 @@ check it.
   is a separate action, such as "show `cleaned` instead of this line".
 - **Captures belong to their rule,** where they can be used without
   creating a variable. To share one, store it in a variable.
+- **A capture that took part in no text is empty,** not unset, so a step can
+  always read it. Only variables can be unset.
 
 ### Variable lifetimes
 
@@ -358,9 +363,9 @@ check it.
 
 Anything longer than the event is chosen explicitly, and the name shows
 it. These variables are created on purpose, in a list that shows each
-one's current and starting value and the rules that use it. Setting a
-name that isn't in the list is an error, so a typo can't create a new
-variable.
+one's current and starting value and the rules that use it. Setting or
+reading a name that isn't in the list is an error in the rule, so a typo
+can't create a new variable or quietly read as unset.
 
 Today's namespaces already separate most of these lifetimes. What's
 missing is the shortest one, so a value passed between events has to be
@@ -412,6 +417,12 @@ Today's conditions divide between these parts:
 | `match` | Text: Matches Pattern; Variable: Matches Pattern |
 | `onlyIf` | Application, idle, world, log, spawn and line class conditions |
 | `limit` | Timer, when combined with other conditions |
+
+**A pattern matches the whole line or part of it.** A template such as
+`{who} pages: {message}` matches the whole line by default, so a placeholder
+can hold any text, including spaces. A template that finds text anywhere in
+the line has nothing to say where a placeholder ends, so there a placeholder
+stands for text without spaces. A regular expression says for itself.
 
 ### Effects
 
@@ -520,8 +531,8 @@ Each log also chooses which text to write: the line as received, which is the
 default, or as presented, with rewrites and highlights. The journal keeps
 both in one entry, so the ID always says which line a replacement belongs to.
 
-Private input, such as a password, is recorded with its time and the text
-`[private]`; see
+Private input, such as a password, is marked private. Logs write it as
+`[private]` with its time; see
 [Sensitive entries](ProposedJournalModel.md#sensitive-entries).
 
 Removing every destination gags the line. Text that differs from spawn to
@@ -682,24 +693,41 @@ The boundary goes around a whole line, above the spawn loop:
 
 ```swift
 protocol SessionEventEngine {
+    associatedtype Trace         // what matched, and why other rules didn't
+
     func process(_ line: ReceivedLine, destinations: [SpawnPath],
-                 context: Conditions, state: inout RuleState) -> LinePlan
-    func handle(_ event: SessionEvent,
-                context: Conditions, state: inout RuleState) -> EventPlan
+                 context: Conditions,
+                 state: inout RuleState) -> (plan: LinePlan, trace: Trace)
+    func handle(_ event: SessionEvent, context: Conditions,
+                state: inout RuleState) -> (plan: EventPlan, trace: Trace)
 }
 
 struct LinePlan {
-    var presented: StyledText    // the line as changed by rules
+    var presented: StyledText?   // the line as changed by rules; nil if unchanged
     var deliveries: [Delivery]   // spawn, text, show, log and activity options
     var commands: [Command]      // run after delivery
-    var trace: [RuleOutcome]     // what matched, and why other rules didn't
+    var notices: [Notice]        // problems to show in the main spawn
 }
 
 struct EventPlan {
     var commands: [Command]
-    var trace: [RuleOutcome]
+    var notices: [Notice]
+}
+
+struct Notice {
+    var text: StyledText
+    var key: [String]            // such as the rule, the step and the variable
+    var scope: Scope             // shown once per connection or per session
 }
 ```
+
+**Notices** are how an engine reports a problem, such as a step that reads
+an unset variable. The engine only returns them. The session shows each key
+once in its scope, so the same error isn't repeated on every line.
+
+**Each engine chooses its trace type.** The session stores the trace and
+passes it to the test panel without reading it, so an engine that runs once
+per spawn can report its steps in its own way.
 
 `Conditions` holds the time, focus, idle and connection values. `RuleState`
 holds variables that outlive the event and when each rule last ran. Passing
@@ -776,12 +804,13 @@ Agreed in discussion by 2026-12-13:
   The codebase setting stays as it is until it's replaced as a whole, which
   will break compatibility on purpose.
 - The journal records local commands, their output and status messages even
-  when no log includes them. Rules don't run on them, secrets are removed
-  first, and app diagnostics aren't included.
-- A line keeps the time it started, even if that puts times out of order when
-  something local is written while it's unfinished.
+  when no log includes them. Rules don't run on them, secrets are marked
+  private, and app diagnostics aren't included.
+- A line keeps the time its first character started to arrive, even if that
+  puts times out of order when something local is written while it's
+  unfinished.
 - A world log always writes each finished line once, whatever the spawns'
-  options are. Gagging only affects the screen. Private input is recorded
+  options are. Gagging only affects the screen. Private input is logged
   as `[private]` with its time.
 - Each log chooses the received or the presented text, starting with the
   received text. The journal keeps both under one ID.
@@ -821,7 +850,14 @@ Agreed in discussion by 2026-12-13:
 - **Waiting.** Should a rule be able to say "then wait for a line
   matching…", and what cancels the wait?
 - **Password prompts.** When the server turns off echo, it's asking for
-  input. Should that close unfinished text as a prompt?
+  input. Should that close unfinished text as a prompt? Either way, a line
+  typed while echo is off should go to the server even if it starts with `/`.
+  Otherwise a password that starts with `/` runs as a local command.
+- **Replies to a partial line.** When the user replies to text that nothing
+  recognized as a prompt, the text is closed as a partial line and its rules
+  run before the reply is sent. A rule that answers a login prompt can
+  therefore send before the user's reply. Should those rules run after the
+  reply instead?
 - **Script order.** Where do scripts that react to lines fit in the order of
   rules?
 - **Styles in script functions.** Does a function receive plain text, which

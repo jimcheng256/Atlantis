@@ -31,9 +31,9 @@ runner. It does not change the Atlantis app.
 
 Read this section first when picking up the prototype in a new session.
 
-1. **Next step.** Every stage is done. The user reviews the
-   [findings](#findings) and the [proposed edits](#proposed-edits-to-the-drafts)
-   to the two drafts, which haven't been made.
+1. **Next step.** Every stage is done, and the
+   [proposed edits](#proposed-edits-to-the-drafts) have been made in both
+   drafts. Nothing more is planned for the prototype.
 2. **Toolchain.** Swift Testing does not load under the Command Line
    Tools. Export the full Xcode directory first:
 
@@ -164,7 +164,7 @@ later, with the new major version.
 
 ### Proposed edits to the drafts
 
-For the user to review. None has been made.
+Reviewed by the user and made in both drafts.
 
 **[Event model](../../Documentation/ProposedEventModel.md)**
 
