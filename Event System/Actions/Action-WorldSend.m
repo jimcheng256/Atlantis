@@ -102,21 +102,13 @@
     if (![[state world] isConnected] || !_rdString)
         return NO;
 
-    NSString *newString = [_rdString expandWithDataIn:[state data]];
+    // #107: split the typed text before expanding variables, so a semicolon
+    // in a value, such as server text in %{regexp.N}, can't add commands.
+    NSArray *parts = _rdSplitLines ? [_rdString componentsSeparatedByString:@";"] : @[ _rdString ];
+    for (NSString *part in parts) {
+        [state textToWorld:[part expandWithDataIn:[state data]]];
+    }
 
-    if (_rdSplitLines) {
-        NSArray *newCommand = [newString componentsSeparatedByString:@";"];
-        NSEnumerator *commandEnum = [newCommand objectEnumerator];
-        NSString *walk;
-        
-        while (walk = [commandEnum nextObject]) {
-            [state textToWorld:walk];
-        }
-    }
-    else {
-        [state textToWorld:newString];
-    }
-    
     return NO;
 }
 

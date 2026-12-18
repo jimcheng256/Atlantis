@@ -70,6 +70,31 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         XCTAssertTrue(sentLines().contains("think two"), sentText())
     }
 
+    func testSendTextSplitsOnlyTheTypedText() async throws {
+        let preferences = try await makeWorldPreferences()
+        let session = try openEventEditor(for: preferences)
+        try addEvent(in: session)
+        try addTextMatch(#"^(\w+) pages: (.*)$"#, type: RDPatternRegexp, in: session)
+        let action = try addSendText("page %{regexp.1}=Got: %{regexp.2};think %{regexp.1} done", in: session)
+        try setChecked(true, in: "rdSplitLineToggle", of: action)
+        try addBarrierEvent(in: session)
+        commit(session)
+        _ = try await openWorld(preferences)
+
+        // #107: semicolons in server text used to split it into commands.
+        send("Mallory pages: hi;drop all")
+        send("Bob pages: plain")
+        try await barrier()
+
+        let lines = sentLines()
+        XCTAssertTrue(lines.contains("page Mallory=Got: hi;drop all"), sentText())
+        XCTAssertTrue(lines.contains("think Mallory done"), sentText())
+        XCTAssertFalse(lines.contains("drop all"), sentText())
+        XCTAssertFalse(lines.contains("page Mallory=Got: hi"), sentText())
+        XCTAssertTrue(lines.contains("page Bob=Got: plain"), sentText())
+        XCTAssertTrue(lines.contains("think Bob done"), sentText())
+    }
+
     func testDisconnectAndReconnectActOnTheEventWorld() async throws {
         let preferences = try await makeWorldPreferences()
         let session = try openEventEditor(for: preferences)

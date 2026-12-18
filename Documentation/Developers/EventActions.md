@@ -137,9 +137,12 @@ field is blank, and tabbing through the field doesn't change it.
 
 **Connection: Send Text.** Sends the *expanded* text to the event's world
 if it's connected. With **Split into multiple lines on semicolon**, each
-`;`-separated part is sent as its own line. New actions don't split, and
-actions saved before the setting existed do. There's no way to escape a
-literal `;`. The text goes straight to the world, so it isn't processed
+`;`-separated part of the typed text is sent as its own line. Splitting
+happens before variables are expanded, so a `;` in a variable's value,
+such as server text in `%{regexp.1}`, stays in its line
+([#107](https://github.com/jimcheng256/Atlantis/issues/107)). New actions
+don't split, and actions saved before the setting existed do. There's no
+way to escape a literal `;` in the typed text. The text goes straight to the world, so it isn't processed
 as a command or alias. `/wait` uses this action for its delayed sends.
 Blank text sends a blank line, which is what a new action does until its
 text is set. An action saved by an older version with no text sends
