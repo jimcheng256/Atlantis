@@ -207,6 +207,9 @@ For the user to review. None has been made.
    its text. Views, rules and other code still see it, and logs can
    optionally leave it out or redact it. This differs from the prototype,
    which replaces the text with `[private]` in the journal entry itself.
+   Typed passwords are probably handled the same way, but they shouldn't be
+   kept in plain text any longer than necessary. How to do that is left to
+   the implementation.
 
 ## Scope
 
