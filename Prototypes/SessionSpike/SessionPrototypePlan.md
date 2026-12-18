@@ -185,8 +185,15 @@ For the user to review. None has been made.
 
 **[Journal entry model](../../Documentation/ProposedJournalModel.md)**
 
-1. Adopt the three changes it lists as proposed by the event model, and remove
-   the live entry, `revision`, `Completion` and the invariants about them.
+1. Adopt the three changes it lists as proposed by the event model. Journal
+   entries are immutable: once written, an entry never changes. Remove the
+   live entry, `revision`, `Completion` and the invariants about them. The
+   unfinished line doesn't go away, though. The session holds the current
+   unfinished line, if there is one, with its text, styles and arrival time.
+   It lets other code read that line and be notified when it starts, changes,
+   or ends. It always ends by becoming a journal entry, closed by a newline, a
+   prompt, sent input or a disconnection. Views, prompt checks and scripts use
+   this instead of the journal. The exact API is left open.
 2. Keep `connection`, and say that readers which group lines need it.
 3. Measure style runs in UTF-8 bytes instead of grapheme clusters. Joining a
    letter and a combining mark changes the number of clusters.
@@ -195,8 +202,11 @@ For the user to review. None has been made.
 5. Record local echo as a delivery to the main spawn with `show` on or off,
    instead of calling it a view rule. Deliver input there even when it isn't
    shown, so that the spawn's own log can include it.
-6. Say that everything a private command prints is private too, until a command
-   can mark output as safe.
+6. Say that everything a private command prints is marked private too, until
+   a command can mark output as safe. Marking an entry private doesn't remove
+   its text. Views, rules and other code still see it, and logs can
+   optionally leave it out or redact it. This differs from the prototype,
+   which replaces the text with `[private]` in the journal entry itself.
 
 ## Scope
 
