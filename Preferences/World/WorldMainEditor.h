@@ -25,6 +25,7 @@
     IBOutlet NSButton                *_rdHostSSL;
     
     IBOutlet NSPopUpButton           *_rdKeepaliveLogic;
+    IBOutlet NSButton                *_rdMcpLegacyEdit;
     
     IBOutlet NSTextField             *_rdCharacterInternal;
     IBOutlet NSTextField             *_rdCharacterName;
@@ -40,5 +41,6 @@
 - (IBAction) autoconnectTypeChanged:(id) sender;
 - (IBAction) hostSSLChanged:(id) sender;
 - (IBAction) keepaliveChanged:(id) sender;
+- (IBAction) mcpLegacyEditChanged:(id) sender;
 
 @end

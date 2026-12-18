@@ -179,6 +179,13 @@
     }
 }
 
+// #28: a world-wide setting, saved when clicked rather than by finalCommit.
+- (void) mcpLegacyEditChanged:(id) sender
+{
+    BOOL allowed = [_rdMcpLegacyEdit state] == NSControlStateValueOn;
+    [[self preferences] setPreference:@(allowed) forKey:@"atlantis.mcp.legacyEdit" withCharacter:nil];
+}
+
 - (void) autoconnectChanged:(id) sender
 {
     [[self preferences] beginBulk];
@@ -331,6 +338,9 @@
             keepaliveType = 0;
         [_rdKeepaliveLogic selectItemAtIndex:keepaliveType];
     }
+
+    numResult = [[self preferences] preferenceForKey:@"atlantis.mcp.legacyEdit" withCharacter:nil fallback:NO];
+    [_rdMcpLegacyEdit setState:[numResult boolValue] ? NSControlStateValueOn : NSControlStateValueOff];
 
 
     result = [[self preferences] preferenceForKey:@"atlantis.world.name" withCharacter:nil fallback:NO];

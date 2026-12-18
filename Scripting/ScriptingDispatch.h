@@ -25,4 +25,8 @@
 
 - (id) executeScript:(NSString *) string withState:(AtlantisState *)state inLanguage:(NSString *)language;
 
+// #24: script source with %{...} gets values pasted in without escaping.
++ (BOOL) sourceExpandsVariables:(NSString *) source;
++ (NSString *) expansionWarningForSource:(NSString *) source;
+
 @end

@@ -111,6 +111,9 @@
     ScriptingDispatch *scriptSystem = [[RDAtlantisMainController controller] scriptDispatch];
 
     if (scriptSystem && _rdLanguage) {
+        if ([ScriptingDispatch sourceExpandsVariables:_rdString]) {
+            [self warnAboutConfiguration:[ScriptingDispatch expansionWarningForSource:_rdString] forState:state];
+        }
         NSString *tempString = [_rdString expandWithDataIn:[state data]];
         [scriptSystem executeScript:tempString withState:state inLanguage:_rdLanguage];
     }

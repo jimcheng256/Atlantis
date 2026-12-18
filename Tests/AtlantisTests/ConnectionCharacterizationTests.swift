@@ -663,6 +663,81 @@ final class ConnectionCharacterizationTests: XCTestCase {
         XCTAssertEqual(fixture.received[0], Data())
     }
 
+    func testMCPAuthenticationKeyIsRandomForEachConnection() async throws {
+        try requireDisposableProfile()
+        // #28: the key used to be the connection time in seconds.
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+
+        func negotiatedKey(at index: Int) async throws -> String {
+            try await connect(world, to: fixture, at: index)
+            fixture.send(Data("#$#mcp version: 2.1 to: 2.1\r\n".utf8), to: index)
+            let pattern = #/#\$#mcp .*authentication-key: (\S+)/#
+            var key: String?
+            try await waitFor("MCP authentication key \(index + 1)") {
+                key = (String(data: fixture.received[index], encoding: .utf8)?.firstMatch(of: pattern)).map { String($0.1) }
+                return key != nil
+            }
+            return try XCTUnwrap(key)
+        }
+
+        let first = try await negotiatedKey(at: 0)
+        XCTAssertEqual(first, world.mcpSessionKey())
+        XCTAssertNotNil(first.wholeMatch(of: #/[0-9a-f]{32}/#), first)
+        let seconds = Date.timeIntervalSinceReferenceDate
+        XCTAssertGreaterThan(abs((Double(first) ?? 0) - seconds), 60, "the key mustn't be the connection time")
+
+        world.disconnect()
+        try await waitFor("disconnect") { !world.isConnected() }
+        let second = try await negotiatedKey(at: 1)
+        XCTAssertNotNil(second.wholeMatch(of: #/[0-9a-f]{32}/#), second)
+        XCTAssertNotEqual(first, second, "each connection gets a new key")
+    }
+
+    func testLegacyMCPEditNeedsTheWorldSettingAndWarnsOnce() async throws {
+        try requireDisposableProfile()
+        // #28: "#$# edit" has no session key, so it needs the world's setting.
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+        try await connect(world, to: fixture, at: 0)
+        let preferences = try XCTUnwrap(world.preferences())
+        let warning = "Atlantis ignored an MCP 1.0 edit request (#$# edit) from this world."
+        func output() -> String {
+            let view = world.mainSpawn().controller.outputView
+            view.commit()
+            return view.string
+        }
+        func legacyEdit(_ name: String, marker: String) async throws {
+            fixture.send(Data("#$# edit name: \(name) upload: @set me\r\nfirst line\r\n.\r\n\(marker)\r\n".utf8), to: 0)
+            try await waitFor(marker) { output().contains(marker) }
+        }
+        func editorWindow(_ name: String) -> NSWindow? {
+            NSApp.windows.first { $0.title == name && $0.isVisible }
+        }
+
+        let refused = "Refused-\(UUID())"
+        try await legacyEdit(refused, marker: "after first")
+        XCTAssertNil(editorWindow(refused))
+        XCTAssertEqual(output().components(separatedBy: warning).count - 1, 1, output())
+        XCTAssertEqual(preferences.preference(forKey: "atlantis.mcp.legacyEditWarned", withCharacter: nil, fallback: false) as? Bool, true)
+
+        try await legacyEdit("Refused-again-\(UUID())", marker: "after second")
+        XCTAssertEqual(output().components(separatedBy: warning).count - 1, 1, "the warning shows once")
+
+        preferences.setPreference(true, forKey: "atlantis.mcp.legacyEdit", withCharacter: nil)
+        let allowed = "Allowed-\(UUID())"
+        fixture.send(Data("#$# edit name: \(allowed) upload: @set me\r\nfirst line\r\n.\r\n".utf8), to: 0)
+        try await waitFor("legacy editor") { editorWindow(allowed) != nil }
+        let window = try XCTUnwrap(editorWindow(allowed))
+        let text = try XCTUnwrap(window.windowController?.value(forKey: "rdTextEditor") as? NSTextView)
+        XCTAssertEqual(text.string, "first line")
+        window.windowController?.perform(NSSelectorFromString("cancel:"), with: nil)
+    }
+
     private func requireDisposableProfile() throws {
         try XCTSkipUnless(
             RDAtlantisHasProfile() && ProcessInfo.processInfo.environment["ATLANTIS_SMOKE_PROFILE"] != nil,
