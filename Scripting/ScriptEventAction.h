@@ -28,6 +28,7 @@
     PTKeyCombo              *_rdKeys;
     PTHotKey                *_rdKeyRegistration;
     BOOL                     _rdGlobal;
+    BOOL                     _rdWarnedAboutExpansion;
 }
 
 - (id) initForLine:(NSString *)pattern withLanguage:(NSString *)eventLanguage inWorld:(NSString *)world withFunction:(NSString *)eventFunction withInterval:(NSTimeInterval)seconds repeatCount:(int) repeat;

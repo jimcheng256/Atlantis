@@ -721,6 +721,29 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         XCTAssertEqual(temporaryVariable("\(testID)script"), "ran")
     }
 
+    func testScriptActionStillExpandsVariablesAndWarnsOnce() async throws {
+        let preferences = try await makeWorldPreferences()
+        let session = try openEventEditor(for: preferences)
+        try addEvent(in: session)
+        try addTextMatch(#"^expand (\w+)$"#, type: RDPatternRegexp, in: session)
+        let action = try addAction("Script: Execute script function.", in: session)
+        try choose("JavaScript", in: "rdScriptLanguages", of: action)
+        try setText(#"ScriptBridge.setTemporaryVariableForKey("%{regexp.1}", "\#(testID)expanded")"#, in: "rdActualText", of: action)
+        try addBarrierEvent(in: session)
+        commit(session)
+        let world = try await openWorld(preferences)
+
+        send("expand Ada")
+        send("expand Bea")
+        try await barrier()
+
+        // #24: expansion is kept; the first run explains the risk.
+        XCTAssertEqual(temporaryVariable("\(testID)expanded"), "Bea")
+        let warning = "uses %{...} variables. Atlantis pastes their values into the script's code without escaping"
+        XCTAssertEqual(output(world).components(separatedBy: warning).count - 1, 1, output(world))
+        XCTAssertTrue(output(world).contains(#"for example AtlantisState["regexp.1"]"#), output(world))
+    }
+
     // MARK: - Application and world
 
     func testShowNotepadOpensTheWorldNotes() async throws {

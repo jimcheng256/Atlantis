@@ -17,6 +17,8 @@
 #import "ActionClasses.h"
 #import "RDStringPattern.h"
 #import "NSStringExtensions.h"
+#import "ScriptEventAction.h"
+#import "ScriptingDispatch.h"
 
 @interface NSObject (EventSystemTestsConfiguration)
 - (void) newConditionPicked:(BaseCondition *)condition context:(void *)context;
@@ -832,6 +834,36 @@
         XCTAssertEqualObjects([action valueForKey:@"rdSpawnPath"], @"");
         [self checkNote:note in:view says:@"An empty destination is the world's main spawn."];
     }
+}
+
+- (void) testScriptRegisteredEventsWarnOnceAboutExpandedVariables
+{
+    // #24: expansion still runs, but the first use explains the risk.
+    EventSystemTestWorld *world = [self world];
+    AtlantisState *state = [self stateForWorld:world line:@"a line\n" cause:@"line"];
+    ScriptEventAction *expanding = [[[ScriptEventAction alloc] initForLine:@"line" withLanguage:@"JavaScript" inWorld:nil
+        withFunction:@"var issue24 = \"%{event.line}\";" withInterval:0 repeatCount:-1] autorelease];
+    ScriptEventAction *plain = [[[ScriptEventAction alloc] initForLine:@"line" withLanguage:@"JavaScript" inWorld:nil
+        withFunction:@"var issue24plain = AtlantisState[\"event.line\"];" withInterval:0 repeatCount:-1] autorelease];
+
+    world.statusMessages = [NSMutableArray array];
+    [plain executeForState:state];
+    [expanding executeForState:state];
+    [expanding executeForState:state];
+    XCTAssertEqual([world.statusMessages count], (NSUInteger)1, @"%@", world.statusMessages);
+    NSString *message = [world.statusMessages firstObject];
+    XCTAssertTrue([message containsString:@"The script \"var issue24 = \"%{event.line}\";\" uses %{...} variables."], @"%@", message);
+    XCTAssertTrue([message containsString:@"AtlantisState[\"regexp.1\"]"], @"%@", message);
+    world.statusMessages = nil;
+}
+
+- (void) testScriptWarningShortensLongSource
+{
+    XCTAssertFalse([ScriptingDispatch sourceExpandsVariables:nil], @"an action with no source has nothing to expand");
+    NSString *source = [[@"" stringByPaddingToLength:80 withString:@"x" startingAtIndex:0] stringByAppendingString:@"%{event.line}"];
+    NSString *message = [ScriptingDispatch expansionWarningForSource:[@"a\nb" stringByAppendingString:source]];
+    XCTAssertTrue([message hasPrefix:@"The script \"a b"], @"%@", message);
+    XCTAssertTrue([message containsString:@"x…\" uses"], @"%@", message);
 }
 
 - (void) testCopyOrMoveToSpawnWithoutADestinationWarnsOnce

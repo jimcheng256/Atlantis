@@ -82,4 +82,23 @@
     return result;
 }
 
++ (BOOL) sourceExpandsVariables:(NSString *) source
+{
+    return [source containsString:@"%{"];
+}
+
++ (NSString *) expansionWarningForSource:(NSString *) source
+{
+    NSString *excerpt = [[source componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]] componentsJoinedByString:@" "];
+    if ([excerpt length] > 60) {
+        NSRange cut = [excerpt rangeOfComposedCharacterSequencesForRange:NSMakeRange(0, 60)];
+        excerpt = [[excerpt substringWithRange:cut] stringByAppendingString:@"…"];
+    }
+    return [NSString stringWithFormat:NSLocalizedString(
+        @"The script \"%@\" uses %%{...} variables. Atlantis pastes their values into the script's code "
+        @"without escaping, so text from the server, such as another player's line, could run as code. "
+        @"Read values from AtlantisState instead, for example AtlantisState[\"regexp.1\"]. "
+        @"This message is shown once for each script.", nil), excerpt];
+}
+
 @end

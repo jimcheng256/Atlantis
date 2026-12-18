@@ -248,7 +248,10 @@ chosen language, with the event state available as `AtlantisState`.
 Expansion inserts values into the source without escaping, so server text
 in a variable can run as code
 ([#24](https://github.com/jimcheng256/Atlantis/issues/24)). Pass values
-through `AtlantisState` instead. New actions default to
+through `AtlantisState` instead. Expansion is kept for compatibility, but
+the first time an action whose source contains `%{` runs, the world shows
+a status message explaining the risk. Script-registered events do the
+same, once for each registration. New actions default to
 JavaScript, unless it is turned off in Preferences.
 
 **Script: Set variable.** Sets a variable to an *expanded* value in one
