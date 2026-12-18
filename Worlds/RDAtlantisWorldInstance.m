@@ -823,6 +823,29 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     return _rdMcpDisabled;
 }
 
+// #28: MCP 1.0 "#$# edit" requests carry no session key, so any text that
+// reaches the world, including other players' text, can open a local editor.
+// Worlds that need them turn them on.
+- (BOOL) allowsMcpLegacyEdit
+{
+    return [[self preferenceForKey:@"atlantis.mcp.legacyEdit"] boolValue];
+}
+
+- (void) noteRefusedMcpLegacyEdit
+{
+    NSString *seenKey = @"atlantis.mcp.legacyEditWarned";
+    if ([[_rdPreferences preferenceForKey:seenKey withCharacter:nil fallback:NO] boolValue])
+        return;
+    [_rdPreferences setPreference:@YES forKey:seenKey withCharacter:nil];
+
+    NSString *message = NSLocalizedString(@"Atlantis ignored an MCP 1.0 edit request (#$# edit) from this world. "
+        @"These requests have no session key, so another player's text could open an editor. "
+        @"If this world uses them, turn on \"Allow MCP 1.0 editing without a session key\" "
+        @"in the Main tab of the world's settings. This message won't be shown again for this world.", nil);
+    NSLog(@"Atlantis warning: %@", message);
+    [self handleStatusOutput:[message stringByAppendingString:@"\n"]];
+}
+
 - (BOOL) mcpNegotiated
 {
     return _rdMcpNegotiated;
