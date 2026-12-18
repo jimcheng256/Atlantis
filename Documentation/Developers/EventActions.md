@@ -140,7 +140,10 @@ if it's connected. With **Split into multiple lines on semicolon**, each
 `;`-separated part of the typed text is sent as its own line. Splitting
 happens before variables are expanded, so a `;` in a variable's value,
 such as server text in `%{regexp.1}`, stays in its line
-([#107](https://github.com/jimcheng256/Atlantis/issues/107)). New actions
+([#107](https://github.com/jimcheng256/Atlantis/issues/107)). Older
+versions split such values, so the first time an action sends one, the
+world shows a status message naming the variables whose values held a
+semicolon. New actions
 don't split, and actions saved before the setting existed do. There's no
 way to escape a literal `;` in the typed text. The text goes straight to the world, so it isn't processed
 as a command or alias. `/wait` uses this action for its delayed sends.

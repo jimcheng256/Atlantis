@@ -61,13 +61,14 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         toggle.performClick(nil)
         XCTAssertEqual(toggle.state, .on)
         commit(session)
-        _ = try await openWorld(preferences)
+        let world = try await openWorld(preferences)
 
         send("split this")
         try await barrier()
 
         XCTAssertTrue(sentLines().contains("think one"), sentText())
         XCTAssertTrue(sentLines().contains("think two"), sentText())
+        XCTAssertFalse(output(world).contains("Send Text sent a semicolon"), "typed semicolons don't warn")
     }
 
     func testSendTextSplitsOnlyTheTypedText() async throws {
@@ -79,7 +80,7 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         try setChecked(true, in: "rdSplitLineToggle", of: action)
         try addBarrierEvent(in: session)
         commit(session)
-        _ = try await openWorld(preferences)
+        let world = try await openWorld(preferences)
 
         // #107: semicolons in server text used to split it into commands.
         send("Mallory pages: hi;drop all")
@@ -93,6 +94,34 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         XCTAssertFalse(lines.contains("page Mallory=Got: hi"), sentText())
         XCTAssertTrue(lines.contains("page Bob=Got: plain"), sentText())
         XCTAssertTrue(lines.contains("think Bob done"), sentText())
+        XCTAssertTrue(output(world).contains("a semicolon from the value of regexp.2 as part of one line"), output(world))
+    }
+
+    func testSendTextWarnsOnceAboutASemicolonFromAVariable() async throws {
+        let name = "send-split-\(UUID().uuidString)"
+        defer { clearTemporaryVariable(name) }
+        let preferences = try await makeWorldPreferences()
+        let session = try openEventEditor(for: preferences)
+        try addEvent(in: session)
+        try addTextMatch(#"^login (\w+)$"#, type: RDPatternRegexp, in: session)
+        try addSetTemporaryVariable(name, to: "connect %{regexp.1};look", in: session)
+        let action = try addSendText("%{temp.\(name)};think %{regexp.1} done", in: session)
+        try setChecked(true, in: "rdSplitLineToggle", of: action)
+        try addBarrierEvent(in: session)
+        commit(session)
+        let world = try await openWorld(preferences)
+        let warning = "Send Text sent a semicolon from the value of temp.\(name) as part of one line."
+
+        send("login Ada")
+        send("login Bea")
+        try await barrier()
+
+        let lines = sentLines()
+        XCTAssertTrue(lines.contains("connect Ada;look"), sentText())
+        XCTAssertTrue(lines.contains("think Ada done"), sentText())
+        XCTAssertTrue(lines.contains("connect Bea;look"), sentText())
+        XCTAssertFalse(lines.contains("look"), sentText())
+        XCTAssertEqual(output(world).components(separatedBy: warning).count - 1, 1, output(world))
     }
 
     func testDisconnectAndReconnectActOnTheEventWorld() async throws {
