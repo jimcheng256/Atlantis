@@ -326,8 +326,9 @@ type, its invariants and the choices it forces. Its
 projects that serve several views from one ordered record.
 
 - Each entry has a per-session sequence number, its own arrival time,
-  a kind (inbound, outbound, input, script output, status;
-  local echo becomes a view rule over outbound entries) and styled
+  a [kind](ProposedJournalModel.md#kinds) (received text, typed input,
+  local commands, typed and automatic sends, status messages and text
+  written to a spawn; local echo is a recorded delivery) and styled
   text with the attributes logs and tooltips use (`RDTimeStamp`,
   `RDLineClass`, `RDOmitSpan`, `RDTooltips`).
 - The sequence number is the line identity asked about in
@@ -335,10 +336,10 @@ projects that serve several views from one ordered record.
 - Views, logs and exports store sequence numbers, not array positions.
   Scroll anchors, selections and search results survive trimming, and a
   start position that has been trimmed clamps to the oldest entry.
-- Only the newest entry can change. Prompts (`RDPromptMarker`,
-  `_rdMudPrompted`), ANSI holdover and partial lines update it until it
-  completes. Logs consume completed entries only. See
-  [The live entry](#the-live-entry).
+- Entries never change. Prompts (`RDPromptMarker`, `_rdMudPrompted`),
+  ANSI holdover and partial lines are held by the session until the line
+  is finished, and only then become an entry. See
+  [The unfinished line](#the-unfinished-line).
 
 ### Current line intake
 
@@ -387,54 +388,62 @@ Consequences:
   branch that holds undecodable data is unreachable. These are source
   findings to confirm with a test that splits a multibyte character.
 
-### The live entry
+### The unfinished line
 
-This follows the owned-transcript prior art from Codex recorded in
+The session journal is immutable. An entry is appended once its line is
+finished and never changes. Earlier versions of this design kept a *live
+entry*, the newest entry, which stayed mutable until it was finalized. That
+is replaced by the
+[unfinished line](ProposedJournalModel.md#the-unfinished-line), which the
+[session prototype](../Prototypes/SessionSpike/SessionPrototypePlan.md)
+tested.
+
+This still follows the owned-transcript prior art from Codex recorded in
 [SpawnOutputPane.md](SpawnOutputPane.md#prior-art-codex-owned-transcript).
-In Codex, only the live
-cell at the end of the transcript changes while output streams, and
-finished cells are immutable. Its terminal mode writes only finished
-cells into the terminal's scrollback, because once written "the terminal
-owns those rows", and keeps the live cell in a redrawn area. Its owned
-view follows new output in a `Latest` state or reads from an anchor
-with a bias for generated rows, and selection snapshots entry revisions.
+In Codex, only the live cell at the end of the transcript changes while
+output streams, and finished cells are immutable. Its terminal mode writes
+only finished cells into the terminal's scrollback, because once written
+"the terminal owns those rows", and keeps the live cell in a redrawn area.
+Atlantis keeps the same split, but the changing part lives outside the
+record:
 
-The session journal can use the same split:
+- **The session holds the unfinished line.** Text still arriving, with its
+  styles and the time its first character arrived, belongs to the session,
+  not the journal. Other code can read it and be notified when it starts,
+  changes or ends. It always ends by becoming a journal entry.
+- **Display and record are separate.** Views may show the unfinished line
+  after their entries. Logs, exports, speech history and line events read
+  only the journal, so they never see text that could still change. A log
+  is the equivalent of Codex's terminal scrollback: once a line is written,
+  the file owns it.
+- **Presentation is a layer above the journal.** A spawn view may present
+  one entry or a group of entries as a semantic section, such as a command
+  with its response, a room or a fight, and change that section as later
+  entries arrive: extend, collapse, summarize, decorate or merge it. These
+  sections are mutable but ephemeral. They belong to the view's
+  [display model](SpawnOutputPane.md#display-model), can be rebuilt from
+  the journal, and are never written back to it. Codex's activity groups
+  absorbing later content correspond to these sections, not to journal
+  edits.
+- **Anchors, selection and search** refer to journal entries, which don't
+  change. Only the unfinished line and the view's own sections need to
+  account for change.
 
-- **Display and commit are separate.** Views may show the live entry and
-  redraw it as its revision changes. Consumers that cannot retract text
-  see only finalized entries: logs, exports, speech history and line
-  events. A log is the equivalent of Codex's terminal scrollback; once a
-  line is written, the file owns it.
-- **Two kinds of mutability.** The journal changes only at its live
-  entry. Decorations, gags, collapsing and merges after finalization
-  belong to each view's display model and never change the journal.
-  Codex's activity groups absorbing later content correspond to display
-  model merges, not journal edits.
-- **One live entry, several views.** Codex has one transcript and one
-  view. A session's live entry can appear in several spawn views, so its
-  revision must invalidate the cached layout in each.
-- **Anchors, selection and search** follow Codex: anchors carry a bias,
-  and selections and matches inside the live entry record its revision.
-  Triggers and scripts can change the live entry, not only the network.
+The two problems that had no Codex counterpart are settled in the
+[proposed event model](ProposedEventModel.md#finished-and-unfinished-lines):
 
-Two problems have no Codex counterpart:
-
-- **Routing a partial line.** A Codex cell's type is fixed when it is
-  created. An Atlantis entry's routing depends on its text, and a partial
-  line can match differently once complete. The options are to route on
-  the first fragment and keep that routing, to show the fragment
-  provisionally (for example in the main spawn) and record routing at
-  finalization, or to keep partial lines out of routed views and show
-  them only in a live slot. On MUD worlds today, each fragment is routed
-  separately, which none of these options preserves exactly.
-- **Finalizing a line.** Codex finalizes when a stream or turn ends. MUD
-  prompts often have no newline. Candidate triggers are a newline, a
-  GA or EOR prompt mark, the next data after a prompt, the player sending
-  input, disconnection or session close, and possibly a timeout. Every
-  path must eventually finalize, so a prompt is never kept out of the log
-  indefinitely.
-
+- **Routing a partial line.** Unfinished text is shown only in the main
+  spawn. The line is routed once, when it's finished, and rules can still
+  gag or move it then. On MUD worlds today each fragment is routed
+  separately
+  ([#62](https://github.com/jimcheng256/Atlantis/issues/62)), and that
+  intentionally isn't preserved.
+- **Finishing a line.** A newline, a GA or EOR prompt mark, the world's
+  prompt check, the user sending input, disconnection or closing the
+  session. There is no timeout: text that nothing recognizes as a prompt
+  stays visible until the user replies, and is then recorded as a partial
+  line. Every path ends in an entry, so a prompt is never kept out of the
+  log indefinitely.
 ### Late-opened spawns
 
 - A spawn created by a pattern match exists because an entry was routed
@@ -502,8 +511,9 @@ Costs and decisions:
    existing `NSTextStorage`.
 
 Steps 1 to 3 do not depend on Lemuria or the renderer, and follow the
-session ownership changes. Finalizing lines by the live-entry rules in
-step 1 also addresses partial-line matching on MUD worlds
+session ownership changes. Recording only finished lines in step 1, as
+[the unfinished line](#the-unfinished-line) describes, also addresses
+partial-line matching on MUD worlds
 ([#62](https://github.com/jimcheng256/Atlantis/issues/62)).
 
 These steps cover the journal model within its
@@ -532,10 +542,9 @@ Agreed by 2026-12-13:
   or to each spawn, as in [SpawnOutputPane.md](SpawnOutputPane.md#journal)?
 - What should a manually opened or reopened spawn show from earlier
   entries, and should the user choose?
-- How should a partial line be routed, and which events finalize the
-  live entry? Should TinyMU and IRE worlds keep holding partial lines, or
-  should all codebases show them as MUD worlds do?
-- Should triggers and spawn patterns see whole lines on MUD worlds, where
-  today they see each fragment separately?
+- How a partial line is routed, which events finish it, and whether
+  triggers see whole lines are proposed in
+  [Finished and unfinished lines](ProposedEventModel.md#finished-and-unfinished-lines)
+  and summarized in [The unfinished line](#the-unfinished-line).
 - Which of the `c532921` probes, and which new probes for the two close
   cases above, should become the acceptance tests for any model?

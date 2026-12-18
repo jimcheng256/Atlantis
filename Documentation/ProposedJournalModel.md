@@ -46,8 +46,11 @@ read; it is not a general event store:
   different results.
 - **Entries never change.** An entry is written once a line is finished.
   Text still arriving belongs to the session, not the journal; see
-  [The unfinished line](#the-unfinished-line). This replaces
-  [the live entry](SessionOwnershipModel.md#the-live-entry).
+  [The unfinished line](#the-unfinished-line). This replaces the live
+  entry of earlier drafts; see
+  [SessionOwnershipModel.md](SessionOwnershipModel.md#the-unfinished-line).
+  Views may group entries into sections that change, but those belong to
+  the view; see [Kept out of the entry](#kept-out-of-the-entry).
 - **State outside the journal.** Spawn configuration, window layout and
   connection objects stay where they are. The journal holds the
   session's history, not the whole app's state.

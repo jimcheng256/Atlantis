@@ -283,8 +283,9 @@ The journal is the record of what the spawn displayed.
 - Each entry is one line after filtering. It has a sequence number, a
   timestamp, styled text, a line class (`RDLineClass`), and optional
   tooltips and links.
-- A completed line never changes. Only the newest line can grow until its
-  newline arrives.
+- An entry never changes. A line is added once it's finished. Text still
+  arriving is held outside the journal and shown after it; see
+  [The unfinished line](SessionOwnershipModel.md#the-unfinished-line).
 - It supplies `scrollbackData`, log backfill (including the merge across
   spawns by timestamp), and speech for incoming text.
 - It is trimmed by line count, matching `setMaxLines:`. It could later move
@@ -316,7 +317,7 @@ unterminated escape sequences, so a delivered fragment contains only
 complete ones. [SessionOwnershipModel.md](SessionOwnershipModel.md)
 records the details under
 [Current line intake](SessionOwnershipModel.md#current-line-intake) and
-[The live entry](SessionOwnershipModel.md#the-live-entry).
+[The unfinished line](SessionOwnershipModel.md#the-unfinished-line).
 
 Lines are not stored as `NSAttributedString`. The journal converts each
 attributed string once, when the line arrives:
@@ -795,16 +796,11 @@ line is drawn.
   section, should copying include the summary or the full content?
 - **Wrapping defaults.** Break at spaces by default, or only where the row
   is full? The second matches today's terminal behavior.
-- **Finalizing the newest line.** Which events finalize it: a newline, a
-  GA or EOR prompt mark, the next data after a prompt, the player sending
-  input, disconnection, or a timeout? Logs, speech history and line events
-  should see only finalized lines, as Codex writes only finished cells to
-  the terminal's scrollback.
-- **Partial lines and routing.** On MUD worlds each fragment of a split
-  line is routed and matched separately today. Should the journal route a
-  partial line by its first fragment, show it provisionally and route it
-  when finalized, or keep it out of routed spawns until then? Should
-  TinyMU and IRE worlds show partial lines too?
+- **Finishing lines and routing partial lines.** Proposed in
+  [Finished and unfinished lines](ProposedEventModel.md#finished-and-unfinished-lines):
+  lines are recorded and routed only once finished, and unfinished text is
+  shown in the main spawn. See
+  [The unfinished line](SessionOwnershipModel.md#the-unfinished-line).
 - **Journal owner.** Should the journal belong to each spawn, as described
   here, or to the world session, with spawns as filtered views? The
   session journal is preferred as of 2026-12-06; this question stays
