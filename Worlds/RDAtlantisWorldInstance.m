@@ -761,7 +761,15 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 - (NSString *) mcpSessionKey
 {
     if (!_rdMcpSessionKey) {
-        _rdMcpSessionKey = [[NSString stringWithFormat:@"%.0f", trunc([[NSDate date] timeIntervalSinceReferenceDate])] retain];
+        // #28: the key keeps other players from spoofing MCP messages, so it
+        // must be hard to guess. -connect clears it for each connection.
+        uint8_t bytes[16];
+        arc4random_buf(bytes, sizeof(bytes));
+        NSMutableString *key = [NSMutableString stringWithCapacity:sizeof(bytes) * 2];
+        for (size_t index = 0; index < sizeof(bytes); index++) {
+            [key appendFormat:@"%02x", bytes[index]];
+        }
+        _rdMcpSessionKey = [key copy];
     }
     
     return _rdMcpSessionKey;

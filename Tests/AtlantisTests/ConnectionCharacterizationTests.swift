@@ -663,6 +663,39 @@ final class ConnectionCharacterizationTests: XCTestCase {
         XCTAssertEqual(fixture.received[0], Data())
     }
 
+    func testMCPAuthenticationKeyIsRandomForEachConnection() async throws {
+        try requireDisposableProfile()
+        // #28: the key used to be the connection time in seconds.
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+
+        func negotiatedKey(at index: Int) async throws -> String {
+            try await connect(world, to: fixture, at: index)
+            fixture.send(Data("#$#mcp version: 2.1 to: 2.1\r\n".utf8), to: index)
+            let pattern = #/#\$#mcp .*authentication-key: (\S+)/#
+            var key: String?
+            try await waitFor("MCP authentication key \(index + 1)") {
+                key = (String(data: fixture.received[index], encoding: .utf8)?.firstMatch(of: pattern)).map { String($0.1) }
+                return key != nil
+            }
+            return try XCTUnwrap(key)
+        }
+
+        let first = try await negotiatedKey(at: 0)
+        XCTAssertEqual(first, world.mcpSessionKey())
+        XCTAssertNotNil(first.wholeMatch(of: #/[0-9a-f]{32}/#), first)
+        let seconds = Date.timeIntervalSinceReferenceDate
+        XCTAssertGreaterThan(abs((Double(first) ?? 0) - seconds), 60, "the key mustn't be the connection time")
+
+        world.disconnect()
+        try await waitFor("disconnect") { !world.isConnected() }
+        let second = try await negotiatedKey(at: 1)
+        XCTAssertNotNil(second.wholeMatch(of: #/[0-9a-f]{32}/#), second)
+        XCTAssertNotEqual(first, second, "each connection gets a new key")
+    }
+
     private func requireDisposableProfile() throws {
         try XCTSkipUnless(
             RDAtlantisHasProfile() && ProcessInfo.processInfo.environment["ATLANTIS_SMOKE_PROFILE"] != nil,
