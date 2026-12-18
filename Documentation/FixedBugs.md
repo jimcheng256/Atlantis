@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Send Text splits server text into extra commands
+
+With splitting on, a semicolon in an expanded value, such as a regexp
+capture of another player's text, split it into extra commands
+([#107](https://github.com/jimcheng256/Atlantis/issues/107)). Only the
+typed text is split now. Fixed in `7d98f81`.
+
 ## Quoted alias options break later options
 
 After a quoted value, the next unquoted one ran to the end of the line
