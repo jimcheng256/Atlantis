@@ -30,12 +30,10 @@ replacement for script use.
 | --- | --- | --- | --- |
 | Append to a spawn | `ScriptBridge.appendAMLToSpawnInWorld(aml, spawn, world)` | `Atlantis::DisplayOnSpawn($spawn, $aml)`, `$spawn->output($aml)` | `Atlantis:displayText(spawn, aml)` |
 | Replace the event line | `ScriptBridge.replaceEventLineInSession(aml, session)` | `Atlantis::ReplaceEventLine($aml)` | `Atlantis:replaceLine(aml)` |
-| Set status bar text | `ScriptBridge.setStatusBarTextForSpawnInWorld(text, spawn, world)` | `Atlantis::SetStatusbarText($spawn, $aml)`, `$spawn->setStatusbarText($aml)` | `Atlantis:setStatusText(spawn, text)` (broken, see [Known issues](#known-issues)) |
+| Set status bar text | `ScriptBridge.setStatusBarTextForSpawnInWorld(aml, spawn, world)` | `Atlantis::SetStatusbarText($spawn, $aml)`, `$spawn->setStatusbarText($aml)` | `Atlantis:setStatusText(spawn, text)` (broken, see [Known issues](#known-issues)) |
 | Read the event line | `AtlantisState["event.script.lineAML"]` | `$Atlantis::StateData{'event.script.lineAML'}` | `AtlantisState["event.script.lineAML"]` |
 
-All three write paths parse AML. The JavaScript guide describes the status
-bar call as taking text, but its argument is AML too
-([#21](https://github.com/jimcheng256/Atlantis/issues/21)).
+All three write paths parse AML.
 
 The paths differ in their defaults:
 

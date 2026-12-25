@@ -115,7 +115,7 @@ Use an empty character string to address world-level preferences.
 | `getTextFromInput()`, `sendTextToInput(text)` | Read or replace the focused input. |
 | `getTextFromInputForSpawn(spawn)`, `setTextToInputForSpawn(text, spawn)` | Read or replace input for a specific spawn. |
 | `focusSpawn(spawn)`, `selectedStringInSpawn(spawn)` | Focus a spawn or read its selected output. |
-| `setStatusBarTextForSpawnInWorld(text, spawn, world)` | Set a spawn's status bar text. |
+| `setStatusBarTextForSpawnInWorld(aml, spawn, world)` | Set a spawn's status bar text from AML. To show text literally, replace `&` with `&amp;`, then `<` with `&lt;`. |
 | `appendHTMLToSpawnInWorld(html, spawn, world)`, `appendAMLToSpawnInWorld(aml, spawn, world)` | Append formatted output. |
 | `replaceEventLineInSession(aml, session)` | Replace the current event line. |
 | `setLineSpawnCopyInSession(spawn, copy, session)` | Route the current line to a spawn. Pass `"1"` to copy or `"0"` to move. |

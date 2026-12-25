@@ -174,6 +174,20 @@ final class ScriptBridgeAMLTests: XCTestCase {
 
     // MARK: - setStatusBarTextForSpawnInWorld
 
+    func testStatusBarTextIsAML() throws {
+        // #21: the documented escaping shows any text literally.
+        let engine = try makeEngine(Self.script)
+        let world = try makeWorld()
+        let main = try XCTUnwrap(world.mainSpawn())
+        let path = try XCTUnwrap(main.viewPath())
+
+        for (text, shown) in [("A &lt; B", "A < B"), ("<b>status</b>", "status"),
+                              ("&lt;b>R&amp;D &amp;lt; 5&lt;/b>", "<b>R&D &lt; 5</b>")] {
+            XCTAssertEqual(call(engine, "status('\(text)', '\(path)')", state(for: world)), ["returned"])
+            XCTAssertEqual(main.statusBarUserText(), shown)
+        }
+    }
+
     func testStatusBarErrorLeavesTheStatusUnchanged() throws {
         let engine = try makeEngine(Self.script)
         let world = try makeWorld()
