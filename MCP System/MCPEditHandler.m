@@ -25,10 +25,8 @@
 
 - (void) handleMessage:(MCPMessage *)message withState:(AtlantisState *)state
 {
-    // The creation reference keeps the editor open after this returns, and is
-    // never released. Ownership and world closure are reviewed separately; see
-    // GitHub issue #78.
-    (void)[[MCPLocalEditor alloc] initForMessage:message withWorld:[state world]];
+    // The editor stays until its window or world closes.
+    [[[MCPLocalEditor alloc] initForMessage:message withWorld:[state world]] release];
 }
 
 

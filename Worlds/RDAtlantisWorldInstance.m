@@ -28,6 +28,7 @@
 #import "DelayedEvent.h"
 
 #import "RDCompressionFilter.h"
+#import "MCPLocalEditor.h"
 #import "MCPMessage.h"
 
 #import "WorldNotesView.h"
@@ -939,6 +940,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 
     [self closeAllLogfiles];
+    [MCPLocalEditor closeEditorsForWorld:self];
 
     if ([self isConnected])
         [self disconnectWithMessage:@"Disconnected due to world closure."];
@@ -1617,6 +1619,11 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
         _rdOutputBuffer = [remaining mutableCopy];
     }
     [oldData release];
+}
+
+- (BOOL) hasUnsentOutput
+{
+    return [_rdOutputBuffer length] > 0;
 }
 
 - (void) sendDataRaw:(NSData *)data

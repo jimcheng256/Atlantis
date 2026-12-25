@@ -219,6 +219,8 @@ RDProxyResponseStatus RDParseProxyResponse(NSData *response, NSUInteger *headerL
 - (void) removeMcpPacket:(MCPMessage *)packet;
 - (MCPMessage *) mcpPacketForTag:(NSString *)tag;
 - (NSString *) mcpSessionKey;
+// Output still waiting for room in the stream.
+- (BOOL) hasUnsentOutput;
 - (BOOL) supportsMCP;
 - (BOOL) mcpDisabled;
 - (BOOL) allowsMcpLegacyEdit;

@@ -469,8 +469,7 @@ final class ApplicationSmokeTests: XCTestCase {
             controller?.perform(NSSelectorFromString("cancel:"), with: nil)
             XCTAssertFalse(window.isVisible)
         }
-        // The handler never releases the editor's creation reference.
-        XCTAssertNotNil(controller)
+        XCTAssertNil(controller)
     }
 
     func testMCPLocalEditorKeepsTheTextWhenItsWorldIsDisconnected() throws {
@@ -517,26 +516,100 @@ final class ApplicationSmokeTests: XCTestCase {
         }
     }
 
-    func testMCPLocalEditorStaysOpenAfterItsWorldCloses() throws {
-        let name = "Local editor \(UUID())"
-        let message = try XCTUnwrap(MCPMessage(namespace: "dns-org-mud-moo-simpleedit", command: "content"))
-        message.addText(name, toAttribute: "name")
-        message.addText("string", toAttribute: "type")
-        message.addText("draft", toAttribute: "content")
-        weak var editorWindow: NSWindow?
-        try autoreleasepool {
+    func testMCPLocalEditorsCloseWithTheirWorldUnlessTheyHaveUnsentText() throws {
+        // #78
+        func makeWorld() throws -> MCPConnectableWorld {
             let preferences = RDAtlantisWorldPreferences()
             preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
-            let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil, withBasePath: name))
-            let window = try openMCPEditor(message, in: world)
-            editorWindow = window
-            let text = try XCTUnwrap(window.windowController?.value(forKey: "rdTextEditor") as? NSTextView)
-            XCTAssertEqual(text.string, "draft")
-            world.closeAndRemove()
+            return try XCTUnwrap(MCPConnectableWorld(world: preferences, forCharacter: nil,
+                                                     withBasePath: "Local editors \(UUID())"))
         }
+        weak var closedController: NSWindowController?
+        weak var editedController: NSWindowController?
+        try autoreleasepool {
+            let world = try makeWorld()
+            let otherWorld = try makeWorld()
+            @MainActor func open(in world: RDAtlantisWorldInstance) throws -> (NSWindow, NSTextView) {
+                let message = try XCTUnwrap(MCPMessage(namespace: "dns-org-mud-moo-simpleedit", command: "content"))
+                message.addText("Editor \(UUID())", toAttribute: "name")
+                message.addText("#1.description", toAttribute: "reference")
+                message.addText("string", toAttribute: "type")
+                message.addText("draft", toAttribute: "content")
+                let window = try openMCPEditor(message, in: world)
+                return (window, try XCTUnwrap(window.windowController?.value(forKey: "rdTextEditor") as? NSTextView))
+            }
+            let (unchanged, _) = try open(in: world)
+            let (sent, sentText) = try open(in: world)
+            let (edited, editedText) = try open(in: world)
+            let (other, _) = try open(in: otherWorld)
+            closedController = unchanged.windowController
+            editedController = edited.windowController
 
-        XCTAssertEqual(editorWindow?.isVisible, true)
-        editorWindow?.close()
+            sentText.string = "sent text"
+            world.connected = true
+            sent.windowController?.perform(NSSelectorFromString("send:"), with: nil)
+            world.connected = false
+            XCTAssertEqual(world.sent.count, 1)
+            editedText.string = "unsent text"
+            // The message to connect again goes away with the world.
+            edited.windowController?.perform(NSSelectorFromString("send:"), with: nil)
+            XCTAssertNotNil(edited.attachedSheet)
+
+            world.closeAndRemove()
+            XCTAssertFalse(unchanged.isVisible)
+            XCTAssertFalse(sent.isVisible)
+            XCTAssertTrue(other.isVisible)
+            XCTAssertTrue(edited.isVisible)
+            XCTAssertEqual(editedText.string, "unsent text")
+            XCTAssertEqual(edited.subtitle, "World closed. This edit wasn't sent.")
+            let send = try XCTUnwrap(edited.windowController?.value(forKey: "rdSendButton") as? NSButton)
+            XCTAssertFalse(send.isEnabled)
+            XCTAssertNil(edited.attachedSheet)
+            edited.windowController?.perform(NSSelectorFromString("send:"), with: nil)
+            XCTAssertNil(edited.attachedSheet)
+            XCTAssertEqual(world.sent.count, 1)
+            XCTAssertEqual(editedText.string, "unsent text")
+
+            edited.performClose(nil)
+            XCTAssertFalse(edited.isVisible)
+            otherWorld.closeAndRemove()
+            XCTAssertFalse(other.isVisible)
+        }
+        XCTAssertNil(closedController)
+        XCTAssertNil(editedController)
+    }
+
+    func testMCPLocalEditorKeepsTextThatDidNotGoOutWhenItsWorldCloses() throws {
+        // #78: the connection fails during Send, or takes only part of the edit.
+        for fails in [true, false] {
+            let preferences = RDAtlantisWorldPreferences()
+            preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+            let world = try XCTUnwrap(MCPConnectableWorld(world: preferences, forCharacter: nil,
+                                                          withBasePath: "Failed send \(UUID())"))
+            let message = try XCTUnwrap(MCPMessage(namespace: "dns-org-mud-moo-simpleedit", command: "content"))
+            message.addText("Editor \(UUID())", toAttribute: "name")
+            message.addText("#1.description", toAttribute: "reference")
+            message.addText("string", toAttribute: "type")
+            message.addText("draft", toAttribute: "content")
+            let window = try openMCPEditor(message, in: world)
+            defer { window.close() }
+            let text = try XCTUnwrap(window.windowController?.value(forKey: "rdTextEditor") as? NSTextView)
+            text.string = "only copy"
+
+            world.connected = true
+            world.disconnectsOnSend = fails
+            world.unsentOutput = !fails
+            window.windowController?.perform(NSSelectorFromString("send:"), with: nil)
+            XCTAssertEqual(world.sent.count, 1)
+            XCTAssertEqual(window.attachedSheet != nil, fails, "only a failed send needs a message")
+
+            world.connected = false
+            world.closeAndRemove()
+            XCTAssertTrue(window.isVisible, "fails: \(fails)")
+            XCTAssertNil(window.attachedSheet)
+            XCTAssertEqual(text.string, "only copy")
+            XCTAssertEqual(window.subtitle, "World closed. This edit wasn't sent.")
+        }
     }
 
     func testAboutWindowReopensWithBuildInformationAndCredits() throws {
@@ -1824,6 +1897,21 @@ final class ApplicationSmokeTests: XCTestCase {
             case .timeout(let description): return "Timed out waiting for \(description)"
             }
         }
+    }
+}
+
+private final class MCPConnectableWorld: RDAtlantisWorldInstance {
+    var sent: [String] = []
+    var connected = false
+    var disconnectsOnSend = false
+    var unsentOutput = false
+
+    override func isConnected() -> Bool { connected }
+    override func mcpNegotiated() -> Bool { connected }
+    override func hasUnsentOutput() -> Bool { unsentOutput }
+    override func send(_ string: String!) {
+        sent.append(string)
+        if disconnectsOnSend { connected = false }
     }
 }
 
