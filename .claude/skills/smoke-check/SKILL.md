@@ -26,7 +26,8 @@ python3 Tests/Smoke/check.py --test WorldEventActionTests/testCopyAndMoveToSpawn
 # Several classes at once.
 python3 Tests/Smoke/check.py --test AMLParserTests --test ScriptBridgeAMLTests
 
-# Full suite, without the opt-in classes. Required before each commit.
+# Full suite, without the opt-in classes. Required before committing a
+# change to app logic.
 python3 Tests/Smoke/check.py
 
 # Rerun against the last build without rebuilding (tests only changed
@@ -59,7 +60,8 @@ Preferences window's frame or the Dock badge.
 1. Run the smallest relevant class or test first.
 2. For a bug fix, run the new test against the old code first and see it
    fail, then apply the fix and see it pass.
-3. Run the full suite once before committing.
+3. If any app logic has changed, run the full suite once before
+   committing. Otherwise, run any tests you changed.
 4. If you changed `Tests/Smoke/summarize.py`, run its own tests:
    `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s Tests/Smoke -p 'test_summarize.py'`.
 

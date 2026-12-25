@@ -215,7 +215,7 @@ was given, and which opt-in tests were skipped.
 
 | Use case | Options |
 | --- | --- |
-| Verify a change before committing | None. Runs the full suite without the opt-in tests. |
+| Verify a change to app logic before committing | None. Runs the full suite without the opt-in tests. |
 | Rerun a failing live fixture test, or check a test while writing it, in the disposable profile | `--test ConnectionCharacterizationTests/testLiveProxyRejectionShowsItsStatusLine` |
 | Run the live tests for one area | `--test ConnectionCharacterizationTests --test NetworkPreferencesTests` |
 | Check the old behavior with only the new tests, before applying a fix | `--test` for each new test, on a build of the old code |
@@ -352,8 +352,10 @@ For each bug fix or workplan batch:
    defer them. If a fix needs more than a small mechanical change, stop
    and consult the owner before committing.
 3. **Build with no Atlantis warnings.**
-4. **Run the focused tests, then the full suite through the smoke
-   runner.** Compare exact output where it matters: bytes sent to the
+4. **Run the focused tests. If any app logic has changed, then run the
+   full suite through the smoke runner.** Commits that change only
+   documentation or tests don't need the full suite, but run any tests
+   they change. Compare exact output where it matters: bytes sent to the
    server, decoded text, persisted values and errors. For a bug that
    depends on where a read splits, test every split position by calling
    the filter directly, and at least one split through the loopback
