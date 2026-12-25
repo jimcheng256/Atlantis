@@ -127,8 +127,19 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
             [_rdPath expandWithDataIn:[state data]];
             
         NSString *spawn = nil;
-        if (_rdSpawnPath && [_rdSpawnPath length])
-            spawn = _rdSpawnPath;
+        if ([_rdSpawnPath length]) {
+            spawn = [_rdSpawnPath expandWithDataIn:[state data]];
+            // Logs use the path within the world, but a variable such as
+            // %{event.spawn} gives the full path. Leave typed paths alone,
+            // since a spawn can have the same name as its world.
+            if (![spawn isEqualToString:_rdSpawnPath]) {
+                NSString *basePath = [[state world] basePath];
+                if ([spawn isEqualToString:basePath])
+                    spawn = @"";
+                else if ([spawn hasPrefix:[basePath stringByAppendingString:@":"]])
+                    spawn = [spawn substringFromIndex:[basePath length] + 1];
+            }
+        }
 
         RDLogType *newLog = [self allocNamedType:_rdLogType];
         if (newLog) {
@@ -160,7 +171,12 @@ extern NSInteger scrollbackSort(id obj1, id obj2, void *context);
                     [scrollbackData sortUsingFunction:scrollbackSort context:nil];
                 }
                 else {
-                    scrollbackData = [[[state spawn] scrollbackData] mutableCopy];                
+                    for (RDAtlantisSpawn *spawnWalk in [[state world] spawnEnumerator]) {
+                        if ([[spawnWalk internalPath] isEqualToString:spawn]) {
+                            scrollbackData = [[spawnWalk scrollbackData] mutableCopy];
+                            break;
+                        }
+                    }
                 }
                 
                 // Write out lines

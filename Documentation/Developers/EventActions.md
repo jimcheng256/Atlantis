@@ -228,10 +228,11 @@ These act on the event spawn's input field.
 
 **Log: Open Specific Logfile.** Opens a log of the chosen type at the
 *expanded* filename and appends to it. **For spawn** limits it to one
-spawn; that path isn't expanded, and unchecking it logs the whole world.
-**Log scrollback** first writes existing
+spawn, at the *expanded* path within the world, and unchecking it logs the
+whole world. A path built from variables can also be a full one, such as
+`%{event.spawn}`. **Log scrollback** first writes existing
 scrollback: from every spawn in the world, merged by time, or, with a
-spawn set, from the *event's* spawn rather than the configured one.
+spawn set, from that spawn.
 Without a filename, the action does nothing and
 [warns](#configuration-warnings).
 
@@ -317,8 +318,6 @@ Open those windows for the event's world. **Open Upload Panel** returns
 - **`%{event.line}` isn't updated by Replace Regexp Register With**, so
   later actions, and scripts they run, still get the line from before the
   replacement.
-- **Open Specific Logfile reads scrollback from the event's spawn**, not
-  the configured spawn ([#52](https://github.com/jimcheng256/Atlantis/issues/52)).
 - **Perl and Lua are offered for script actions**, but their engines are
   stubs, so those scripts do nothing ([#95](https://github.com/jimcheng256/Atlantis/issues/95)).
 

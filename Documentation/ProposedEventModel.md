@@ -51,7 +51,7 @@ editor doesn't show the difference.
 | Reach | Actions |
 | --- | --- |
 | The current spawn's copy of the line | Replace Regexp Register With, Highlight Last Matched, Mark line as a specific class, Gag Line from Screen, Gag Line from Logs, Do Not Trigger Activity Notice, Copy or Move to Spawn |
-| The event's spawn by default | Display Status Text, Delete all Scrollback, Open Specific Logfile (scrollback only, [#52](https://github.com/jimcheng256/Atlantis/issues/52)), Display Notification |
+| The event's spawn by default | Display Status Text, Delete all Scrollback, Display Notification |
 | A named spawn | Set Spawn Prefix, Focus on Specific Spawn, and the two above that accept a target |
 | The focused spawn | Close Current Spawn |
 | The world or all of Atlantis | Send Text, Disconnect, Set variable, and others |

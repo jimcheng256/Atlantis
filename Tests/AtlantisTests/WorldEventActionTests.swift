@@ -613,9 +613,79 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         try await barrier()
 
         let log = try String(contentsOf: file, encoding: .utf8)
-        XCTExpectFailure("#52: scrollback comes from the event's spawn, not the configured one")
         XCTAssertTrue(log.contains("logged spawn history"), log)
         XCTAssertFalse(log.contains("main spawn history"), log)
+    }
+
+    func testOpenLogExpandsItsSpawnPath() async throws {
+        let directory = try makeTemporaryDirectory()
+        let full = directory.appendingPathComponent("full.txt")
+        let main = directory.appendingPathComponent("main.txt")
+        let variable = "\(testID)spawn"
+        let preferences = try await makeWorldPreferences()
+        let session = try openEventEditor(for: preferences)
+        try addEvent(in: session)
+        try addTextMatch("start log", in: session)
+        try addSetTemporaryVariable(variable, to: "Logged", in: session)
+        for (file, path) in [(full, "%{world.name}:%{temp.\(variable)}"), (main, "%{event.spawn}")] {
+            let action = try addOpenLog(file: file, typeTitle: "Plain Text", in: session)
+            try setChecked(true, in: "rdSpawnEnabled", of: action)
+            try setText(path, in: "rdSpawnTextfield", of: action)
+            try setChecked(true, in: "rdLogScrollback", of: action)
+        }
+        try addBarrierEvent(in: session)
+        commit(session)
+        let world = try await openWorld(preferences)
+        let logged = try spawn("Logged", in: world)
+        logged.appendString(NSAttributedString(string: "logged spawn history\n"))
+
+        send("main spawn history")
+        try await barrier()
+        // Scrollback holds only text the output view has committed.
+        XCTAssertTrue(output(world).contains("main spawn history"), output(world))
+        send("start log")
+        send("main spawn later")
+        try await barrier()
+
+        let logs = try XCTUnwrap(world.logfiles() as? [RDLogType])
+        XCTAssertEqual(logs.map { $0.spawnPath() }, ["Logged", ""])
+        let fullText = try String(contentsOf: full, encoding: .utf8)
+        XCTAssertTrue(fullText.contains("logged spawn history"), fullText)
+        XCTAssertFalse(fullText.contains("main spawn"), fullText)
+        let mainText = try String(contentsOf: main, encoding: .utf8)
+        XCTAssertTrue(mainText.contains("main spawn history"), mainText)
+        XCTAssertTrue(mainText.contains("main spawn later"), mainText)
+        XCTAssertFalse(mainText.contains("logged spawn history"), mainText)
+    }
+
+    func testOpenLogKeepsATypedSpawnNamedLikeItsWorld() async throws {
+        // Only a path from a variable can start with the world's own (#52).
+        let file = try makeTemporaryDirectory().appendingPathComponent("same.txt")
+        let preferences = try await makeWorldPreferences()
+        let name = try XCTUnwrap(preferences.preference(forKey: "atlantis.world.name", withCharacter: nil) as? String)
+        let session = try openEventEditor(for: preferences)
+        try addEvent(in: session)
+        try addTextMatch("start log", in: session)
+        let action = try addOpenLog(file: file, typeTitle: "Plain Text", in: session)
+        try setChecked(true, in: "rdSpawnEnabled", of: action)
+        try setText(name, in: "rdSpawnTextfield", of: action)
+        try setChecked(true, in: "rdLogScrollback", of: action)
+        try addBarrierEvent(in: session)
+        commit(session)
+        let world = try await openWorld(preferences)
+        XCTAssertEqual(world.basePath(), name)
+        let same = try spawn(name, in: world)
+        same.appendString(NSAttributedString(string: "same name history\n"))
+
+        send("main spawn history")
+        try await barrier()
+        send("start log")
+        try await barrier()
+
+        XCTAssertEqual((world.logfiles() as? [RDLogType])?.map { $0.spawnPath() }, [name])
+        let log = try String(contentsOf: file, encoding: .utf8)
+        XCTAssertTrue(log.contains("same name history"), log)
+        XCTAssertFalse(log.contains("main spawn"), log)
     }
 
     func testUncheckingForSpawnLogsTheWholeWorld() async throws {
