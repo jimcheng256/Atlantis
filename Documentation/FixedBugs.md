@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## The RhostMUSH setting turns itself off
+
+World Formatting never loaded the saved RhostMUSH checkbox, so the next
+save turned it off ([#74](https://github.com/jimcheng256/Atlantis/issues/74)).
+It now loads the saved value and keeps it. Fixed in `b0fc592`.
+
 ## Editing a new highlight can crash Atlantis
 
 Saving any other setting for a world while a new highlight's pattern was
