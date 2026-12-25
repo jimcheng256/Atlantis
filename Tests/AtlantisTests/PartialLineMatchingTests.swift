@@ -41,8 +41,12 @@ final class PartialLineMatchingTests: XCTestCase {
         let action: RecordingAction
 
         func receive(_ text: String) {
+            receive(Data(text.utf8))
+        }
+
+        func receive(_ data: Data) {
             // handleData: is the private receive path used by the network stream.
-            _ = world.perform(NSSelectorFromString("handleData:"), with: Data(text.utf8) as NSData)
+            _ = world.perform(NSSelectorFromString("handleData:"), with: data as NSData)
         }
 
         var mainOutput: String {
@@ -188,5 +192,106 @@ final class PartialLineMatchingTests: XCTestCase {
             XCTAssertEqual(fixture.world.mainSpawn().controller.inputView.string, "")
             XCTAssertTrue(fixture.mainOutput.contains("FugueEdit > name target\n"))
         }
+    }
+
+    // MARK: - Characters split between reads (#83)
+
+    private static func encoding(_ cf: CFStringEncodings) -> UInt {
+        CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(cf.rawValue))
+    }
+
+    /// Text whose characters take different numbers of bytes, some with
+    /// trailing bytes that look like ASCII.
+    private static let samples: [(name: String, encoding: UInt, text: String)] = [
+        ("UTF-8", String.Encoding.utf8.rawValue, "a\u{e9} \u{6f22}\u{1f98a} end"),
+        ("Shift JIS", String.Encoding.shiftJIS.rawValue, "a \u{30bd}\u{8868}\u{ff76}\u{6f22}\u{5b57} end"),
+        ("Big5", encoding(.big5), "a \u{529f}\u{80fd}\u{4f60}\u{597d} end"),
+        ("EUC-KR", encoding(.EUC_KR), "a \u{c548}\u{b155} end"),
+        ("GB 18030", encoding(.GB_18030_2000), "a \u{4f60}\u{e9}\u{20000}\u{597d} end"),
+        ("GBK", encoding(.GBK_95), "a \u{4f60}\u{597d} end"),
+        ("EUC-JP", String.Encoding.japaneseEUC.rawValue, "a \u{6f22}\u{ff76}\u{5b57} end"),
+        ("ISO-2022-JP", String.Encoding.iso2022JP.rawValue, "a \u{6f22}\u{5b57} b \u{8868} end"),
+        ("ISO Latin-1", String.Encoding.isoLatin1.rawValue, "caf\u{e9} \u{fe} end"),
+    ]
+
+    func testCharactersSplitBetweenReadsDecodeAtEverySplit() throws {
+        for codebase in [AtlantisServerMud, AtlantisServerTinyMU] {
+            for sample in Self.samples {
+                let bytes = try XCTUnwrap((sample.text + "\n").data(using: String.Encoding(rawValue: sample.encoding)),
+                                          sample.name)
+                try withWorld(codebase: codebase) { fixture in
+                    fixture.world.setStringEncoding(sample.encoding)
+                    for split in 1..<bytes.count {
+                        fixture.receive(bytes.prefix(split))
+                        fixture.receive(bytes.suffix(from: split))
+                    }
+                    for byte in bytes { fixture.receive(Data([byte])) }
+                    let shown = fixture.mainOutput
+                    XCTAssertEqual(shown.components(separatedBy: sample.text + "\n").count - 1, bytes.count,
+                                   "\(sample.name) in \(codebase): \(shown)")
+                }
+            }
+        }
+    }
+
+    func testDefaultEncodingHoldsSplitCharacters() throws {
+        // A world without a saved encoding reads UTF-8 and sends ASCII.
+        try withWorld(codebase: AtlantisServerTinyMU) { fixture in
+            fixture.world.setValue(String.Encoding.utf8.rawValue, forKey: "rdInputEncoding")
+            fixture.world.setValue(String.Encoding.ascii.rawValue, forKey: "rdOutputEncoding")
+            let bytes = Data("caf\u{e9} \u{1f98a}\n".utf8)
+            for split in 1..<bytes.count {
+                fixture.receive(bytes.prefix(split))
+                fixture.receive(bytes.suffix(from: split))
+            }
+            XCTAssertEqual(fixture.mainOutput.components(separatedBy: "caf\u{e9} \u{1f98a}\n").count - 1, bytes.count - 1,
+                           fixture.mainOutput)
+        }
+    }
+
+    func testMultibyteFilterHoldsOnlyIncompleteCharacters() throws {
+        let preferences = RDAtlantisWorldPreferences()
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil,
+                                                          withBasePath: "Multibyte \(UUID())"))
+        defer { world.closeAndRemove() }
+        let filter = try XCTUnwrap(RDMultibyteFilter(world: world))
+        func pass(_ bytes: [UInt8]) -> [UInt8] {
+            let data = NSMutableData(data: Data(bytes))
+            filter.filterInput(data)
+            return Array(data as Data)
+        }
+
+        world.setStringEncoding(String.Encoding.utf8.rawValue)
+        XCTAssertEqual(pass([]), [])
+        XCTAssertEqual(pass([0xC3, 0xA9]), [0xC3, 0xA9], "a complete character isn't delayed")
+        XCTAssertEqual(pass([0x61, 0xF0, 0x9F]), [0x61])
+        XCTAssertEqual(pass([]), [])
+        XCTAssertEqual(pass([0xA6, 0x8A]), [0xF0, 0x9F, 0xA6, 0x8A])
+        XCTAssertEqual(pass([0x61, 0xFF]), [0x61, 0xFF], "invalid bytes aren't held")
+        XCTAssertEqual(pass([0xE9, 0x20]), [0xE9, 0x20])
+
+        // A lone lead byte doesn't swallow the newline after it.
+        world.setStringEncoding(Self.encoding(.big5))
+        XCTAssertEqual(pass([0xA4]), [])
+        XCTAssertEqual(pass([0x0A]), [0xA4, 0x0A])
+
+        // Surrogate pairs and single code units in both byte orders.
+        world.setStringEncoding(String.Encoding.utf16BigEndian.rawValue)
+        XCTAssertEqual(pass([0x00, 0x61, 0xD8, 0x3E, 0xDD]), [0x00, 0x61])
+        XCTAssertEqual(pass([0x8A]), [0xD8, 0x3E, 0xDD, 0x8A])
+        world.setStringEncoding(String.Encoding.utf16LittleEndian.rawValue)
+        XCTAssertEqual(pass([0x61, 0x00, 0x3E, 0xD8]), [0x61, 0x00])
+        XCTAssertEqual(pass([0x8A, 0xDD]), [0x3E, 0xD8, 0x8A, 0xDD])
+
+        // Held bytes are dropped with the connection, and follow a change of encoding.
+        for name in ["RDAtlantisConnectionDidDisconnectNotification", "RDAtlantisConnectionDidConnectNotification"] {
+            world.setStringEncoding(Self.encoding(.big5))
+            XCTAssertEqual(pass([0xA4]), [])
+            NotificationCenter.default.post(name: Notification.Name(name), object: world)
+            XCTAssertEqual(pass([0x61]), [0x61], name)
+        }
+        XCTAssertEqual(pass([0xA4]), [])
+        world.setStringEncoding(String.Encoding.isoLatin1.rawValue)
+        XCTAssertEqual(pass([0x61]), [0xA4, 0x61])
     }
 }

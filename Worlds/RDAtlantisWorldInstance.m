@@ -1793,6 +1793,11 @@ static NSString *RDGrabbedText(NSString *line, RDStringPattern *pattern)
     return _rdOutputEncoding;
 }
 
+- (NSStringEncoding) inputStringEncoding
+{
+    return _rdInputEncoding;
+}
+
 #pragma mark Network Interface
 
 - (void) connect

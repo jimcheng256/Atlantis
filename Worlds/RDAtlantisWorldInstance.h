@@ -173,6 +173,8 @@ RDProxyResponseStatus RDParseProxyResponse(NSData *response, NSUInteger *headerL
 - (void) setStringEncoding:(NSStringEncoding) encoding;
 - (void) applyNegotiatedStringEncoding:(NSStringEncoding)encoding;
 - (NSStringEncoding) stringEncoding;
+/// The encoding received text is decoded with, even when text is sent in another.
+- (NSStringEncoding) inputStringEncoding;
 
 - (void) netsync;
 
