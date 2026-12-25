@@ -103,17 +103,42 @@
     return _rdInternalConfigurationView;
 }
 
+- (void) showUnplayableSound:(NSString *)name
+{
+    NSWindow *window = [_rdInternalConfigurationView window];
+    if (!window)
+        return;
+        
+    // TODO: Localize
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setAlertStyle:NSAlertStyleWarning];
+    [alert setMessageText:[NSString stringWithFormat:@"Atlantis can't play \u201C%@\u201D.", name]];
+    [alert setInformativeText:_rdSoundFilename
+        ? @"The file may be damaged or in a format macOS can't read. The action still uses its current sound."
+        : @"The file may be damaged or in a format macOS can't read. Choose another file."];
+    [alert beginSheetModalForWindow:window completionHandler:nil];
+}
+
 - (void)completeSoundPanel:(NSOpenPanel *)panel response:(NSModalResponse)returnCode
 {
     if (returnCode == NSModalResponseOK) {
-        [RDAtlantisDefaults() setObject:[[panel directoryURL] path] forKey:@"action.sound.lastDirectory"];
-        
-        [_rdSoundFilename release];
-        _rdSoundFilename = [[[panel URL] path] retain];
-        [_rdSound release];
-        NSURL *fileURL = [NSURL fileURLWithPath:_rdSoundFilename];
-        _rdSound = [[AVAudioPlayer alloc] initWithContentsOfURL:fileURL error:nil];
-        [_rdSoundFilenameField setStringValue:_rdSoundFilename];
+        // #58: keep the working sound unless the new file can be played.
+        NSURL *fileURL = [panel URL];
+        NSError *error = nil;
+        AVAudioPlayer *sound = [[AVAudioPlayer alloc] initWithContentsOfURL:fileURL error:&error];
+        if (sound) {
+            [RDAtlantisDefaults() setObject:[[panel directoryURL] path] forKey:@"action.sound.lastDirectory"];
+            [_rdSoundFilename release];
+            _rdSoundFilename = [[fileURL path] retain];
+            [_rdSound release];
+            _rdSound = sound;
+            [_rdSoundFilenameField setStringValue:_rdSoundFilename];
+        }
+        else {
+            NSLog(@"Could not play sound %@: %@", [fileURL path], error);
+            [panel orderOut:nil];
+            [self showUnplayableSound:[fileURL lastPathComponent]];
+        }
     }    
     
     [[NSNotificationCenter defaultCenter] removeObserver:self name:NSWindowWillCloseNotification object:nil];

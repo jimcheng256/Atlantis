@@ -604,6 +604,77 @@ final class EventRemovalTests: XCTestCase {
     }
 
     @MainActor
+    func testUnplayableSoundKeepsTheWorkingSelection() throws {
+        // #58
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let broken = directory.appendingPathComponent("broken.wav")
+        try Data("not a sound".utf8).write(to: broken)
+        // One second of silence: 8-bit mono at 8 kHz.
+        func little<T: FixedWidthInteger>(_ value: T) -> Data { withUnsafeBytes(of: value.littleEndian) { Data($0) } }
+        var wave = Data("RIFF".utf8) + little(UInt32(36 + 8000)) + Data("WAVEfmt ".utf8) + little(UInt32(16))
+        wave += little(UInt16(1)) + little(UInt16(1)) + little(UInt32(8000)) + little(UInt32(8000))
+        wave += little(UInt16(1)) + little(UInt16(8)) + Data("data".utf8) + little(UInt32(8000))
+        wave += Data(repeating: 128, count: 8000)
+        let working = directory.appendingPathComponent("working.wav")
+        let other = directory.appendingPathComponent("other.wav")
+        try wave.write(to: working)
+        try wave.write(to: other)
+
+        let directoryKey = "action.sound.lastDirectory"
+        let defaults = try XCTUnwrap(RDAtlantisDefaults())
+        let savedDirectory = defaults.object(forKey: directoryKey)
+        defer { defaults.set(savedDirectory, forKey: directoryKey) }
+
+        try withSoundActionEditor { _, _, chain, event, window in
+            let action = try XCTUnwrap(event.eventActions()?.first as? NSObject)
+            let view = try XCTUnwrap(chain.item(atPosition: 0)?.mainContentView())
+            let field = try XCTUnwrap(action.value(forKey: "rdSoundFilenameField") as? NSTextField)
+            XCTAssertTrue(field.isDescendant(of: view))
+
+            typealias Complete = @convention(c) (AnyObject, Selector, AnyObject, Int) -> Void
+            let selector = NSSelectorFromString("completeSoundPanel:response:")
+            let method = try XCTUnwrap(class_getInstanceMethod(type(of: action), selector))
+            let complete = unsafeBitCast(method_getImplementation(method), to: Complete.self)
+            func choose(_ url: URL) {
+                complete(action, selector, SoundPanelStub(url), NSApplication.ModalResponse.OK.rawValue)
+            }
+            func assertSelected(_ url: URL?, line: UInt = #line) {
+                XCTAssertEqual(action.value(forKey: "rdSoundFilename") as? String, url?.path, line: line)
+                XCTAssertEqual(action.value(forKey: "rdSound") != nil, url != nil, line: line)
+                XCTAssertEqual(defaults.string(forKey: directoryKey), url?.deletingLastPathComponent().path, line: line)
+            }
+            @MainActor func dismissAlert(line: UInt = #line) throws {
+                let sheet = try XCTUnwrap(window.attachedSheet, "no error was shown", line: line)
+                window.endSheet(sheet)
+                waitForSoundTeardown { window.attachedSheet == nil }
+            }
+
+            defaults.removeObject(forKey: directoryKey)
+            choose(broken)
+            assertSelected(nil)
+            try dismissAlert()
+
+            choose(working)
+            assertSelected(working)
+            XCTAssertEqual(field.stringValue, working.path)
+            XCTAssertNil(window.attachedSheet)
+
+            for unusable in [broken, directory.appendingPathComponent("missing.wav")] {
+                choose(unusable)
+                assertSelected(working)
+                XCTAssertEqual(field.stringValue, working.path)
+                try dismissAlert()
+            }
+
+            choose(other)
+            assertSelected(other)
+            XCTAssertNil(window.attachedSheet)
+        }
+    }
+
+    @MainActor
     private func waitForSoundTeardown(_ finished: () -> Bool) {
         let deadline = Date().addingTimeInterval(2)
         while !finished() && Date() < deadline {
@@ -793,4 +864,15 @@ extension EventRemovalTests {
         }
         XCTAssertNil(releasedOpener)
     }
+}
+
+/// Stands in for the open panel a sound was chosen in.
+private final class SoundPanelStub: NSObject {
+    private let selection: URL
+
+    init(_ selection: URL) { self.selection = selection }
+
+    @objc(URL) func selectedURL() -> URL { selection }
+    @objc func directoryURL() -> URL { selection.deletingLastPathComponent() }
+    @objc func orderOut(_ sender: Any?) {}
 }

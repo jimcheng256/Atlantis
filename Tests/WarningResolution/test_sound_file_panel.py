@@ -1,4 +1,4 @@
-"""Verify the Play Sound panel retains its selection and decoding behavior."""
+"""Verify the Play Sound panel replaces a sound only with one it can play."""
 
 from pathlib import Path
 import re
@@ -58,6 +58,7 @@ static NSMutableDictionary *RDAtlantisDefaults(void) { return settings; }
     complete = [handler copy];
 }
 - (void)cancel:(id)sender { complete(NSModalResponseCancel); }
+- (void)orderOut:(id)sender {}
 - (void)dealloc {
     [_directoryURL release];
     [_allowedContentTypes release];
@@ -81,10 +82,15 @@ static NSMutableDictionary *RDAtlantisDefaults(void) { return settings; }
     PanelHost *_rdInternalConfigurationView;
     NSOpenPanel *_rdOpenPanel;
     BOOL _rdPanelIsOpen;
+    NSUInteger warnings;
 }
 - (void)browseForFile:(id)sender;
 @end
 @implementation Probe
+- (void)showUnplayableSound:(NSString *)name {
+    NSCAssert([name isEqual:[selected lastPathComponent]], @"Warn about the chosen file");
+    warnings++;
+}
 METHODS
 @end
 
@@ -111,8 +117,9 @@ int main(int argc, char **argv) {
             [complete release];
             complete = nil;
             BOOL savedDirectory = [[settings objectForKey:@"action.sound.lastDirectory"] isEqual:[selected stringByDeletingLastPathComponent]];
-            printf("%d %d %d %d\n", [probe->_rdSoundFilename isEqual:@(argv[2])],
-                probe->_rdSound != nil, savedDirectory, probe->_rdPanelIsOpen);
+            printf("%d %d %d %d %lu\n", [probe->_rdSoundFilename isEqual:@(argv[2])],
+                probe->_rdSound != nil, savedDirectory, probe->_rdPanelIsOpen,
+                (unsigned long)probe->warnings);
         }
         [probe->_rdSoundFilename release];
         [probe->_rdSound release];
@@ -135,7 +142,8 @@ class SoundFilePanelTests(unittest.TestCase):
             with wave.open(str(valid), "wb") as audio:
                 audio.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
                 audio.writeframes(b"\0\0" * 800)
-            invalid = directory / "broken.wav"
+            invalid = directory / "other" / "broken.wav"
+            invalid.parent.mkdir()
             invalid.write_bytes(b"Not a WAV file")
             source = directory / "probe.m"
             source.write_text(PROBE.replace("METHODS", "\n".join(methods)))
@@ -147,4 +155,4 @@ class SoundFilePanelTests(unittest.TestCase):
                 check=True,
             )
             output = subprocess.check_output([binary, valid, invalid], text=True)
-        self.assertEqual(output.splitlines(), ["0 1 0 0", "0 1 1 0", "1 0 1 0"])
+        self.assertEqual(output.splitlines(), ["0 1 0 0 0", "0 1 1 0 0", "0 1 0 0 1"])
