@@ -70,8 +70,10 @@ regression tests, the warning check, and the steps before each commit.
   `Tests/Smoke/check.py`. Atlantis refuses to host tests started from
   Xcode, Xcode MCP or a plain `xcodebuild test`, because they would use
   the regular worlds and preferences.
-- Run the smallest relevant checks first, then the full hosted suite
-  through the smoke runner before committing a fix or batch. Use
+- Run the smallest relevant checks first. If any app logic has changed,
+  run the full hosted suite through the smoke runner before committing a
+  fix or batch. Commits that change only documentation or tests don't need
+  the full suite, but run any tests they change. Use
   `Tests/Smoke/check.py` to get a short summary with line numbers into
   the logs, and read the logs only at those lines. The procedures are in
   [.claude/skills/smoke-check](.claude/skills/smoke-check/SKILL.md) and
