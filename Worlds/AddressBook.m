@@ -374,7 +374,13 @@ AddressBook *s_addyBook = nil;
 
 - (void) reloadKeepingSelection
 {
-    AddressBookRecord *current = [self currentSelection];
+    [self reloadSelecting:[self currentSelection]];
+}
+
+// Read the current record before sorting the records: the outline finds it by
+// row, and may not remember which record that row held.
+- (void) reloadSelecting:(AddressBookRecord *)current
+{
     [self saveExpands];
     [_rdWorldList reloadData];
     if (current) {
@@ -382,6 +388,12 @@ AddressBook *s_addyBook = nil;
         if (row != -1)
             [_rdWorldList selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
     }
+    // #90: the outline can select a row by itself when it reloads, without
+    // telling its delegate. A record being removed has no editor any more.
+    NSString *selected = [[self currentSelection] uuid];
+    if (selected && [_rdConfigContent indexOfTabViewItemWithIdentifier:selected] != NSNotFound
+        && ![[[_rdConfigContent selectedTabViewItem] identifier] isEqual:selected])
+        [self updateConfigurationSelection];
 }
 
 - (void) connectionStatesChanged:(NSNotification *) notification
@@ -396,8 +408,9 @@ AddressBook *s_addyBook = nil;
 
 - (void) worldChanged:(NSNotification *) notification
 {
+    AddressBookRecord *current = [self currentSelection];
     [_rdWorldRecords sortUsingSelector:@selector(compare:)];
-    [self reloadKeepingSelection];
+    [self reloadSelecting:current];
 }
 
 - (void) characterChanged:(NSNotification *) notification
@@ -405,6 +418,7 @@ AddressBook *s_addyBook = nil;
     NSString *oldCharacter = [[notification userInfo] objectForKey:@"RDAtlantisCharacterOld"];
     NSString *newCharacter = [[notification userInfo] objectForKey:@"RDAtlantisCharacterNew"];
 
+    AddressBookRecord *current = [self currentSelection];
     AddressBookRecord *record = [self recordForWorld:[notification object]];
     if (record) {
         AddressBookRecord *realChar = [record characterWithName:oldCharacter];
@@ -412,7 +426,7 @@ AddressBook *s_addyBook = nil;
             [realChar setCharacter:newCharacter];
         [record sortSub];
     }
-    [self reloadKeepingSelection];
+    [self reloadSelecting:current];
 }
 
 - (void) refreshWorldCollection
@@ -451,8 +465,9 @@ AddressBook *s_addyBook = nil;
             [record release];
         }
     }
+    AddressBookRecord *current = [self currentSelection];
     [_rdWorldRecords sortUsingSelector:@selector(compare:)];
-    [_rdWorldList reloadData];
+    [self reloadSelecting:current];
 }
 
 - (void) setWorldCollection:(WorldCollection *)collection
@@ -508,6 +523,7 @@ AddressBook *s_addyBook = nil;
     [_rdWorldRecords sortUsingSelector:@selector(compare:)];
     [_rdWorldList reloadData];
     [self loadExpands];
+    [self updateConfigurationSelection];
 }
 
 - (void) display

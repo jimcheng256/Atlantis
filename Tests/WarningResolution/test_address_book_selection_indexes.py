@@ -13,13 +13,13 @@ NOT_FOUND = 2**63 - 1
 
 def probe_source():
     methods = re.findall(
-        r"^- \([^)]+\)\s*(?:reloadKeepingSelection|currentSelection|"
+        r"^- \([^)]+\)\s*(?:reloadKeepingSelection|reloadSelecting:[^\n]*|currentSelection|"
         r"outlineView:[^\n]*shouldSelectItem:[^\n]*|outlineViewSelectionDidChange:[^\n]*|"
         r"updateConfigurationSelection)\n\{.*?^\}",
         SOURCE.read_text(), re.M | re.S,
     )
-    if len(methods) != 5:
-        raise ValueError(f"Expected five Address Book selection methods in {SOURCE}")
+    if len(methods) != 6:
+        raise ValueError(f"Expected six Address Book selection methods in {SOURCE}")
     return r'''
 #import <AppKit/AppKit.h>
 
@@ -76,8 +76,12 @@ def probe_source():
 @property (retain) NSTabViewItem *selectedTabViewItem;
 @property (retain) NSTabViewItem *destination;
 @property NSUInteger switches;
+@property BOOL hasEditor;
 @end
 @implementation ContainerFixture
+- (NSInteger)indexOfTabViewItemWithIdentifier:(NSString *)identifier {
+    return self.hasEditor && [identifier isEqualToString:@"fixture"] ? 0 : NSNotFound;
+}
 - (void)selectTabViewItemWithIdentifier:(NSString *)identifier {
     if ([identifier isEqualToString:@"fixture"]) {
         self.switches++;
@@ -95,6 +99,7 @@ def probe_source():
     NSButton *_rdConnectButton, *_rdShortcutButton;
 }
 - (AddressBookRecord *)currentSelection;
+- (void)updateConfigurationSelection;
 - (void)outlineViewSelectionDidChange:(NSNotification *)notification;
 @end
 @implementation AddressBookProbe
@@ -119,7 +124,7 @@ int main(int argc, char **argv) {
         ContainerFixture *config = [[[ContainerFixture alloc] init] autorelease];
         config.selectedTabViewItem = [[[NSTabViewItem alloc] initWithIdentifier:@"source"] autorelease];
         config.selectedTabViewItem.view = source;
-        config.destination = [[[NSTabViewItem alloc] initWithIdentifier:@"destination"] autorelease];
+        config.destination = [[[NSTabViewItem alloc] initWithIdentifier:@"fixture"] autorelease];
         config.destination.view = destination;
 
         AddressBookProbe *probe = [[[AddressBookProbe alloc] init] autorelease];
@@ -140,6 +145,14 @@ int main(int argc, char **argv) {
         [probe outlineViewSelectionDidChange:nil];
         printf("%ld %lu %ld\n", (long)outline.lookedUpRow, (unsigned long)config.switches,
                (long)destination.requestedIndex);
+
+        // #90: a reload shows the selected record's editor, once.
+        config.hasEditor = YES;
+        config.selectedTabViewItem = [[[NSTabViewItem alloc] initWithIdentifier:@"source"] autorelease];
+        config.switches = 0;
+        [probe reloadKeepingSelection];
+        [probe reloadKeepingSelection];
+        printf("%lu\n", (unsigned long)config.switches);
     }
 }
 '''
@@ -170,17 +183,17 @@ class AddressBookSelectionIndexTests(unittest.TestCase):
                 resolved, tab = row + 2, row + 3
                 self.assertEqual(
                     self.run_probe(row, resolved, tab, tab + 1),
-                    [f"1 {row}", f"{row} {resolved} 1", f"1 {row} 1", f"{row} 1 {tab}"],
+                    [f"1 {row}", f"{row} {resolved} 1", f"1 {row} 1", f"{row} 1 {tab}", "1"],
                 )
 
     def test_missing_selection_and_unresolved_row(self):
-        self.assertEqual(self.run_probe(-1, -1, 1, 2), ["0 -2", "-2 -2 1", "1 -2 0", "-2 0 -2"])
+        self.assertEqual(self.run_probe(-1, -1, 1, 2), ["0 -2", "-2 -2 1", "1 -2 0", "-2 0 -2", "0"])
         self.assertEqual(self.run_probe(1, -1, 1, 2)[1], "1 -2 1")
 
     def test_does_not_restore_tab_outside_destination(self):
         for tab, has_tab in ((1, False), (-1, True), (NOT_FOUND, True), (2, True), (2**32 + 1, True)):
             with self.subTest(tab=tab, has_tab=has_tab):
-                self.assertEqual(self.run_probe(1, 1, tab, 2, has_tab=has_tab)[-1], "1 1 -2")
+                self.assertEqual(self.run_probe(1, 1, tab, 2, has_tab=has_tab)[3], "1 1 -2")
 
 
 if __name__ == "__main__":

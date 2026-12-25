@@ -694,6 +694,146 @@ final class AddressBookTests: XCTestCase {
     }
 
     @MainActor
+    func testEditorShowsTheSelectedWorldWhenTheListLoadsAndReloads() throws {
+        // #90: the outline selects a row by itself when it reloads.
+        try withAddressBook { book, _, outline, world in
+            let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
+            @MainActor func assertEditorMatchesSelection(
+                _ expected: RDAtlantisWorldPreferences, _ message: String
+            ) throws {
+                let outline = try XCTUnwrap(book.value(forKey: "rdWorldList") as? NSOutlineView)
+                let tabs = try XCTUnwrap(book.value(forKey: "rdConfigContent") as? NSTabView)
+                let item = try XCTUnwrap(outline.item(atRow: outline.selectedRow) as? NSObject, message)
+                let selected = item.perform(NSSelectorFromString("uuid"))?.takeUnretainedValue() as? String
+                XCTAssertEqual(selected, expected.uuid(), message)
+                XCTAssertEqual(tabs.selectedTabViewItem?.identifier as? String, selected, message)
+            }
+
+            // Sorts before the fixture, but was added after it.
+            let first = RDAtlantisWorldPreferences()
+            first.setPreference("A first world", forKey: "atlantis.world.name", withCharacter: nil)
+            collection.addWorld(first)
+            book.setWorldCollection(collection)
+            try assertEditorMatchesSelection(first, "after loading")
+            book.display()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+            try assertEditorMatchesSelection(first, "after opening")
+
+            outline.selectRowIndexes(IndexSet(integer: outline.numberOfRows - 1), byExtendingSelection: false)
+            let imported = RDAtlantisWorldPreferences()
+            imported.setPreference("A brand new import", forKey: "atlantis.world.name", withCharacter: nil)
+            collection.addWorld(imported)
+            book.refreshWorldCollection()
+            try assertEditorMatchesSelection(world, "after an import")
+
+            book.setWorldCollection(collection)
+            try assertEditorMatchesSelection(imported, "after replacing the collection")
+
+        }
+    }
+
+    @MainActor
+    func testRenamingTheSelectionKeepsItSelectedAsItMoves() throws {
+        // #90: a rename sorts the list before it reloads.
+        try withAddressBook { book, _, outline, world in
+            let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
+            for name in ["Adam", "Bob"] { world.addCharacter(name) }
+            let other = RDAtlantisWorldPreferences()
+            other.setPreference("Quiet world", forKey: "atlantis.world.name", withCharacter: nil)
+            collection.addWorld(other)
+            book.setWorldCollection(collection)
+            book.display()
+            let tabs = try XCTUnwrap(book.value(forKey: "rdConfigContent") as? NSTabView)
+            @MainActor func uuid(atRow row: Int) -> String? {
+                (outline.item(atRow: row) as? NSObject)?.perform(NSSelectorFromString("uuid"))?.takeUnretainedValue() as? String
+            }
+            @MainActor func select(_ identifier: String?) throws {
+                let row = try XCTUnwrap((0..<outline.numberOfRows).first { uuid(atRow: $0) == identifier })
+                outline.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+            }
+            @MainActor func assertSelected(_ identifier: String?, _ message: String) {
+                XCTAssertEqual(uuid(atRow: outline.selectedRow), identifier, "list, \(message)")
+                XCTAssertEqual(tabs.selectedTabViewItem?.identifier as? String, identifier, "editor, \(message)")
+            }
+
+            try select(world.uuid())
+            for name in ["Zed", "An early world"] {
+                world.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+                assertSelected(world.uuid(), "world renamed to \(name)")
+            }
+
+            outline.expandItem(outline.item(atRow: 0))
+            try select(world.uuid(forCharacter: "Adam"))
+            for (old, new) in [("Adam", "Zoe"), ("Zoe", "Aaron")] {
+                world.renameCharacter(old, to: new)
+                assertSelected(world.uuid(forCharacter: new), "character renamed to \(new)")
+            }
+        }
+    }
+
+    @MainActor
+    func testRenamingTheSelectionBeforeItsRowsAreReadKeepsItSelected() throws {
+        // The outline may not have looked up its rows when the rename sorts them.
+        for shown in [false, true] {
+            for (first, renamed) in [(0, "Zed"), (1, "Early")] {
+                try withAddressBook { book, _, outline, world in
+                    let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
+                    let other = RDAtlantisWorldPreferences()
+                    other.setPreference("Quiet world", forKey: "atlantis.world.name", withCharacter: nil)
+                    collection.addWorld(other)
+                    if shown { book.display() }
+                    outline.reloadData()
+                    book.setWorldCollection(collection)
+                    let selected = first == 0 ? world : other
+                    outline.selectRowIndexes(IndexSet(integer: first), byExtendingSelection: false)
+
+                    selected.setPreference(renamed, forKey: "atlantis.world.name", withCharacter: nil)
+                    let label = "\(renamed), shown \(shown)"
+                    XCTAssertEqual(outline.selectedRow, 1 - first, label)
+                    let record = outline.item(atRow: outline.selectedRow) as? NSObject
+                    XCTAssertEqual(record?.perform(NSSelectorFromString("uuid"))?.takeUnretainedValue() as? String, selected.uuid(), label)
+                    let tabs = try XCTUnwrap(book.value(forKey: "rdConfigContent") as? NSTabView)
+                    XCTAssertEqual(tabs.selectedTabViewItem?.identifier as? String, selected.uuid(), label)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func testEditorShowsTheSelectedWorldAtFirstLaunch() throws {
+        // #90: the list sorts the default worlds, and the editor showed the
+        // first one added.
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let collection = try XCTUnwrap(WorldCollection(worldDirectory: directory.path))
+        collection.loadAllWorlds()
+        let worlds = try XCTUnwrap(collection.worlds() as? [RDAtlantisWorldPreferences])
+        func name(_ world: RDAtlantisWorldPreferences?) -> String? {
+            world?.preference(forKey: "atlantis.world.name", withCharacter: nil) as? String
+        }
+        XCTAssertEqual(worlds.map(name), ["Gateway", "Arx"], "the default worlds aren't in the list's order")
+        let book = AddressBook()
+        defer {
+            book.window?.orderOut(nil)
+            for world in worlds {
+                RDAtlantisDefaults().removeObject(forKey: "addressbook.expands:\(world.uuid() ?? "")")
+            }
+        }
+        book.setWorldCollection(collection)
+        let outline = try XCTUnwrap(book.value(forKey: "rdWorldList") as? NSOutlineView)
+        let tabs = try XCTUnwrap(book.value(forKey: "rdConfigContent") as? NSTabView)
+        for step in ["loaded", "opened"] {
+            XCTAssertEqual(outline.selectedRow, 0, step)
+            XCTAssertEqual(tabs.selectedTabViewItem?.identifier as? String, worlds[1].uuid(), step)
+            let remove = try XCTUnwrap(book.value(forKey: "rdRemoveWorldButton") as? NSButton)
+            XCTAssertTrue(remove.isEnabled, step)
+            book.display()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        }
+    }
+
+    @MainActor
     private func withAddressBook(
         _ exercise: (AddressBook, NSView, NSOutlineView, RDAtlantisWorldPreferences) throws -> Void
     ) throws {
