@@ -227,6 +227,55 @@ final class EventRemovalTests: XCTestCase {
     }
 
     @MainActor
+    func testNegatedConditionShowsChildTypesWithoutSettings() throws {
+        // #110: types without settings threw partway through the change.
+        let preferences = RDAtlantisWorldPreferences()
+        let collection = EventCollection()
+        let event = WorldEvent()
+        collection.addEvent(event)
+        preferences.setPreference(collection, forKey: "atlantis.events", withCharacter: nil)
+        let tab = try XCTUnwrap(WorldEventEditor(world: preferences, forCharacter: nil))
+        defer { withExtendedLifetime(tab) {} }
+        let view = try XCTUnwrap(tab.configTabView())
+        let table = try XCTUnwrap(testPreferenceTable(in: view))
+        let editor = try XCTUnwrap(table.dataSource as? EventEditor)
+        let window = testHostWindow(for: view)
+        defer { window.close() }
+        table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+        let add = try XCTUnwrap(editor.value(forKey: "rdAddConditionButton") as? NSSegmentedControl)
+        let menuItem = try XCTUnwrap(add.menu(forSegment: 0)?.item(withTitle: "Logic: Negated Condition"))
+        XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(menuItem.action), to: menuItem.target, from: menuItem))
+        let negated = try XCTUnwrap(event.eventConditions()?.first as? BaseCondition)
+        let picker = try XCTUnwrap(negated.value(forKey: "rdConditionPicker") as? NSPopUpButton)
+        let chain = try XCTUnwrap(negated.value(forKey: "rdDisplayView") as? RDChainedListView)
+
+        // Alternate with a type that has settings, so each change resizes the view.
+        let tall = "Variable: Matches Pattern"
+        for title in ["World: World is a MUSH", "Spawn: Is Specific Spawn", "Atlantis: Not Active Application"] {
+            for choice in [title, tall] {
+                picker.selectItem(withTitle: choice)
+                XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(picker.action), to: picker.target, from: picker), choice)
+                let child = try XCTUnwrap(negated.value(forKey: "rdChildCondition") as? BaseCondition)
+                XCTAssertEqual(child.conditionName(), choice)
+                XCTAssertEqual(picker.titleOfSelectedItem, choice)
+                let item = try XCTUnwrap(chain.item(atPosition: 0), choice)
+                XCTAssertNil(chain.item(atPosition: 1), choice)
+                XCTAssertEqual(item.title(), choice)
+                XCTAssertTrue(item.superview === chain, choice)
+                XCTAssertFalse(item.showsAlternate(), choice)
+                let settings = child.conditionConfigurationView()
+                XCTAssertEqual(settings?.isHidden ?? false, false, choice)
+                XCTAssertEqual(settings?.isDescendant(of: item) ?? true, true, choice)
+                XCTAssertEqual(chain.frame.height, item.frame.maxY + 4, accuracy: 1, choice)
+                XCTAssertGreaterThanOrEqual(item.frame.height, settings?.frame.height ?? 0, choice)
+                let outer = try XCTUnwrap(sequence(first: chain.superview, next: { $0?.superview })
+                    .first { $0 is RDChainedListItem } as? RDChainedListItem)
+                XCTAssertTrue(outer.bounds.contains(chain.convert(chain.bounds, to: outer)), choice)
+            }
+        }
+    }
+
+    @MainActor
     func testNewComplexConditionStoresTheChildItDisplays() throws {
         let collection = ToolbarCollection()
         let pane = ToolbarEventPreferences(collection: collection, save: {})

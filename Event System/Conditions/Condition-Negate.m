@@ -94,9 +94,12 @@
     [item setTitle:[_rdChildCondition conditionName]];
     [item setMainContentView:[_rdChildCondition conditionConfigurationView]];
     [item setAlternateContentView:[_rdChildCondition conditionConfigurationView]];
-    [_rdDisplayView addItem:item];
+    // #110: Lemuria animates these changes. Make them before adding the item,
+    // or the item that contains this view starts a second animation, which throws.
     [item setShowsAlternate:YES];
     [item setShowsAlternate:NO];
+    [item resynch];
+    [_rdDisplayView addItem:item];
     [_rdDisplayView performSelector:@selector(setHidden:) withObject:(id)NO afterDelay:0.1];
     [item release];
 }

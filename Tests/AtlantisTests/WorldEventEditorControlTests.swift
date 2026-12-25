@@ -197,23 +197,11 @@ final class WorldEventEditorControlTests: WorldEventFunctionalTestCase {
         let session = try openEventEditor(for: RDAtlantisWorldPreferences())
         try addEvent(in: session)
         let titles = try popupTitles("rdConditionPicker", of: addCondition("Logic: Negated Condition", in: session))
-        let types = try XCTUnwrap(RDPreferenceMainController()?.eventConditions()?.conditions() as? [BaseCondition.Type])
-        XCTAssertEqual(types.count, titles.count)
         for title in titles {
             let session = try openEventEditor(for: RDAtlantisWorldPreferences())
             try addEvent(in: session)
             let negated = try addCondition("Logic: Negated Condition", in: session)
-            // Conditions without settings have no view. The first is already chosen.
-            let type = try XCTUnwrap(types.first { $0.init().conditionName() == title }, title)
-            if title != titles.first, type.init().conditionConfigurationView() == nil {
-                try XCTExpectFailure("#110: choosing a negated condition without settings throws") {
-                    try choose(title, in: "rdConditionPicker", of: negated)
-                }
-                // The exception skips the call that stops these.
-                NSEvent.stopPeriodicEvents()
-            } else {
-                try choose(title, in: "rdConditionPicker", of: negated)
-            }
+            try choose(title, in: "rdConditionPicker", of: negated)
             let child = try XCTUnwrap(negated.value(forKey: "rdChildCondition") as? BaseCondition, title)
             XCTAssertEqual(child.conditionName(), title)
 
