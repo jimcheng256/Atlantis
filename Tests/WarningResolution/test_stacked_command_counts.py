@@ -74,12 +74,13 @@ int main(void) {
 class StackedCommandCountTests(unittest.TestCase):
     def test_command_order_and_integer_boundaries(self):
         source = SOURCE.read_text()
-        method = re.search(r"^- \(void\) executeForState:.*?^}", source, re.M | re.S)[0]
+        method = "\n".join(
+            re.search(pattern + r".*?^}", source, re.M | re.S)[0]
+            for pattern in (r"^- \(NSArray \*\) linesForStack:", r"^- \(void\) executeForState:")
+        )
         accumulator = re.search(r"^static int AppendStackedCommandDigit.*?^}", source, re.M | re.S)
-        if accumulator:
-            implementation = accumulator[0] + "\n#define APPEND AppendStackedCommandDigit"
-        else:
-            implementation = "#define APPEND(count, digit) ((count) * 10 + (digit))"
+        limit = re.search(r"^static const NSUInteger RDStackedCommandLimit = .*?;", source, re.M)
+        implementation = accumulator[0] + "\n" + limit[0] + "\n#define APPEND AppendStackedCommandDigit"
         with tempfile.TemporaryDirectory(prefix="atlantis-stacked-count.") as temp:
             path = Path(temp) / "probe.m"
             path.write_text(PROBE.replace("METHOD", method).replace("ACCUMULATOR", implementation))

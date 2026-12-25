@@ -38,6 +38,48 @@ final class ConnectionCharacterizationTests: XCTestCase {
         XCTAssertEqual(fixture.received[0], expected)
     }
 
+    func testStackedCommandsAreCheckedBeforeAnythingIsSent() async throws {
+        try requireDisposableProfile()
+        // #18
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+        let spawn = try XCTUnwrap(world.mainSpawn())
+        let output = spawn.controller.outputView
+        try await connect(world, to: fixture, at: 0)
+        func lines(_ command: String) async throws -> (sent: [String], shown: String) {
+            let received = fixture.received[0].count
+            _ = output.commit()
+            let shown = output.string.count
+            world.processInputString(command, on: spawn)
+            world.send("end")
+            try await waitFor("command bytes") { fixture.received[0].dropFirst(received).suffix(5) == Data("end\r\n".utf8) }
+            _ = output.commit()
+            let sent = String(decoding: fixture.received[0].dropFirst(received), as: UTF8.self)
+            return (Array(sent.components(separatedBy: "\r\n").dropLast(2)), String(output.string.dropFirst(shown)))
+        }
+
+        for (command, expected) in [
+            ("/sc 1n3e", ["n", "e", "e", "e"]),
+            ("/sc 2look0wait1café", ["look", "look", "café"]),
+            ("/sc 1look5", ["look"]),  // a count without a command
+            ("/sc look", []),          // a command without a count
+            ("/sc 100n", Array(repeating: "n", count: 100)),
+            ("/sc 99n1e", Array(repeating: "n", count: 99) + ["e"]),
+        ] {
+            let result = try await lines(command)
+            XCTAssertEqual(result.sent, expected, command)
+            XCTAssertFalse(result.shown.contains("Nothing was sent"), result.shown)
+        }
+        for command in ["/sc 101n", "/sc 1look100n", "/sc 1look2147483647score", "/sc 1look99999999999999999999score"] {
+            let result = try await lines(command)
+            XCTAssertEqual(result.sent, [], command)
+            XCTAssertTrue(result.shown.contains("It would send more than 100 lines. Nothing was sent."), result.shown)
+            XCTAssertFalse(result.shown.contains("Executing"), result.shown)
+        }
+    }
+
     private func filteredOutput(_ bytes: [UInt8]) throws -> Data {
         let filter = try XCTUnwrap(RDTelnetFilter(world: NegotiationWorld()))
         let data = NSMutableData(data: Data(bytes))

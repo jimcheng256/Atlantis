@@ -18,7 +18,42 @@ static int AppendStackedCommandDigit(int repeats, int digit)
     return repeats * 10 + digit;
 }
 
+// The most lines one /sc can send (#18). They are all sent at once, so a
+// mistyped count could otherwise hang Atlantis or flood the server.
+static const NSUInteger RDStackedCommandLimit = 100;
+
 @implementation StackedCommand
+
+// The lines a stack sends, in order, or nil when there are too many.
+- (NSArray *) linesForStack:(NSString *) stack
+{
+    NSMutableArray *lines = [NSMutableArray array];
+    NSCharacterSet *digitSet = [NSCharacterSet characterSetWithCharactersInString:@"1234567890"];
+    NSUInteger length = [stack length];
+    NSUInteger position = 0;
+
+    while (position < length) {
+        int repeats = 0;
+        while (position < length && [digitSet characterIsMember:[stack characterAtIndex:position]]) {
+            repeats = AppendStackedCommandDigit(repeats, [stack characterAtIndex:position] - '0');
+            position++;
+        }
+
+        NSUInteger start = position;
+        while (position < length && ![digitSet characterIsMember:[stack characterAtIndex:position]])
+            position++;
+        if (position == start)
+            break;
+
+        if ((NSUInteger)repeats > RDStackedCommandLimit - [lines count])
+            return nil;
+        NSString *command = [stack substringWithRange:NSMakeRange(start, position - start)];
+        for (int loop = 0; loop < repeats; loop++)
+            [lines addObject:command];
+    }
+
+    return lines;
+}
 
 - (NSString *) checkOptionsForState:(AtlantisState *) state
 {
@@ -32,6 +67,11 @@ static int AppendStackedCommandDigit(int repeats, int digit)
     else if ([commandParams count] > 2) {
         return @"StackedCommand expects only one parameter!";
     }
+    else if (![self linesForStack:target]) {
+        // TODO: Localize
+        return [NSString stringWithFormat:@"It would send more than %lu lines. Nothing was sent.",
+                                          (unsigned long)RDStackedCommandLimit];
+    }
     
     return nil;
 }
@@ -43,53 +83,8 @@ static int AppendStackedCommandDigit(int repeats, int digit)
 
     [[state world] outputStatus:[NSString stringWithFormat:@"Executing stacked command: %@", stack] toSpawn:[state spawnPath]];
 
-    NSUInteger position = 0;
-    NSUInteger lastmark = 0;
-    int repeats = 0;
-    BOOL inCommand = NO;
-    NSString *command;
-    NSUInteger length = [stack length];
-    NSCharacterSet *digitSet = [NSCharacterSet characterSetWithCharactersInString:@"1234567890"];
-    
-    while (position < length) {
-    
-        unichar curChar = [stack characterAtIndex:position];
-    
-        if (!inCommand) {
-            if ([digitSet characterIsMember:curChar]) {
-                repeats = AppendStackedCommandDigit(repeats, curChar - '0');
-            }
-            else {
-                lastmark = position;
-                inCommand = YES;
-            }
-        }
-        else {
-            if ([digitSet characterIsMember:curChar]) {
-                command = [stack substringWithRange:NSMakeRange(lastmark,position - lastmark)];
-
-                int loop = 0;
-                for (loop = 0; loop < repeats; loop++)
-                    [[state world] sendString:command];
-                    
-                repeats = [[NSString stringWithCharacters:&curChar length:1] intValue];
-                inCommand = NO;
-            }
-        }
-    
-        position++;
-    }
-    
-    if (inCommand) {
-        command = [stack substringWithRange:NSMakeRange(lastmark,position - lastmark)];
-        
-        int loop = 0;
-        for (loop = 0; loop < repeats; loop++)
-            [[state world] sendString:command];
-        
-    }
-    
+    for (NSString *line in [self linesForStack:stack])
+        [[state world] sendString:line];
 }
-
 
 @end
