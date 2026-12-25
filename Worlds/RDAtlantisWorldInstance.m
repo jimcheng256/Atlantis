@@ -151,8 +151,6 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
         _rdLastUserActivity = [[NSDate distantPast] retain];
         _rdLastNetActivity = [[NSDate distantPast] retain];
         
-        _rdOutputTimer = [NSTimer timerWithTimeInterval:0.5 target:self selector:@selector(sendCurrentBuffer) userInfo:nil repeats:YES];
-        
         [[RDAtlantisMainController controller] addWorld:self];
         
         AtlantisState *state = [[AtlantisState alloc] initWithString:nil inWorld:self forSpawn:_rdMainView];
@@ -418,11 +416,9 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     [_rdSpawnPrefixes release];
 
     [_rdConnectedOn release];
-    [_rdOutputTimer invalidate];
     [_rdMcpPackages release];
     [_rdMcpTags release];
     [_rdMcpPackets release];
-    [_rdOutputTimer release];
     [_rdOutputBuffer release];
     [_rdProxyResponse release];
     [_rdLastUserActivity release];
@@ -575,6 +571,7 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
         _rdNeedsReconnect = YES;
     }
     else if ([self isConnected] && [_rdOutputBuffer length]) {
+        // Send what the last write had no room for.
         [self sendCurrentBuffer];
     }
     

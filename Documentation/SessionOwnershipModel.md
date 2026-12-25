@@ -77,8 +77,7 @@ through `RDAtlantisWorldDidUpdateNotification`.
 All paths except quick connect keep their `alloc` reference, and
 `addWorld:` retains the session again in `_rdConnectedWorlds`. After
 `closeAndRemove`, those sessions cannot deallocate regardless of view
-teardown. This is a separate leak from the Lemuria display graph, and it
-also hides the `_rdOutputTimer` over-release in `dealloc`.
+teardown. This is a separate leak from the Lemuria display graph.
 
 ### Sessions without a main view
 
@@ -147,10 +146,7 @@ neither in `_rdSpawns` nor a subview of the main spawn.
 
 Logs opened before the close are closed and released correctly. The
 session object itself is likely to survive through the leaked display
-graph, as observed in the `c532921` research on a nearby revision. That
-survival also prevents `dealloc` from reaching the over-released
-`_rdOutputTimer`, so fixing display ownership first would expose that
-crash.
+graph, as observed in the `c532921` research on a nearby revision.
 
 ## Why the Lemuria window model matters
 

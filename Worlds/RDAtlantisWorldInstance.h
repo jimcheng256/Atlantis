@@ -57,7 +57,6 @@ RDProxyResponseStatus RDParseProxyResponse(NSData *response, NSUInteger *headerL
     NSInputStream               *_rdInputStream;
     NSOutputStream              *_rdOutputStream;
     NSMutableData               *_rdOutputBuffer;
-    NSTimer                     *_rdOutputTimer;
     BOOL                         _rdDataReceived;
     
     NSData                      *_rdHoldoverBlock;
