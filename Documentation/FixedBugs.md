@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Choosing a broken sound file silences an action
+
+A Play Sound action lost its working sound when the new file couldn't be
+played ([#58](https://github.com/jimcheng256/Atlantis/issues/58)). It now
+keeps the old sound and shows a message. Fixed in `4380be9`.
+
 ## MUSH editor exports lose or spread colors
 
 A second run of the same color exported plain with `ansi()`, and colors
