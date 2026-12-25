@@ -242,6 +242,16 @@
         ScriptingDispatch *scriptSystem = [[RDAtlantisMainController controller] scriptDispatch];
         
         if (scriptSystem) {
+            if (!_rdWarnedAboutExpansion && [ScriptingDispatch sourceExpandsVariables:[self eventFunction]]) {
+                _rdWarnedAboutExpansion = YES;
+                NSString *message = [ScriptingDispatch expansionWarningForSource:[self eventFunction]];
+                NSLog(@"Atlantis warning: %@", message);
+                NSString *line = [message stringByAppendingString:@"\n"];
+                if ([state spawn])
+                    [world handleStatusOutput:line onSpawn:[state spawn]];
+                else
+                    [world handleStatusOutput:line];
+            }
             NSString *finalFunction = [[self eventFunction] expandWithDataIn:[state data]];
             [scriptSystem executeScript:finalFunction withState:state inLanguage:[self eventLanguage]];
             if (_rdCountdown > 0) {

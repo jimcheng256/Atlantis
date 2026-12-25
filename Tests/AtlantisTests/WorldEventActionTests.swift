@@ -61,13 +61,67 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         toggle.performClick(nil)
         XCTAssertEqual(toggle.state, .on)
         commit(session)
-        _ = try await openWorld(preferences)
+        let world = try await openWorld(preferences)
 
         send("split this")
         try await barrier()
 
         XCTAssertTrue(sentLines().contains("think one"), sentText())
         XCTAssertTrue(sentLines().contains("think two"), sentText())
+        XCTAssertFalse(output(world).contains("Send Text sent a semicolon"), "typed semicolons don't warn")
+    }
+
+    func testSendTextSplitsOnlyTheTypedText() async throws {
+        let preferences = try await makeWorldPreferences()
+        let session = try openEventEditor(for: preferences)
+        try addEvent(in: session)
+        try addTextMatch(#"^(\w+) pages: (.*)$"#, type: RDPatternRegexp, in: session)
+        let action = try addSendText("page %{regexp.1}=Got: %{regexp.2};think %{regexp.1} done", in: session)
+        try setChecked(true, in: "rdSplitLineToggle", of: action)
+        try addBarrierEvent(in: session)
+        commit(session)
+        let world = try await openWorld(preferences)
+
+        // #107: semicolons in server text used to split it into commands.
+        send("Mallory pages: hi;drop all")
+        send("Bob pages: plain")
+        try await barrier()
+
+        let lines = sentLines()
+        XCTAssertTrue(lines.contains("page Mallory=Got: hi;drop all"), sentText())
+        XCTAssertTrue(lines.contains("think Mallory done"), sentText())
+        XCTAssertFalse(lines.contains("drop all"), sentText())
+        XCTAssertFalse(lines.contains("page Mallory=Got: hi"), sentText())
+        XCTAssertTrue(lines.contains("page Bob=Got: plain"), sentText())
+        XCTAssertTrue(lines.contains("think Bob done"), sentText())
+        XCTAssertTrue(output(world).contains("a semicolon from the value of regexp.2 as part of one line"), output(world))
+    }
+
+    func testSendTextWarnsOnceAboutASemicolonFromAVariable() async throws {
+        let name = "send-split-\(UUID().uuidString)"
+        defer { clearTemporaryVariable(name) }
+        let preferences = try await makeWorldPreferences()
+        let session = try openEventEditor(for: preferences)
+        try addEvent(in: session)
+        try addTextMatch(#"^login (\w+)$"#, type: RDPatternRegexp, in: session)
+        try addSetTemporaryVariable(name, to: "connect %{regexp.1};look", in: session)
+        let action = try addSendText("%{temp.\(name)};think %{regexp.1} done", in: session)
+        try setChecked(true, in: "rdSplitLineToggle", of: action)
+        try addBarrierEvent(in: session)
+        commit(session)
+        let world = try await openWorld(preferences)
+        let warning = "Send Text sent a semicolon from the value of temp.\(name) as part of one line."
+
+        send("login Ada")
+        send("login Bea")
+        try await barrier()
+
+        let lines = sentLines()
+        XCTAssertTrue(lines.contains("connect Ada;look"), sentText())
+        XCTAssertTrue(lines.contains("think Ada done"), sentText())
+        XCTAssertTrue(lines.contains("connect Bea;look"), sentText())
+        XCTAssertFalse(lines.contains("look"), sentText())
+        XCTAssertEqual(output(world).components(separatedBy: warning).count - 1, 1, output(world))
     }
 
     func testDisconnectAndReconnectActOnTheEventWorld() async throws {
@@ -665,6 +719,29 @@ final class WorldEventActionTests: WorldEventFunctionalTestCase {
         // Perl and Lua are listed too, but their engines are stubs (#95).
         XCTAssertEqual(popup.titleOfSelectedItem, "JavaScript", "languages offered: \(popup.itemTitles)")
         XCTAssertEqual(temporaryVariable("\(testID)script"), "ran")
+    }
+
+    func testScriptActionStillExpandsVariablesAndWarnsOnce() async throws {
+        let preferences = try await makeWorldPreferences()
+        let session = try openEventEditor(for: preferences)
+        try addEvent(in: session)
+        try addTextMatch(#"^expand (\w+)$"#, type: RDPatternRegexp, in: session)
+        let action = try addAction("Script: Execute script function.", in: session)
+        try choose("JavaScript", in: "rdScriptLanguages", of: action)
+        try setText(#"ScriptBridge.setTemporaryVariableForKey("%{regexp.1}", "\#(testID)expanded")"#, in: "rdActualText", of: action)
+        try addBarrierEvent(in: session)
+        commit(session)
+        let world = try await openWorld(preferences)
+
+        send("expand Ada")
+        send("expand Bea")
+        try await barrier()
+
+        // #24: expansion is kept; the first run explains the risk.
+        XCTAssertEqual(temporaryVariable("\(testID)expanded"), "Bea")
+        let warning = "uses %{...} variables. Atlantis pastes their values into the script's code without escaping"
+        XCTAssertEqual(output(world).components(separatedBy: warning).count - 1, 1, output(world))
+        XCTAssertTrue(output(world).contains(#"for example AtlantisState["regexp.1"]"#), output(world))
     }
 
     // MARK: - Application and world

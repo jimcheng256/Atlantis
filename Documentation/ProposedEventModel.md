@@ -118,10 +118,10 @@ with a line condition is easy to misread.
 
 ### Server text can become commands
 
-**Send Text** expands variables before it splits on semicolons, so text
-from another player can add commands
-([#107](https://github.com/jimcheng256/Atlantis/issues/107)). Script
-actions have a similar problem
+**Send Text** used to expand variables before it split on semicolons, so
+text from another player could add commands
+([#107](https://github.com/jimcheng256/Atlantis/issues/107), now fixed).
+Script actions have a similar problem
 ([#24](https://github.com/jimcheng256/Atlantis/issues/24)).
 
 ### Parts are hard to separate

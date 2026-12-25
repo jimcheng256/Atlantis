@@ -761,7 +761,15 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 - (NSString *) mcpSessionKey
 {
     if (!_rdMcpSessionKey) {
-        _rdMcpSessionKey = [[NSString stringWithFormat:@"%.0f", trunc([[NSDate date] timeIntervalSinceReferenceDate])] retain];
+        // #28: the key keeps other players from spoofing MCP messages, so it
+        // must be hard to guess. -connect clears it for each connection.
+        uint8_t bytes[16];
+        arc4random_buf(bytes, sizeof(bytes));
+        NSMutableString *key = [NSMutableString stringWithCapacity:sizeof(bytes) * 2];
+        for (size_t index = 0; index < sizeof(bytes); index++) {
+            [key appendFormat:@"%02x", bytes[index]];
+        }
+        _rdMcpSessionKey = [key copy];
     }
     
     return _rdMcpSessionKey;
@@ -813,6 +821,30 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 - (BOOL) mcpDisabled
 {
     return _rdMcpDisabled;
+}
+
+// #28: MCP 1.0 "#$# edit" requests carry no session key, so any text that
+// reaches the world, including other players' text, can open a local editor.
+// Worlds that need them turn them on.
+- (BOOL) allowsMcpLegacyEdit
+{
+    return [[self preferenceForKey:@"atlantis.mcp.legacyEdit"] boolValue];
+}
+
+- (void) noteRefusedMcpLegacyEdit
+{
+    NSString *seenKey = @"atlantis.mcp.legacyEditWarned";
+    if ([[_rdPreferences preferenceForKey:seenKey withCharacter:nil fallback:NO] boolValue])
+        return;
+    // Server text gets here, so it must not make an open editor reload (#73).
+    [_rdPreferences setNoticeSeenForKey:seenKey];
+
+    NSString *message = NSLocalizedString(@"Atlantis ignored an MCP 1.0 edit request (#$# edit) from this world. "
+        @"These requests have no session key, so another player's text could open an editor. "
+        @"If this world uses them, turn on \"Allow MCP 1.0 editing without a session key\" "
+        @"in the Main tab of the world's settings. This message won't be shown again for this world.", nil);
+    NSLog(@"Atlantis warning: %@", message);
+    [self handleStatusOutput:[message stringByAppendingString:@"\n"]];
 }
 
 - (BOOL) mcpNegotiated

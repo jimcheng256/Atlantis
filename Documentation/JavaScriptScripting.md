@@ -25,6 +25,15 @@ snippet. A bare identifier that evaluates to a function calls it with no
 arguments. For a command event, a bare function name receives the full
 command argument string. An explicit call uses its specified arguments.
 
+Atlantis expands `%{...}` variables in the action's source before running
+it, and pastes the values in without escaping. A value that comes from the
+server, such as `%{regexp.1}` or `%{event.line}`, can therefore end a string
+and run as code
+([#24](https://github.com/jimcheng256/Atlantis/issues/24)). Read values
+from `AtlantisState` instead, for example `AtlantisState["regexp.1"]`. The
+first time a script with `%{` runs, Atlantis shows a status message saying
+so. Functions registered with `ScriptBridge` behave the same way.
+
 Snippets run in the same global context as the script files. A top-level
 `const` or `let` in a snippet therefore throws a redeclaration error the
 second time the action runs. Use `var`, or wrap the snippet in a function:

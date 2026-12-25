@@ -348,6 +348,12 @@ NSString *generateUUID()
     }
 }
 
+- (void) setNoticeSeenForKey:(NSString *) keyName
+{
+    [_rdWorldPreferences setObject:@YES forKey:keyName];
+    [self setDirty:YES];
+}
+
 - (void) beginSyncUpdate
 {
     _rdSyncUpdate = YES;

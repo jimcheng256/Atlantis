@@ -34,6 +34,31 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
+    func testMainTabLegacyMCPEditCheckboxSavesWorldWide() throws {
+        // #28: keyless MCP 1.0 edits are off unless the world turns them on.
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference("MCP fixture", forKey: "atlantis.world.name", withCharacter: nil)
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+        let (tabs, window) = try showEditor(editor, selecting: "Main")
+        defer { window.close() }
+        let main = try configurationPage(editor, named: "Main")
+        let checkbox = try XCTUnwrap(main.value(forKey: "rdMcpLegacyEdit") as? NSButton)
+        XCTAssertEqual(checkbox.title, "Allow MCP 1.0 editing without a session key.")
+        XCTAssertEqual(checkbox.state, .off)
+        let view = try XCTUnwrap(main.configTabView())
+        XCTAssertTrue(view.bounds.contains(checkbox.convert(checkbox.bounds, to: view)), "\(checkbox.frame) in \(view.bounds)")
+        XCTAssertNotNil(tabs)
+
+        checkbox.performClick(nil)
+        XCTAssertEqual(preferences.preference(forKey: "atlantis.mcp.legacyEdit", withCharacter: nil, fallback: false) as? Bool, true)
+
+        preferences.setPreference(false, forKey: "atlantis.mcp.legacyEdit", withCharacter: nil)
+        XCTAssertEqual(checkbox.state, .off, "the checkbox follows the saved setting")
+        editor.finishEditing()
+        XCTAssertEqual(preferences.preference(forKey: "atlantis.mcp.legacyEdit", withCharacter: nil, fallback: false) as? Bool, false)
+    }
+
+    @MainActor
     func testMainTabDiscardsDraftOnConnectionStatsUpdate() throws {
         let preferences = RDAtlantisWorldPreferences()
         preferences.setPreference("Main fixture", forKey: "atlantis.world.name", withCharacter: nil)

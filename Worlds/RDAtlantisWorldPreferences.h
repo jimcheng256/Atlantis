@@ -50,4 +50,9 @@
 - (void) removePreferenceForKey:(NSString *) keyName withCharacter:(NSString *) character;
 - (void) setPreference:(id) pref forKey:(NSString *) keyName withCharacter:(NSString *) character;
 
+// Saves that a one-time notice was shown, without posting an update. Editors
+// reload on updates and lose unsaved edits (#73), so only use this for a key
+// that no editor or world observes.
+- (void) setNoticeSeenForKey:(NSString *) keyName;
+
 @end

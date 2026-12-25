@@ -99,6 +99,14 @@ enum mcpParseStates { parsePreKey, parseKey, parsePreValue, parseValue };
                 return;
             }
             
+            if ([mcpCommand isEqualToString:@"edit"] && ![[self world] allowsMcpLegacyEdit]) {
+                // #28: keyless legacy edits need the world's setting. The
+                // lines that follow the request are shown as ordinary text.
+                [realString replaceCharactersInRange:NSMakeRange(0, [realString length]) withString:@""];
+                [[self world] noteRefusedMcpLegacyEdit];
+                return;
+            }
+
             if ([mcpCommand isEqualToString:@"edit"]) {
                 // We are a legacy edit command!
                 // We don't actually support MCP 1.0, but we WILL support MCP 1.0 local editing.  Whee.

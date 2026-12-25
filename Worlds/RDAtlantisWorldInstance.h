@@ -222,6 +222,8 @@ RDProxyResponseStatus RDParseProxyResponse(NSData *response, NSUInteger *headerL
 - (NSString *) mcpSessionKey;
 - (BOOL) supportsMCP;
 - (BOOL) mcpDisabled;
+- (BOOL) allowsMcpLegacyEdit;
+- (void) noteRefusedMcpLegacyEdit;
 - (BOOL) mcpNegotiated;
 - (void) setMcpNegotiated:(BOOL)negotiated;
 - (void) addMcpPackage:(NSString *)package min:(float)minVersion max:(float)maxVersion;
