@@ -24,6 +24,12 @@ PROBE = r'''
         return @"Chat";
     return @"incorrect range";
 }
+- (NSString *)substringToIndex:(NSUInteger)index {
+    return [self substringWithRange:NSMakeRange(0, index)];
+}
+- (NSString *)substringFromIndex:(NSUInteger)index {
+    return [self substringWithRange:NSMakeRange(index, self.length - index)];
+}
 @end
 
 #define RDAtlantisWorldInstance Probe
@@ -44,9 +50,14 @@ PROBE = r'''
     return [@[@"", @"Chat", @"Chat:Guild"] containsObject:path] ? self : nil;
 }
 - (unsigned)weight { return 7; }
-- (id)worldForName:(NSString *)name { self.savedLookups++; return self; }
-- (id)preferenceForKey:(NSString *)key withCharacter:(id)character fallback:(BOOL)fallback { return @9; }
-METHOD
+- (NSArray *)worlds { return @[self]; }
+- (NSArray *)characters { return @[]; }
+- (NSString *)basePathForCharacter:(NSString *)character { return @"Example"; }
+- (id)preferenceForKey:(NSString *)key withCharacter:(id)character fallback:(BOOL)fallback {
+    self.savedLookups++;
+    return @9;
+}
+METHODS
 @end
 
 int main(void) {
@@ -68,16 +79,18 @@ int main(void) {
 
 class ViewWeightRangeTests(unittest.TestCase):
     def test_existing_weight_choices_and_full_width_path_split(self):
-        method = re.search(
-            r"^- \(unsigned\) weightForView:.*?^}", SOURCE.read_text(), re.M | re.S
-        )[0]
+        methods = re.findall(
+            r"^- \((?:unsigned|NSNumber \*)\) (?:weightForView|savedWeightForWorldPath):.*?^}", SOURCE.read_text(), re.M | re.S
+        )
+        self.assertEqual(len(methods), 2)
         with tempfile.TemporaryDirectory(prefix="atlantis-view-weight.") as temp:
             path = Path(temp) / "probe.m"
-            path.write_text(PROBE.replace("METHOD", method))
+            path.write_text(PROBE.replace("METHODS", "\n".join(methods)))
             binary = path.with_suffix("")
             subprocess.run(["xcrun", "clang", "-framework", "Foundation", str(path), "-o", str(binary)], check=True)
             lines = subprocess.check_output([binary], text=True).splitlines()
-        self.assertEqual(lines, ["0"] * 5 + ["7", "7", "7", "0", "7", "0"])
+        # Only a closed world's own path uses its saved weight (#15).
+        self.assertEqual(lines, ["9"] + ["0"] * 4 + ["7", "7", "7", "0", "7", "1"])
 
 
 if __name__ == "__main__":

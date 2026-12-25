@@ -899,43 +899,43 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 }
 
 
+// The main view weight saved for the world or character that uses a view path,
+// or nil when none does.
+- (NSNumber *) savedWeightForWorldPath:(NSString *)path
+{
+    for (RDAtlantisWorldPreferences *world in [_rdWorlds worlds]) {
+        NSArray *characters = [world characters];
+        for (NSUInteger index = 0; index <= [characters count]; index++) {
+            NSString *character = index ? [characters objectAtIndex:index - 1] : nil;
+            // Live worlds are matched without regard to case too.
+            if ([[world basePathForCharacter:character] caseInsensitiveCompare:path] == NSOrderedSame) {
+                NSNumber *weight = [world preferenceForKey:@"atlantis.mainview.weight" withCharacter:character fallback:NO];
+                // The same default as -[RDAtlantisWorldInstance configForSpawn:]
+                return weight ? weight : @1;
+            }
+        }
+    }
+    return nil;
+}
+
 - (unsigned) weightForView:(NSString *)string
 {
-    NSRange testRange;
-    NSString *worldPart;
-    NSString *spawnPart;
-    
-    testRange = [string rangeOfString:@":"];
-    if (testRange.length) {
-        worldPart = [string substringWithRange:NSMakeRange(0,testRange.location)];
-        NSUInteger spawnStart = testRange.location + testRange.length;
-        spawnPart = [string substringWithRange:NSMakeRange(spawnStart,[string length] - spawnStart)];
+    NSRange separator = [string rangeOfString:@":"];
+    NSString *worldPart = separator.length ? [string substringToIndex:separator.location] : string;
+    NSString *spawnPart = separator.length ? [string substringFromIndex:NSMaxRange(separator)] : @"";
+
+    RDAtlantisWorldInstance *instance = [self connectedWorld:worldPart];
+    if (instance) {
+        RDSpawnConfigRecord *record = [instance configForSpawn:spawnPart];
+        if (record)
+            return [record weight];
     }
-    else {
-        worldPart = string;
-        spawnPart = @"";
+    else if (!separator.length && string) {
+        NSNumber *weight = [self savedWeightForWorldPath:string];
+        if (weight)
+            return (unsigned)[weight intValue];
     }
-    
-    if (worldPart && spawnPart) {
-        RDAtlantisWorldInstance *instance = [self connectedWorld:worldPart];
-        if (instance) {
-            RDSpawnConfigRecord *record = [instance configForSpawn:spawnPart];
-            if (record)
-                return [record weight];
-        }
-    }
-    else if (worldPart && !spawnPart) {
-        RDAtlantisWorldPreferences *prefs = 
-            [_rdWorlds worldForName:worldPart];
-            
-        if (prefs) {
-            NSNumber *weight = [prefs preferenceForKey:@"atlantis.mainview.weight" withCharacter:nil fallback:NO];
-            
-            if (weight)
-                return [weight intValue];
-        }
-    }
-    
+
     return 0;
 }
 

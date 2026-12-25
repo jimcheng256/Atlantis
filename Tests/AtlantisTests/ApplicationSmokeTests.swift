@@ -679,6 +679,53 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(parent.attachedSheet)
     }
 
+    func testClosedWorldsKeepTheirSavedViewWeight() throws {
+        // #15
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let collection = try XCTUnwrap(controller.worlds())
+        let archiveDirectory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let originalDirectory = try XCTUnwrap(collection.value(forKey: "worldDirectory") as? String)
+        collection.setValue(archiveDirectory.path, forKey: "worldDirectory")
+        let name = "Weight Tests \(UUID())"
+        let weightKey = "atlantis.mainview.weight"
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+        preferences.setPreference(7, forKey: weightKey, withCharacter: nil)
+        preferences.addCharacter("Heavy")
+        preferences.setPreference(9, forKey: weightKey, withCharacter: "Heavy")
+        preferences.addCharacter("Plain")
+        collection.addWorld(preferences)
+        defer {
+            collection.removeWorld(preferences)
+            collection.setValue(originalDirectory, forKey: "worldDirectory")
+            try? FileManager.default.removeItem(at: archiveDirectory)
+        }
+
+        // Lemuria asks for the weight when it makes a placeholder.
+        func weight(_ path: String) throws -> UInt {
+            try XCTUnwrap(RDNestedViewPlaceholder(path: path, forSubviews: nil)).viewWeight()
+        }
+        let paths = [name, "Heavy@\(name)", "Plain@\(name)"]
+        XCTAssertEqual(try paths.map(weight), [7, 9, 1])
+        XCTAssertEqual(try weight(name.lowercased()), 7)
+        XCTAssertEqual(try weight("\(name):Notepad"), 0)
+        XCTAssertEqual(try weight("Unknown \(name)"), 0)
+
+        // The Priority field takes a negative number. It isn't a missing weight.
+        preferences.setPreference(-1, forKey: weightKey, withCharacter: nil)
+
+        // An open world reports the same weights.
+        for (character, path) in zip([nil, "Heavy", "Plain"], paths) {
+            XCTAssertNil(controller.connectedWorld(path))
+            let closed = try weight(path)
+            let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: character, withBasePath: path))
+            XCTAssertNotNil(controller.connectedWorld(path))
+            XCTAssertEqual(try weight(path), closed, path)
+            world.closeAndRemove()
+            XCTAssertNil(controller.connectedWorld(path))
+        }
+    }
+
     func testWorldCloseSavesAndRemovesItsNotepadInEitherPlacement() throws {
         let manager = RDSpawnViewManager()
         let notesKey = "atlantis.notes.default"
