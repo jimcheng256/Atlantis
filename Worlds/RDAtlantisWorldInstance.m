@@ -836,7 +836,8 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     NSString *seenKey = @"atlantis.mcp.legacyEditWarned";
     if ([[_rdPreferences preferenceForKey:seenKey withCharacter:nil fallback:NO] boolValue])
         return;
-    [_rdPreferences setPreference:@YES forKey:seenKey withCharacter:nil];
+    // Server text gets here, so it must not make an open editor reload (#73).
+    [_rdPreferences setNoticeSeenForKey:seenKey];
 
     NSString *message = NSLocalizedString(@"Atlantis ignored an MCP 1.0 edit request (#$# edit) from this world. "
         @"These requests have no session key, so another player's text could open an editor. "

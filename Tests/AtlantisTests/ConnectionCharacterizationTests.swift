@@ -719,8 +719,19 @@ final class ConnectionCharacterizationTests: XCTestCase {
             NSApp.windows.first { $0.title == name && $0.isVisible }
         }
 
+        // The world's settings are open, with a host being typed (#73).
+        let settings = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+        let pages = try XCTUnwrap(settings.value(forKey: "rdConfigPages") as? [WorldConfigurationTab])
+        let main = try XCTUnwrap(pages.first { NSStringFromClass(type(of: $0)) == "WorldMainEditor" })
+        let host = try XCTUnwrap(main.value(forKey: "rdHostName") as? NSTextField)
+        host.stringValue = "draft.example"
+        defer { host.stringValue = "127.0.0.1" }
+        preferences.setDirty(false)
+
         let refused = "Refused-\(UUID())"
         try await legacyEdit(refused, marker: "after first")
+        XCTAssertEqual(host.stringValue, "draft.example", "server text doesn't discard the draft")
+        XCTAssertTrue(preferences.dirty(), "the warning is saved with the world")
         XCTAssertNil(editorWindow(refused))
         XCTAssertEqual(output().components(separatedBy: warning).count - 1, 1, output())
         XCTAssertEqual(preferences.preference(forKey: "atlantis.mcp.legacyEditWarned", withCharacter: nil, fallback: false) as? Bool, true)
