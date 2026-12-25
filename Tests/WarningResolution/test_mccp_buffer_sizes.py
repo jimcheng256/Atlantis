@@ -1,4 +1,4 @@
-"""Exercise MCCP input sizing and holdover consumption at the zlib boundary."""
+"""Verify MCCP input slices fit zlib's fields, including past 4 GB of input."""
 
 from pathlib import Path
 import re
@@ -10,65 +10,48 @@ import unittest
 SOURCE = Path(__file__).resolve().parents[2] / "Filter System/RDCompressionFilter.m"
 PROBE = r'''
 #import <Foundation/Foundation.h>
-#include <limits.h>
 #include <zlib.h>
 
-static void check(NSUInteger length, uInt unused) {
-    NSData *_rdHoldoverBuffer = (NSData *)[[SizedInput alloc] initWithLength:length];
+INFLATE_CONSTANTS
+
+// The hosted tests decompress real streams. They can't hold gigabytes of
+// input, so this checks the arithmetic alone.
+static void check(NSUInteger inputLength, NSUInteger consumed, uInt unused) {
     z_stream stream = {0};
     z_stream *_rdStream = &stream;
-
-    INPUT_SIZE
-    OUTPUT_CAPACITY
+    SLICE
     INPUT_ASSIGNMENT
     OUTPUT_ASSIGNMENT
     printf("%u %u", stream.avail_in, stream.avail_out);
     stream.avail_in = unused;
-    NSRange consumed = CONSUMED_RANGE;
-    printf(" %lu\n", (unsigned long)consumed.length);
-    [_rdHoldoverBuffer release];
+    CONSUMED
+    printf(" %lu\n", (unsigned long)consumed);
 }
 
 int main(void) {
-    @autoreleasepool {
-        check(0, 0);
-        check(4999, 1);
-        check(65536, 0);
-        check(65537, 2);
-        check((1ULL << 32) + 4, 0);
-    }
+    check(4999, 0, 1);
+    check(65536, 0, 0);
+    check(65537, 0, 2);
+    check(65537, 65536, 0);
+    check((1ULL << 32) + 4, 0, 0);
+    check((1ULL << 32) + 4, 1ULL << 32, 0);
 }
-'''
-
-SIZED_INPUT = r'''
-@interface SizedInput : NSObject
-@property (readonly) NSUInteger length;
-- (instancetype)initWithLength:(NSUInteger)length;
-@end
-@implementation SizedInput
-- (instancetype)initWithLength:(NSUInteger)length {
-    if ((self = [super init])) _length = length;
-    return self;
-}
-@end
 '''
 
 
 class MCCPBufferSizeTests(unittest.TestCase):
     def test_zlib_fields_and_consumed_prefix(self):
         source = SOURCE.read_text()
-        declaration = re.search(r"^\s*(?:uInt|unsigned long) compressedLength = .*?;", source, re.M)[0]
-        input_assignment = re.search(r"_rdStream->avail_in = [^;]+;", source)[0]
-        capacity = re.search(r"^\s*uInt outputCapacity = [^;]+;", source, re.M)
-        output = re.search(r"_rdStream->avail_out = [^;]+;", source)[0]
-        consumed_range = re.search(r"replaceBytesInRange:(NSMakeRange\([^\)]+\))", source)[1]
-        probe = PROBE.replace(
-            "#include <zlib.h>", "#include <zlib.h>\n" + SIZED_INPUT,
-        ).replace("INPUT_SIZE", declaration).replace(
-            "OUTPUT_CAPACITY", capacity[0] if capacity else "",
-        ).replace("INPUT_ASSIGNMENT", input_assignment).replace(
-            "OUTPUT_ASSIGNMENT", output,
-        ).replace("CONSUMED_RANGE", consumed_range)
+        parts = {
+            "INFLATE_CONSTANTS": "\n".join(re.findall(r"^#define RD_INFLATE_\w+ .*$", source, re.M)),
+            "SLICE": re.search(r"uInt slice = [^;]+;", source)[0],
+            "INPUT_ASSIGNMENT": re.search(r"_rdStream->avail_in = [^;]+;", source)[0],
+            "OUTPUT_ASSIGNMENT": re.search(r"_rdStream->avail_out = [^;]+;", source)[0],
+            "CONSUMED": re.search(r"consumed \+= [^;]+;", source)[0],
+        }
+        probe = PROBE
+        for name, text in parts.items():
+            probe = probe.replace(name, text)
         with tempfile.TemporaryDirectory(prefix="atlantis-mccp-sizes.") as temp:
             path = Path(temp) / "probe.m"
             path.write_text(probe)
@@ -79,8 +62,8 @@ class MCCPBufferSizeTests(unittest.TestCase):
             )
             lines = subprocess.check_output([binary], text=True).splitlines()
         self.assertEqual(lines, [
-            "0 0 0", "4999 999800 4998", "65536 13107200 65536",
-            "65536 13107200 65534", "65536 13107200 65536",
+            "4999 16384 4998", "65536 16384 65536", "65536 16384 65534",
+            "1 16384 65537", "65536 16384 65536", "4 16384 4294967300",
         ])
 
 

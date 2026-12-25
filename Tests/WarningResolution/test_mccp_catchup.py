@@ -1,4 +1,4 @@
-"""Verify the MCCP timer delivers decompressed output in order."""
+"""Verify MCCP reads and the catch-up timer deliver all output in order."""
 
 from pathlib import Path
 import re
@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PROBE = r'''
 #import <Foundation/Foundation.h>
 #include <zlib.h>
+
+INFLATE_CONSTANTS
 
 enum { AtlantisServerMud = 2 };
 
@@ -66,6 +68,7 @@ AFTER_FILTER_DECLARATION
 }
 - (instancetype)initWithWorld:(World *)world;
 - (void)compressTimerFired:(NSTimer *)timer;
+- (void)addBytesToHoldover:(NSData *)dataBytes;
 - (void)compress:(BOOL)enabled;
 - (BOOL)hasPendingInput;
 @end
@@ -113,7 +116,10 @@ int main(int argc, char **argv) {
         RecordingFilter *nextFilter = [[[RecordingFilter alloc] init] autorelease];
         world->_rdInputFilters = @[filter, nextFilter];
         NSMutableData *expected = [NSMutableData data];
-        if (argc > 1) {
+        BOOL bounded = argc > 1 && strcmp(argv[1], "bounded-input") == 0;
+        BOOL openStream = argc > 1 && strcmp(argv[1], "queued-open-stream") == 0;
+        BOOL queued = openStream || (argc > 1 && strcmp(argv[1], "queued-input") == 0);
+        if (bounded) {
             // Generate printable, deterministic text that compresses to more than one batch.
             uint32_t random = 1;
             for (int row = 0; row < 1600; row++) {
@@ -134,12 +140,23 @@ int main(int argc, char **argv) {
         unsigned long compressedLength = compressBound(expected.length);
         NSMutableData *wire = [NSMutableData dataWithLength:compressedLength];
         if (compress(wire.mutableBytes, &compressedLength, expected.bytes, expected.length) != Z_OK) abort();
-        if (argc > 1 && compressedLength <= 65536) abort();
+        if (bounded && compressedLength <= 65536) abort();
         wire.length = compressedLength;
         NSData *tail = [@"plain tail\n" dataUsingEncoding:NSUTF8StringEncoding];
-        [wire appendData:tail];
-        [expected appendData:tail];
-        [world handleData:wire];
+        if (openStream) {
+            // Without its checksum the stream stays open, as in a live session.
+            wire.length -= 4;
+        }
+        else {
+            [wire appendData:tail];
+            [expected appendData:tail];
+        }
+        // An ordinary read is drained completely (#27). Bytes that arrive in the
+        // same read as the start of compression are queued for the timer (#26).
+        if (queued)
+            [filter addBytesToHoldover:wire];
+        else
+            [world handleData:wire];
         BOOL requiredCatchup = [filter hasPendingInput];
         for (int tick = 0; tick < 100 && [filter hasPendingInput]; tick++) {
             [filter compressTimerFired:nil];
@@ -163,7 +180,7 @@ def method(source, selector):
 
 
 class MCCPCatchupTests(unittest.TestCase):
-    def test_timer_delivers_all_output_and_plain_tail(self):
+    def test_read_and_timer_deliver_all_output_and_plain_tail(self):
         filters = (ROOT / "Filter System/RDCompressionFilter.m").read_text()
         world = (ROOT / "Worlds/RDAtlantisWorldInstance.m").read_text()
         world_methods = method(world, r"handleData:\(NSData \*\)data(?=\n)")
@@ -171,10 +188,13 @@ class MCCPCatchupTests(unittest.TestCase):
         if "afterFilter:" in world:
             declaration = "- (void)handleData:(NSData *)data afterFilter:(RDAtlantisFilter *)filter;"
             world_methods += "\n" + method(world, r"handleData:\(NSData \*\)data afterFilter:")
-        probe = PROBE.replace("AFTER_FILTER_DECLARATION", declaration)
+        constants = re.findall(r"^#define RD_INFLATE_\w+ .*$", filters, re.M)
+        probe = PROBE.replace("INFLATE_CONSTANTS", "\n".join(constants))
+        probe = probe.replace("AFTER_FILTER_DECLARATION", declaration)
         probe = probe.replace("WORLD_METHODS", world_methods).replace(
             "FILTER_METHODS",
-            method(filters, "compressTimerFired:") + "\n" + method(filters, "filterInput:"),
+            method(filters, "addBytesToHoldover:") + "\n"
+            + method(filters, "compressTimerFired:") + "\n" + method(filters, "filterInput:"),
         )
         with tempfile.TemporaryDirectory(prefix="atlantis-mccp-catchup.") as temp:
             path = Path(temp) / "probe.m"
@@ -184,10 +204,11 @@ class MCCPCatchupTests(unittest.TestCase):
                 ["xcrun", "clang", "-framework", "Foundation", str(path), "-lz", "-o", str(binary)],
                 check=True,
             )
-            for arguments in ([], ["bounded-input"]):
+            for arguments, catch_up in (([], 0), (["bounded-input"], 0), (["queued-input"], 1),
+                                        (["queued-open-stream"], 1)):
                 with self.subTest(arguments=arguments):
                     result = subprocess.check_output([binary, *arguments], text=True)
-                    self.assertEqual(result, "catch-up 1 filter match 1 output match 1 pending 0\n")
+                    self.assertEqual(result, f"catch-up {catch_up} filter match 1 output match 1 pending 0\n")
 
 
 if __name__ == "__main__":
