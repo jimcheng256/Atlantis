@@ -77,7 +77,7 @@
         if (windowUID)
             [self setExtraData:windowUID forKey:@"application.windowUID"];
             
-        if ([world isConnected]) {
+        if ([world isConnected] && [world connectedSince]) {
             NSTimeInterval secs = [[NSDate date] timeIntervalSinceDate:[world connectedSince]];
             [self setExtraData:[NSString stringWithFormat:@"%.0f", trunc(secs)] forKey:@"world.connected"];
         }

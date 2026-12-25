@@ -369,7 +369,10 @@ final class ConnectionCharacterizationTests: XCTestCase {
         defer { restoreProxy() }
         let output = try XCTUnwrap(world.mainSpawn()).controller.outputView
 
+        // #96: a new attempt clears the previous connection's time.
+        world.setValue(Date.distantPast, forKey: "rdConnectedOn")
         world.connect()
+        XCTAssertNil(world.connectedSince())
         try await waitFor("refusal") {
             _ = output.commit()
             return output.string.contains("Not connecting: this world uses SSL")

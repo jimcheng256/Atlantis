@@ -37,10 +37,12 @@ extern void objc_destroyWeak(id *location);
 
 @interface EventSystemTestWorld : RDAtlantisWorldInstance
 @property (nonatomic, retain) NSMutableArray *statusMessages;
+@property (nonatomic) BOOL streamOpen;
 @end
 
 @implementation EventSystemTestWorld
 - (void) closeAndRemove {}
+- (BOOL) isConnected { return self.streamOpen || [super isConnected]; }
 - (void) handleStatusOutput:(NSString *)string onSpawn:(RDAtlantisSpawn *)spawn
 {
     [self.statusMessages addObject:string];
@@ -270,6 +272,36 @@ extern void objc_destroyWeak(id *location);
         XCTAssertEqual([condition isTrueForState:[self stateForWorld:world line:@"hello world\n" cause:@"line"]], cases[index].withNewline, @"%@ type %d", pattern, cases[index].type);
         XCTAssertEqual([condition isTrueForState:[self stateForWorld:world line:@"hello world" cause:@"line"]], cases[index].withoutNewline, @"%@ type %d", pattern, cases[index].type);
     }
+}
+
+- (void) testWorldIdleWaitsForTheConnectionToBeRecorded
+{
+    EventSystemTestWorld *world = [self world];
+    BaseCondition *idle = [self newObjectOfClass:@"Condition_WorldIdle"];
+    [idle setValue:@2 forKey:@"rdInterval"];
+    id lastActivity = [[[world lastNetActivity] retain] autorelease];
+    BOOL (^isIdle)(void) = ^{
+        return [idle isTrueForState:[self stateForWorld:world line:nil cause:@"timer"]];
+    };
+
+    // The stream is open, but the last activity predates this connection.
+    world.streamOpen = YES;
+    [world setValue:nil forKey:@"rdConnectedOn"];
+    [world setValue:[NSDate distantPast] forKey:@"rdLastNetActivity"];
+    XCTAssertFalse(isIdle());
+    AtlantisState *state = [self stateForWorld:world line:nil cause:@"timer"];
+    XCTAssertEqualObjects([state extraDataForKey:@"world.connected"], @"-1");
+
+    [world setValue:[NSDate date] forKey:@"rdConnectedOn"];
+    [world setValue:[NSDate date] forKey:@"rdLastNetActivity"];
+    XCTAssertFalse(isIdle());
+    [world setValue:[NSDate dateWithTimeIntervalSinceNow:-3] forKey:@"rdLastNetActivity"];
+    XCTAssertTrue(isIdle());
+
+    world.streamOpen = NO;
+    XCTAssertFalse(isIdle());
+    [world setValue:nil forKey:@"rdConnectedOn"];
+    [world setValue:lastActivity forKey:@"rdLastNetActivity"];
 }
 
 - (void) testRegexCapturesAndExpandedPatterns

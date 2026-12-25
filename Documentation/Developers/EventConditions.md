@@ -158,8 +158,7 @@ open log.
 **World: User Idle for at least ...** True when the world is connected
 and nothing has been sent or received for at least the interval, in
 seconds. Despite its name, incoming text and connecting both reset it.
-It can fire as the world connects, before the connection is recorded
-and the idle time reset ([#96](https://github.com/jimcheng256/Atlantis/issues/96)).
+Time from before the connection was made doesn't count.
 Its default is 600 seconds.
 
 **World: World is a MUSH.** True when the world's codebase is

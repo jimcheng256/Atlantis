@@ -222,13 +222,8 @@ final class WorldEventConditionTests: WorldEventFunctionalTestCase {
         try await waitFor("connection recorded") { world.lastNetActivity().timeIntervalSinceNow > -60 }
 
         // A world counts as connected as soon as its stream opens, but its
-        // idle clock, which starts in the distant past, is reset only when
-        // the connection is recorded. A timer tick in between finds it idle.
-        // The window is timing-dependent, so this records it only when seen.
-        if let fired = temporaryVariable(name) {
-            XCTExpectFailure("#96: World Idle can fire as the world connects")
-            XCTAssertNil(fired, "idle fired before the connection was recorded")
-        }
+        // idle clock is reset only when the connection is recorded (#96).
+        XCTAssertNil(temporaryVariable(name), "idle fired before the connection was recorded")
     }
 
     func testWorldIdleFiresAfterAQuietInterval() async throws {

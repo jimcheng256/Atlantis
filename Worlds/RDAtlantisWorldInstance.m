@@ -1795,6 +1795,11 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     // #37: delayed login work queued for an earlier connection is dropped.
     _rdConnectionNumber++;
 
+    // #96: the stream opens before -connectionEstablished records the
+    // connection. Until then there's no connection time.
+    [_rdConnectedOn release];
+    _rdConnectedOn = nil;
+
     if (_rdMcpSessionKey) {
         [_rdMcpSessionKey release];
         _rdMcpSessionKey = nil;

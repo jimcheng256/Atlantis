@@ -57,7 +57,9 @@
     if (![state world])
         return NO;
         
-    if (![[state world] isConnected])
+    // #96: the last activity is from before this connection until the
+    // connection is recorded.
+    if (![[state world] isConnected] || ![[state world] connectedSince])
         return NO;
         
     NSDate *lastNetActivity = [[state world] lastNetActivity];
