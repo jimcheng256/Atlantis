@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## MUSH editor exports lose or spread colors
+
+A second run of the same color exported plain with `ansi()`, and colors
+spread into the plain text after them with `%c` and `%x` codes
+([#17](https://github.com/jimcheng256/Atlantis/issues/17)). Fixed in
+`c26f075`.
+
 ## HTML logs show control characters as curly quotes
 
 HTML logs turned four control characters into curly quotes, and never
