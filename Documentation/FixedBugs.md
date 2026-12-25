@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Negating a condition without settings fails
+
+Choosing a condition without settings inside a Negated Condition threw an
+exception and left the event editor half updated
+([#110](https://github.com/jimcheng256/Atlantis/issues/110)). Fixed in
+`45cbc63`.
+
 ## The RhostMUSH setting turns itself off
 
 World Formatting never loaded the saved RhostMUSH checkbox, so the next
