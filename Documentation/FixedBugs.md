@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Editing a new highlight can crash Atlantis
+
+Saving any other setting for a world while a new highlight's pattern was
+being typed reloaded the list without it, and finishing the edit crashed
+([#71](https://github.com/jimcheng256/Atlantis/issues/71)). The list now
+reloads only when the saved highlights change. Fixed in `37f31b1`.
+
 ## Preferences without a version are deleted at launch
 
 A preferences file with no saved version was taken for a very old install
