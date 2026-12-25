@@ -839,6 +839,60 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
+    func testFormattingEditorLoadsAndSavesTheRhostSetting() throws {
+        let key = "atlantis.world.rhost"
+        for stored in [nil, false, true] as [Bool?] {
+            let preferences = RDAtlantisWorldPreferences()
+            if let stored {
+                preferences.setPreference(stored, forKey: key, withCharacter: nil)
+            }
+            let editor = try XCTUnwrap(WorldFormattingEditor(world: preferences, forCharacter: nil))
+            let checkbox = try XCTUnwrap(editor.value(forKey: "rdRhost") as? NSButton)
+            let label = "stored \(String(describing: stored))"
+            XCTAssertEqual(checkbox.state, stored == true ? .on : .off, label)
+
+            editor.finalCommit()
+            XCTAssertEqual(preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? Bool,
+                           stored ?? false, label)
+
+            checkbox.state = stored == true ? .off : .on
+            editor.finalCommit()
+            XCTAssertEqual(preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? Bool,
+                           stored != true, label)
+            editor.finishEditing()
+        }
+    }
+
+    @MainActor
+    func testUnrelatedUpdateKeepsAnUnsavedRhostClick() throws {
+        let key = "atlantis.world.rhost"
+        for stored in [nil, false, true] as [Bool?] {
+            let preferences = RDAtlantisWorldPreferences()
+            if let stored {
+                preferences.setPreference(stored, forKey: key, withCharacter: nil)
+            }
+            let editor = try XCTUnwrap(WorldFormattingEditor(world: preferences, forCharacter: nil))
+            let checkbox = try XCTUnwrap(editor.value(forKey: "rdRhost") as? NSButton)
+            let label = "stored \(String(describing: stored))"
+            let clicked = stored != true
+
+            // The click isn't saved until the tab commits.
+            checkbox.state = clicked ? .on : .off
+            preferences.setPreference("unrelated", forKey: "atlantis.world.description", withCharacter: nil)
+            XCTAssertEqual(checkbox.state, clicked ? .on : .off, label)
+            editor.finalCommit()
+            XCTAssertEqual(preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? Bool, clicked, label)
+
+            // A change to the setting itself is still shown.
+            for value in [!clicked, clicked] {
+                preferences.setPreference(value, forKey: key, withCharacter: nil)
+                XCTAssertEqual(checkbox.state, value ? .on : .off, label)
+            }
+            editor.finishEditing()
+        }
+    }
+
+    @MainActor
     func testFormattingCommitPreservesSavedHighBitCodepage() throws {
         let key = "atlantis.encoding"
         let encoding = String.Encoding.utf16BigEndian.rawValue
@@ -1108,9 +1162,9 @@ final class WorldDefaultsTests: XCTestCase {
         }
 
         let worldCommit = try commitUntouched(nil)
-        XCTAssertEqual(worldCommit.world, ["atlantis.world.rhost": "changed", "atlantis.spawns": "changed"])
+        XCTAssertEqual(worldCommit.world, ["atlantis.spawns": "changed"])
         XCTAssertEqual(worldCommit.character, [:])
-        XCTAssertEqual(value("atlantis.world.rhost") as? Bool, false)
+        XCTAssertEqual(value("atlantis.world.rhost") as? Bool, true)
         let spawns = try XCTUnwrap(value("atlantis.spawns") as? [String: RDSpawnConfigRecord])
         XCTAssertEqual(spawns.keys.sorted(), ["Chat", "Folder", "Folder:Leaf"])
         let folder = try XCTUnwrap(spawns["Folder"])

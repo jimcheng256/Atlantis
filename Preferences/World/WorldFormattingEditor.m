@@ -723,6 +723,13 @@
         [_rdRhost setEnabled:YES];
         [_rdRhost setHidden:NO];    
     }
+    // The checkbox starts off and is saved only on commit. Reload it only when
+    // the saved value changes, so an unrelated update keeps a new click (#74).
+    BOOL rhost = [[[self preferences] preferenceForKey:@"atlantis.world.rhost" withCharacter:[self character]] boolValue];
+    if (rhost != _rdStoredRhost) {
+        _rdStoredRhost = rhost;
+        [_rdRhost setState:rhost ? NSControlStateValueOn : NSControlStateValueOff];
+    }
 
     NSArray *colors = [[self preferences] preferenceForKey:@"atlantis.colors.ansi" withCharacter:[self character] fallback:NO];
 

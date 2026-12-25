@@ -63,6 +63,7 @@
     IBOutlet NSPopUpButton      *_rdLinefeedType;
     
     BOOL                         _rdGlobal;
+    BOOL                         _rdStoredRhost;
 }
 
 - (IBAction) chooseFont:(id) sender;

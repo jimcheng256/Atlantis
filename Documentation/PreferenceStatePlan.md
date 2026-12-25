@@ -17,7 +17,7 @@ and are recorded by the hosted tests listed under
 | Increment | Status | Verification |
 | --- | --- | --- |
 | 0. Characterization baseline | Done in `b3c3c88` and `3595e5a` | Hosted tests record each confirmed behavior. |
-| 1. Small local fixes | Done in `22db6f8` to `39a347e`, except the RhostMUSH load, which is on hold | Hosted suite for each batch |
+| 1. Small local fixes | Done in `22db6f8` to `39a347e`, with the RhostMUSH load following in #74 | Hosted suite for each batch |
 | 2. Preference change records | Not started | |
 | 3. Typed settings and inheritance | Not started | |
 | 4. Editor drafts | Not started | |
@@ -159,7 +159,7 @@ separate warning-resolution batches.
 | High-bit codepages | Done in `5f89c5c`. The Formatting tab restores the saved codepage with `unsignedIntValue` and saves nothing when no menu item is selected. | `testFormattingCommitPreservesSavedHighBitCodepage`, `testFormattingCommitKeepsSavedCodepageMissingFromMenu` and the encoding assertions in the global and Address Book tests |
 | Connection encoding | Done in `22db6f8`. Connection setup reads the encoding as unsigned. Bytes were already exact, but telnet CHARSET negotiation did not prefer the saved encoding. | `testSavedHighBitEncodingIsUsedAndPreferredInCharsetNegotiation` |
 | Spawns loader | Done in `f15397e`. The Spawns tab loads the main spawn's weight, activity, line limit and status bar without requiring a spawn dictionary, and copies each child's status bar. | `testOpeningSpawnEditorKeepsHiddenStatusBars`, both `testSpawnEditorKeeps…StatusBarToggle` tests, and the status bar and main view assertions in the global, Address Book and round-trip tests |
-| RhostMUSH setting | Load `atlantis.world.rhost` into its checkbox. Candidate pending review. | The `rhost` assertions in the untouched round trip |
+| RhostMUSH setting | Done. The Formatting tab loads `atlantis.world.rhost` into its checkbox, so an untouched commit keeps it. | `testFormattingEditorLoadsAndSavesTheRhostSetting`, `testUnrelatedUpdateKeepsAnUnsavedRhostClick` and the `rhost` assertions in the untouched round trip |
 | Removed collections | Done in `39a347e`. World Variables, Events and Aliases adopt a removal of a value they loaded from the store, which wins over edits in the tab. A world that never had the value keeps the first draft. | `testWorldVariablesAdoptsAnExternalRemoval`, `testEventAndAliasTabsAdoptExternalRemovals` and the two first-draft tests |
 | Tab switch commits | Done in `9e916f8`. The configuration editor commits the outgoing tab inside a sync update, and Info reads its website, description and icon before saving any of them. | `testInfoTabSwitchSavesEveryChangedField` and `testInfoCommitOutsideASyncUpdateSavesEveryChangedField` |
 | Address Book rebuild | Done in `996b1fe`. `setWorldCollection:` reloads the outline as soon as it releases its records. | `testRebuildingWithAWorldWithoutAUUIDKeepsTheOutlineValid`, which crashed the host against the old code |
@@ -278,6 +278,5 @@ increment that touches editors or windows.
 
 ## Open decisions
 
-- Whether to include the RhostMUSH load in increment 1.
 - Which commit model each world tab uses in increment 5.
 - Whether status bar visibility is configuration or window state.
