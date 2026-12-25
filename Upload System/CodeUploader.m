@@ -33,7 +33,7 @@
     
     
     while (!done) {
-        if (fgets(&lineBuffer[0],15999,_rdFile)) {
+        if ([self readLine:lineBuffer size:15999]) {
             size_t length = strlen(lineBuffer);
             while (length > 0 && (lineBuffer[length - 1] == '\n' || lineBuffer[length - 1] == '\r')) {
                 lineBuffer[--length] = '\0';
@@ -45,10 +45,10 @@
             else if (lineBuffer[0] != '#') {
                 char *ptr = &lineBuffer[0];
                 
-                while (*ptr && isspace(*ptr))
+                while (isascii((unsigned char)*ptr) && isspace((unsigned char)*ptr))
                     ptr++;
                 
-                [outputString appendString:[NSString stringWithCString:ptr encoding:[NSString defaultCStringEncoding]]];
+                [outputString appendString:[self stringFromLine:ptr]];
             }
         }
         else {

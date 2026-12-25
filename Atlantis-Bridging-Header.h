@@ -58,4 +58,6 @@ static inline RDAtlantisMainController * _Nullable RDPreferenceMainController(vo
 #import "Log System/RDPlainText.h"
 #import "Log System/RDFormattedText.h"
 
+#import "Upload System/CodeUploader.h"
+#import "Upload System/TextfileUploader.h"
 #import "Upload System/UploadPanel.h"

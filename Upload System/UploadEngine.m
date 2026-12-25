@@ -11,6 +11,33 @@
 
 @implementation UploadEngine
 
+// Files are read as UTF-8. A file with anything else in it is taken to be an
+// older one in the default C string encoding, which every upload used before #60.
+static NSStringEncoding RDUploadFileEncoding(NSString *filename)
+{
+    NSData *contents = [NSData dataWithContentsOfFile:filename options:NSDataReadingMappedIfSafe error:NULL];
+    NSString *text = contents ? [[NSString alloc] initWithData:contents encoding:NSUTF8StringEncoding] : nil;
+    NSStringEncoding encoding = text ? NSUTF8StringEncoding : [NSString defaultCStringEncoding];
+    [text release];
+    return encoding;
+}
+
+// The number of bytes at the end of a UTF-8 string that begin a character
+// without finishing it.
+static size_t RDUnfinishedUTF8Length(const char *bytes, size_t length)
+{
+    for (size_t count = 1; count <= 3 && count <= length; count++) {
+        unsigned char byte = (unsigned char)bytes[length - count];
+        if (byte < 0x80)
+            return 0;
+        if (byte >= 0xC0) {
+            size_t needed = byte >= 0xF0 ? 4 : byte >= 0xE0 ? 3 : 2;
+            return count < needed ? count : 0;
+        }
+    }
+    return 0;
+}
+
 + (NSString *) uploaderName
 {
     return @"Base Uploader";
@@ -25,6 +52,14 @@
         if (!_rdFile) {
             [self release];
             return nil;
+        }
+
+        _rdFileEncoding = RDUploadFileEncoding(filename);
+        if (_rdFileEncoding == NSUTF8StringEncoding) {
+            // Skip a byte order mark, which isn't part of the text.
+            char mark[3];
+            if (fread(mark, 1, 3, _rdFile) != 3 || memcmp(mark, "\xEF\xBB\xBF", 3) != 0)
+                rewind(_rdFile);
         }
 
         if (prefix)
@@ -63,6 +98,29 @@
 - (void) fireTimer
 {
 
+}
+
+- (BOOL) readLine:(char *) buffer size:(int) size
+{
+    if (!fgets(buffer, size, _rdFile))
+        return NO;
+
+    if (_rdFileEncoding == NSUTF8StringEncoding) {
+        size_t length = strlen(buffer);
+        size_t unfinished = RDUnfinishedUTF8Length(buffer, length);
+        if (unfinished && fseeko(_rdFile, -(off_t)unfinished, SEEK_CUR) == 0)
+            buffer[length - unfinished] = '\0';
+    }
+    return YES;
+}
+
+- (NSString *) stringFromLine:(const char *) line
+{
+    NSString *string = [NSString stringWithCString:line encoding:_rdFileEncoding];
+    // The file may have changed since its encoding was checked.
+    if (!string)
+        string = [NSString stringWithCString:line encoding:NSISOLatin1StringEncoding];
+    return string ?: @"";
 }
 
 - (void) finishUpload

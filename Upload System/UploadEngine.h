@@ -13,6 +13,7 @@
 @interface UploadEngine : NSObject {
 
     FILE                    *_rdFile;
+    NSStringEncoding         _rdFileEncoding;
     NSTimer                 *_rdTimer;
     NSString                *_rdPrefix;
     NSString                *_rdSuffix;
@@ -28,6 +29,10 @@
 - (id) initWithFile:(NSString *) filename forWorld:(RDAtlantisWorldInstance *)world atInterval:(NSTimeInterval)timerLen withPrefix:(NSString *) prefix suffix:(NSString *) suffix;
 - (void) fireTimer;
 - (void) finishUpload;
+
+// Reads a line as fgets does, without ending in the middle of a character.
+- (BOOL) readLine:(char *) buffer size:(int) size;
+- (NSString *) stringFromLine:(const char *) line;
 
 - (RDAtlantisWorldInstance *) world;
 - (NSString *) prefix;

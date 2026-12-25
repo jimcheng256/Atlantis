@@ -26,8 +26,8 @@
     
     memset(lineBuffer,0,16000);
     
-    if (fgets(&lineBuffer[0],15999,_rdFile)) {
-        NSString *tempString = [NSString stringWithFormat:@"%@%s%@", [self prefix], lineBuffer, [self suffix]];
+    if ([self readLine:lineBuffer size:15999]) {
+        NSString *tempString = [NSString stringWithFormat:@"%@%@%@", [self prefix], [self stringFromLine:lineBuffer], [self suffix]];
         
         [[self world] sendString:tempString];
     }

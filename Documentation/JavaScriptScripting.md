@@ -120,7 +120,7 @@ Use an empty character string to address world-level preferences.
 | `replaceEventLineInSession(aml, session)` | Replace the current event line. |
 | `setLineSpawnCopyInSession(spawn, copy, session)` | Route the current line to a spawn. Pass `"1"` to copy or `"0"` to move. |
 | `setPrefixForSpawnInSession(prefix, spawn, session)` | Set the input prefix for a spawn in the event world. |
-| `uploadTextfileToWorld(path, world)`, `uploadCodefileToWorld(path, world)` | Upload a local file with Atlantis's text or code uploader. The file must open successfully before the upload starts. Source files use Foundation's default C-string encoding. Atlantis applies the world's outgoing encoding when it sends the text. See [encoding follow-up #60](https://github.com/jimcheng256/Atlantis/issues/60). |
+| `uploadTextfileToWorld(path, world)`, `uploadCodefileToWorld(path, world)` | Upload a local file with Atlantis's text or code uploader. The file must open successfully before the upload starts. Files are read as UTF-8. A file that isn't valid UTF-8 is read in Foundation's default C-string encoding, usually Mac Roman. Atlantis applies the world's outgoing encoding when it sends the text. |
 
 The AML, line replacement, and status bar functions all parse
 [AML](Developers/AML.md). Pass `AtlantisState["event.uuid"]` for the

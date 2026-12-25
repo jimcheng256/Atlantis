@@ -726,6 +726,54 @@ final class ApplicationSmokeTests: XCTestCase {
         }
     }
 
+    func testUploadsDecodeUTF8AndLegacyFiles() throws {
+        // #60
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let world = try XCTUnwrap(UploadRecordingWorld(world: preferences, forCharacter: nil, withBasePath: "Upload fixture"))
+        defer { world.closeAndRemove() }
+
+        func upload(_ contents: Data, asCode: Bool) throws -> [String] {
+            let file = directory.appendingPathComponent(UUID().uuidString)
+            try contents.write(to: file)
+            world.sent = []
+            // The test fires the timer itself.
+            let uploader: UploadEngine = try XCTUnwrap(asCode
+                ? CodeUploader(file: file.path, forWorld: world, atInterval: 1000, withPrefix: nil, suffix: nil)
+                : TextfileUploader(file: file.path, forWorld: world, atInterval: 1000, withPrefix: "<", suffix: ">"))
+            for _ in 0..<20 { uploader.fireTimer() }
+            return world.sent
+        }
+
+        let text = "plain\ncafé 日本 😀\n"
+        let mark = Data([0xEF, 0xBB, 0xBF])
+        for contents in [Data(text.utf8), mark + Data(text.utf8)] {
+            XCTAssertEqual(try upload(contents, asCode: false), ["<plain\n>", "<café 日本 😀\n>"])
+            XCTAssertEqual(try upload(contents, asCode: true), ["plaincafé 日本 😀"])
+        }
+
+        // One byte that isn't UTF-8 makes the whole file a legacy one.
+        let legacy = try XCTUnwrap("café\nplain\n".data(using: .macOSRoman))
+        XCTAssertEqual(try upload(legacy, asCode: false), ["<café\n>", "<plain\n>"])
+        XCTAssertEqual(try upload(legacy, asCode: true), ["caféplain"])
+        XCTAssertEqual(try upload(Data(), asCode: false), [])
+
+        // Lines are read 15,998 bytes at a time. Put a character across the
+        // boundary at each possible offset.
+        for character in ["é", "日", "😀"] {
+            for offset in 0...character.utf8.count {
+                let line = String(repeating: "a", count: 15998 - offset) + character + "end"
+                let pieces = try upload(Data(line.utf8), asCode: false).map { String($0.dropFirst().dropLast()) }
+                XCTAssertEqual(pieces.count, 2, "\(character) \(offset)")
+                XCTAssertEqual(pieces.joined(), line, "\(character) \(offset)")
+                XCTAssertEqual(try upload(Data(line.utf8), asCode: true), [line], "\(character) \(offset)")
+            }
+        }
+    }
+
     func testWorldCloseSavesAndRemovesItsNotepadInEitherPlacement() throws {
         let manager = RDSpawnViewManager()
         let notesKey = "atlantis.notes.default"
@@ -2048,6 +2096,12 @@ private final class MCPConnectableWorld: RDAtlantisWorldInstance {
         sent.append(string)
         if disconnectsOnSend { connected = false }
     }
+}
+
+private final class UploadRecordingWorld: RDAtlantisWorldInstance {
+    var sent: [String] = []
+
+    override func send(_ string: String!) { sent.append(string) }
 }
 
 private final class MCPRecordingWorld: RDAtlantisWorldInstance {

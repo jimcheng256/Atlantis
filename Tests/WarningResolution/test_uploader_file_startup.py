@@ -180,12 +180,17 @@ class UploaderFileStartupTests(unittest.TestCase):
 
     def test_formatted_upload_preserves_legacy_decoding_for_non_ascii_bytes(self):
         path = self.file.with_name("encoded.txt")
-        for payload in (b"caf\x8e", "café".encode(), b"\xff"):
+        for payload in (b"caf\x8e", b"\xff"):
             with self.subTest(payload=payload):
                 path.write_bytes(payload + b"\0")
                 expected = subprocess.check_output([self.binary, "code", path, "reference"])
                 path.write_bytes(payload + b"\n")
                 self.assertEqual(subprocess.check_output([self.binary, "code", path, "valid"]), expected)
+
+    def test_formatted_upload_reads_utf8(self):
+        path = self.file.with_name("utf8.txt")
+        path.write_bytes("café\n".encode())
+        self.assertEqual(subprocess.check_output([self.binary, "code", path, "valid"]), "<café>".encode())
 
     def test_blank_lines_are_trimmed_without_reading_before_the_buffer(self):
         path = self.file.with_name("blank-lines.txt")
