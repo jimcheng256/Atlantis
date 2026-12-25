@@ -338,6 +338,21 @@ final class ANSIColorTests: XCTestCase {
         assertColors(storage, foreground: rgb(12, 34, 56), background: rgb(78, 90, 123), at: range.location)
     }
 
+    func testHTMLLogEncodesCurlyQuotesAndKeepsControlCharacters() throws {
+        let fixture = Fixture()
+        let directory = try temporaryLogDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("quotes.html")
+        let log = try XCTUnwrap(RDHTMLLog(filename: url.path, forSpawn: nil, inWorld: fixture.world,
+                                          withOptions: ["css": false]))
+        let line = NSAttributedString(string: "“quoted” ‘text’ [\u{18}\u{19}\u{1C}\u{1D}]\n")
+
+        try writeLog(log, line: line, world: fixture.world)
+
+        let html = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(html.contains("&#8220;quoted&#8221; &#8216;text&#8217; [\u{18}\u{19}\u{1C}\u{1D}]"), html)
+    }
+
     func testTruecolorHTMLLogsInWebKit() async throws {
         let fixture = Fixture()
         let directory = try temporaryLogDirectory()

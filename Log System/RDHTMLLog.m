@@ -614,13 +614,13 @@
             [textblock replaceOccurrencesOfString:@">" withString:@"&gt;" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
             [textblock replaceOccurrencesOfString:@"\r" withString:@"<BR/>" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
             [textblock replaceOccurrencesOfString:@"\n" withString:@"<BR/>" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
-            [textblock replaceOccurrencesOfString:[NSString stringWithFormat:@"%c", 0x201c] withString:@"&#8220;"
+            [textblock replaceOccurrencesOfString:@"\u201c" withString:@"&#8220;"
                                           options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
-            [textblock replaceOccurrencesOfString:[NSString stringWithFormat:@"%c", 0x201d] withString:@"&#8221;"
+            [textblock replaceOccurrencesOfString:@"\u201d" withString:@"&#8221;"
                                           options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
-            [textblock replaceOccurrencesOfString:[NSString stringWithFormat:@"%c", 0x2018] withString:@"&#8216;"
+            [textblock replaceOccurrencesOfString:@"\u2018" withString:@"&#8216;"
                                           options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
-            [textblock replaceOccurrencesOfString:[NSString stringWithFormat:@"%c", 0x2019] withString:@"&#8217;"
+            [textblock replaceOccurrencesOfString:@"\u2019" withString:@"&#8217;"
                                           options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
                                                       
 
@@ -664,13 +664,13 @@
             [textblock replaceOccurrencesOfString:@">" withString:@"&gt;" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
             [textblock replaceOccurrencesOfString:@"\r" withString:@"<BR/>" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
             [textblock replaceOccurrencesOfString:@"\n" withString:@"<BR/>" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
-            [textblock replaceOccurrencesOfString:[NSString stringWithFormat:@"%c", 0x201c] withString:@"&#8220;"
+            [textblock replaceOccurrencesOfString:@"\u201c" withString:@"&#8220;"
                                           options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
-            [textblock replaceOccurrencesOfString:[NSString stringWithFormat:@"%c", 0x201d] withString:@"&#8221;"
+            [textblock replaceOccurrencesOfString:@"\u201d" withString:@"&#8221;"
                                           options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
-            [textblock replaceOccurrencesOfString:[NSString stringWithFormat:@"%c", 0x2018] withString:@"&#8216;"
+            [textblock replaceOccurrencesOfString:@"\u2018" withString:@"&#8216;"
                                           options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
-            [textblock replaceOccurrencesOfString:[NSString stringWithFormat:@"%c", 0x2019] withString:@"&#8217;"
+            [textblock replaceOccurrencesOfString:@"\u2019" withString:@"&#8217;"
                                           options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
 
             NSNumber *nbsp = [[self options] objectForKey:@"nbspSpace"];
