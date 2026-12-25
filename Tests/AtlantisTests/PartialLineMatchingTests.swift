@@ -60,8 +60,12 @@ final class PartialLineMatchingTests: XCTestCase {
         }
     }
 
-    private func withWorld(codebase: AtlantisWorldType, _ body: (Fixture) throws -> Void) throws {
+    private func withWorld(codebase: AtlantisWorldType, grabPassword: String? = nil,
+                           _ body: (Fixture) throws -> Void) throws {
         let preferences = RDAtlantisWorldPreferences()
+        if let grabPassword {
+            preferences.setPreference(grabPassword, forKey: "atlantis.grab.password", withCharacter: nil)
+        }
         preferences.setPreference(Int(codebase.rawValue), forKey: "atlantis.world.codebase", withCharacter: nil)
 
         let pattern = try XCTUnwrap(RDStringPattern(string: Self.phrase, type: Int32(RDPatternContains)))
@@ -126,6 +130,63 @@ final class PartialLineMatchingTests: XCTestCase {
             XCTAssertEqual(fixture.action.fired, 1)
             XCTAssertEqual(fixture.capturedOutput, "hello world\n")
             XCTAssertFalse(fixture.mainOutput.contains("hello world"))
+        }
+    }
+
+    // MARK: - Grab and FugueEdit (#22)
+
+    func testGrabAndFugueEditTakeTheWholePayload() throws {
+        let defaults = try XCTUnwrap(RDAtlantisDefaults())
+        let fugueKey = "atlantis.grab.fugueedit"
+        let saved = defaults.object(forKey: fugueKey)
+        defer { defaults.set(saved, forKey: fugueKey) }
+        defaults.set(true, forKey: fugueKey)
+
+        let cases = [
+            ("1234example ", "name target", "@name target"),
+            ("1234example ", "desc me=x", "@desc me=x"),
+            ("1234example ", "ATTR target=x", "&ATTR target=x"),
+            ("1234example ", "x", "&x"),
+            ("FugueEdit > ", "name target", "name target"),
+            ("FugueEdit > ", "x", "x"),
+        ]
+        for (prefix, payload, expected) in cases {
+            for ending in ["", "\n", "\r\n"] {
+                try withWorld(codebase: AtlantisServerMud, grabPassword: "example") { fixture in
+                    let input = try XCTUnwrap(fixture.world.mainSpawn().controller.inputView)
+                    fixture.receive(prefix + payload + ending)
+                    XCTAssertEqual(input.string, expected, "\(prefix)\(payload)\(ending.debugDescription)")
+                    XCTAssertFalse(fixture.mainOutput.contains(prefix), "grabbed text isn't shown")
+                }
+            }
+        }
+    }
+
+    func testGrabAndFugueEditPrefixAloneIsShownAndLeavesTheInput() throws {
+        let defaults = try XCTUnwrap(RDAtlantisDefaults())
+        let fugueKey = "atlantis.grab.fugueedit"
+        let saved = defaults.object(forKey: fugueKey)
+        defer { defaults.set(saved, forKey: fugueKey) }
+        defaults.set(true, forKey: fugueKey)
+
+        for prefix in ["1234example ", "FugueEdit > "] {
+            for ending in ["", "\n"] {
+                try withWorld(codebase: AtlantisServerMud, grabPassword: "example") { fixture in
+                    let spawn = try XCTUnwrap(fixture.world.mainSpawn())
+                    spawn.stringIntoInput("draft")
+                    fixture.receive(prefix + ending)
+                    XCTAssertEqual(spawn.controller.inputView.string, "draft", prefix)
+                    XCTAssertTrue(fixture.mainOutput.contains(prefix), prefix)
+                }
+            }
+        }
+
+        // With FugueEdit support off, its lines are ordinary output.
+        defaults.set(false, forKey: fugueKey)
+        try withWorld(codebase: AtlantisServerMud) { fixture in
+            fixture.receive("FugueEdit > name target\n")
+            XCTAssertEqual(fixture.world.mainSpawn().controller.inputView.string, "")
+            XCTAssertTrue(fixture.mainOutput.contains("FugueEdit > name target\n"))
         }
     }
 }

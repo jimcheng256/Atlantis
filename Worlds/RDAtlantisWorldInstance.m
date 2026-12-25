@@ -60,6 +60,23 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
 - (CGFloat) widthOfString:(NSString *)string;
 @end
 
+// The text after a grab prefix, without the line's newline. MUD worlds also
+// pass on text that has no newline yet.
+static NSRange RDGrabbedRange(NSUInteger lineLength, NSUInteger prefixLength, BOOL endsInNewline)
+{
+    NSUInteger end = lineLength - ((endsInNewline && lineLength) ? 1 : 0);
+    return NSMakeRange(prefixLength, (end > prefixLength) ? end - prefixLength : 0);
+}
+
+// Returns nil when nothing follows the prefix, so there is nothing to edit.
+static NSString *RDGrabbedText(NSString *line, RDStringPattern *pattern)
+{
+    if (![pattern patternMatchesString:line])
+        return nil;
+    NSRange range = RDGrabbedRange([line length], [[pattern pattern] length], [line hasSuffix:@"\n"]);
+    return range.length ? [line substringWithRange:range] : nil;
+}
+
 @implementation RDAtlantisWorldInstance
 
 #pragma mark Initialization
@@ -1316,34 +1333,25 @@ static NSString *alphabet = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX
     
     NSString *compareString = [string string];
 
-    if (_rdGrabPattern) {
-        if ([_rdGrabPattern patternMatchesString:compareString]) {
-            NSUInteger patternLength = [[_rdGrabPattern pattern] length];
-            NSRange tempRange = NSMakeRange(patternLength, [compareString length] - patternLength - 1); 
-            NSMutableString *grabbedString = [[compareString substringWithRange:tempRange] mutableCopy];
-            [grabbedString replaceOccurrencesOfString:@"\n" withString:@"" options:0 range:NSMakeRange(0,[grabbedString length])];
-            [grabbedString replaceOccurrencesOfString:@"\r" withString:@"" options:0 range:NSMakeRange(0,[grabbedString length])];
-            NSString *attrName = [[grabbedString componentsSeparatedByString:@" "] objectAtIndex:0];
-            if ([attrName isEqualToString:@"name"] || [attrName isEqualToString:@"desc"]) {
-                [_rdMainView stringIntoInput:[NSString stringWithFormat:@"@%@", grabbedString]];
-            }
-            else {
-                [_rdMainView stringIntoInput:[NSString stringWithFormat:@"&%@", grabbedString]];
-            }
-            [grabbedString release];
-            return;
+    // #22: without anything to edit, the line is shown like any other.
+    NSString *grabbedText = _rdGrabPattern ? RDGrabbedText(compareString, _rdGrabPattern) : nil;
+    if (grabbedText) {
+        NSString *grabbedString = [grabbedText stringByReplacingOccurrencesOfString:@"\r" withString:@""];
+        NSString *attrName = [[grabbedString componentsSeparatedByString:@" "] objectAtIndex:0];
+        if ([attrName isEqualToString:@"name"] || [attrName isEqualToString:@"desc"]) {
+            [_rdMainView stringIntoInput:[NSString stringWithFormat:@"@%@", grabbedString]];
         }
+        else {
+            [_rdMainView stringIntoInput:[NSString stringWithFormat:@"&%@", grabbedString]];
+        }
+        return;
     }
     
-    if (_rdFuguePattern) {
-        if ([_rdFuguePattern patternMatchesString:compareString]) {
-            BOOL fugueMe = [RDAtlantisDefaults() boolForKey:@"atlantis.grab.fugueedit"];
-            if (fugueMe) {
-                NSUInteger patternLength = [[_rdFuguePattern pattern] length];
-                NSRange tempRange = NSMakeRange(patternLength, [compareString length] - patternLength - 1); 
-                [_rdMainView stringIntoInput:[NSString stringWithFormat:@"%@", [compareString substringWithRange:tempRange]]];
-                return;
-            }
+    if (_rdFuguePattern && [RDAtlantisDefaults() boolForKey:@"atlantis.grab.fugueedit"]) {
+        NSString *fugueText = RDGrabbedText(compareString, _rdFuguePattern);
+        if (fugueText) {
+            [_rdMainView stringIntoInput:fugueText];
+            return;
         }
     }
 
