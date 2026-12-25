@@ -27,6 +27,7 @@
     IBOutlet NSColorWell                *_rdBackgroundColorWell;
     
     NSMutableArray                      *_rdHighlights;
+    NSArray                             *_rdStoredHighlights;   // as last loaded or saved
     
     BOOL                                 _rdSelfUpdate;
     

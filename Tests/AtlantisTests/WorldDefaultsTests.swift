@@ -274,6 +274,82 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
+    func testUnrelatedUpdateWhileEditingAnUnsavedRowIsSafe() throws {
+        // #71: Add doesn't save the new row, so an unrelated update reloads a
+        // shorter list while that row is selected or being edited.
+        func pattern(_ item: Any?) -> String? {
+            ((item as? NSObject)?.value(forKey: "pattern") as? RDStringPattern)?.pattern()
+        }
+        for editing in ["table", "field", "none"] {
+            let preferences = RDAtlantisWorldPreferences()
+            preferences.setPreference("Fixture", forKey: "atlantis.world.name", withCharacter: nil)
+            preferences.setPreference("host.example", forKey: "atlantis.world.host", withCharacter: nil)
+            preferences.setPreference(4201, forKey: "atlantis.world.port", withCharacter: nil)
+            let highlightType = try XCTUnwrap(NSClassFromString("HighlightEvent") as? NSObject.Type)
+            let saved = highlightType.init()
+            saved.setValue(RDStringPattern(string: "saved", type: Int32(RDPatternContains)), forKey: "pattern")
+            preferences.setPreference([saved], forKey: "atlantis.highlights", withCharacter: nil)
+            preferences.setPreference(["name": "value"], forKey: "atlantis.userconf", withCharacter: nil)
+
+            for tab in ["Highlights", "User Variables"] {
+                let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: nil))
+                let tabs = try XCTUnwrap(editor.configView() as? NSTabView)
+                let page = try configurationPage(editor, named: tab)
+                let window = NSWindow(contentRect: tabs.frame, styleMask: [.titled], backing: .buffered, defer: false)
+                window.isReleasedWhenClosed = false
+                window.contentView = tabs
+                window.makeKeyAndOrderFront(nil)
+                defer { window.close() }
+                tabs.selectTabViewItem(withIdentifier: tab)
+
+                let isHighlight = tab == "Highlights"
+                let table = try XCTUnwrap(page.value(forKey: isHighlight ? "rdHighlightsTable" : "rdUserConfTable") as? NSTableView)
+                page.perform(NSSelectorFromString(isHighlight ? "addHighlight:" : "addButton:"), with: nil)
+                XCTAssertEqual(table.numberOfRows, 2, tab)
+                XCTAssertEqual(table.selectedRow, 1, tab)
+                if editing == "table" {
+                    let column = table.column(withIdentifier: NSUserInterfaceItemIdentifier(isHighlight ? "highlightPattern" : "userconfValue"))
+                    table.editColumn(column, row: 1, with: nil, select: true)
+                    XCTAssertEqual(table.editedRow, 1, tab)
+                    (window.firstResponder as? NSText)?.string = "typed"
+                } else if editing == "field", isHighlight {
+                    let field = try XCTUnwrap(page.value(forKey: "rdHighlightPattern") as? NSTextField)
+                    XCTAssertTrue(window.makeFirstResponder(field))
+                    (window.firstResponder as? NSText)?.string = "typed"
+                }
+
+                preferences.setPreference("unrelated", forKey: "atlantis.world.description", withCharacter: nil)
+                XCTAssertTrue(window.makeFirstResponder(nil), "\(tab) \(editing)")
+                window.displayIfNeeded()
+                if isHighlight {
+                    let field = try XCTUnwrap(page.value(forKey: "rdHighlightPattern") as? NSTextField)
+                    XCTAssertEqual(table.numberOfRows, 2, editing)
+                    XCTAssertEqual(table.selectedRow, 1, editing)
+                    XCTAssertEqual(field.stringValue, editing == "none" ? "" : "typed", editing)
+                    for action in ["toggleForeground:", "toggleBackground:", "changePatternType:", "changeColor:"] {
+                        page.perform(NSSelectorFromString(action), with: nil)
+                    }
+                }
+                if isHighlight {
+                    // Another writer replaces the list while its last row is edited.
+                    table.editColumn(table.column(withIdentifier: NSUserInterfaceItemIdentifier("highlightPattern")),
+                                     row: 1, with: nil, select: true)
+                    (window.firstResponder as? NSText)?.string = "stale"
+                    preferences.setPreference([saved], forKey: "atlantis.highlights", withCharacter: nil)
+                    window.displayIfNeeded()
+                    XCTAssertEqual(table.numberOfRows, 1, editing)
+                    let remove = try XCTUnwrap(page.value(forKey: "rdRemoveHighlightButton") as? NSButton)
+                    XCTAssertEqual(remove.isEnabled, table.selectedRow == 0, editing)
+                }
+                page.finalCommit()
+                editor.finishEditing()
+            }
+            let highlights = preferences.preference(forKey: "atlantis.highlights", withCharacter: nil) as? [Any]
+            XCTAssertEqual(highlights?.compactMap(pattern), ["saved"], editing)
+        }
+    }
+
+    @MainActor
     func testVariableAndHighlightViewsReleaseAfterSavingOnEditorTeardown() throws {
         let preferences = RDAtlantisWorldPreferences()
         preferences.setPreference(["key": "original"], forKey: "atlantis.userconf", withCharacter: nil)

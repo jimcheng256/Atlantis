@@ -15,12 +15,12 @@ def probe_source():
     names = (
         "tableViewSelectionDidChange", "numberOfRowsInTableView", "tableView",
         "controlTextDidEndEditing", "addHighlight", "toggleForeground",
-        "toggleBackground", "changePatternType", "changeColor",
+        "toggleBackground", "changePatternType", "changeColor", "highlightAtRow",
     )
     method_pattern = r"^- \([^)]+\)\s*(?:(?:" + "|".join(names) + r"):[^\n]*|refreshSelection)\n\{.*?^\}"
     methods = re.findall(method_pattern, EDITOR.read_text(), re.M | re.S)
-    if len(methods) != 11:
-        raise ValueError(f"Expected eleven methods in {EDITOR}")
+    if len(methods) != 12:
+        raise ValueError(f"Expected twelve methods in {EDITOR}")
     return r'''
 #import <AppKit/AppKit.h>
 #import <objc/runtime.h>

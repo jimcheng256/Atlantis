@@ -44,6 +44,7 @@
             _rdHighlights = [[NSMutableArray alloc] init];
         }
         
+        _rdStoredHighlights = [tempArray copy];
         _rdSelfUpdate = NO;
         
         [_rdHighlightsTable setDelegate:self];
@@ -66,6 +67,7 @@
     [_rdForegroundColorWell deactivate];
     [_rdBackgroundColorWell deactivate];
     [_rdHighlights release];
+    [_rdStoredHighlights release];
     [super dealloc];
 }
 
@@ -82,6 +84,8 @@
 - (void) finalCommit
 {
     _rdSelfUpdate = YES;
+    [_rdStoredHighlights release];
+    _rdStoredHighlights = [_rdHighlights count] ? [_rdHighlights copy] : nil;
     if (_rdHighlights && [_rdHighlights count])
         [[self preferences] setPreference:[NSArray arrayWithArray:_rdHighlights] forKey:@"atlantis.highlights" withCharacter:[self character]];
     else
@@ -92,15 +96,23 @@
 - (void) worldWasUpdated:(NSNotification *)notification
 {
     if (!_rdSelfUpdate && [self shouldUpdateForNotification:notification]) {
-        [_rdHighlights release];
-        _rdHighlights = nil;
-        
-        NSArray *tempArray = [[self preferences] preferenceForKey:@"atlantis.highlights" withCharacter:[self character] fallback:NO];
-        if (tempArray) {
-            _rdHighlights = [tempArray mutableCopy];
-        }    
-        
-        [_rdHighlightsTable reloadData];
+        NSArray *stored = [[self preferences] preferenceForKey:@"atlantis.highlights" withCharacter:[self character] fallback:NO];
+        if (stored != _rdStoredHighlights && ![stored isEqualToArray:_rdStoredHighlights]) {
+            // The edit in progress belongs to a list that has been replaced.
+            [_rdHighlightsTable abortEditing];
+            [_rdHighlightPattern abortEditing];
+            [_rdStoredHighlights release];
+            _rdStoredHighlights = [stored copy];
+            [_rdHighlights release];
+            _rdHighlights = [stored mutableCopy];
+            [_rdHighlightsTable reloadData];
+            [self refreshSelection];
+        }
+        else {
+            // Keep a new highlight that isn't saved yet (#71). Reloading ends
+            // an edit in the table, which saves it.
+            [_rdHighlightsTable reloadData];
+        }
     }
 }
 
@@ -111,13 +123,16 @@
     [self refreshSelection];
 }
 
+- (HighlightEvent *)highlightAtRow:(NSInteger)row
+{
+    return row >= 0 && (NSUInteger)row < [_rdHighlights count] ? [_rdHighlights objectAtIndex:(NSUInteger)row] : nil;
+}
+
 - (void)refreshSelection
 {
-    NSInteger row = [_rdHighlightsTable selectedRow];
+    HighlightEvent *event = [self highlightAtRow:[_rdHighlightsTable selectedRow]];
     
-    if (row != -1) {
-        HighlightEvent *event = [_rdHighlights objectAtIndex:row];
-    
+    if (event) {
         [_rdRemoveHighlightButton setEnabled:YES];
     
         [_rdHighlightUseBgButton setEnabled:YES];
@@ -176,7 +191,7 @@
 
 - (id)tableView:(NSTableView *)aTableView objectValueForTableColumn:(NSTableColumn *)aTableColumn row:(NSInteger)rowIndex
 {
-    HighlightEvent *tempevent = [_rdHighlights objectAtIndex:rowIndex];
+    HighlightEvent *tempevent = [self highlightAtRow:rowIndex];
     
     if (tempevent) {
         if ([[aTableColumn identifier] isEqualToString:@"highlightFg"]) {
@@ -198,7 +213,7 @@
 
 - (void)tableView:(NSTableView *)aTableView setObjectValue:(id)anObject forTableColumn:(NSTableColumn *)aTableColumn row:(NSInteger)rowIndex
 {
-    HighlightEvent *tempevent = [_rdHighlights objectAtIndex:rowIndex];
+    HighlightEvent *tempevent = [self highlightAtRow:rowIndex];
     
     RDStringPattern *newPattern = nil;
     
@@ -221,11 +236,9 @@
 
 - (void) controlTextDidEndEditing:(NSNotification *) notification
 {
-    NSInteger row = [_rdHighlightsTable selectedRow];
+    HighlightEvent *event = [self highlightAtRow:[_rdHighlightsTable selectedRow]];
     
-    if (row != -1) {
-        HighlightEvent *event = [_rdHighlights objectAtIndex:row];
-
+    if (event) {
         RDStringPattern *newPattern = 
             [RDStringPattern patternWithString:[_rdHighlightPattern stringValue] type:[[event pattern] type]];
         [event setPattern:newPattern];
@@ -282,11 +295,9 @@
 
 - (IBAction) toggleForeground:(id) sender
 {
-    NSInteger row = [_rdHighlightsTable selectedRow];
+    HighlightEvent *event = [self highlightAtRow:[_rdHighlightsTable selectedRow]];
     
-    if (row != -1) {
-        HighlightEvent *event = [_rdHighlights objectAtIndex:row];
-
+    if (event) {
         if ([_rdHighlightUseFgButton state] == NSControlStateValueOn) {
             NSColor *tempFg = [_rdForegroundColorWell color];
     
@@ -305,11 +316,9 @@
 
 - (IBAction) toggleBackground:(id) sender
 {
-    NSInteger row = [_rdHighlightsTable selectedRow];
+    HighlightEvent *event = [self highlightAtRow:[_rdHighlightsTable selectedRow]];
     
-    if (row != -1) {
-        HighlightEvent *event = [_rdHighlights objectAtIndex:row];
-
+    if (event) {
         if ([_rdHighlightUseBgButton state] == NSControlStateValueOn) {
             NSColor *tempBg = [_rdBackgroundColorWell color];
     
@@ -329,15 +338,14 @@
 
 - (IBAction) changePatternType:(id) sender
 {
-    NSInteger row = [_rdHighlightsTable selectedRow];
+    HighlightEvent *event = [self highlightAtRow:[_rdHighlightsTable selectedRow]];
     
-    if (row != -1) {
+    if (event) {
         NSInteger position = [_rdHighlightTypeButton indexOfSelectedItem];
         if (position < RDPatternBeginsWith || position > RDPatternRegexp) {
             return;
         }
 
-        HighlightEvent *event = [_rdHighlights objectAtIndex:row];
         RDStringPattern *newPattern =
             [RDStringPattern patternWithString:[[event pattern] pattern] type:(int)position];
         [event setPattern:newPattern];
@@ -348,11 +356,9 @@
 
 - (IBAction) changeColor:(id) sender
 {
-    NSInteger row = [_rdHighlightsTable selectedRow];
+    HighlightEvent *event = [self highlightAtRow:[_rdHighlightsTable selectedRow]];
     
-    if (row != -1) {
-        HighlightEvent *event = [_rdHighlights objectAtIndex:row];
-        
+    if (event) {
         if (sender == _rdForegroundColorWell) {
             NSColor *fg = [_rdForegroundColorWell color];
             [event setForeground:fg];
