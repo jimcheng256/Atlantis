@@ -292,7 +292,8 @@ this action's previous speech. It asks for the voice and rate set in
 **System Settings → Accessibility → Spoken Content**.
 
 **Sound: Play Sound.** Plays the chosen audio file, unless this action's
-sound is still playing. The file is loaded on first play.
+sound is still playing. The file is loaded on first play. It can be a WAV,
+AIFF, SND, MP3, AAC, M4A, FLAC or CAF file.
 
 ## Application and world
 

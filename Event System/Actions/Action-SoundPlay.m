@@ -23,7 +23,7 @@
 + (NSString *) actionDescription
 {
     // TODO: Localize
-    return @"Play a WAV, AIFF or SND file.";
+    return @"Play a WAV, AIFF, SND, MP3, AAC, M4A, FLAC or CAF file.";
 }
 
 + (NSNumber *) validForType:(AtlantisEventType) type
@@ -141,7 +141,8 @@
         
     NSOpenPanel *panel = [NSOpenPanel openPanel];
     [panel setDirectoryURL:[NSURL fileURLWithPath:lastPath isDirectory:YES]];
-    NSArray *extensions = @[@"wav", @"aif", @"aiff", @"snd", @"mp3", @"aac"];
+    NSArray *extensions = @[@"wav", @"aif", @"aiff", @"snd", @"mp3", @"aac",
+                            @"m4a", @"flac", @"caf"];
     NSMutableArray<UTType *> *types = [NSMutableArray arrayWithCapacity:[extensions count]];
     for (NSString *extension in extensions) {
         [types addObject:[UTType typeWithFilenameExtension:extension]];

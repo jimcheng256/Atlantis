@@ -1,4 +1,6 @@
 import AppKit
+import AVFoundation
+import UniformTypeIdentifiers
 import XCTest
 @testable import Atlantis
 
@@ -543,6 +545,62 @@ final class EventRemovalTests: XCTestCase {
         waitForSoundTeardown { closedAction == nil && closedView == nil }
         XCTAssertNil(closedAction)
         XCTAssertNil(closedView, "parent: \(String(describing: closedView?.superview)), window: \(String(describing: closedView?.window))")
+    }
+
+    @MainActor
+    func testPlaySoundAcceptsAndPlaysModernFormats() throws {
+        // #59
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let formats: [(String, AudioFormatID)] = [
+            ("wav", kAudioFormatLinearPCM), ("aiff", kAudioFormatLinearPCM), ("caf", kAudioFormatLinearPCM),
+            ("m4a", kAudioFormatMPEG4AAC), ("m4a", kAudioFormatAppleLossless), ("flac", kAudioFormatFLAC),
+        ]
+        var sounds: [URL] = []
+        for (index, (fileExtension, format)) in formats.enumerated() {
+            let url = directory.appendingPathComponent("silence-\(index).\(fileExtension)")
+            // The file is complete once its AVAudioFile is released.
+            try autoreleasepool {
+                let file = try AVAudioFile(forWriting: url, settings: [
+                    AVFormatIDKey: format, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 1,
+                ])
+                let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 44100))
+                buffer.frameLength = 44100
+                try file.write(from: buffer)
+            }
+            sounds.append(url)
+        }
+
+        try withSoundActionEditor { _, _, _, event, window in
+            let action = try XCTUnwrap(event.eventActions()?.first as? NSObject)
+            _ = action.perform(NSSelectorFromString("browseForFile:"), with: nil)
+            let panel = try XCTUnwrap(window.attachedSheet as? NSOpenPanel)
+            let allowed = panel.allowedContentTypes
+            window.endSheet(panel, returnCode: .cancel)
+            waitForSoundTeardown { window.attachedSheet == nil }
+            for name in ["wav", "aif", "aiff", "snd", "mp3", "aac", "m4a", "flac", "caf"] {
+                let type = try XCTUnwrap(UTType(filenameExtension: name))
+                XCTAssertTrue(allowed.contains { type.conforms(to: $0) }, name)
+            }
+        }
+
+        let actionType = try XCTUnwrap(NSClassFromString("Action_SoundPlay") as? NSObject.Type)
+        for sound in sounds {
+            let action = actionType.init()
+            action.setValue(sound.path, forKey: "rdSoundFilename")
+            let archive = try NSKeyedArchiver.archivedData(withRootObject: action, requiringSecureCoding: false)
+            let unarchiver = try NSKeyedUnarchiver(forReadingFrom: archive)
+            unarchiver.requiresSecureCoding = false
+            let reloaded = try XCTUnwrap(unarchiver.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? NSObject)
+            XCTAssertEqual(reloaded.value(forKey: "rdSoundFilename") as? String, sound.path)
+            _ = reloaded.perform(NSSelectorFromString("executeForState:"), with: nil)
+            let player = try XCTUnwrap(reloaded.value(forKey: "rdSound") as? AVAudioPlayer, sound.lastPathComponent)
+            XCTAssertEqual(player.duration, 1, accuracy: 0.1, sound.lastPathComponent)
+            XCTAssertTrue(player.isPlaying, sound.lastPathComponent)
+            player.stop()
+        }
     }
 
     @MainActor

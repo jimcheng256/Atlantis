@@ -36,12 +36,13 @@ static NSMutableDictionary *RDAtlantisDefaults(void) { return settings; }
 - (NSString *)filename { return selected; }
 - (NSURL *)directoryURL { return [NSURL fileURLWithPath:[self directory] isDirectory:YES]; }
 - (void)checkTypes:(NSArray *)types {
-    NSArray *expected = @[@"wav", @"aif", @"aiff", @"snd", @"mp3", @"aac"];
+    NSArray *expected = @[@"wav", @"aif", @"aiff", @"snd", @"mp3", @"aac",
+                          @"m4a", @"flac", @"caf"];
     NSMutableArray *mapped = [NSMutableArray array];
     for (NSString *extension in expected) {
         [mapped addObject:[UTType typeWithFilenameExtension:extension]];
     }
-    NSCAssert([types isEqual:expected] || [types isEqual:mapped], @"Original file types");
+    NSCAssert([types isEqual:expected] || [types isEqual:mapped], @"Supported file types");
 }
 - (void)beginSheetForDirectory:(NSString *)path file:(NSString *)file types:(NSArray *)types
                modalForWindow:(NSWindow *)window modalDelegate:(id)owner
