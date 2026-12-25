@@ -123,6 +123,67 @@ final class ApplicationSmokeTests: XCTestCase {
         undo.removeAllActions()
     }
 
+    func testMUSHEditorExportsColorsAcrossAttributeRuns() throws {
+        try XCTSkipUnless(RDAtlantisHasProfile() && ProcessInfo.processInfo.environment["ATLANTIS_SMOKE_PROFILE"] != nil,
+                          "Run with Tests/Smoke/run.py and a disposable profile")
+        let main = try XCTUnwrap(RDPreferenceMainController())
+        let editor = try XCTUnwrap(main.value(forKey: "rdTextEditor") as? NSWindowController)
+        _ = editor.window
+        let picker = try XCTUnwrap(editor.value(forKey: "rdAnsiTypePicker") as? NSMatrix)
+        let storage = try XCTUnwrap((editor.value(forKey: "rdEditorView") as? NSTextView)?.textStorage)
+        let original = NSAttributedString(attributedString: storage)
+        let originalTag = picker.selectedTag()
+        defer {
+            storage.setAttributedString(original)
+            picker.selectCell(withTag: originalTag)
+        }
+        let foreground = NSAttributedString.Key("RDAnsiForegroundColor")
+        let background = NSAttributedString.Key("RDAnsiBackgroundColor")
+        let boundary = NSAttributedString.Key("ProbeRunBoundary")
+        typealias Run = (String, [NSAttributedString.Key: Any])
+        func export(_ runs: [Run], format: Int) throws -> String {
+            let text = NSMutableAttributedString()
+            for (index, run) in runs.enumerated() {
+                // Keeps equal neighbors in separate attribute runs.
+                text.append(NSAttributedString(string: run.0,
+                    attributes: run.1.merging([boundary: index]) { old, _ in old }))
+            }
+            storage.setAttributedString(text)
+            XCTAssertTrue(picker.selectCell(withTag: format))
+            return try XCTUnwrap(editor.perform(NSSelectorFromString("editorAsMUSHText"))?
+                .takeUnretainedValue() as? String)
+        }
+        // Each case has the text as exported with %c codes and with ansi().
+        let cases: [(String, [Run], String, String)] = [
+            ("same foreground", [("A", [foreground: 1]), ("B", [foreground: 1])],
+             "%crAB", "[ansi(r,A)][ansi(r,B)]"),
+            ("same background", [("A", [background: 4]), ("B", [background: 4])],
+             "%cBAB", "[ansi(B,A)][ansi(B,B)]"),
+            ("foreground changes over one background",
+             [("A", [foreground: 1, background: 4]), ("B", [foreground: 2, background: 4])],
+             "%cr%cBA%cgB", "[ansi(rB,A)][ansi(gB,B)]"),
+            ("underline ends", [("A", [foreground: 1, .underlineStyle: 1]), ("B", [foreground: 1])],
+             "%cr%cuA%cn%crB", "[ansi(ru,A)][ansi(r,B)]"),
+            ("highlight ends", [("A", [foreground: 9]), ("B", [foreground: 1])],
+             "%ch%crA%cn%crB", "[ansi(hr,A)][ansi(r,B)]"),
+            ("style ends before plain text", [("A", [.underlineStyle: 1]), ("B", [:])],
+             "%cuA%cnB", "[ansi(u,A)]B"),
+            ("foreground ends before plain text", [("A", [foreground: 1]), ("B", [:])],
+             "%crA%cnB", "[ansi(r,A)]B"),
+            ("background ends under a foreground",
+             [("A", [foreground: 1, background: 4]), ("B", [foreground: 1])],
+             "%cr%cBA%cn%crB", "[ansi(rB,A)][ansi(r,B)]"),
+            ("foreground becomes white", [("A", [foreground: 1]), ("B", [foreground: 7])],
+             "%crA%cwB", "[ansi(r,A)]B"),
+        ]
+        for (name, runs, codes, ansi) in cases {
+            XCTAssertEqual(try export(runs, format: 0), "%cn" + codes + "%cn", name)
+            XCTAssertEqual(try export(runs, format: 1), "%xn" + codes.replacingOccurrences(of: "%c", with: "%x") + "%xn", name)
+            XCTAssertEqual(try export(runs, format: 2), ansi, name)
+            XCTAssertEqual(try export(runs, format: 3), runs.map { $0.0 }.joined(), name)
+        }
+    }
+
     func testCreatesAndEditsHotkeyInDisposableProfile() throws {
         let environment = ProcessInfo.processInfo.environment
         try XCTSkipUnless(RDAtlantisHasProfile() && environment["ATLANTIS_SMOKE_PROFILE"] != nil,

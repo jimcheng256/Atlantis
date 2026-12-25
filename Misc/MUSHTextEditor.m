@@ -511,6 +511,15 @@
             
             if (showType == 3)
                 effectiveRange = NSMakeRange(0,[mainString length]);
+            else if (showType == 2) {
+                // Each run gets its own ansi() call, so nothing carries over
+                // from the run before it.
+                wasHighlighted = NO;
+                wasUnderlined = NO;
+                wasInverted = NO;
+                lastFg = 7;
+                lastBg = 0;
+            }
             
             if (attrs) {
                 BOOL isHighlighted = [self isHighlightedInAttributes:attrs];
@@ -548,7 +557,12 @@
                     }
                 }
                 
-                if ((!isHighlighted && wasHighlighted) || (!isUnderlined && wasUnderlined) || (!isInverted && wasInverted)) {
+                // A color that ends without a code for the default needs a reset.
+                BOOL foregroundEnded = (currentFg != lastFg) && ![self fgColorForAttributes:attrs];
+                BOOL backgroundEnded = (currentBg != lastBg) && ![self bgColorForAttributes:attrs];
+
+                if ((!isHighlighted && wasHighlighted) || (!isUnderlined && wasUnderlined) || (!isInverted && wasInverted) ||
+                    foregroundEnded || backgroundEnded) {
                     [currentColor appendString:@"n"];
                     wasHighlighted = NO;
                     wasUnderlined = NO;
