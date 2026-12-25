@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## HTML logs show control characters as curly quotes
+
+HTML logs turned four control characters into curly quotes, and never
+converted real ones
+([#31](https://github.com/jimcheng256/Atlantis/issues/31)). Fixed in
+`716b1e5`.
+
 ## Negating a condition without settings fails
 
 Choosing a condition without settings inside a Negated Condition threw an
