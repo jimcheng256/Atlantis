@@ -52,8 +52,25 @@
     [super dealloc];
 }
 
+- (void) showNotSent
+{
+    // TODO: Localize
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setAlertStyle:NSAlertStyleWarning];
+    [alert setMessageText:@"This edit wasn't sent."];
+    [alert setInformativeText:@"The world isn't ready to receive it. Your text is still here. Connect and log in, then choose Send."];
+    [alert beginSheetModalForWindow:[self window] completionHandler:nil];
+}
+
 - (void) send:(id) sender
 {
+    // #79: a disconnected world drops what it is asked to send. After a
+    // reconnect, the server ignores an MCP 2.1 edit until it has a new key.
+    if (![_rdWorld isConnected] || (![_rdOriginMessage compat10] && ![_rdWorld mcpNegotiated])) {
+        [self showNotSent];
+        return;
+    }
+
     if ([_rdOriginMessage compat10]) {
         [_rdOriginMessage removeAttribute:@"content"];
         NSArray *paragraphs = [[_rdTextEditor textStorage] paragraphs];

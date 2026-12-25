@@ -473,6 +473,50 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNotNil(controller)
     }
 
+    func testMCPLocalEditorKeepsTheTextWhenItsWorldIsDisconnected() throws {
+        // #79
+        let world = MCPRecordingWorld()
+        for compatible in [false, true] {
+            let message = try XCTUnwrap(MCPMessage(namespace: "dns-org-mud-moo-simpleedit", command: "content"))
+            message.addText("#1.description", toAttribute: "reference")
+            message.addText("Disconnected \(UUID())", toAttribute: "name")
+            message.addText("string-list", toAttribute: "type")
+            message.addText("original", toAttribute: "content")
+            // MCP 1.0 servers name the command that receives the edit.
+            message.addText("@set-text #1.description", toAttribute: "upload")
+            message.setCompat10(compatible)
+            let window = try openMCPEditor(message, in: world)
+            defer { window.close() }
+            let controller = try XCTUnwrap(window.windowController)
+            let text = try XCTUnwrap(controller.value(forKey: "rdTextEditor") as? NSTextView)
+            text.string = "unsent edit\nsecond line"
+
+            world.sent = []
+            world.connected = false
+            controller.perform(NSSelectorFromString("send:"), with: nil)
+            XCTAssertEqual(world.sent, [])
+            let sheet = try XCTUnwrap(window.attachedSheet, "Send must say that nothing was sent")
+            XCTAssertTrue(window.isVisible)
+            XCTAssertEqual(text.string, "unsent edit\nsecond line")
+            window.endSheet(sheet)
+
+            // Only an MCP 2.1 edit needs the key from a new handshake.
+            world.connected = true
+            world.negotiated = false
+            controller.perform(NSSelectorFromString("send:"), with: nil)
+            XCTAssertEqual(world.sent.count, compatible ? 1 : 0)
+            XCTAssertEqual(window.attachedSheet == nil, compatible)
+            if let sheet = window.attachedSheet { window.endSheet(sheet) }
+
+            world.sent = []
+            world.negotiated = true
+            controller.perform(NSSelectorFromString("send:"), with: nil)
+            XCTAssertNil(window.attachedSheet)
+            XCTAssertEqual(world.sent.count, 1)
+            XCTAssertTrue(try XCTUnwrap(world.sent.first).contains("unsent edit"))
+        }
+    }
+
     func testMCPLocalEditorStaysOpenAfterItsWorldCloses() throws {
         let name = "Local editor \(UUID())"
         let message = try XCTUnwrap(MCPMessage(namespace: "dns-org-mud-moo-simpleedit", command: "content"))
@@ -1785,7 +1829,11 @@ final class ApplicationSmokeTests: XCTestCase {
 
 private final class MCPRecordingWorld: RDAtlantisWorldInstance {
     var sent: [String] = []
+    var connected = true
+    var negotiated = true
 
+    override func isConnected() -> Bool { connected }
+    override func mcpNegotiated() -> Bool { negotiated }
     override func send(_ string: String!) { sent.append(string) }
     override func mcpSessionKey() -> String! { "mcpkey" }
     override func closeAndRemove() {}
