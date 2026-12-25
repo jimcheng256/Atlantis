@@ -173,9 +173,15 @@
 
 - (void) keepaliveChanged:(id) sender
 {
+    if ([self character]) {
+        // #76: characters use their world's setting, and their menu is
+        // disabled. A saved value is a copy made by an older version.
+        [[self preferences] removePreferenceForKey:@"atlantis.network.keepalive" withCharacter:[self character]];
+        return;
+    }
     NSInteger keepaliveType = [_rdKeepaliveLogic indexOfSelectedItem];
     if (keepaliveType >= 0 && keepaliveType < [_rdKeepaliveLogic numberOfItems]) {
-        [[self preferences] setPreference:@(keepaliveType) forKey:@"atlantis.network.keepalive" withCharacter:[self character]];
+        [[self preferences] setPreference:@(keepaliveType) forKey:@"atlantis.network.keepalive" withCharacter:nil];
     }
 }
 
@@ -330,7 +336,9 @@
         [_rdAutopicker setEnabled:NO];
     }
     
-    numResult = [[self preferences] preferenceForKey:@"atlantis.network.keepalive" withCharacter:nil fallback:NO];
+    // A character shows the setting it uses: its world's, or the default for all worlds.
+    numResult = [[self preferences] preferenceForKey:@"atlantis.network.keepalive" withCharacter:nil
+                                            fallback:([self character] != nil)];
     NSInteger keepaliveType = [numResult integerValue];
     NSInteger keepaliveCount = [_rdKeepaliveLogic numberOfItems];
     if (keepaliveCount > 0) {

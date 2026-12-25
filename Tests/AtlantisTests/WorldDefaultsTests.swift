@@ -1178,16 +1178,45 @@ final class WorldDefaultsTests: XCTestCase {
         XCTAssertEqual(characterCommit.character, [
             "atlantis.mainview.activity": "added",
             "atlantis.mainview.weight": "added",
-            "atlantis.network.keepalive": "added",
             "atlantis.spawns": "added",
             "atlantis.world.autoconnect": "added",
             "atlantis.world.autoopen": "added",
         ])
         XCTAssertEqual(value("atlantis.mainview.statusBar", "Hero") as? Bool, false)
         XCTAssertEqual(value("atlantis.mainview.lines", "Hero") as? Int, 300)
-        XCTAssertEqual(value("atlantis.network.keepalive", "Hero") as? Int, 2)
+        XCTAssertNil(value("atlantis.network.keepalive", "Hero"))
         XCTAssertEqual(value("atlantis.world.autoconnect", "Hero") as? Bool, false)
         XCTAssertEqual((value("atlantis.spawns", "Hero") as? [String: RDSpawnConfigRecord])?.count, 0)
+    }
+
+    @MainActor
+    func testCharacterKeepaliveFollowsItsWorld() throws {
+        // #76: older versions copied the world's value into the character.
+        let key = "atlantis.network.keepalive"
+        for copied in [nil, 1] {
+            let preferences = RDAtlantisWorldPreferences()
+            preferences.addCharacter("Hero")
+            preferences.setPreference(2, forKey: key, withCharacter: nil)
+            if let copied { preferences.setPreference(copied, forKey: key, withCharacter: "Hero") }
+            func own() -> Int? { preferences.preference(forKey: key, withCharacter: "Hero", fallback: false) as? Int }
+
+            let editor = try XCTUnwrap(WorldConfigurationEditor(world: preferences, forCharacter: "Hero"))
+            let main = try configurationPage(editor, named: "Main")
+            let picker = try XCTUnwrap(main.value(forKey: "rdKeepaliveLogic") as? NSPopUpButton)
+            XCTAssertFalse(picker.isEnabled)
+            XCTAssertEqual(picker.indexOfSelectedItem, 2)
+            main.finalCommit()
+            XCTAssertNil(own())
+
+            // The character follows a later change to its world.
+            preferences.setPreference(3, forKey: key, withCharacter: nil)
+            XCTAssertEqual(picker.indexOfSelectedItem, 3)
+            main.finalCommit()
+            XCTAssertNil(own())
+            XCTAssertEqual(preferences.preference(forKey: key, withCharacter: "Hero") as? Int, 3)
+            XCTAssertEqual(preferences.preference(forKey: key, withCharacter: nil, fallback: false) as? Int, 3)
+            editor.finishEditing()
+        }
     }
 
     @MainActor

@@ -163,9 +163,10 @@ separate warning-resolution batches.
 | Removed collections | Done in `39a347e`. World Variables, Events and Aliases adopt a removal of a value they loaded from the store, which wins over edits in the tab. A world that never had the value keeps the first draft. | `testWorldVariablesAdoptsAnExternalRemoval`, `testEventAndAliasTabsAdoptExternalRemovals` and the two first-draft tests |
 | Tab switch commits | Done in `9e916f8`. The configuration editor commits the outgoing tab inside a sync update, and Info reads its website, description and icon before saving any of them. | `testInfoTabSwitchSavesEveryChangedField` and `testInfoCommitOutsideASyncUpdateSavesEveryChangedField` |
 | Address Book rebuild | Done in `996b1fe`. `setWorldCollection:` reloads the outline as soon as it releases its records. | `testRebuildingWithAWorldWithoutAUUIDKeepsTheOutlineValid`, which crashed the host against the old code |
+| Character keepalive | Done. Characters use their world's keepalive. Their Main tab shows it without saving it, and removes a copy saved by an older version. | `testCharacterKeepaliveFollowsItsWorld` and the keepalive assertions in the untouched round trip |
 
-Draft loss from unrelated updates, implied spawn folders and character
-keepalive stay deferred. A local fix for draft loss would bring back
+Draft loss from unrelated updates and implied spawn folders stay
+deferred. A local fix for draft loss would bring back
 stale writes, because the tabs cannot tell which keys changed.
 
 ### 2. Preference change records
