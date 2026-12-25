@@ -75,9 +75,10 @@ class WorldKeepaliveSelectionTests(unittest.TestCase):
             final_commit, re.M | re.S,
         )[1]
         commit = commit.replace("keepaliveChanged:nil", "keepaliveChanged:_rdKeepaliveLogic")
+        # The keepalive code ends where the next setting is loaded.
         restore = re.search(
             r'^    numResult = [^\n]*atlantis.network.keepalive.*?'
-            r'(?=^    result = .*?atlantis.world.name)',
+            r'(?=^    (?:numResult|result) = )',
             source, re.M | re.S,
         )[0]
         probe = PROBE.replace("CHANGE", change).replace("COMMIT", commit).replace("RESTORE", restore)

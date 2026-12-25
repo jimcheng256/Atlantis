@@ -28,8 +28,8 @@ def probe_source():
     )
     session = expression(
         "Worlds/RDAtlantisWorldInstance.m",
-        r'_rdMcpSessionKey = \[(\[NSString stringWithFormat:[^\n]+?\]) retain',
-    ).replace("[[NSDate date] timeIntervalSinceReferenceDate]", "seconds")
+        r'(?s)(uint8_t bytes\[16\];.*?)_rdMcpSessionKey = \[key copy\];',
+    )
     regex_log = expression(
         "Utility Classes/RDStringPattern.m",
         r'(NSLog\([^;\n]*Ignoring invalid regexp:[^;\n]+\);)',
@@ -38,7 +38,7 @@ def probe_source():
         '#import <Cocoa/Cocoa.h>\n#import "MCP System/MCPMessage.m"\n'
         f"static NSString *connected(double secs) {{ return {connected}; }}\n"
         f"static NSString *idle(double _rdInterval) {{ return {idle}; }}\n"
-        f"static NSString *session(double seconds) {{ return {session}; }}\n"
+        f"static NSString *session(void) {{ {session} return key; }}\n"
         f"static void logRegex(NSString *_rdPattern) {{ {regex_log} }}\n"
         + r'''
 static void printLine(NSString *value) {
@@ -58,7 +58,8 @@ int main(int argc, char **argv) {
             printLine(idle(600));
             printLine(idle(600.125));
         } else if ([test isEqualToString:@"session"]) {
-            printLine(session(817235520.875));
+            printLine(session());
+            printLine(session());
         } else if ([test isEqualToString:@"regex"]) {
             logRegex(@"[abc");
             logRegex(@"[%@ 100%%");
@@ -109,8 +110,12 @@ class WarningFormatTests(unittest.TestCase):
             b"Computer has been idle 600.125 seconds.\n",
         )
 
-    def test_mcp_session_key_uses_completed_reference_date_seconds(self):
-        self.assertEqual(self.probe("session").stdout, b"817235520\n")
+    def test_mcp_session_key_is_random_hex(self):
+        keys = self.probe("session").stdout.splitlines()
+        self.assertEqual(len(keys), 2)
+        for key in keys:
+            self.assertRegex(key, rb"\A[0-9a-f]{32}\Z")
+        self.assertNotEqual(*keys)
 
     def test_invalid_regex_log_preserves_literal_percent_sequences(self):
         payloads = [
