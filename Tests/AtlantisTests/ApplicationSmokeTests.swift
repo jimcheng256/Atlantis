@@ -844,6 +844,94 @@ final class ApplicationSmokeTests: XCTestCase {
         XCTAssertNil(sheetOpener)
     }
 
+    func testSavePanelLogsFollowSymbolicLinks() throws {
+        // #70
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+        let picked = root.appendingPathComponent("picked")
+        let elsewhere = root.appendingPathComponent("elsewhere")
+        for directory in [picked, elsewhere] {
+            try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        defer { try? manager.removeItem(at: root) }
+
+        let defaults = try XCTUnwrap(RDAtlantisDefaults())
+        let keys = ["atlantis.logsave.type", "atlantis.logsave.directory", "atlantis.logsave.timestamps"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
+
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        let world = try XCTUnwrap(RDAtlantisWorldInstance(world: preferences, forCharacter: nil,
+                                                          withBasePath: "Symlink log fixture"))
+        defer { world.closeAndRemove() }
+        let state = try XCTUnwrap(AtlantisState(string: nil, inWorld: world, for: world.mainSpawn()))
+
+        // Answer the alerts instead of showing them.
+        var alerts: [String] = []
+        var answer = NSApplication.ModalResponse.alertFirstButtonReturn
+        let runModal = try XCTUnwrap(class_getInstanceMethod(NSAlert.self, #selector(NSAlert.runModal)))
+        let answerModal: @convention(block) (NSAlert) -> Int = { alerts.append($0.messageText); return answer.rawValue }
+        let beginSheet = try XCTUnwrap(class_getInstanceMethod(
+            NSAlert.self, #selector(NSAlert.beginSheetModal(for:completionHandler:))))
+        let recordSheet: @convention(block) (NSAlert, NSWindow, AnyObject?) -> Void = { alert, _, _ in alerts.append(alert.messageText) }
+        let originals = [(runModal, method_setImplementation(runModal, imp_implementationWithBlock(answerModal))),
+                         (beginSheet, method_setImplementation(beginSheet, imp_implementationWithBlock(recordSheet)))]
+        defer { for (method, original) in originals { imp_removeBlock(method_setImplementation(method, original)) } }
+
+        typealias Finish = @convention(c) (AnyObject, Selector, AnyObject, Int, NSWindow?) -> Void
+        let selector = NSSelectorFromString("savePanelDidEnd:response:forWindow:")
+        let method = try XCTUnwrap(class_getInstanceMethod(RDLogOpener.self, selector))
+        let finish = unsafeBitCast(method_getImplementation(method), to: Finish.self)
+        func choose(_ url: URL) throws {
+            let opener = try XCTUnwrap(RDLogOpener(state: state))
+            // The first log type is plain text, which can append.
+            let types = NSPopUpButton()
+            types.addItem(withTitle: "Text")
+            opener.setValue(types, forKey: "rdLogTypes")
+            finish(opener, selector, LogSavePanelStub(url), NSApplication.ModalResponse.OK.rawValue, nil)
+        }
+
+        for (response, expected) in [(NSApplication.ModalResponse.alertThirdButtonReturn, "original\nadded\n"),
+                                     (.alertFirstButtonReturn, "added\n")] {
+            alerts = []
+            answer = response
+            let target = elsewhere.appendingPathComponent("target.txt")
+            let link = picked.appendingPathComponent("link.txt")
+            try? manager.removeItem(at: link)
+            try Data("original\n".utf8).write(to: target)
+            try manager.createSymbolicLink(at: link, withDestinationURL: target)
+
+            try choose(link)
+            XCTAssertEqual(alerts, ["A log file already exists"])
+            let log = try XCTUnwrap(world.logfiles()?.first as? RDLogType, "the log didn't open")
+            log.writeString(toFile: "added\n")
+            world.removeLogfile(log)
+            XCTAssertTrue(log.closeFile())
+            XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), expected)
+            XCTAssertEqual(try manager.destinationOfSymbolicLink(atPath: link.path), target.path, "the link stays")
+            XCTAssertEqual(defaults.string(forKey: "atlantis.logsave.directory"), picked.path)
+            XCTAssertEqual(try manager.contentsOfDirectory(atPath: elsewhere.path), ["target.txt"])
+        }
+
+        // A dangling link is refused, and its target isn't created.
+        alerts = []
+        let dangling = picked.appendingPathComponent("dangling.txt")
+        try manager.createSymbolicLink(at: dangling, withDestinationURL: elsewhere.appendingPathComponent("missing.txt"))
+        try choose(dangling)
+        XCTAssertEqual(alerts, ["\u{201C}dangling.txt\u{201D} is a link to a file that can't be found."])
+        XCTAssertEqual(world.logfiles()?.count ?? 0, 0)
+        XCTAssertEqual(try manager.contentsOfDirectory(atPath: elsewhere.path), ["target.txt"])
+
+        // A folder that can't be written to is named in the error.
+        alerts = []
+        try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: elsewhere.path)
+        defer { try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: elsewhere.path) }
+        try choose(elsewhere.appendingPathComponent("new.txt"))
+        let message = try XCTUnwrap(alerts.first)
+        XCTAssertTrue(message.contains("permission") && message.contains("elsewhere"), message)
+    }
+
     func testCloseLogsSheetSkipsAnAlreadyClosedSelection() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -1972,4 +2060,13 @@ private final class MCPRecordingWorld: RDAtlantisWorldInstance {
     override func send(_ string: String!) { sent.append(string) }
     override func mcpSessionKey() -> String! { "mcpkey" }
     override func closeAndRemove() {}
+}
+
+/// Stands in for the save panel a log was chosen in.
+private final class LogSavePanelStub: NSObject {
+    private let selection: URL
+
+    init(_ selection: URL) { self.selection = selection }
+
+    @objc(URL) func selectedURL() -> URL { selection }
 }

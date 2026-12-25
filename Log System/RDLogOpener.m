@@ -13,6 +13,9 @@
 #import "RDAtlantisSpawn.h"
 #import "AtlantisProgressSheet.h"
 #import <objc/message.h>
+#include <errno.h>
+#include <limits.h>
+#include <stdlib.h>
 
 @implementation RDLogOpener {
     NSArray *_optionNibObjects;
@@ -89,8 +92,39 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
     }
 }
 
+// #70: a chosen symbolic link stands for the file it points to. Resolve it
+// once, so every later check and the atomic replacement use the real file.
+// Any other path, including one that doesn't exist yet, is returned as is.
+static NSString *RDLogPathForChosenPath(NSString *path, NSError **error)
+{
+    NSFileManager *manager = [NSFileManager defaultManager];
+    NSDictionary *attributes = [manager attributesOfItemAtPath:path error:NULL];
+    if (![attributes[NSFileType] isEqual:NSFileTypeSymbolicLink])
+        return path;
+
+    char resolved[PATH_MAX];
+    if (realpath([path fileSystemRepresentation], resolved))
+        return [manager stringWithFileSystemRepresentation:resolved length:strlen(resolved)];
+
+    if (error) {
+        // TODO: Localize
+        *error = [NSError errorWithDomain:NSPOSIXErrorDomain code:errno userInfo:@{
+            NSFilePathErrorKey: path,
+            NSLocalizedDescriptionKey: [NSString stringWithFormat:
+                @"\u201C%@\u201D is a link to a file that can't be found.", [path lastPathComponent]],
+            NSLocalizedRecoverySuggestionErrorKey: @"Choose another name, or fix the link in the Finder.",
+        }];
+    }
+    return nil;
+}
+
 - (void)showLogOpenError:(NSError *)error
 {
+    if ([[error domain] isEqualToString:NSPOSIXErrorDomain] && !error.userInfo[NSLocalizedDescriptionKey] &&
+        ([error code] == EACCES || [error code] == EPERM)) {
+        // The Cocoa error names the file and its folder.
+        error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileWriteNoPermissionError userInfo:error.userInfo];
+    }
     if (!error)
         error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileWriteUnknownError userInfo:nil];
     NSAlert *alert = [NSAlert alertWithError:error];
@@ -110,7 +144,13 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
             return;
         Class logClass = [logtypes objectAtIndex:(NSUInteger)selected];
 
+        NSString *chosenDirectory = [filename stringByDeletingLastPathComponent];
         NSError *fileError = nil;
+        filename = RDLogPathForChosenPath(filename, &fileError);
+        if (!filename) {
+            [self showLogOpenError:fileError];
+            return;
+        }
         NSDictionary *existingFile = [[NSFileManager defaultManager] attributesOfItemAtPath:filename
                                                                                        error:&fileError];
         RDLogSaveMode mode = RDLogSaveModeCreate;
@@ -149,7 +189,7 @@ static BOOL RDLogModeForAlertResponse(NSModalResponse response, BOOL canAppend, 
         if (logtype) {
             [RDAtlantisDefaults() setObject:logtype forKey:@"atlantis.logsave.type"];
         }
-        [RDAtlantisDefaults() setObject:[filename stringByDeletingLastPathComponent] forKey:@"atlantis.logsave.directory"];
+        [RDAtlantisDefaults() setObject:chosenDirectory forKey:@"atlantis.logsave.directory"];
 
         NSString *spawnPath = nil;
         if ([_rdSpawnOnlyButton state] == NSControlStateValueOn) {
