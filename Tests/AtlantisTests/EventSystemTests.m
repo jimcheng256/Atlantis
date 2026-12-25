@@ -4,6 +4,7 @@
 // list as known issues; update them together with the docs when fixing it.
 
 #import <XCTest/XCTest.h>
+#import <objc/runtime.h>
 #import "RDAtlantisMainController.h"
 #import "RDAtlantisWorldInstance.h"
 #import "RDAtlantisWorldPreferences.h"
@@ -15,10 +16,20 @@
 #import "BaseAction.h"
 #import "ConditionClasses.h"
 #import "ActionClasses.h"
+#import "Action-PerlEval.h"
 #import "RDStringPattern.h"
 #import "NSStringExtensions.h"
 #import "ScriptEventAction.h"
 #import "ScriptingDispatch.h"
+
+// Weak references for this manually reference-counted file.
+extern id objc_initWeak(id *location, id object);
+extern id objc_loadWeakRetained(id *location);
+extern void objc_destroyWeak(id *location);
+
+@interface Action_PerlEval (EventSystemTests)
+- (id) initWithString:(NSString *)string;
+@end
 
 @interface NSObject (EventSystemTestsConfiguration)
 - (void) newConditionPicked:(BaseCondition *)condition context:(void *)context;
@@ -272,6 +283,27 @@
 
     state = [self stateForWorld:world line:@"Event Test World says hi\n" cause:@"line"];
     XCTAssertTrue([[self patternCondition:@"%{world.name}" type:RDPatternContains] isTrueForState:state]);
+}
+
+#pragma mark Lifetimes
+
+- (void) testScriptActionReleasesItsString
+{
+    id releasedString = nil;
+    @autoreleasepool {
+        NSMutableString *source = [NSMutableString stringWithString:@"ScriptBridge.log('a script long enough to be a heap string')"];
+        Action_PerlEval *action = [[Action_PerlEval alloc] initWithString:source];
+        NSString *copy = [action valueForKey:@"rdString"];
+        XCTAssertEqualObjects(copy, source);
+        XCTAssertNotEqual((id)copy, (id)source);
+        XCTAssertNotNil([action valueForKey:@"rdLanguage"]);
+        objc_initWeak(&releasedString, copy);
+        [action release];
+    }
+    id survivor = objc_loadWeakRetained(&releasedString);
+    XCTAssertNil(survivor, @"The action's string outlived it");
+    [survivor release];
+    objc_destroyWeak(&releasedString);
 }
 
 #pragma mark Event evaluation

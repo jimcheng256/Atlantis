@@ -38,14 +38,8 @@
 {
     self = [self init];
     if (self) {
-        _rdString = [[string copyWithZone:nil] retain];
-
-        ScriptingDispatch *scriptSystem = [[RDAtlantisMainController controller] scriptDispatch];
-        NSArray *languages = [scriptSystem languages];
-        
-        if ([languages count]) {
-            _rdLanguage = [[languages objectAtIndex:0] retain];
-        }
+        // -init has already chosen the language.
+        _rdString = [string copy];
     }
     return self;
 }
