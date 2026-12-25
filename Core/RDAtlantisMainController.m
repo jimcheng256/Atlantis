@@ -303,19 +303,18 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
     NSString *bundleVersion = [[[NSBundle mainBundle] infoDictionary] objectForKey:@"CFBundleVersion"];
     NSInteger lastVersion = [RDAtlantisDefaults() integerForKey:@"RDAtlantisVersion"];
-    if (lastVersion == 0 && !RDAtlantisHasProfile()) {
-        NSString *atlantisPlistFile = @"~/Library/Preferences/net.riverdark.Atlantis.plist";
-        [NSUserDefaults resetStandardUserDefaults];
-        [[NSFileManager defaultManager] removeItemAtPath:[atlantisPlistFile stringByExpandingTildeInPath] error:NULL];
-    }
-    
-    if (lastVersion < 65) {
+    // Preferences without a version can still hold the user's settings, so an
+    // unversioned launch only fills in the ones that are missing (#14).
+    BOOL (^needsDefault)(NSString *, NSInteger) = ^BOOL(NSString *key, NSInteger version) {
+        return lastVersion < version && (lastVersion != 0 || ![RDAtlantisDefaults() objectForKey:key]);
+    };
+    if (needsDefault(@"atlantis.network.drop", 65)) {
         [RDAtlantisDefaults() setBool:YES forKey:@"atlantis.network.drop"];
     }
-    if (lastVersion < 71) {
+    if (needsDefault(@"atlantis.network.compress", 71)) {
         [RDAtlantisDefaults() setBool:YES forKey:@"atlantis.network.compress"];
     }
-    if (lastVersion < 78) {
+    if (needsDefault(@"atlantis.startup.openBook", 78)) {
         [RDAtlantisDefaults() setBool:YES forKey:@"atlantis.startup.openBook"];
     }
     if (lastVersion < 86 && !RDAtlantisHasProfile()) {

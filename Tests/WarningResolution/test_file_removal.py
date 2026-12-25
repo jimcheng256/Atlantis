@@ -1,4 +1,4 @@
-"""Verify the startup and world removal calls against disposable files."""
+"""Verify the world removal call against disposable files."""
 
 from pathlib import Path
 import re
@@ -9,14 +9,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 SITES = {
-    "startup": ("Core/RDAtlantisMainController.m", "[atlantisPlistFile stringByExpandingTildeInPath]"),
     "world": ("Worlds/WorldCollection.m", "filename"),
 }
 PROBE = r'''
 #import <Foundation/Foundation.h>
 
 static void removeFixture(NSString *filename) {
-    NSString *atlantisPlistFile = filename;
     REMOVAL
 }
 
