@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## A spawn's log starts with another spawn's scrollback
+
+Open Specific Logfile wrote the scrollback of the spawn the event fired
+in, not the one chosen in **For spawn**
+([#52](https://github.com/jimcheng256/Atlantis/issues/52)). Fixed in
+`d873400`.
+
 ## Choosing a broken sound file silences an action
 
 A Play Sound action lost its working sound when the new file couldn't be
