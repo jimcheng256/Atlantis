@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Preferences without a version are deleted at launch
+
+A preferences file with no saved version was taken for a very old install
+and deleted ([#14](https://github.com/jimcheng256/Atlantis/issues/14)). Its
+settings are now kept, and only missing startup defaults are filled in.
+Fixed in `55b4cd6`.
+
 ## MCP messages can be spoofed
 
 The MCP session key was the connection time in seconds, and MCP 1.0
