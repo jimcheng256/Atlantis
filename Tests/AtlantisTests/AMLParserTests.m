@@ -191,6 +191,32 @@
     XCTAssertEqualObjects([string stringAsAML], @"<i><b>styled</i></b>plain");
 }
 
+#pragma mark Round trip (#42)
+
+- (void) testTooltipsAndCarriageReturnsSurviveARoundTrip
+{
+    NSArray *tooltips = @[@"tip <x> & y", @"\"quoted\" isn't &lt; <b>", @"plain"];
+    NSDictionary *attributes = @{NSFontAttributeName: [self baseFont], @"RDTooltips": tooltips, @"RDLineClass": @"loot"};
+    NSString *text = @"one\rtwo & <three>\r\rfour &lt; 'five'\n";
+    NSAttributedString *line = [[[NSAttributedString alloc] initWithString:text attributes:attributes] autorelease];
+
+    NSString *aml = [line stringAsAML];
+    XCTAssertTrue([aml hasPrefix:@"<class loot><tooltip tip &lt;x&gt; &amp; y><tooltip &quot;quoted&quot;"], @"%@", aml);
+    XCTAssertTrue([aml containsString:@"one<BR/>two"], @"%@", aml);
+
+    NSAttributedString *parsed = [self parse:aml];
+    XCTAssertEqualObjects([parsed string], text);
+    XCTAssertEqualObjects([parsed attribute:@"RDTooltips" atIndex:0 effectiveRange:NULL], tooltips);
+    XCTAssertEqualObjects([parsed stringAsAML], aml);
+}
+
+- (void) testCarriageReturnTagKeepsTheCurrentFormatting
+{
+    NSAttributedString *result = [self parse:@"<ansi 2>one<br/>two</br>three<br>"];
+    XCTAssertEqualObjects([result string], @"one\rtwothree", @"only <br/> is a carriage return");
+    XCTAssertEqualObjects([self foreground:result at:3], [self palette:2]);
+}
+
 #pragma mark Missing default text color (#91)
 
 - (void) testMissingDefaultTextColorFallsBackToTheWorldsGray

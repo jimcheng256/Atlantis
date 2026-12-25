@@ -433,7 +433,10 @@
     }    
         
     if (view && [(NSObject *)view isKindOfClass:[RDAtlantisSpawn class]]) {
-        NSAttributedString *realString = [[NSAttributedString alloc] initWithAML:text forWorld:[(RDAtlantisSpawn *)view world] withFont:nil withDefaultFG:[NSColor blackColor] withDefaultBG:nil];
+        NSMutableAttributedString *realString = [[NSMutableAttributedString alloc] initWithAML:text forWorld:[(RDAtlantisSpawn *)view world] withFont:nil withDefaultFG:[NSColor blackColor] withDefaultBG:nil];
+        // The bar shows one line and hides anything after a line break (#42).
+        for (NSString *lineBreak in @[@"\r", @"\n"])
+            [[realString mutableString] replaceOccurrencesOfString:lineBreak withString:@" " options:NSLiteralSearch range:NSMakeRange(0, [realString length])];
         [(RDAtlantisSpawn *)view setStatusBarUserText:realString];
         [realString release];
     }    

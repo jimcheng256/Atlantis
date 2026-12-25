@@ -188,6 +188,19 @@ final class ScriptBridgeAMLTests: XCTestCase {
         }
     }
 
+    func testStatusBarShowsLineBreaksAsSpaces() throws {
+        // #42: the bar has one line and hides anything after a line break.
+        let engine = try makeEngine(Self.script)
+        let world = try makeWorld()
+        let main = try XCTUnwrap(world.mainSpawn())
+        let path = try XCTUnwrap(main.viewPath())
+
+        for text in ["HP 10<br/>MP 5", "HP 10\\nMP 5", "HP 10\\rMP 5"] {
+            XCTAssertEqual(call(engine, "status('\(text)', '\(path)')", state(for: world)), ["returned"])
+            XCTAssertEqual(main.statusBarUserText(), "HP 10 MP 5", text)
+        }
+    }
+
     func testStatusBarErrorLeavesTheStatusUnchanged() throws {
         let engine = try makeEngine(Self.script)
         let world = try makeWorld()

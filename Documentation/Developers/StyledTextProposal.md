@@ -16,8 +16,8 @@ problems:
   A stray `<` or `&` changes the formatting, and some malformed input
   throws and stops the script.
 - **Lossy round trips.** `event.script.lineAML` loses 256-color and
-  truecolor text, highlight colors, carriage returns, tooltips containing
-  `<` or `>`, and line properties set after the first character.
+  truecolor text, highlight colors, and line properties set after the
+  first character.
 - **Surprising semantics.** AML looks like HTML but behaves like a stream
   of state commands. Tags are switches rather than nested elements,
   `<color -1>` depends on earlier tags, and unknown tags vanish.

@@ -10,6 +10,17 @@
 #import "RDAtlantisWorldInstance.h"
 #import "NSColorAdditions.h"
 
+static NSString *RDEscapedAML(NSString *text)
+{
+    NSMutableString *result = [[text mutableCopy] autorelease];
+    [result replaceOccurrencesOfString:@"&" withString:@"&amp;" options:NSLiteralSearch range:NSMakeRange(0, [result length])];
+    [result replaceOccurrencesOfString:@"\"" withString:@"&quot;" options:NSLiteralSearch range:NSMakeRange(0, [result length])];
+    [result replaceOccurrencesOfString:@"'" withString:@"&apos;" options:NSLiteralSearch range:NSMakeRange(0, [result length])];
+    [result replaceOccurrencesOfString:@"<" withString:@"&lt;" options:NSLiteralSearch range:NSMakeRange(0, [result length])];
+    [result replaceOccurrencesOfString:@">" withString:@"&gt;" options:NSLiteralSearch range:NSMakeRange(0, [result length])];
+    return result;
+}
+
 @implementation NSAttributedString (RDAtlantisMarkup)
 
 - (id) initWithAML:(NSString *)aml forWorld:(RDAtlantisWorldInstance *)world
@@ -255,6 +266,12 @@
                             [attrs removeObjectForKey:NSLinkAttributeName];
                     }
                 }
+                else if ([tag isEqualToString:@"br/"]) {
+                    // stringAsAML writes a carriage return this way (#42).
+                    NSAttributedString *workstring = [[NSAttributedString alloc] initWithString:@"\r" attributes:attrs];
+                    [tempstring appendAttributedString:workstring];
+                    [workstring release];
+                }
                 else if ([tag isEqualToString:@"tooltip"]) {
                     NSRange whitespace = [tagblock rangeOfCharacterFromSet:[NSCharacterSet whitespaceCharacterSet]];
                     if (whitespace.length) {
@@ -397,7 +414,7 @@
         
         while (walk = [tooltipEnum nextObject]) {
             [result appendString:@"<tooltip "];
-            [result appendString:walk];
+            [result appendString:RDEscapedAML(walk)];
             [result appendString:@">"];
         }
     }
@@ -483,13 +500,7 @@
             isBold = newBold;
             isUnderlined = newUnderline;
             
-            NSMutableString *textblock = [[[self string] substringWithRange:NSMakeRange(pos,checkMe.length)] mutableCopy];
-            
-            [textblock replaceOccurrencesOfString:@"&" withString:@"&amp;" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
-            [textblock replaceOccurrencesOfString:@"\"" withString:@"&quot;" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
-            [textblock replaceOccurrencesOfString:@"'" withString:@"&apos;" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
-            [textblock replaceOccurrencesOfString:@"<" withString:@"&lt;" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
-            [textblock replaceOccurrencesOfString:@">" withString:@"&gt;" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
+            NSMutableString *textblock = [RDEscapedAML([[self string] substringWithRange:NSMakeRange(pos,checkMe.length)]) mutableCopy];
             [textblock replaceOccurrencesOfString:@"\r" withString:@"<BR/>" options:NSLiteralSearch range:NSMakeRange(0, [textblock length])];
 
             if (link) {

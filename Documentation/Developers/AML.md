@@ -82,7 +82,7 @@ tag's argument can't contain `>`. The tag name is case-insensitive.
 
 The argument starts after **exactly one space**. Two spaces give an empty
 argument, and a tab makes the tag unrecognized. Unknown tags, including
-`<br>`, `<br/>`, and `<p>`, are dropped silently. The text around them
+`<br>` and `<p>`, are dropped silently. The text around them
 still appears.
 
 Tags don't nest. Each one changes the current formatting state, which
@@ -133,6 +133,12 @@ isn't entity-decoded, so write `&` directly. `<link>` with no URL ends any
 open link. The link is stored as a string, and the spawn's normal link
 handling opens it.
 
+### Carriage returns
+
+`<br/>`, written exactly this way in either case, inserts a carriage
+return. Use a newline to end a line. The status bar shows one line, so
+both become spaces there.
+
 ### Whole-line tags
 
 These tags set properties of the entire result, wherever they appear in
@@ -177,14 +183,6 @@ first that applies.
 
 The range checks assume the 16-color world palette. `<link>`,
 `<tooltip>`, `<class>` and `<gag>` aren't checked beyond their names.
-
-`<BR/>`, written exactly that way in any case, is accepted without a
-warning even though the parser drops it. Atlantis itself writes it in
-`event.script.lineAML` for each carriage return
-([#42](https://github.com/jimcheng256/Atlantis/issues/42)), so a script
-that passes that value back unchanged shouldn't be warned. The validator
-checks for it explicitly, so the exemption can be removed when #42 is
-fixed.
 
 Offsets in messages count UTF-16 units from the start of the string,
 which match JavaScript string indexes. A message reads like:
@@ -250,7 +248,7 @@ with an underlined link. The line gets the `loot` class and a tooltip.
 writes:
 
 - `<class>`, `<gag>`, and `<tooltip>` tags first, taken from the first
-  character's attributes only.
+  character's attributes only. Tooltip text is escaped like other text.
 - `<ansi N>` and `<ansi_bg N>` wherever the stored palette index changes,
   with `-1` for no index.
 - `<b>`, `<i>`, and `<u>` switches. Text with no font attribute counts
@@ -266,10 +264,6 @@ The round trip isn't lossless. Expect these differences when you modify
   256-color or truecolor, and text colored with `<color>` or `<bg>`,
   comes back in the default color. Highlights that change color without
   setting a palette index are dropped too.
-- **Carriage returns:** `\r` is written as `<BR/>`, which the parser drops.
-- **Tooltips:** tooltip text is written unescaped. A tooltip containing
-  `>` or `<` is cut short when it's parsed again, and its remainder
-  appears in the line as text.
 - **Links:** a URL containing `>` breaks the tag.
 - **Line properties:** whole-line properties set only on later characters
   are lost.

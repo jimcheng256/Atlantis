@@ -73,9 +73,8 @@ final class AMLValidatorTests: XCTestCase {
         assertClean("<ansi -1><ansi_bg -1><ansi 0><ansi_bg 0>")
     }
 
-    func testSelfProducedLineBreakTagIsAcceptedWithoutWarning() {
+    func testCarriageReturnTagIsKnownOnlyInItsExactForm() {
         assertClean("one<BR/>two<br/>three")
-        // Only the exact self-produced form is exempt.
         assertSingle("<br>", .unknownTag, at: 0)
         assertSingle("<BR />", .unknownTag, at: 0)
     }

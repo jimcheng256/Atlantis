@@ -115,12 +115,9 @@ public final class AMLValidator: NSObject {
     /// Tags the parser handles.
     static let knownTags: Set<String> = [
         "ansi", "ansi_bg", "color", "bg", "b", "i", "u", "link", "tooltip", "class", "gag",
+        // A carriage return, only in this form.
+        "br/",
     ]
-
-    /// `stringAsAML` writes each carriage return as `<BR/>` (#42). The parser
-    /// drops it like any unknown tag, but Atlantis produces it itself, so it
-    /// isn't reported. Remove this exemption when #42 is fixed.
-    static let selfProducedTag = "br/"
 
     private static let displayLimit = 40
 
@@ -228,10 +225,6 @@ public final class AMLValidator: NSObject {
                                       "\(shown) has no palette color to restore, because the last <ansi_bg> was outside the palette.")
                 }
             }
-            return nil
-
-        case selfProducedTag:
-            // Explicitly accepted without a warning; see selfProducedTag.
             return nil
 
         default:
