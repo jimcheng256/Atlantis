@@ -38,6 +38,8 @@ OPT_IN_TESTS = {
         "every world event action through the editor; run when changing actions or the event editor",
     "WorldEventEmptyFieldTests":
         "untouched and empty fields in each condition and action; run when changing their editors",
+    "WorldEventEditorControlTests":
+        "every control in the world event editor, stored and reloaded; run when changing its views",
 }
 
 SUITE_NAME = r"(?:net\.riverdark\.Atlantis\.profile\.[0-9a-f]{64}|[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12})"

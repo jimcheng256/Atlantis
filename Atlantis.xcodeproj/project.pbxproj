@@ -118,6 +118,7 @@
 		A71A50000000000000000406 /* AMLParserTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000407 /* AMLParserTests.m */; };
 		A71A50000000000000000408 /* ScriptAMLFunctionalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000409 /* ScriptAMLFunctionalTests.swift */; };
 		A71A50000000000000000410 /* WorldEventEmptyFieldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A50000000000000000411 /* WorldEventEmptyFieldTests.swift */; };
+		A71A5000000000000000F100 /* WorldEventEditorControlTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A5000000000000000F101 /* WorldEventEditorControlTests.swift */; };
 		A71A5000000000000000040E /* WorldEventActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A5000000000000000040F /* WorldEventActionTests.swift */; };
 		A71A5000000000000000040C /* WorldEventConditionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A5000000000000000040D /* WorldEventConditionTests.swift */; };
 		A71A5000000000000000040A /* WorldEventFunctionalTestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71A5000000000000000040B /* WorldEventFunctionalTestCase.swift */; };
@@ -552,6 +553,7 @@
 		A71A50000000000000000407 /* AMLParserTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AMLParserTests.m; sourceTree = "<group>"; };
 		A71A50000000000000000409 /* ScriptAMLFunctionalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptAMLFunctionalTests.swift; sourceTree = "<group>"; };
 		A71A50000000000000000411 /* WorldEventEmptyFieldTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldEventEmptyFieldTests.swift; sourceTree = "<group>"; };
+		A71A5000000000000000F101 /* WorldEventEditorControlTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldEventEditorControlTests.swift; sourceTree = "<group>"; };
 		A71A5000000000000000040F /* WorldEventActionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldEventActionTests.swift; sourceTree = "<group>"; };
 		A71A5000000000000000040D /* WorldEventConditionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldEventConditionTests.swift; sourceTree = "<group>"; };
 		A71A5000000000000000040B /* WorldEventFunctionalTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldEventFunctionalTestCase.swift; sourceTree = "<group>"; };
@@ -1250,6 +1252,7 @@
 				A71A50000000000000000407 /* AMLParserTests.m */,
 				A71A50000000000000000409 /* ScriptAMLFunctionalTests.swift */,
 				A71A50000000000000000411 /* WorldEventEmptyFieldTests.swift */,
+				A71A5000000000000000F101 /* WorldEventEditorControlTests.swift */,
 				A71A5000000000000000040F /* WorldEventActionTests.swift */,
 				A71A5000000000000000040D /* WorldEventConditionTests.swift */,
 				A71A5000000000000000040B /* WorldEventFunctionalTestCase.swift */,
@@ -2513,6 +2516,7 @@
 				A71A50000000000000000406 /* AMLParserTests.m in Sources */,
 				A71A50000000000000000408 /* ScriptAMLFunctionalTests.swift in Sources */,
 				A71A50000000000000000410 /* WorldEventEmptyFieldTests.swift in Sources */,
+				A71A5000000000000000F100 /* WorldEventEditorControlTests.swift in Sources */,
 				A71A5000000000000000040E /* WorldEventActionTests.swift in Sources */,
 				A71A5000000000000000040C /* WorldEventConditionTests.swift in Sources */,
 				A71A5000000000000000040A /* WorldEventFunctionalTestCase.swift in Sources */,
