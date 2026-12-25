@@ -337,6 +337,27 @@ final class WorldEventConditionTests: WorldEventFunctionalTestCase {
         XCTAssertEqual(count("any-fired"), 2, sentText())
     }
 
+    func testComplexConditionWorksAfterSavingAndLoading() async throws {
+        let preferences = try await makeWorldPreferences()
+        let session = try openEventEditor(for: preferences)
+        try addMarkedEvent("all-fired", in: session) {
+            try addComplexCondition(any: false, patterns: ["red", "ball"], in: session)
+        }
+        try addBarrierEvent(in: session)
+        commit(session)
+        let archiver = NSKeyedArchiver(requiringSecureCoding: false)
+        archiver.encode(preferences, forKey: NSKeyedArchiveRootObjectKey)
+        let decoder = try NSKeyedUnarchiver(forReadingFrom: archiver.encodedData)
+        decoder.requiresSecureCoding = false
+        let loaded = try XCTUnwrap(decoder.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? RDAtlantisWorldPreferences)
+        _ = try await openWorld(loaded)
+
+        send("a red cube")
+        send("a red ball")
+        try await barrier()
+        XCTAssertEqual(count("all-fired"), 1, sentText())
+    }
+
     private func addComplexCondition(any: Bool, patterns: [String], in session: EventEditorSession) throws {
         let complex = try addCondition("Logic: Complex Condition", in: session)
         try choose(any ? "any" : "all", in: "rdConditionsAndedPicker", of: complex)
@@ -410,6 +431,73 @@ final class WorldEventConditionTests: WorldEventFunctionalTestCase {
 
         XCTAssertEqual(chooser.titleOfSelectedItem, "is not the active spawn")
         XCTAssertEqual((condition.value(forKey: "rdWantsActive") as? NSNumber)?.boolValue, false)
+    }
+
+    func testNoActivityIndicatorFollowsTheEventSpawn() async throws {
+        let preferences = try await makeWorldPreferences()
+        let session = try openEventEditor(for: preferences)
+        try addMarkedEvent("unmarked-fired", in: session, linePattern: "check") {
+            try addCondition("Spawn: Does Not Have Activity Indicator", in: session)
+        }
+        try addBarrierEvent(in: session)
+        commit(session)
+        let world = try await openWorld(preferences)
+        let spawn = try XCTUnwrap(world.mainSpawn())
+
+        try XCTSkipIf(NSApp.isActive && RDSpawnViewManager().currentFocusedView() as AnyObject? === spawn,
+                      "the focused spawn of the active application is never marked")
+
+        // Lines can mark the spawn themselves, so set the indicator before each check.
+        for (marked, total) in [(false, 1), (true, 1), (false, 2)] {
+            RDSpawnViewManager().view(spawn, hasActivity: marked)
+            XCTAssertEqual(RDSpawnViewManager().hasActivitySelf(spawn), marked)
+            send("check")
+            try await barrier()
+            XCTAssertEqual(count("unmarked-fired"), total, sentText())
+        }
+    }
+
+    // MARK: - Global events
+
+    /// Events from World Defaults run in every world, before the world's own.
+    func testGlobalEventsRunBeforeTheWorldEvents() async throws {
+        let global = try XCTUnwrap(RDPreferenceMainController()?.globalWorld())
+        let key = "atlantis.events"
+        let previous = global.preference(forKey: key, withCharacter: nil, fallback: false)
+        defer {
+            if let previous {
+                global.setPreference(previous, forKey: key, withCharacter: nil)
+            } else {
+                global.removePreference(forKey: key, withCharacter: nil)
+            }
+        }
+        global.setPreference(EventCollection(), forKey: key, withCharacter: nil)
+        let globalSession = try openEventEditor(for: global)
+        try addMarkedEvent("global-fired", in: globalSession) {
+            try addTextMatch("check", in: globalSession)
+        }
+        commit(globalSession)
+
+        let preferences = try await makeWorldPreferences()
+        let session = try openEventEditor(for: preferences)
+        XCTAssertEqual(session.table.numberOfRows, 0, "a world doesn't list the global events")
+        try addMarkedEvent("world-fired", in: session) {
+            try addTextMatch("check", in: session)
+        }
+        try addBarrierEvent(in: session)
+        commit(session)
+        _ = try await openWorld(preferences)
+
+        send("check")
+        try await barrier()
+        XCTAssertEqual(sentLines().filter { $0.hasSuffix("-fired") }, ["global-fired", "world-fired"])
+
+        // A change applies to worlds that are already open.
+        try globalSession.selectedEvent.eventSetEnabled(false)
+        commit(globalSession)
+        send("check")
+        try await barrier()
+        XCTAssertEqual(sentLines().filter { $0.hasSuffix("-fired") }, ["global-fired", "world-fired", "world-fired"])
     }
 
     // MARK: - State and application
