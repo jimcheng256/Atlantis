@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## A large /sc count hangs Atlantis
+
+Stacked commands sent each part as it was read, with no limit
+([#18](https://github.com/jimcheng256/Atlantis/issues/18)). One that adds
+up to more than 100 lines now sends nothing and says so. Fixed in
+`50a2cb2`.
+
 ## Grabbed text loses a character or crashes
 
 Grab and FugueEdit always dropped the last character, even when the text
