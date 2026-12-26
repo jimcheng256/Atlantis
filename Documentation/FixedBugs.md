@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Quitting leaves HTML logs unfinished when no world is connected
+
+Logs closed at quit only if a world was still connected
+([#130](https://github.com/jimcheng256/Atlantis/issues/130)). Quitting
+now closes them all. Fixed in `0100a4a`.
+
 ## Choosing a world can connect another one with the same name
 
 Sessions were looked up by path, which both worlds share
