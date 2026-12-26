@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Characters stop following their world's keepalive
+
+Saving a character's settings copied the world's keepalive into the
+character ([#76](https://github.com/jimcheng256/Atlantis/issues/76)).
+Characters now always use their world's. Fixed in `bf96dd8`.
+
 ## Closed worlds ignore their saved sort priority
 
 The code that read a closed world's saved priority could never run, so
