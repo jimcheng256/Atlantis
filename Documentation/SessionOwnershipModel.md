@@ -96,10 +96,11 @@ like a missing main window are not exceptions:
   `init` and `closeAndRemove`. Event actions run inside both: `opened` at
   the end of initialization and `closed` during teardown.
 
-Every way a session outlives its main view is a defect: uploads that keep
-running, logs opened by a `closed` event action, log save sheets that
-complete after closure, leaked Lemuria displays and the unreleased
-creation references above.
+Every way a session outlives its main view is a defect: logs opened by a
+`closed` event action, log save sheets that complete after closure,
+leaked Lemuria displays and the unreleased creation references above.
+Uploads stop when the world disconnects
+([#127](https://github.com/jimcheng256/Atlantis/issues/127)).
 
 ## How a session ends today
 
@@ -109,10 +110,9 @@ spawn's view, by any route, calls `RDAtlantisSpawn.close`, which calls
 that presentation reflects.
 
 `closeAndRemove` sets `_rdShuttingDown`, closes all logs, disconnects,
-fires the `closed` event, removes the notepad, removes spawns from
-`_rdSpawns` while enumerating it, asks the manager to remove each spawn
-(which calls `close` a second time), saves the world definition and
-unregisters the session. Afterwards the object is unregistered but still
+fires the `closed` event, removes the notepad, empties `_rdSpawns`, asks
+the manager to remove each spawn (which calls `close` a second time),
+saves the world definition and unregisters the session. Afterwards the object is unregistered but still
 reachable through any remaining strong holder. Few callers check
 `_rdShuttingDown`.
 
@@ -352,7 +352,9 @@ From source tracing of `handleData:afterFilter:`
    newline restored, passes through the per-line filters, including
    `RDAnsiFilter`, and is delivered with `handleOutput:`.
 4. Text after the last newline is re-encoded and held in
-   `_rdHoldoverBlock` until the next read.
+   `_rdHoldoverBlock` until the next read, or dropped if the connection
+   ends first
+   ([#126](https://github.com/jimcheng256/Atlantis/issues/126)).
 5. For worlds whose codebase is MUD (`AtlantisServerMud`), the held text
    is delivered at once, without a newline, through the per-line filters
    and `handleOutput:`. TinyMU and IRE worlds keep holding it. No timer
