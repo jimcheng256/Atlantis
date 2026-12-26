@@ -223,25 +223,39 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     return NO;
 }
 
-// #125: a second session with the same path would replace the open one in the
-// registry. Two worlds can have the same name, and so the same path.
-- (void) openWorld:(RDAtlantisWorldPreferences *)world forCharacter:(NSString *)character
+// With several copies open, the first one's path sorts first.
+- (RDAtlantisWorldInstance *) sessionForWorld:(RDAtlantisWorldPreferences *)world character:(NSString *)character
+{
+    RDAtlantisWorldInstance *match = nil;
+    for (RDAtlantisWorldInstance *session in [_rdConnectedWorlds allValues]) {
+        NSString *open = [session character];
+        if (([session preferences] != world) || ((open != character) && ![open isEqualToString:character]))
+            continue;
+        if (!match || ([[session basePath] localizedStandardCompare:[match basePath]] == NSOrderedAscending))
+            match = session;
+    }
+    return match;
+}
+
+// #125: a session with a path in use would replace that one in the registry.
+- (NSString *) unusedPathForWorld:(RDAtlantisWorldPreferences *)world character:(NSString *)character
 {
     NSString *basePath = [world basePathForCharacter:character];
     NSString *path = basePath;
-    int counter = 2;
+    for (int counter = 2; [self connectedWorld:path]; counter++)
+        path = [NSString stringWithFormat:@"%@ (%d)", basePath, counter];
+    return path;
+}
 
-    RDAtlantisWorldInstance *session;
-    while ((session = [self connectedWorld:path])) {
-        NSString *open = [session character];
-        if (([session preferences] == world) && ((open == character) || [open isEqualToString:character])) {
-            [session connectAndFocus];
-            return;
-        }
-        path = [NSString stringWithFormat:@"%@ (%d)", basePath, counter++];
+- (void) openWorld:(RDAtlantisWorldPreferences *)world forCharacter:(NSString *)character
+{
+    RDAtlantisWorldInstance *session = [self sessionForWorld:world character:character];
+    if (session) {
+        [session connectAndFocus];
+        return;
     }
-
-    session = [[RDAtlantisWorldInstance alloc] initWithWorld:world forCharacter:character withBasePath:path];
+    session = [[RDAtlantisWorldInstance alloc] initWithWorld:world forCharacter:character
+                                                withBasePath:[self unusedPathForWorld:world character:character]];
     [session connect];
 }
 

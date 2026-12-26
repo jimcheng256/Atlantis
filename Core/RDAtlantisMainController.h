@@ -104,6 +104,9 @@
 - (void) connectTemporaryWorld:(NSString *)hostname port:(int) port mush:(BOOL) isMush;
 
 - (RDAtlantisWorldInstance *) connectedWorld:(NSString *)name;
+// Worlds can share a name, and so a path. These tell their sessions apart.
+- (RDAtlantisWorldInstance *) sessionForWorld:(RDAtlantisWorldPreferences *)world character:(NSString *)character;
+- (NSString *) unusedPathForWorld:(RDAtlantisWorldPreferences *)world character:(NSString *)character;
 - (void) addWorld:(RDAtlantisWorldInstance *) world;
 - (void) removeWorld:(RDAtlantisWorldInstance *) world;
 - (BOOL) worldsAreConnected;

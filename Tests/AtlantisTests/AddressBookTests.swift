@@ -1023,6 +1023,63 @@ final class AddressBookTests: XCTestCase {
         XCTAssertTrue(controller.connectedWorld(first.basePath()) === first)
     }
 
+    @MainActor
+    func testWorldsWithTheSameNameKeepTheirOwnSessions() throws {
+        // #129: sessions were found by path, which both worlds share.
+        try requireDisposableProfile()
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let collection = try XCTUnwrap(controller.worlds())
+        let name = "Namesake \(UUID())"
+        let worlds = (0..<2).map { _ in
+            // Port 9 on the loopback address refuses connections.
+            let world = RDAtlantisWorldPreferences()
+            world.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+            world.setPreference("127.0.0.1", forKey: "atlantis.world.host", withCharacter: nil)
+            world.setPreference(9, forKey: "atlantis.world.port", withCharacter: nil)
+            world.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+            collection.addWorld(world)
+            return world
+        }
+        @MainActor func sessions(of world: RDAtlantisWorldPreferences) -> [RDAtlantisWorldInstance] {
+            (controller.worldWalk()?.allObjects as? [RDAtlantisWorldInstance] ?? []).filter { $0.preferences() === world }
+        }
+        defer {
+            for world in worlds {
+                sessions(of: world).forEach(close)
+                collection.removeWorld(world)
+            }
+        }
+        @MainActor func chooseInMenu(_ world: RDAtlantisWorldPreferences) throws {
+            let item = try XCTUnwrap(collection.worldMenu()?.items.first { $0.representedObject as AnyObject? === world })
+            XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(item.action), to: item.target, from: item))
+        }
+        let book = AddressBook()
+        let window = try XCTUnwrap(book.window)
+        defer { window.orderOut(nil) }
+        book.setWorldCollection(collection)
+        @MainActor func chooseInAddressBook(_ world: RDAtlantisWorldPreferences) {
+            book.focusWorld(world, forCharacter: nil)
+            book.connectWorld(nil)
+        }
+
+        for choose in [chooseInMenu, chooseInAddressBook] {
+            let first = try XCTUnwrap(RDAtlantisWorldInstance(world: worlds[0], forCharacter: nil, withBasePath: name))
+            try choose(worlds[1])
+            XCTAssertFalse(first.isConnecting(), "the other world was chosen")
+            let second = try XCTUnwrap(sessions(of: worlds[1]).first)
+            XCTAssertTrue(controller.connectedWorld(name) === first)
+
+            // The second world keeps its session after the first one closes.
+            close(first)
+            XCTAssertNil(controller.connectedWorld(name))
+            second.disconnect()
+            try choose(worlds[1])
+            XCTAssertEqual(sessions(of: worlds[1]).count, 1)
+            XCTAssertNil(window.attachedSheet)
+            close(second)
+        }
+    }
+
     private func requireDisposableProfile() throws {
         try XCTSkipUnless(
             RDAtlantisHasProfile() && ProcessInfo.processInfo.environment["ATLANTIS_SMOKE_PROFILE"] != nil,

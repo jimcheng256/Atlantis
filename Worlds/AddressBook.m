@@ -692,9 +692,7 @@ AddressBook *s_addyBook = nil;
     }
     else if ([[tableColumn identifier] isEqualToString:@"worldConnected"]) {
         AddressBookRecord *record = (AddressBookRecord *)item;
-        NSString *basePath = [[record world] basePathForCharacter:[record character]];
-        
-        RDAtlantisWorldInstance *instance = [[RDAtlantisMainController controller] connectedWorld:basePath];
+        RDAtlantisWorldInstance *instance = [[RDAtlantisMainController controller] sessionForWorld:[record world] character:[record character]];
         
         if (instance && [instance isConnected]) {
             return _rdGreenLightImage;
@@ -810,9 +808,7 @@ AddressBook *s_addyBook = nil;
 {
     if ([[tableColumn identifier] isEqualTo:@"worldConnected"]) {
         AddressBookRecord *record = (AddressBookRecord *)item;
-        NSString *basePath = [[record world] basePathForCharacter:[record character]];
-        
-        if (![[RDAtlantisMainController controller] connectedWorld:basePath]) {
+        if (![[RDAtlantisMainController controller] sessionForWorld:[record world] character:[record character]]) {
             [self performSelector:@selector(connectWorldFromRecord:) withObject:record afterDelay:0.1f];
         }
     }
@@ -890,25 +886,10 @@ AddressBook *s_addyBook = nil;
 
 - (void) connectAnotherCopyOfRecord:(AddressBookRecord *) current
 {
-    NSString *basePath = [[current world] basePathForCharacter:[current character]];
-    NSString *result;
-
-    BOOL done = NO;
-    int counter = 2;
-
-    while (!done) {
-        result = [NSString stringWithFormat:@"%@ (%d)", basePath, counter];
-        if ([[RDAtlantisMainController controller] connectedWorld:result]) {
-            counter++;
-        }
-        else {
-            done = YES;
-        }
-    }
-
+    NSString *path = [[RDAtlantisMainController controller] unusedPathForWorld:[current world] character:[current character]];
     RDAtlantisWorldInstance *instance;
 
-    instance = [[RDAtlantisWorldInstance alloc] initWithWorld:[current world] forCharacter:[current character] withBasePath:result];
+    instance = [[RDAtlantisWorldInstance alloc] initWithWorld:[current world] forCharacter:[current character] withBasePath:path];
     [instance connectAndFocus];
 }
 
@@ -925,7 +906,8 @@ AddressBook *s_addyBook = nil;
     if (basePath) {
         RDAtlantisWorldInstance *instance;
         
-        instance = [[RDAtlantisMainController controller] connectedWorld:basePath];
+        // #129: look for this world's session, not one with the same path.
+        instance = [[RDAtlantisMainController controller] sessionForWorld:[current world] character:[current character]];
         if (instance) {
             if ([instance isConnected]) {
                 [self askQuestion:@"Connect Another Copy?" info:@"This world is already connected at least once.  Do you really want to create a second connection?" record:current action:@selector(connectAnotherCopyOfRecord:)];
@@ -935,8 +917,7 @@ AddressBook *s_addyBook = nil;
             }
         }
         else {
-            instance = [[RDAtlantisWorldInstance alloc] initWithWorld:[current world] forCharacter:[current character] withBasePath:basePath];
-            [instance connectAndFocus];
+            [self connectAnotherCopyOfRecord:current];
         }
     }
 }

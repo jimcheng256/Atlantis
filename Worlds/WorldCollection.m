@@ -11,6 +11,7 @@
 #import "RDAtlantisWorldPreferences.h"
 #import "RDAtlantisMainController.h"
 #import "RDAtlantisWorldInstance.h"
+#import "RDAtlantisSpawn.h"
 #import <Lemuria/Lemuria.h>
 #import "NSDictionary+XMLPersistence.h"
 
@@ -375,38 +376,20 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
         characterName = [item title];
     }
 
-    RDAtlantisWorldInstance *instance;
-    NSString *path = [world basePathForCharacter:characterName];
-    
-    instance = [[RDAtlantisMainController controller] connectedWorld:path];
-    if (!instance) {
-        instance = [[RDAtlantisWorldInstance alloc] initWithWorld:world forCharacter:characterName withBasePath:[world basePathForCharacter:characterName]];
-    }
-    else if ([RDAtlantisDefaults() boolForKey:@"atlantis.worldMenu.doubleConnect"]) {
-        NSString *basePath = [world basePathForCharacter:characterName];
-        NSString *result;
-        
-        BOOL done = NO;
-        int counter = 2;
-        
-        while (!done) {
-            result = [NSString stringWithFormat:@"%@ (%d)", basePath, counter];
-            if ([[RDAtlantisMainController controller] connectedWorld:result]) {
-                counter++;
-            }
-            else {
-                done = YES;
-            }
-        }
-        
-        instance = [[RDAtlantisWorldInstance alloc] initWithWorld:world forCharacter:characterName withBasePath:result];
+    // #129: look for this world's session, not one with the same path.
+    RDAtlantisMainController *controller = [RDAtlantisMainController controller];
+    RDAtlantisWorldInstance *existing = [controller sessionForWorld:world character:characterName];
+    RDAtlantisWorldInstance *instance = existing;
+    if (!existing || [RDAtlantisDefaults() boolForKey:@"atlantis.worldMenu.doubleConnect"]) {
+        instance = [[RDAtlantisWorldInstance alloc] initWithWorld:world forCharacter:characterName
+                                                     withBasePath:[controller unusedPathForWorld:world character:characterName]];
     }
     
     if (![instance isConnecting]) {
         [instance connect];
     }
         
-    id <RDNestedViewDescriptor> view = [[RDNestedViewManager manager] viewByPath:path];
+    id <RDNestedViewDescriptor> view = [(existing ? existing : instance) mainSpawn];
     if (view) {
         [[RDNestedViewManager manager] selectView:view];
     }
@@ -430,7 +413,6 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
     
     while (worldWalk = [worldEnum nextObject]) {
         NSString *worldName = [worldWalk preferenceForKey:@"atlantis.world.name" withCharacter:nil];
-        NSString *worldPath = [worldWalk basePathForCharacter:nil];
 
         // A world saved before it was named has no title; NSMenuItem rejects nil.
         if (![worldName length])
@@ -440,7 +422,7 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
         [item setTarget:self];
         [item setRepresentedObject:worldWalk];
         
-        RDAtlantisWorldInstance *instance = [controller connectedWorld:worldPath];
+        RDAtlantisWorldInstance *instance = [controller sessionForWorld:worldWalk character:nil];
         BOOL connected = NO;
         if (instance)
             connected = [instance isConnecting];
@@ -460,7 +442,7 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
             [item setRepresentedObject:worldWalk];
             [item setIndentationLevel:1];
 
-            instance = [controller connectedWorld:[worldWalk basePathForCharacter:charWalk]];
+            instance = [controller sessionForWorld:worldWalk character:charWalk];
             connected = NO;
             if (instance)
                 connected = [instance isConnecting];
