@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Event editor shows a removed event's actions
+
+The selected row number didn't change, so the lists weren't rebuilt
+([#124](https://github.com/jimcheng256/Atlantis/issues/124)). They now
+follow every removal. Fixed in `2096ac3`.
+
 ## Closing a session with many spawns throws partway through
 
 Spawns and sessions were removed or added while being enumerated
