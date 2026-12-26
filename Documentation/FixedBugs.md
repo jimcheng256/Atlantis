@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## A world shortcut opens a second session for an open world
+
+The second session replaced the first in the registry
+([#125](https://github.com/jimcheng256/Atlantis/issues/125)). The
+shortcut now focuses the open session. Fixed in `7e7566e`.
+
 ## Event editor shows a removed event's actions
 
 The selected row number didn't change, so the lists weren't rebuilt
