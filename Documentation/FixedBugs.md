@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Closing a world that reconnects on disconnect leaves it connected
+
+An event could open a new connection while the session was being removed
+([#128](https://github.com/jimcheng256/Atlantis/issues/128)). A closing
+session now ignores requests to connect. Fixed in `7a92186`.
+
 ## Uploads lose lines while the world is disconnected
 
 Uploads kept reading the file with nowhere to send it
