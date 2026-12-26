@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Renaming a spawn to a name in use drops one of the spawns
+
+Spawns are saved by path, so only one of the two was kept
+([#122](https://github.com/jimcheng256/Atlantis/issues/122)). A rename
+that would lose a spawn is now refused. Fixed in `223a18a`.
+
 ## Quitting loses an unfinished Address Book edit
 
 With no world connected, the text in the focused field wasn't saved
