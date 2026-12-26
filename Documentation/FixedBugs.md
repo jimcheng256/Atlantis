@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Closing a session with many spawns throws partway through
+
+Spawns and sessions were removed or added while being enumerated
+([#123](https://github.com/jimcheng256/Atlantis/issues/123)). Atlantis
+now works from a copy. Fixed in `857adb9`.
+
 ## Renaming a spawn to a name in use drops one of the spawns
 
 Spawns are saved by path, so only one of the two was kept
