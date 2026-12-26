@@ -1495,6 +1495,13 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     [_rdPreferenceWindow commitEditing];
 }
 
+// #130: logs of disconnected worlds stay open, and an HTML log needs its ending.
+- (void) closeAllLogs
+{
+    for (RDAtlantisWorldInstance *session in [_rdConnectedWorlds allValues])
+        [session closeAllLogfiles];
+}
+
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender
 {
     BOOL hasOpen = [self worldsAreConnected];
@@ -1522,6 +1529,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
         }
     }
     else {
+        [self closeAllLogs];
         [NSApp setApplicationIconImage:[NSImage imageNamed:@"NSApplicationIcon"]];
         
         return NSTerminateNow;

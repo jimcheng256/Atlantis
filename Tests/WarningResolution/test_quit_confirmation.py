@@ -71,6 +71,7 @@ static int modalRuns;
 @property int commits;
 @property int saves;
 @property int disconnects;
+@property int logCloses;
 @end
 static Probe *controller;
 
@@ -85,6 +86,10 @@ static Probe *controller;
     self.saves++;
 }
 - (void)disconnectAllWorlds { self.disconnects++; }
+- (void)closeAllLogs {
+    NSCAssert(!self.connected, @"Disconnecting closes the logs of connected worlds");
+    self.logCloses++;
+}
 METHOD
 @end
 
@@ -101,7 +106,9 @@ int main(void) {
                 controller.commits = 0;
                 controller.saves = 0;
                 controller.disconnects = 0;
+                controller.logCloses = 0;
                 NSApplicationTerminateReply reply = [controller applicationShouldTerminate:nil];
+                NSCAssert(controller.logCloses == !connected.boolValue, @"Logs close when no world is connected");
                 printf("%d %d %d %d\n", reply == NSTerminateNow,
                        controller.saves, controller.disconnects, modalRuns);
             }

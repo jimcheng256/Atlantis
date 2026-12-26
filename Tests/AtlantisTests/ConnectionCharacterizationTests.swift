@@ -815,6 +815,31 @@ final class ConnectionCharacterizationTests: XCTestCase {
         }
     }
 
+    func testQuittingFinishesHTMLLogs() async throws {
+        try requireDisposableProfile()
+        // #130: logs closed at quit only if a world was still connected.
+        let controller = try XCTUnwrap(RDPreferenceMainController())
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        for shutdown in [false, true] {
+            let world = try await makeWorld(for: fixture)
+            defer { closeWorld(world) }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).html")
+            defer { try? FileManager.default.removeItem(at: url) }
+            if shutdown { try await connect(world, to: fixture, at: 0) }
+            let log = try XCTUnwrap(RDHTMLLog(filename: url.path, forSpawn: nil, inWorld: world, withOptions: ["css": false]))
+            XCTAssertTrue(log.openFile())
+            world.addLogfile(log)
+            // As when the system shuts down.
+            if shutdown { controller.markAndDisconnectAll("System shutting down.") }
+            try XCTSkipIf(controller.worldsAreConnected(), "a connected world would show the quit alert")
+            XCTAssertEqual((controller as NSApplicationDelegate).applicationShouldTerminate?(NSApp), .terminateNow)
+            let html = try String(contentsOf: url, encoding: .utf8)
+            XCTAssertTrue(html.hasSuffix("</body>\n</html>\n"), "shutdown \(shutdown): \(html.suffix(200))")
+            XCTAssertEqual(world.logfiles()?.count, 0)
+        }
+    }
+
     func testDisconnectStopsUploads() async throws {
         try requireDisposableProfile()
         // #127: uploads read on while disconnected, and those lines were lost.
