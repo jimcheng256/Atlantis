@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Grabbed text loses a character or crashes
+
+Grab and FugueEdit always dropped the last character, even when the text
+had no newline yet, and a prefix with nothing after it crashed
+([#22](https://github.com/jimcheng256/Atlantis/issues/22)). Fixed in
+`3250e87`.
+
 ## "Is" event conditions never match a server line
 
 Server lines keep their newline, so an "is" condition couldn't equal one
