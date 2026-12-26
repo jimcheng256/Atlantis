@@ -618,6 +618,9 @@ static NSImage *s_downArrow;
             [collection removeEvent:event];
         }
         [_rdTableView reloadData];
+        // #124: the table reports no change when another event moves into the
+        // selected row.
+        [self refreshSelection];
     };
 
     if (self.confirmsEventRemoval) {

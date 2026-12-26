@@ -198,6 +198,50 @@ final class EventRemovalTests: XCTestCase {
     }
 
     @MainActor
+    func testRemovingAnEventShowsTheNewlySelectedEvent() throws {
+        // #124: the selected row number doesn't change, so the table sends no
+        // selection change.
+        let preferences = RDAtlantisWorldPreferences()
+        let collection = EventCollection()
+        let reconnect = try XCTUnwrap(NSClassFromString("Action_WorldSend") as? BaseAction.Type)
+        for _ in 0..<3 {
+            let event = WorldEvent()
+            event.eventAddAction(reconnect.init())
+            collection.addEvent(event)
+        }
+        preferences.setPreference(collection, forKey: "atlantis.events", withCharacter: nil)
+        let tab = try XCTUnwrap(WorldEventEditor(world: preferences, forCharacter: nil))
+        defer { withExtendedLifetime(tab) {} }
+        let view = try XCTUnwrap(tab.configTabView())
+        let table = try XCTUnwrap(testPreferenceTable(in: view))
+        let editor = try XCTUnwrap(table.dataSource as? EventEditor)
+        let window = testHostWindow(for: view)
+        defer { window.close() }
+        @MainActor func shownActions() throws -> [NSObject] {
+            let chain = try XCTUnwrap(editor.value(forKey: "rdActionChainView") as? NSView)
+            let selector = NSSelectorFromString("itemAction")
+            return chain.subviews.filter { $0.responds(to: selector) }
+                .compactMap { $0.perform(selector)?.takeUnretainedValue() as? NSObject }
+        }
+        let events = try XCTUnwrap(editor.value(forKey: "rdEventData") as? EventCollection)
+
+        // The first two removals move another event into the selected row.
+        table.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
+        for (remaining, row) in [(2, 1), (1, 0), (0, -1)] {
+            if remaining == 1 { table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false) }
+            editor.removeEvent(nil)
+            window.endSheet(try XCTUnwrap(window.attachedSheet), returnCode: .alertSecondButtonReturn)
+            XCTAssertEqual(events.eventsCount(), remaining)
+            XCTAssertEqual(table.selectedRow, row)
+            let expected = row < 0 ? [] : (events.event(at: UInt(row))?.eventActions() as? [NSObject] ?? [])
+            XCTAssertEqual(expected.count, row < 0 ? 0 : 1)
+            let shown = try shownActions()
+            XCTAssertEqual(shown.count, expected.count, "\(remaining) events left")
+            XCTAssertTrue(zip(shown, expected).allSatisfy { $0 === $1 }, "\(remaining) events left")
+        }
+    }
+
+    @MainActor
     func testEventPickerMenusAddToTheSelectedEvent() throws {
         let preferences = RDAtlantisWorldPreferences()
         let collection = EventCollection()
