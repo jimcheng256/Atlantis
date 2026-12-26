@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Removing a world with an open session brings it back
+
+Closing the session saved the world again
+([#120](https://github.com/jimcheng256/Atlantis/issues/120)). Saving now
+skips removed worlds. Fixed in `727e3ad`.
+
 ## Renaming a character to a name in use destroys the other
 
 The renamed character's settings replaced the other's
