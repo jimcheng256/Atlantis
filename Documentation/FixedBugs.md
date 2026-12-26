@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Choosing a world can connect another one with the same name
+
+Sessions were looked up by path, which both worlds share
+([#129](https://github.com/jimcheng256/Atlantis/issues/129)). The World
+menu, Address Book and shortcuts now look for the world itself. Fixed in
+`f915249`.
+
 ## Closing a world that reconnects on disconnect leaves it connected
 
 An event could open a new connection while the session was being removed
