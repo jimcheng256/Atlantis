@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Uploaded UTF-8 files arrive garbled
+
+Uploads read every file in an old default encoding, usually Mac Roman
+([#60](https://github.com/jimcheng256/Atlantis/issues/60)). They now read
+valid UTF-8 as UTF-8, and other files as before. Fixed in `924fd89`.
+
 ## The log save panel refuses symbolic links
 
 Choosing a link to a log showed an invalid file name error
