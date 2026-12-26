@@ -246,27 +246,20 @@ every zlib allocation is freed. It takes about 30 seconds. The full
 suite runs the same check with 5 sessions in
 `testLiveCompressedSessionsEndTheirStreamsOnDisconnect`.
 
-Run the soak test before committing a change to any of the following.
-Either run the full suite with `--include-opt-in`, or run the full suite
-and then the soak test alone with
+Run the soak test only when a change directly edits MCCP code:
+
+- `Filter System/RDCompressionFilter.m` or `.h`.
+- COMPRESS2 handling in `Filter System/RDTelnetFilter.m`: its
+  negotiation, or the handoff of bytes after `IAC SE` through
+  `addBytesToCompress:`.
+- `compress:`, `addBytesToCompress:` or `isCompressing` in
+  `Worlds/RDAtlantisWorldInstance.m`.
+
+Run it by name before committing:
 `--test ConnectionCharacterizationTests/testLiveCompressedSessionsSoak`.
 
-- `Filter System/RDCompressionFilter.m` or `.h`: stream setup and
-  teardown, the inflate loop, the holdover buffer, the catch-up timer,
-  or the zlib allocation hooks and their counter.
-- COMPRESS2 handling in `Filter System/RDTelnetFilter.m`: its
-  negotiation, `processSuboption:withData:`, or the handoff of bytes
-  after `IAC SE` through `addBytesToCompress:`.
-- Compression state in `Worlds/RDAtlantisWorldInstance.m`:
-  `compress:`, `addBytesToCompress:` and `isCompressing`, and any
-  disconnect or close path that ends a session, such as
-  `handleDisconnect:`.
-- How filters are installed or refreshed: the input filter order in
-  `RDAtlantisMainController`, `handleData:afterFilter:`, or
-  `worldWasRefreshed`.
-- How Atlantis links or calls zlib.
-
-Other changes don't need it. If the soak test fails while the 5-session
+Other changes don't need it, including other Telnet, connection and
+filter changes. If the soak test fails while the 5-session
 test passes, treat it as a leak or teardown bug. Don't lower the session
 count to make it pass.
 
