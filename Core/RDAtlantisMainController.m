@@ -710,6 +710,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 #pragma mark Validation
 
+// The caller owns the state (#131).
 - (AtlantisState *) generateStateForCause:(NSString *)cause subcause:(id)subcause
 {
     RDAtlantisWorldInstance *world = nil;
@@ -784,7 +785,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     if (menuObject && [menuObject isKindOfClass:[RDMenuEvent class]]) {
         RDMenuEvent *menuEvent = (RDMenuEvent *)menuObject;
         
-        AtlantisState *state = [self generateStateForCause:@"menu" subcause:nil];
+        AtlantisState *state = [[self generateStateForCause:@"menu" subcause:nil] autorelease];
         
         return [menuEvent executeForState:state];
     }
@@ -872,7 +873,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     id <ToolbarOption> getme = [self toolbarOptionForIdentifier:[toolbarItem itemIdentifier]];
     
     if (getme) {
-        AtlantisState *state = [self generateStateForCause:@"toolbar" subcause:[toolbarItem itemIdentifier]];
+        AtlantisState *state = [[self generateStateForCause:@"toolbar" subcause:[toolbarItem itemIdentifier]] autorelease];
         [state setExtraData:toolbarItem forKey:@"RDToolbarItem"];
     
         return [getme validForState:state];
@@ -886,7 +887,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     id <ToolbarOption> getme = [self toolbarOptionForIdentifier:[item itemIdentifier]];
     
     if (getme) {
-        AtlantisState *state = [self generateStateForCause:@"toolbar" subcause:[item label]];
+        AtlantisState *state = [[self generateStateForCause:@"toolbar" subcause:[item label]] autorelease];
         [state setExtraData:item forKey:@"RDToolbarItem"];
         
         [getme activateWithState:state];
@@ -900,7 +901,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     if (getme) {
         AtlantisState *state = nil;
         if (insert) {
-            state = [self generateStateForCause:@"toolbar" subcause:[toolbar identifier]];
+            state = [[self generateStateForCause:@"toolbar" subcause:[toolbar identifier]] autorelease];
         }
         
         NSToolbarItem *item = [getme toolbarItemForState:state];

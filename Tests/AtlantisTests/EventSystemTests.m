@@ -19,6 +19,8 @@
 #import "Action-PerlEval.h"
 #import "RDStringPattern.h"
 #import "NSStringExtensions.h"
+#import "MenuEvent.h"
+#import "ToolbarOption.h"
 #import "ScriptEventAction.h"
 #import "ScriptingDispatch.h"
 
@@ -29,6 +31,65 @@ extern void objc_destroyWeak(id *location);
 
 @interface Action_PerlEval (EventSystemTests)
 - (id) initWithString:(NSString *)string;
+@end
+
+// Counts the event states that are still alive.
+static NSInteger liveEventStates;
+
+@interface EventStateMarker : NSObject
+@end
+
+@implementation EventStateMarker
++ (void) markState:(AtlantisState *)state
+{
+    static char key;
+    if (!state || objc_getAssociatedObject(state, &key))
+        return;
+    objc_setAssociatedObject(state, &key, [[[self alloc] init] autorelease], OBJC_ASSOCIATION_RETAIN);
+    liveEventStates++;
+}
+- (void) dealloc
+{
+    liveEventStates--;
+    [super dealloc];
+}
+@end
+
+@interface StateMarkingToolbarOption : NSObject <ToolbarOption>
+@property (nonatomic) NSUInteger calls;
+@end
+
+@implementation StateMarkingToolbarOption
+- (void) receive:(AtlantisState *)state
+{
+    self.calls++;
+    [EventStateMarker markState:state];
+}
+- (BOOL) validForState:(AtlantisState *)state { [self receive:state]; return YES; }
+- (void) activateWithState:(AtlantisState *)state { [self receive:state]; }
+- (NSString *) toolbarItemIdentifier { return @"stateMarking"; }
+- (NSToolbarItem *) toolbarItemForState:(AtlantisState *)state
+{
+    [self receive:state];
+    return [[[NSToolbarItem alloc] initWithItemIdentifier:@"stateMarking"] autorelease];
+}
+@end
+
+@interface StateMarkingMenuEvent : RDMenuEvent
+@property (nonatomic) NSUInteger calls;
+@end
+
+@implementation StateMarkingMenuEvent
+- (void) executeForState:(AtlantisState *)state
+{
+    self.calls++;
+    [EventStateMarker markState:state];
+}
+@end
+
+@interface RDAtlantisMainController (EventSystemTests)
+- (void) toolbarItemClicked:(NSToolbarItem *)item;
+- (void) executeMenuItem:(id)sender;
 @end
 
 @interface NSObject (EventSystemTestsConfiguration)
@@ -924,6 +985,34 @@ extern void objc_destroyWeak(id *location);
         XCTAssertEqualObjects([action valueForKey:@"rdSpawnPath"], @"");
         [self checkNote:note in:view says:@"An empty destination is the world's main spawn."];
     }
+}
+
+- (void) testToolbarAndMenuCommandsReleaseTheirStates
+{
+    // #131
+    RDAtlantisMainController *controller = [RDAtlantisMainController controller];
+    StateMarkingToolbarOption *option = [[[StateMarkingToolbarOption alloc] init] autorelease];
+    StateMarkingMenuEvent *event = [[[StateMarkingMenuEvent alloc] init] autorelease];
+    NSMutableDictionary *options = [controller valueForKey:@"rdToolbarOptions"];
+    [options setObject:option forKey:@"stateMarking"];
+    liveEventStates = 0;
+    @autoreleasepool {
+        NSToolbar *toolbar = [[[NSToolbar alloc] initWithIdentifier:@"stateMarkingToolbar"] autorelease];
+        NSToolbarItem *item = [[[NSToolbarItem alloc] initWithItemIdentifier:@"stateMarking"] autorelease];
+        [item setLabel:@"State marking"];
+        NSMenuItem *menuItem = [[[NSMenuItem alloc] init] autorelease];
+        [menuItem setRepresentedObject:event];
+        for (int count = 0; count < 5; count++) {
+            XCTAssertTrue([(id <NSToolbarItemValidation>)controller validateToolbarItem:item]);
+            [controller toolbarItemClicked:item];
+            XCTAssertNotNil([controller toolbar:toolbar itemForItemIdentifier:@"stateMarking" willBeInsertedIntoToolbar:YES]);
+            [controller executeMenuItem:menuItem];
+        }
+    }
+    [options removeObjectForKey:@"stateMarking"];
+    XCTAssertEqual(option.calls, (NSUInteger)15);
+    XCTAssertEqual(event.calls, (NSUInteger)5);
+    XCTAssertEqual(liveEventStates, (NSInteger)0);
 }
 
 - (void) testScriptRegisteredEventsWarnOnceAboutExpandedVariables
