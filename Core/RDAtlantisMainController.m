@@ -1453,10 +1453,18 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     return YES;
 }
 
+// #121: quitting doesn't end the edit in the focused field by itself.
+- (void) commitOpenEditors
+{
+    [_rdAddressBook commitEditing];
+    [_rdPreferenceWindow commitEditing];
+}
+
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender
 {
     BOOL hasOpen = [self worldsAreConnected];
 
+    [self commitOpenEditors];
     [[RDAtlantisMainController controller] saveAllData];
     
     if (hasOpen) {

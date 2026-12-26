@@ -40,6 +40,26 @@ final class AtlantisPreferenceControllerTests: XCTestCase {
     }
 
     @MainActor
+    func testQuittingCommitsTheOpenPanes() throws {
+        // #121
+        let app = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        try XCTSkipIf(app.worldsAreConnected(), "a connected world would show the quit alert")
+        let original = app.value(forKey: "rdPreferenceWindow")
+        defer { app.setValue(original, forKey: "rdPreferenceWindow") }
+        withPreferences { controller, first, second in
+            app.setValue(controller, forKey: "rdPreferenceWindow")
+            XCTAssertEqual((app as NSApplicationDelegate).applicationShouldTerminate?(NSApp), .terminateNow)
+            XCTAssertEqual(first.commits, 1)
+            XCTAssertEqual(second.commits, 1)
+
+            // Closing the window already commits.
+            controller.window?.close()
+            XCTAssertEqual((app as NSApplicationDelegate).applicationShouldTerminate?(NSApp), .terminateNow)
+            XCTAssertEqual(first.commits, 2)
+        }
+    }
+
+    @MainActor
     func testResizedWindowKeepsItsFrameAcrossPaneSwitchesAndReopening() throws {
         try withPreferences { controller, _, _ in
             let window = try XCTUnwrap(controller.window)

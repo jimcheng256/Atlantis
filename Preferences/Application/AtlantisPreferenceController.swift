@@ -123,7 +123,18 @@ final class AtlantisPreferenceController: NSWindowController, NSToolbarDelegate,
         lastPane = pane
     }
 
+    /// Saves the edits in progress, if the window is open. Closing it already commits.
+    @objc func commitEditing() {
+        guard let window, window.isVisible else { return }
+        window.makeFirstResponder(window)
+        commitPanes()
+    }
+
     func windowWillClose(_ notification: Notification) {
+        commitPanes()
+    }
+
+    private func commitPanes() {
         for pane in panes.values {
             pane.preferencePaneCommit()
         }

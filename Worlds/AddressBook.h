@@ -37,6 +37,9 @@
 - (void) refreshWorldCollection;
 - (void) display;
 
+// Saves the edits in progress to their worlds, if the window is open.
+- (void) commitEditing;
+
 - (IBAction) connectWorld:(id) sender;
 - (IBAction) addWorld:(id) sender;
 - (IBAction) removeWorld:(id) sender;

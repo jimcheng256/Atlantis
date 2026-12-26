@@ -68,6 +68,7 @@ static int modalRuns;
 
 @interface Probe : NSObject
 @property BOOL connected;
+@property int commits;
 @property int saves;
 @property int disconnects;
 @end
@@ -78,7 +79,11 @@ static Probe *controller;
 @implementation Probe
 + (instancetype)controller { return controller; }
 - (BOOL)worldsAreConnected { return self.connected; }
-- (void)saveAllData { self.saves++; }
+- (void)commitOpenEditors { self.commits++; }
+- (void)saveAllData {
+    NSCAssert(self.commits == self.saves + 1, @"Editors commit before saving");
+    self.saves++;
+}
 - (void)disconnectAllWorlds { self.disconnects++; }
 METHOD
 @end
@@ -93,6 +98,7 @@ int main(void) {
                 response = result.integerValue;
                 modalRuns = 0;
                 controller.connected = connected.boolValue;
+                controller.commits = 0;
                 controller.saves = 0;
                 controller.disconnects = 0;
                 NSApplicationTerminateReply reply = [controller applicationShouldTerminate:nil];

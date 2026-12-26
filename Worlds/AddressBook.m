@@ -223,6 +223,7 @@ AddressBook *s_addyBook = nil;
 - (void) worldChanged:(NSNotification *)notification;
 - (void) characterChanged:(NSNotification *)notification;
 - (void) commitWorld:(NSNotification *) notification;
+- (void) commitWorldEditors;
 - (void) connectWorldFromRecord:(AddressBookRecord *)record;
 - (AddressBookRecord *) currentSelection;
 - (void) loadExpands;
@@ -588,21 +589,18 @@ AddressBook *s_addyBook = nil;
 
 #pragma mark Windowing Goo
 
+- (void) commitWorldEditors
+{
+    // A commit can post an update that sorts the records.
+    for (AddressBookRecord *walk in [[_rdWorldRecords copy] autorelease])
+        [[_rdWorldPreferenceViews objectForKey:[walk uuid]] commitAll];
+}
+
 - (void)windowWillClose:(NSNotification *)aNotification
 {
     [[aNotification object] makeFirstResponder:[aNotification object]];
 
-    NSEnumerator *worlds = [_rdWorldRecords objectEnumerator];
-    AddressBookRecord *walk;
-    
-    while (walk = [worlds nextObject]) {
-        WorldConfigurationEditor *editor;
-        
-        editor = [_rdWorldPreferenceViews objectForKey:[walk uuid]];
-        if (editor)
-            [editor commitAll];
-    }
-
+    [self commitWorldEditors];
     [self saveExpands];
     [[RDAtlantisMainController controller] saveDirtyWorlds];
 }
@@ -611,19 +609,21 @@ AddressBook *s_addyBook = nil;
 {
     [[aNotification object] makeFirstResponder:[aNotification object]];
 
-    NSEnumerator *worlds = [_rdWorldRecords objectEnumerator];
-    AddressBookRecord *walk;
-    
-    while (walk = [worlds nextObject]) {
-        WorldConfigurationEditor *editor;
-        
-        editor = [_rdWorldPreferenceViews objectForKey:[walk uuid]];
-        if (editor)
-            [editor commitAll];
-    }
-
+    [self commitWorldEditors];
     [self saveExpands];
     [[RDAtlantisMainController controller] saveDirtyWorlds];
+}
+
+- (void) commitEditing
+{
+    // Closing the window already committed its editors.
+    if (![[self window] isVisible])
+        return;
+
+    [[self window] makeFirstResponder:[self window]];
+    [self commitWorldEditors];
+    // The selection can be a character.
+    [self commitWorld:nil];
 }
 
 - (void)commitWorld:(NSNotification *)aNotification

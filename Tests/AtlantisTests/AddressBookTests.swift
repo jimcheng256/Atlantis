@@ -926,6 +926,48 @@ final class AddressBookTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: archive.path))
     }
 
+    @MainActor
+    func testQuittingSavesTheAddressBookFieldBeingEdited() throws {
+        // #121: with nothing connected, no alert takes focus and ends the edit.
+        try requireDisposableProfile()
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        try XCTSkipIf(controller.worldsAreConnected(), "a connected world would show the quit alert")
+        let collection = try XCTUnwrap(controller.worlds())
+        let world = RDAtlantisWorldPreferences()
+        world.setPreference("Quit world \(UUID())", forKey: "atlantis.world.name", withCharacter: nil)
+        world.setPreference("before.example", forKey: "atlantis.world.host", withCharacter: nil)
+        world.addCharacter("Adam")
+        world.setPreference("adam.example", forKey: "atlantis.world.host", withCharacter: "Adam")
+        collection.addWorld(world)
+        defer { collection.removeWorld(world) }
+        let original = controller.value(forKey: "rdAddressBook")
+        let book = AddressBook()
+        controller.setValue(book, forKey: "rdAddressBook")
+        defer { controller.setValue(original, forKey: "rdAddressBook") }
+        book.setWorldCollection(collection)
+        let window = try XCTUnwrap(book.window)
+        window.orderFront(nil)
+        defer { window.orderOut(nil) }
+        let tabs = try XCTUnwrap(book.value(forKey: "rdConfigContent") as? NSTabView)
+
+        for (character, before, after) in [(nil, "before.example", "after.example"), ("Adam", "adam.example", "new.example")] {
+            book.focusWorld(world, forCharacter: character)
+            let page = try XCTUnwrap(tabs.selectedTabViewItem?.view)
+            let field = try XCTUnwrap(findSubviews(NSTextField.self, in: page).first { $0.stringValue == before })
+            XCTAssertTrue(window.makeFirstResponder(field))
+            let text = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            text.selectAll(nil)
+            text.insertText(after, replacementRange: text.selectedRange())
+
+            XCTAssertEqual((controller as NSApplicationDelegate).applicationShouldTerminate?(NSApp), .terminateNow)
+            let reloaded = try XCTUnwrap(WorldCollection(worldDirectory: collection.value(forKey: "worldDirectory") as? String))
+            reloaded.loadAllWorlds()
+            let saved = try XCTUnwrap(reloaded.world(forUUID: world.uuid()))
+            XCTAssertEqual(saved.preference(forKey: "atlantis.world.host", withCharacter: character, fallback: false) as? String,
+                           after, character ?? "world")
+        }
+    }
+
     private func requireDisposableProfile() throws {
         try XCTSkipUnless(
             RDAtlantisHasProfile() && ProcessInfo.processInfo.environment["ATLANTIS_SMOKE_PROFILE"] != nil,
