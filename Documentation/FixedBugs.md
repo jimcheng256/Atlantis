@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## "Is" event conditions never match a server line
+
+Server lines keep their newline, so an "is" condition couldn't equal one
+([#47](https://github.com/jimcheng256/Atlantis/issues/47)). Spawn
+patterns still need the exact text. Fixed in `b3384da`.
+
 ## Characters stop following their world's keepalive
 
 Saving a character's settings copied the world's keepalive into the
