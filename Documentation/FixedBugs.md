@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Renaming a character to a name in use destroys the other
+
+The renamed character's settings replaced the other's
+([#119](https://github.com/jimcheng256/Atlantis/issues/119)). The world
+and both editors now refuse the name. Fixed in `dcb3717`.
+
 ## Characters split between network reads are garbled
 
 Only worlds that send UTF-8 held back an unfinished character
