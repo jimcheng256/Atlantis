@@ -111,6 +111,9 @@ class WorldEventFunctionalTestCase: XCTestCase {
         let editor = try XCTUnwrap(table.dataSource as? EventEditor)
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        // Each zoom animation holds a thread, and tearDown closes every
+        // window at once. Unfinished ones froze the app (#118).
+        window.animationBehavior = .none
         window.contentView = view
         window.orderFront(nil)
         editorWindows.append(window)
