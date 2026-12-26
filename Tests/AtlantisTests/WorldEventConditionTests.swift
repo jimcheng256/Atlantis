@@ -74,8 +74,18 @@ final class WorldEventConditionTests: WorldEventFunctionalTestCase {
         send("You are hungry. Very.")
         try await barrier()
 
-        XCTExpectFailure("#47: server lines keep their newline, so \"is\" never matches them")
         XCTAssertEqual(count("is-fired"), 1, sentText())
+    }
+
+    func testSpawnPatternIsStillNeedsTheExactLine() throws {
+        let pattern = try XCTUnwrap(RDStringPattern(string: "You are hungry.", type: Int32(RDPatternIs)))
+        let record = try XCTUnwrap(RDSpawnConfigRecord(
+            path: "Hunger", forPatterns: [pattern], withExceptions: [], weight: 1, defaultsActive: true,
+            activePatterns: nil, maxLines: 0, prefix: nil, statusBar: true))
+
+        // #47 is fixed for event conditions only.
+        XCTAssertTrue(record.matches("You are hungry."))
+        XCTAssertFalse(record.matches("You are hungry.\n"))
     }
 
     func testInvalidRegexAndEmptyPatternNeverMatch() async throws {

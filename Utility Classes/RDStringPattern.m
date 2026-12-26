@@ -83,6 +83,18 @@
     return (result.length != 0);
 }
 
+- (BOOL) patternMatchesLine:(NSString *)line
+{
+    if ([self patternMatchesString:line])
+        return YES;
+    // Server lines keep their newline, which a pattern field can't hold.
+    if (_rdPatternType == RDPatternIs && [_rdPattern length] && [line hasPrefix:_rdPattern]) {
+        NSString *rest = [line substringFromIndex:[_rdPattern length]];
+        return [rest isEqualToString:@"\n"] || [rest isEqualToString:@"\r\n"];
+    }
+    return NO;
+}
+
 - (BOOL) stringContainsPattern:(NSString *)match
 {
     NSRange result = NSMakeRange(0,0);

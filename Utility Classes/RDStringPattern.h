@@ -29,6 +29,9 @@ enum {
 
 // Tests the match condition. RDPatternIs requires equality with the entire input.
 - (BOOL) patternMatchesString:(NSString *)match;
+// The same, but RDPatternIs ignores one line ending after the pattern. For
+// event conditions, which see server lines with their newline (#47).
+- (BOOL) patternMatchesLine:(NSString *)line;
 - (BOOL) stringContainsPattern:(NSString *)match;
 
 // Iterates highlight ranges. RDPatternIs highlights each literal occurrence,

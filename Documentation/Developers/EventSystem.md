@@ -96,9 +96,8 @@ For each spawn:
    the screen.
 
 The line still ends with its newline when events see it. **Text: Matches
-Pattern** with the **is** type therefore never matches a complete server
-line. In MUD-type worlds, partial lines such as prompts are also passed
-through without a newline.
+Pattern** with the **is** type ignores that newline. In MUD-type worlds,
+partial lines such as prompts are also passed through without a newline.
 
 ### State changes
 
@@ -283,7 +282,6 @@ These were confirmed with focused probes against the production code.
 `Tests/AtlantisTests/EventSystemTests.m` pins the current behavior of
 most of them, so a fix needs a matching test update.
 
-- **Is never matches server lines**, because they keep their newline.
 - **Line events run once per routed spawn.**
 
 Action-specific issues are listed in [Event actions](EventActions.md).

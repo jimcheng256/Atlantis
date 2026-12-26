@@ -259,7 +259,9 @@ extern void objc_destroyWeak(id *location);
     struct { const char *pattern; int type; BOOL withNewline; BOOL withoutNewline; } cases[] = {
         { "hello world", RDPatternBeginsWith, YES, YES },
         { "Hello", RDPatternBeginsWith, NO, NO },
-        { "hello world", RDPatternIs, NO, YES },
+        { "hello world", RDPatternIs, YES, YES },
+        { "hello", RDPatternIs, NO, NO },
+        { "", RDPatternIs, NO, NO },
         { "world", RDPatternContains, YES, YES },
         { "Hello", RDPatternContains, NO, NO },
         { "^hello world$", RDPatternRegexp, YES, YES },
@@ -302,6 +304,30 @@ extern void objc_destroyWeak(id *location);
     XCTAssertFalse(isIdle());
     [world setValue:nil forKey:@"rdConnectedOn"];
     [world setValue:lastActivity forKey:@"rdLastNetActivity"];
+}
+
+- (void) testIsPatternIgnoresOneLineTerminator
+{
+    RDStringPattern *pattern = [RDStringPattern patternWithString:@"hello" type:RDPatternIs];
+    for (NSString *match in @[@"hello", @"hello\n", @"hello\r\n"])
+        XCTAssertTrue([pattern patternMatchesLine:match], @"%@", match);
+    for (NSString *other in @[@"hello\n\n", @"hello \n", @"\nhello", @"hello there\n", @"\n", @""])
+        XCTAssertFalse([pattern patternMatchesLine:other], @"%@", other);
+
+    // A pattern that holds a newline itself still needs it.
+    RDStringPattern *newline = [RDStringPattern patternWithString:@"hello\n" type:RDPatternIs];
+    XCTAssertTrue([newline patternMatchesLine:@"hello\n"]);
+    XCTAssertFalse([newline patternMatchesLine:@"hello"]);
+
+    // An empty pattern matches empty text, such as a cleared variable, but
+    // not a blank line.
+    RDStringPattern *empty = [RDStringPattern patternWithString:@"" type:RDPatternIs];
+    XCTAssertTrue([empty patternMatchesLine:@""]);
+    XCTAssertFalse([empty patternMatchesLine:@"\n"]);
+
+    // Spawns match exactly, so their routing doesn't change.
+    XCTAssertTrue([pattern patternMatchesString:@"hello"]);
+    XCTAssertFalse([pattern patternMatchesString:@"hello\n"]);
 }
 
 - (void) testRegexCapturesAndExpandedPatterns

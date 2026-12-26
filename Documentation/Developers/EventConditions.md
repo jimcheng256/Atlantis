@@ -50,7 +50,7 @@ conditions by name.
 | Menu label | Type | True when |
 | --- | --- | --- |
 | begins with | `RDPatternBeginsWith` | The text starts with the pattern |
-| is | `RDPatternIs` | The text equals the pattern exactly |
+| is | `RDPatternIs` | The text equals the pattern exactly, apart from one line ending at the end |
 | contains | `RDPatternContains` | The pattern appears anywhere |
 | matches regexp | `RDPatternRegexp` | An Onigmo (OgreKit) regex finds a non-empty match |
 
@@ -60,9 +60,11 @@ conditions by name.
 - Matching is case-sensitive. Use `(?i)` in a regex to ignore case.
 - An invalid regex never matches.
 - A regex whose match is empty, such as `x*` or `^`, counts as no match.
-- Server lines end in a newline, so **is** never matches them. `$` in a
-  regex still matches before the newline.
-- An empty pattern never matches.
+- Server lines end in a newline. **is** ignores one line ending at the end
+  of the text, and `$` in a regex matches before it.
+  Spawn patterns don't ignore it, so **is** there still never matches a
+  complete server line.
+- An empty pattern never matches a line.
 
 ## State and application
 

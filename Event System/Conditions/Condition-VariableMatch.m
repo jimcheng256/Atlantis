@@ -124,7 +124,7 @@
     NSString *realPatternMatch = [[_rdPattern pattern] expandWithDataIn:[state data]];    
     RDStringPattern *tempPattern = [RDStringPattern patternWithString:realPatternMatch type:[_rdPattern type]];
         
-    BOOL result = [tempPattern patternMatchesString:string];
+    BOOL result = [tempPattern patternMatchesLine:string];
 
     return result;
 }
