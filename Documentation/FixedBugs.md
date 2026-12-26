@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## The log save panel refuses symbolic links
+
+Choosing a link to a log showed an invalid file name error
+([#70](https://github.com/jimcheng256/Atlantis/issues/70), still open for
+log permissions). Atlantis now logs to the link's target. Fixed in
+`511c09d`.
+
 ## A large /sc count hangs Atlantis
 
 Stacked commands sent each part as it was read, with no limit
