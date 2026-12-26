@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## MCP Local Editors outlive their world
+
+An editor stayed open, and in memory, after its world closed
+([#78](https://github.com/jimcheng256/Atlantis/issues/78)). It now closes
+too, unless it holds unsent text. Fixed in `4269701`.
+
 ## MCP Local Editor loses an edit sent while disconnected
 
 Send did nothing, without a message, when the world wasn't connected
