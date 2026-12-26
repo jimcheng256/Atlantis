@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Unfinished text is joined to the first line after a reconnect
+
+Text without a newline was kept for the next connection
+([#126](https://github.com/jimcheng256/Atlantis/issues/126)). It is now
+dropped when the connection ends. Fixed in `ad8983f`.
+
 ## A world shortcut opens a second session for an open world
 
 The second session replaced the first in the registry
