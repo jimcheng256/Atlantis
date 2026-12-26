@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## MCP Local Editor loses an edit sent while disconnected
+
+Send did nothing, without a message, when the world wasn't connected
+([#79](https://github.com/jimcheng256/Atlantis/issues/79)). The editor
+now says so and keeps the text. Fixed in `1b7a2a9`.
+
 ## Scripts lose tooltips and carriage returns in a line
 
 A script that wrote `event.script.lineAML` back cut short tooltips
