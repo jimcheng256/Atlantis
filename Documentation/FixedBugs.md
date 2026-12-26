@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Characters split between network reads are garbled
+
+Only worlds that send UTF-8 held back an unfinished character
+([#83](https://github.com/jimcheng256/Atlantis/issues/83)). UTF-8,
+UTF-16 and the common Asian encodings now do, going by the encoding the
+world receives. Fixed in `3851032`.
+
 ## Uploaded UTF-8 files arrive garbled
 
 Uploads read every file in an old default encoding, usually Mac Roman
