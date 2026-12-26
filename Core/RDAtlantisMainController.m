@@ -223,6 +223,28 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     return NO;
 }
 
+// #125: a second session with the same path would replace the open one in the
+// registry. Two worlds can have the same name, and so the same path.
+- (void) openWorld:(RDAtlantisWorldPreferences *)world forCharacter:(NSString *)character
+{
+    NSString *basePath = [world basePathForCharacter:character];
+    NSString *path = basePath;
+    int counter = 2;
+
+    RDAtlantisWorldInstance *session;
+    while ((session = [self connectedWorld:path])) {
+        NSString *open = [session character];
+        if (([session preferences] == world) && ((open == character) || [open isEqualToString:character])) {
+            [session connectAndFocus];
+            return;
+        }
+        path = [NSString stringWithFormat:@"%@ (%d)", basePath, counter++];
+    }
+
+    session = [[RDAtlantisWorldInstance alloc] initWithWorld:world forCharacter:character withBasePath:path];
+    [session connect];
+}
+
 - (BOOL) application:(NSApplication *)app openFile:(NSString *)filename
 {
     
@@ -273,10 +295,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
                             }
                         }
                         
-                        RDAtlantisWorldInstance *charInstance =                        
-                            [[RDAtlantisWorldInstance alloc] initWithWorld:pref forCharacter:character withBasePath:[pref basePathForCharacter:character]];
-                            
-                        [charInstance connect];
+                        [self openWorld:pref forCharacter:character];
                         return YES;
                     }
                 }

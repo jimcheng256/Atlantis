@@ -968,6 +968,61 @@ final class AddressBookTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testShortcutUsesTheSessionThatIsAlreadyOpen() throws {
+        // #125
+        try requireDisposableProfile()
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let collection = try XCTUnwrap(controller.worlds())
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let name = "Shortcut world \(UUID())"
+        // Port 9 on the loopback address refuses connections.
+        @MainActor func makeWorld() -> RDAtlantisWorldPreferences {
+            let world = RDAtlantisWorldPreferences()
+            world.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+            world.setPreference("127.0.0.1", forKey: "atlantis.world.host", withCharacter: nil)
+            world.setPreference(9, forKey: "atlantis.world.port", withCharacter: nil)
+            world.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+            world.addCharacter("Adam")
+            collection.addWorld(world)
+            return world
+        }
+        @MainActor func open(_ world: RDAtlantisWorldPreferences, character: String? = nil) throws {
+            let document = directory.appendingPathComponent("\(UUID()).atlantis")
+            let element = character.map { "<character>\(world.uuid(forCharacter: $0)!)</character>" } ?? ""
+            try Data("<shortcut><world>\(world.uuid()!)</world>\(element)</shortcut>".utf8).write(to: document)
+            XCTAssertEqual((controller as NSApplicationDelegate).application?(NSApp, openFile: document.path), true)
+        }
+        @MainActor func sessions(of world: RDAtlantisWorldPreferences) -> [RDAtlantisWorldInstance] {
+            (controller.worldWalk()?.allObjects as? [RDAtlantisWorldInstance] ?? []).filter { $0.preferences() === world }
+        }
+        let world = makeWorld(), namesake = makeWorld()
+        defer {
+            for world in [world, namesake] {
+                sessions(of: world).forEach(close)
+                collection.removeWorld(world)
+            }
+        }
+
+        let first = try XCTUnwrap(RDAtlantisWorldInstance(world: world, forCharacter: nil, withBasePath: world.basePath(forCharacter: nil)))
+        try open(world)
+        XCTAssertTrue(controller.connectedWorld(first.basePath()) === first, "the open session stays registered")
+        XCTAssertEqual(sessions(of: world).count, 1)
+
+        // A character is a session of its own, and is reused in turn.
+        try open(world, character: "Adam")
+        try open(world, character: "Adam")
+        XCTAssertEqual(sessions(of: world).compactMap { $0.character() }, ["Adam"])
+        XCTAssertEqual(sessions(of: world).count, 2)
+
+        // Another world with the same name doesn't replace the first.
+        try open(namesake)
+        XCTAssertEqual(sessions(of: namesake).count, 1)
+        XCTAssertTrue(controller.connectedWorld(first.basePath()) === first)
+    }
+
     private func requireDisposableProfile() throws {
         try XCTSkipUnless(
             RDAtlantisHasProfile() && ProcessInfo.processInfo.environment["ATLANTIS_SMOKE_PROFILE"] != nil,
