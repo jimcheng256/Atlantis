@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Quitting loses an unfinished Address Book edit
+
+With no world connected, the text in the focused field wasn't saved
+([#121](https://github.com/jimcheng256/Atlantis/issues/121)). Quitting
+now commits the open Address Book and Preferences windows first. Fixed
+in `87b596a`.
+
 ## Removing a world with an open session brings it back
 
 Closing the session saved the world again
