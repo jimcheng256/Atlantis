@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Toolbar checks and menu commands leak their event state
+
+The state made for each one was never released
+([#131](https://github.com/jimcheng256/Atlantis/issues/131)). It now is.
+Fixed in `7209653`.
+
 ## Quitting leaves HTML logs unfinished when no world is connected
 
 Logs closed at quit only if a world was still connected
