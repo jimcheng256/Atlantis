@@ -155,7 +155,8 @@ nothing until its text is edited. The editor says which applies.
 entry to the world, or beeps if there isn't one.
 
 **Connection: Disconnect** and **Reconnect.** Act on the event's world.
-**Disconnect** also cancels a connection in progress.
+**Disconnect** also cancels a connection in progress. **Reconnect** does
+nothing once the world is being closed.
 
 **Connection: Disconnect All Worlds** and **Reconnect All Worlds.** Act
 on every open world.
