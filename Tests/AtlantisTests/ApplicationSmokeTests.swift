@@ -2101,6 +2101,8 @@ private final class MCPConnectableWorld: RDAtlantisWorldInstance {
 private final class UploadRecordingWorld: RDAtlantisWorldInstance {
     var sent: [String] = []
 
+    // #127: uploads need a connection.
+    override func isConnected() -> Bool { true }
     override func send(_ string: String!) { sent.append(string) }
 }
 

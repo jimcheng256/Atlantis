@@ -780,6 +780,60 @@ final class ConnectionCharacterizationTests: XCTestCase {
         XCTAssertNil(world.value(forKey: "rdHoldoverBlock"))
     }
 
+    func testDisconnectStopsUploads() async throws {
+        try requireDisposableProfile()
+        // #127: uploads read on while disconnected, and those lines were lost.
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+        let output = try XCTUnwrap(world.mainSpawn()).controller.outputView
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("upload-\(UUID()).txt")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data((1...200).map { "line \($0)\n-\n" }.joined().utf8).write(to: file)
+        func received(_ index: Int) -> String { String(decoding: fixture.received[index], as: UTF8.self) }
+
+        let uploaders: [() -> UploadEngine?] = [
+            { TextfileUploader(file: file.path, forWorld: world, atInterval: 0.02, withPrefix: "", suffix: "") },
+            { CodeUploader(file: file.path, forWorld: world, atInterval: 0.02, withPrefix: "", suffix: "") },
+        ]
+        for (round, start) in uploaders.enumerated() {
+            let connection = round * 2
+            try await connect(world, to: fixture, at: connection)
+            weak var upload: UploadEngine?
+            autoreleasepool {
+                upload = start()
+            }
+            try await waitFor("the upload to start") { received(connection).contains("line 3") }
+            fixture.close(connection)
+            try await waitFor("disconnect") { !world.isConnected() && !world.isConnecting() }
+            _ = output.commit()
+            XCTAssertEqual(output.string.components(separatedBy: "Stopped uploading \(file.path)").count - 1, round + 1, output.string)
+
+            try await connect(world, to: fixture, at: connection + 1)
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertEqual(received(connection + 1), "", "uploader \(round)")
+            XCTAssertNil(upload, "uploader \(round) is released")
+            world.disconnect()
+        }
+        _ = output.commit()
+        XCTAssertFalse(output.string.contains("Finished uploading"), output.string)
+    }
+
+    func testUploadsNeedAConnection() async throws {
+        try requireDisposableProfile()
+        // #127: the world can disconnect while the upload panel is open.
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("upload-\(UUID()).txt")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data("line\n".utf8).write(to: file)
+        XCTAssertNil(TextfileUploader(file: file.path, forWorld: world, atInterval: 0.02, withPrefix: "", suffix: ""))
+        XCTAssertNil(CodeUploader(file: file.path, forWorld: world, atInterval: 0.02, withPrefix: "", suffix: ""))
+    }
+
     func testWaitIsRefusedWhileDisconnected() async throws {
         try requireDisposableProfile()
         // #53: a /wait typed while disconnected would otherwise run on the next connection.

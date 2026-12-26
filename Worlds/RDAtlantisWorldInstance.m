@@ -704,7 +704,9 @@ static NSString *RDGrabbedText(NSString *line, RDStringPattern *pattern)
 
 - (void) killAllUploaders
 {
-    [_rdUploaders removeAllObjects];
+    // Each one removes itself.
+    for (UploadEngine *uploader in [[_rdUploaders copy] autorelease])
+        [uploader stopUpload];
 }
 
 - (void) addLogfile:(RDLogType *)logfile
@@ -2016,6 +2018,8 @@ static NSString *RDGrabbedText(NSString *line, RDStringPattern *pattern)
         [self handleStatusOutput:[NSString stringWithFormat:@"Cancelled %lu pending /wait %@ because the world disconnected.\n",
             (unsigned long)cancelled, cancelled == 1 ? @"command" : @"commands"]];
     }
+    // #127: an upload would read on, and its lines would be lost.
+    [self killAllUploaders];
     [[NSNotificationCenter defaultCenter] postNotificationName:@"RDAtlantisConnectionDidDisconnectNotification" object:self];
 
     AtlantisState *state = [[AtlantisState alloc] initWithString:nil inWorld:self forSpawn:_rdMainView];

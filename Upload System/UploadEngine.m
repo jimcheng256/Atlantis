@@ -47,6 +47,13 @@ static size_t RDUnfinishedUTF8Length(const char *bytes, size_t length)
 {
     self = [super init];
     if (self) {
+        // #127: the lines would be lost.
+        if (![world isConnected]) {
+            [world handleStatusOutput:[NSString stringWithFormat:@"Can't upload %@ because the world isn't connected.\n", filename]];
+            [self release];
+            return nil;
+        }
+
         const char *path = [filename fileSystemRepresentation];
         _rdFile = path ? fopen(path, "r") : NULL;
         if (!_rdFile) {
@@ -123,19 +130,29 @@ static size_t RDUnfinishedUTF8Length(const char *bytes, size_t length)
     return string ?: @"";
 }
 
-- (void) finishUpload
+- (void) endUploadWithStatus:(NSString *) status
 {
     if (!_rdFile)
         return;
 
-    [self retain];
+    // Sending a line can disconnect the world, so the caller may be fireTimer.
+    [[self retain] autorelease];
     [_rdTimer invalidate];
     FILE *file = _rdFile;
     _rdFile = NULL;
     fclose(file);
-    [_rdWorld handleStatusOutput:[NSString stringWithFormat:@"Finished uploading %@\n", _rdFilename]]; 
+    [_rdWorld handleStatusOutput:status];
     [_rdWorld removeUploader:self];
-    [self release];
+}
+
+- (void) finishUpload
+{
+    [self endUploadWithStatus:[NSString stringWithFormat:@"Finished uploading %@\n", _rdFilename]];
+}
+
+- (void) stopUpload
+{
+    [self endUploadWithStatus:[NSString stringWithFormat:@"Stopped uploading %@ because the world disconnected.\n", _rdFilename]];
 }
 
 - (RDAtlantisWorldInstance *) world

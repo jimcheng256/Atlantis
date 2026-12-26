@@ -29,6 +29,7 @@
 - (id) initWithFile:(NSString *) filename forWorld:(RDAtlantisWorldInstance *)world atInterval:(NSTimeInterval)timerLen withPrefix:(NSString *) prefix suffix:(NSString *) suffix;
 - (void) fireTimer;
 - (void) finishUpload;
+- (void) stopUpload; // The world disconnected before the end of the file.
 
 // Reads a line as fgets does, without ending in the middle of a character.
 - (BOOL) readLine:(char *) buffer size:(int) size;
