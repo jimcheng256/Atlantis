@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Closed worlds ignore their saved sort priority
+
+The code that read a closed world's saved priority could never run, so
+its placeholder always sorted as 0
+([#15](https://github.com/jimcheng256/Atlantis/issues/15)). Fixed in
+`4577eb2`.
+
 ## World Idle events fire as a world connects
 
 Idle time was measured from before the connection until Atlantis recorded
