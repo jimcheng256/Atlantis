@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Uploads lose lines while the world is disconnected
+
+Uploads kept reading the file with nowhere to send it
+([#127](https://github.com/jimcheng256/Atlantis/issues/127)). A
+disconnect now stops them and says so. Fixed in `43e1d5a`.
+
 ## Unfinished text is joined to the first line after a reconnect
 
 Text without a newline was kept for the next connection
