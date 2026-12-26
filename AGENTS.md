@@ -78,6 +78,8 @@ regression tests, the warning check, and the steps before each commit.
   the logs, and read the logs only at those lines. The procedures are in
   [.claude/skills/smoke-check](.claude/skills/smoke-check/SKILL.md) and
   [.claude/skills/test-log-summary](.claude/skills/test-log-summary/SKILL.md).
+- Run the [speech tests](Documentation/Testing.md#speech-tests) only when
+  changing speech. The runner skips them unless each test is named.
 - Run application tests in the current macOS user context. Separate GUI
   logins cannot be automated in this workflow. Do not propose switching
   accounts, creating a test user, or asking someone to sign into another

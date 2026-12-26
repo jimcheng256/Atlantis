@@ -42,6 +42,16 @@ OPT_IN_TESTS = {
         "every control in the world event editor, stored and reloaded; run when changing its views",
 }
 
+# Tests of speech. macOS's speech code can crash or freeze the test host
+# (#112, #118), and one of these plays audio. They run only when --test names
+# the test itself, not its class, and not with --include-opt-in.
+SPEECH_TESTS = {
+    "ApplicationSmokeTests/testSpeakTextActionAndScriptBridgeSpeakAndInterrupt": "speaks aloud",
+    "ApplicationSmokeTests/testSpeakTextEditorKeepsItsConfiguredText": "creates speech synthesizers",
+    "WorldEventEmptyFieldTests/testNewSpeakActionHasASpeechSynthesizer": "creates speech synthesizers",
+    "WorldEventEmptyFieldTests/testSpeakAGivenString": "runs the speech action",
+}
+
 SUITE_NAME = r"(?:net\.riverdark\.Atlantis\.profile\.[0-9a-f]{64}|[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12})"
 
 
@@ -69,7 +79,7 @@ def main():
     parser.add_argument("--revision", required=True, help="Git revision of the app sources under test")
     parser.add_argument(
         "--test", action="append", default=[], metavar="CLASS[/TEST]",
-        help="Run only this class or test. Repeat for several. Naming an opt-in test runs it.",
+        help="Run only this class or test. Repeat for several. Naming an opt-in or speech test runs it.",
     )
     parser.add_argument(
         "--include-opt-in", action="store_true",
@@ -141,7 +151,7 @@ def main():
     skipped = {**EXCLUDED_TESTS, **({} if args.normal_launch else NORMAL_LAUNCH_TESTS), **{
         test: reason for test, reason in OPT_IN_TESTS.items()
         if not requested(test) and not args.include_opt_in
-    }}
+    }, **{test: reason for test, reason in SPEECH_TESTS.items() if test not in tests}}
 
     log = output / "test.log"
     result = output / "Smoke.xcresult"
@@ -190,7 +200,8 @@ def main():
         "excluded_tests": EXCLUDED_TESTS,
         "tests": tests,
         "include_opt_in": args.include_opt_in,
-        "skipped_opt_in_tests": sorted(set(skipped) - set(EXCLUDED_TESTS) - set(NORMAL_LAUNCH_TESTS)),
+        "skipped_opt_in_tests": sorted(set(skipped) & set(OPT_IN_TESTS)),
+        "skipped_speech_tests": sorted(set(skipped) & set(SPEECH_TESTS)),
         "xcodebuild_exit_code": completed.returncode,
         "result_bundle": str(result),
     }

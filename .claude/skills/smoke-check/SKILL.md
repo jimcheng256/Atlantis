@@ -49,6 +49,10 @@ runs in the same task, so each run costs one build at most.
 or only matter for one area, like the world event condition and action
 classes. Name an opt-in class with `--test` to run it.
 
+The speech tests in `SPEECH_TESTS` run only when `--test` names each test
+itself. Run them only when changing speech. The command is in
+[Testing Atlantis](../../../Documentation/Testing.md#speech-tests).
+
 `--normal-launch` runs only the few tests of Atlantis launched without a
 profile directory. Use it after changing the default paths, the
 Preferences window's frame or the Dock badge.

@@ -126,7 +126,8 @@ of the Debug build:
    live notification delivery, which is listed in `EXCLUDED_TESTS` in
    the script, and the tests in `NORMAL_LAUNCH_TESTS`, which need
    [`--normal-launch`](#choosing-tests). It also skips the slow opt-in
-   checks in `OPT_IN_TESTS` unless they are [requested](#choosing-tests).
+   checks in `OPT_IN_TESTS` unless they are [requested](#choosing-tests),
+   and the [speech tests](#speech-tests) unless they are named.
 4. It deletes only the preference domains the run created, along with
    their empty files, even if the run is interrupted. macOS keeps these in
    `~/Library/Preferences` whatever the app's home folder is. It then
@@ -211,7 +212,7 @@ same build, so build once and give each run its own results directory.
   them instead. It can't be combined with the other two.
 
 `capture.json` records the `--test` values, whether `--include-opt-in`
-was given, and which opt-in tests were skipped.
+was given, and which opt-in and speech tests were skipped.
 
 | Use case | Options |
 | --- | --- |
@@ -223,6 +224,7 @@ was given, and which opt-in tests were skipped.
 | Verify a change that needs an opt-in test, in one pass | `--include-opt-in` |
 | Check a change to the default paths, the Preferences window's frame or the Dock badge | `--normal-launch` |
 | Run one area including its opt-in tests | `--test ConnectionCharacterizationTests --include-opt-in` |
+| Check speech after changing it | `--test` for each [speech test](#speech-tests) |
 | Check world event conditions and actions after changing them or the event editor | `--test WorldEventConditionTests --test WorldEventActionTests --test WorldEventEmptyFieldTests --test WorldEventEditorControlTests` |
 
 For example, to verify a compression change in one run:
@@ -267,6 +269,27 @@ and then the soak test alone with
 Other changes don't need it. If the soak test fails while the 5-session
 test passes, treat it as a leak or teardown bug. Don't lower the session
 count to make it pass.
+
+#### Speech tests
+
+The tests in `SPEECH_TESTS` in `Tests/Smoke/run.py` check the Speak Text
+action and the script bridge's `speakText`. macOS's speech code can crash
+([#112](https://github.com/jimcheng256/Atlantis/issues/112)) or freeze
+([#118](https://github.com/jimcheng256/Atlantis/issues/118)) the test
+host, which ends the whole run, and one of the tests speaks aloud. So
+they run only when `--test` names the test itself. The full suite,
+`--include-opt-in` and naming their class all skip them.
+
+Run them only when changing speech: `Action-TextSpeak.m`, its editor, or
+the speech code in `Scripting/ScriptBridge.m`.
+
+```sh
+python3 Tests/Smoke/check.py \
+  --test ApplicationSmokeTests/testSpeakTextActionAndScriptBridgeSpeakAndInterrupt \
+  --test ApplicationSmokeTests/testSpeakTextEditorKeepsItsConfiguredText \
+  --test WorldEventEmptyFieldTests/testNewSpeakActionHasASpeechSynthesizer \
+  --test WorldEventEmptyFieldTests/testSpeakAGivenString
+```
 
 The suite covers these areas:
 
