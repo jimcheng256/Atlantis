@@ -902,6 +902,30 @@ final class AddressBookTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testRemovedWorldStaysRemovedAfterItsSessionCloses() throws {
+        // #120: closing the session used to write the world's archive again.
+        try requireDisposableProfile()
+        let controller = try XCTUnwrap(NSApp.delegate as? RDAtlantisMainController)
+        let collection = try XCTUnwrap(controller.worlds())
+        let world = RDAtlantisWorldPreferences()
+        let name = "Removed world \(UUID())"
+        world.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+        collection.addWorld(world)
+        collection.saveWorld(world)
+        let identifier = try XCTUnwrap(world.uuid())
+        let directory = try XCTUnwrap(collection.value(forKey: "worldDirectory") as? String)
+        let archive = URL(fileURLWithPath: directory).appendingPathComponent(identifier).appendingPathExtension("awd")
+        defer { try? FileManager.default.removeItem(at: archive) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: archive.path))
+
+        let session = try XCTUnwrap(RDAtlantisWorldInstance(world: world, forCharacter: nil, withBasePath: name))
+        collection.removeWorld(world)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: archive.path))
+        close(session)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: archive.path))
+    }
+
     private func requireDisposableProfile() throws {
         try XCTSkipUnless(
             RDAtlantisHasProfile() && ProcessInfo.processInfo.environment["ATLANTIS_SMOKE_PROFILE"] != nil,

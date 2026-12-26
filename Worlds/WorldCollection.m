@@ -358,8 +358,10 @@ NSInteger compareWorlds(id obj1, id obj2, void *context)
 - (void) removeWorld:(RDAtlantisWorldPreferences *)world
 {
     if ([_rdWorlds containsObject:world]) {
-        [_rdWorlds removeObject:world];
+        // #120: an open session still saves its world when it closes.
+        [world expire];
         [self deleteFileForWorld:world];
+        [_rdWorlds removeObject:world];
     }
 }
 
