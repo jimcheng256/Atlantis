@@ -1809,6 +1809,10 @@ static NSString *RDGrabbedText(NSString *line, RDStringPattern *pattern)
     // #37: delayed login work queued for an earlier connection is dropped.
     _rdConnectionNumber++;
 
+    // #126: text left unfinished by the last connection isn't part of this one.
+    [_rdHoldoverBlock release];
+    _rdHoldoverBlock = nil;
+
     // #96: the stream opens before -connectionEstablished records the
     // connection. Until then there's no connection time.
     [_rdConnectedOn release];
@@ -1985,6 +1989,8 @@ static NSString *RDGrabbedText(NSString *line, RDStringPattern *pattern)
 - (void) handleDisconnect:(NSString *) reason
 {
     _rdConnectionNumber++;
+    [_rdHoldoverBlock release];
+    _rdHoldoverBlock = nil;
     _rdNetSync = NO;
     [_rdInputStream removeFromRunLoop:[NSRunLoop currentRunLoop] forMode:NSDefaultRunLoopMode];
     [_rdInputStream close];
@@ -2118,6 +2124,8 @@ static NSString *RDGrabbedText(NSString *line, RDStringPattern *pattern)
         }
 
         NSMutableData *mutableData  = [data mutableCopy];
+        // #126: a filter or an event can end this connection before the read is finished.
+        NSUInteger connection = _rdConnectionNumber;
 
         NSEnumerator *filterEnum;
         RDAtlantisFilter *filter;
@@ -2164,6 +2172,8 @@ static NSString *RDGrabbedText(NSString *line, RDStringPattern *pattern)
                     curPos = nextLinebreak.location + nextLinebreak.length;
                 }
                 else {
+                    if (connection != _rdConnectionNumber)
+                        break;
                     NSRange getme = NSMakeRange(curPos,length - curPos);                
                     _rdHoldoverBlock = [[[tempString substringWithRange:getme] dataUsingEncoding:_rdInputEncoding] retain];
                     break;

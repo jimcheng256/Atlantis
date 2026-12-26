@@ -745,6 +745,41 @@ final class ConnectionCharacterizationTests: XCTestCase {
         return preferences
     }
 
+    func testUnfinishedTextIsNotJoinedToTheNextConnection() async throws {
+        try requireDisposableProfile()
+        // #126
+        let fixture = try LoopbackFixture()
+        defer { fixture.stop() }
+        let world = try await makeWorld(for: fixture)
+        defer { closeWorld(world) }
+        let output = try XCTUnwrap(world.mainSpawn()).controller.outputView
+        try await connect(world, to: fixture, at: 0)
+        try await fixture.send([Data("first ".utf8), Data("line\r\nOLDPROMPT>".utf8)], to: 0)
+        try await waitFor("the unfinished text") { world.value(forKey: "rdHoldoverBlock") != nil }
+        fixture.close(0)
+        try await waitFor("disconnect") { !world.isConnected() && !world.isConnecting() }
+
+        try await connect(world, to: fixture, at: 1)
+        fixture.send(Data("Welcome back\r\n".utf8), to: 1)
+        try await waitFor("the next connection's line") { _ = output.commit(); return output.string.contains("Welcome back") }
+        let lines = output.string.components(separatedBy: "\n")
+        XCTAssertTrue(lines.contains { $0.hasSuffix("first line") }, "a line split between reads is still joined")
+        XCTAssertFalse(output.string.contains("OLDPROMPT"), output.string)
+    }
+
+    func testTextLeftAfterALineThatDisconnectsIsDropped() throws {
+        try requireDisposableProfile()
+        // #126: an event can disconnect or reconnect while a read is being handled.
+        let world = try XCTUnwrap(DisconnectingWorld(world: temporaryPreferences("Disconnecting"), forCharacter: nil,
+                                                     withBasePath: "Disconnecting \(UUID())"))
+        defer { closeWorld(world) }
+        world.handle(Data("hello\r\nPROMPT>".utf8), after: nil)
+        XCTAssertEqual(world.value(forKey: "rdHoldoverBlock") as? Data, Data("PROMPT>".utf8))
+        world.handle(Data("\r\nbye\r\nOLDPROMPT>".utf8), after: nil)
+        XCTAssertEqual(world.lines, ["hello", "PROMPT>", "bye"])
+        XCTAssertNil(world.value(forKey: "rdHoldoverBlock"))
+    }
+
     func testWaitIsRefusedWhileDisconnected() async throws {
         try requireDisposableProfile()
         // #53: a /wait typed while disconnected would otherwise run on the next connection.
@@ -981,5 +1016,16 @@ private final class SessionOpeningWorld: RDAtlantisWorldInstance {
         let open = opens
         opens = nil
         open?().map { opened.append($0) }
+    }
+}
+
+/// Disconnects when it handles a line that says so, as an event can.
+private final class DisconnectingWorld: RDAtlantisWorldInstance {
+    var lines: [String] = []
+
+    override func handleOutput(_ string: NSAttributedString!) {
+        let line = string.string.trimmingCharacters(in: .newlines)
+        lines.append(line)
+        if line == "bye" { perform(NSSelectorFromString("handleDisconnect:"), with: "Disconnected by an event.") }
     }
 }
