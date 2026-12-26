@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Scripts lose tooltips and carriage returns in a line
+
+A script that wrote `event.script.lineAML` back cut short tooltips
+containing `<` or `>` and dropped carriage returns, part of
+[#42](https://github.com/jimcheng256/Atlantis/issues/42). Fixed in
+`7bb0166`.
+
 ## Address Book edits a world other than the selected one
 
 At first launch, and after an import, the list could highlight one world
