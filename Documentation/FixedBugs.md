@@ -6,6 +6,12 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## World Idle events fire as a world connects
+
+Idle time was measured from before the connection until Atlantis recorded
+it ([#96](https://github.com/jimcheng256/Atlantis/issues/96)). Fixed in
+`2a170b6`.
+
 ## MCP Local Editors outlive their world
 
 An editor stayed open, and in memory, after its world closed
