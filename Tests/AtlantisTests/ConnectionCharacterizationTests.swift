@@ -780,6 +780,41 @@ final class ConnectionCharacterizationTests: XCTestCase {
         XCTAssertNil(world.value(forKey: "rdHoldoverBlock"))
     }
 
+    func testClosingAWorldThatReconnectsLeavesItDisconnected() async throws {
+        try requireDisposableProfile()
+        // #128: the event's connection outlived the world's window.
+        for condition in ["Condition_WorldDisconnected", "Condition_WorldClosed"] {
+            let fixture = try LoopbackFixture()
+            defer { fixture.stop() }
+            let world = try await makeWorld(for: fixture, configure: { preferences in
+                let event = WorldEvent()
+                event.eventAddCondition((NSClassFromString(condition) as! BaseCondition.Type).init())
+                event.eventAddAction((NSClassFromString("Action_WorldReconnect") as! BaseAction.Type).init())
+                event.eventSetConditionsAnded(true)
+                event.eventSetEnabled(true)
+                let events = EventCollection()
+                events.addEvent(event)
+                preferences.setPreference(events, forKey: "atlantis.events", withCharacter: nil)
+            })
+            defer {
+                world.setValue(NSArray(), forKey: "rdEvents")
+                world.disconnect()
+            }
+            try await connect(world, to: fixture, at: 0)
+            if condition == "Condition_WorldDisconnected" {
+                // The event still works while the world is open.
+                world.disconnect()
+                try await waitFor("the event to reconnect") { fixture.connections.count == 2 && world.isConnected() }
+            }
+            let connections = fixture.connections.count
+            world.mainSpawn()?.view()?.window?.toolbar = nil
+            world.closeAndRemove()
+            XCTAssertFalse(world.isConnecting(), condition)
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertEqual(fixture.connections.count, connections, condition)
+        }
+    }
+
     func testDisconnectStopsUploads() async throws {
         try requireDisposableProfile()
         // #127: uploads read on while disconnected, and those lines were lost.

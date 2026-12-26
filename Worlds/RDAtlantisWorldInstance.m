@@ -1805,7 +1805,8 @@ static NSString *RDGrabbedText(NSString *line, RDStringPattern *pattern)
 
 - (void) connect
 {
-    if ([self isConnected] || [self isConnecting])
+    // #128: closing a session runs events, which can ask it to reconnect.
+    if (_rdShuttingDown || [self isConnected] || [self isConnecting])
         return;
 
     // #37: delayed login work queued for an earlier connection is dropped.
