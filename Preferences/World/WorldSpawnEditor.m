@@ -741,8 +741,17 @@
     WorldSpawnRecord *record = (WorldSpawnRecord *)item;
 
     if (record) {
-        if ([object length])
+        if ([object length]) {
+            // #122: spawns are saved by path, so two with the same path
+            // would leave only one. A colon in a name makes a path too.
+            NSString *oldName = [[[record name] retain] autorelease];
+            NSUInteger count = [[self buildSpawnDictionary] count];
             [record setName:object];
+            if ([[self buildSpawnDictionary] count] < count) {
+                [record setName:oldName];
+                NSBeep();
+            }
+        }
         [self sortSpawns];
         [self reloadKeepingSelection];
     }

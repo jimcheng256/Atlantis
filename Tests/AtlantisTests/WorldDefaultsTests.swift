@@ -688,6 +688,45 @@ final class WorldDefaultsTests: XCTestCase {
     }
 
     @MainActor
+    func testRenamingASpawnToAPathInUseIsRefused() throws {
+        // #122: records are saved by path, so one of the two was lost.
+        let preferences = RDAtlantisWorldPreferences()
+        let paths = ["Chat", "Chat:Public", "Pages"]
+        let records = Dictionary(uniqueKeysWithValues: paths.map { path in
+            (path, RDSpawnConfigRecord(path: path, forPatterns: [RDStringPattern(string: path, type: 0) as Any], withExceptions: [],
+                                       weight: 1, defaultsActive: true, activePatterns: nil, maxLines: 0, prefix: nil, statusBar: true)!)
+        })
+        preferences.setPreference(records, forKey: "atlantis.spawns", withCharacter: nil)
+        try autoreleasepool {
+            try withSpawnEditor(preferences: preferences) { _, outline, _ in
+                outline.expandItem(nil, expandChildren: true)
+                let column = try XCTUnwrap(outline.tableColumns.first)
+                @MainActor func name(_ row: Int) -> String? {
+                    outline.dataSource?.outlineView?(outline, objectValueFor: column, byItem: outline.item(atRow: row)) as? String
+                }
+                @MainActor func rename(_ old: String, to new: String) throws {
+                    let row = try XCTUnwrap((1..<outline.numberOfRows).first { name($0) == old })
+                    outline.dataSource?.outlineView?(outline, setObjectValue: new, for: column, byItem: outline.item(atRow: row))
+                    outline.expandItem(nil, expandChildren: true)
+                }
+                // A colon in a name makes a path too.
+                for (old, new) in [("Chat", "Pages"), ("Pages", "Chat"), ("Pages", "Chat:Public")] {
+                    try rename(old, to: new)
+                    XCTAssertEqual(Set((1..<outline.numberOfRows).compactMap(name)), ["Chat", "Public", "Pages"], "\(old) to \(new)")
+                }
+                // The same name under another parent is a different path.
+                try rename("Pages", to: "Public")
+                try rename("Chat", to: "Chat")
+                XCTAssertEqual((1..<outline.numberOfRows).compactMap(name).sorted(), ["Chat", "Public", "Public"])
+            }
+        }
+        let saved = try XCTUnwrap(preferences.preference(forKey: "atlantis.spawns", withCharacter: nil,
+                                                         fallback: false) as? [String: RDSpawnConfigRecord])
+        XCTAssertEqual(saved.keys.sorted(), ["Chat", "Chat:Public", "Public"])
+        XCTAssertEqual((saved["Public"]?.patterns()?.first as? RDStringPattern)?.pattern(), "Pages")
+    }
+
+    @MainActor
     func testSpawnPatternAndExceptionTablesSelectAndRemoveAddedRows() throws {
         try withSpawnEditor { window, outline, content in
             try addSpawn(in: outline, content: content)
