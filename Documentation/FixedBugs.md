@@ -6,6 +6,13 @@ one is fixed, add a heading and a one- or two-line summary here that
 links the issue and names the fixing commit by its hash. Older entries
 without an issue name only the commit.
 
+## Address Book edits a world other than the selected one
+
+At first launch, and after an import, the list could highlight one world
+while the editor showed another
+([#90](https://github.com/jimcheng256/Atlantis/issues/90)). Fixed in
+`e9de8cf`.
+
 ## A spawn's log starts with another spawn's scrollback
 
 Open Specific Logfile wrote the scrollback of the spawn the event fired
