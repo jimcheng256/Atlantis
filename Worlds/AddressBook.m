@@ -125,6 +125,11 @@ AddressBook *s_addyBook = nil;
 {
     if (![name isEqualToString:[self displayName]]) {
         if ([self isCharacter]) {
+            // #119: the world refuses a name that's in use.
+            if ([[self world] hasCharacter:name]) {
+                NSBeep();
+                return;
+            }
             NSString *oldName = _rdCharacter;
             _rdCharacter = [name retain];
             [[self world] renameCharacter:oldName to:name];

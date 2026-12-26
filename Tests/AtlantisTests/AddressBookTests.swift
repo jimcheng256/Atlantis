@@ -833,6 +833,98 @@ final class AddressBookTests: XCTestCase {
         }
     }
 
+    // MARK: - Data kept through renames, removals and quitting
+
+    @MainActor
+    func testRenamingACharacterToANameInUseIsRefused() throws {
+        // #119: the renamed character used to replace the other one.
+        let notes = "atlantis.notes.default"
+        func world() -> RDAtlantisWorldPreferences {
+            let world = RDAtlantisWorldPreferences()
+            for name in ["Adam", "Bob"] {
+                world.addCharacter(name)
+                world.setPreference("\(name)'s notes", forKey: notes, withCharacter: name)
+            }
+            return world
+        }
+        @MainActor func assertUnchanged(_ world: RDAtlantisWorldPreferences, _ message: String) {
+            XCTAssertEqual(world.characters() as? [String], ["Adam", "Bob"], message)
+            for name in ["Adam", "Bob"] {
+                XCTAssertEqual(world.preference(forKey: notes, withCharacter: name, fallback: false) as? String,
+                               "\(name)'s notes", message)
+            }
+        }
+
+        let direct = world()
+        let renames = expectation(forNotification: NSNotification.Name("RDAtlantisCharacterRenamedNotification"), object: direct)
+        renames.isInverted = true
+        direct.renameCharacter("Adam", to: "Bob")
+        direct.renameCharacter("Missing", to: "Carol")
+        assertUnchanged(direct, "model")
+        wait(for: [renames], timeout: 0.05)
+
+        // The Main tab's character field puts the old name back.
+        let edited = world()
+        let editor = try XCTUnwrap(WorldConfigurationEditor(world: edited, forCharacter: "Adam"))
+        let tabs = try XCTUnwrap(editor.configView() as? NSTabView)
+        let main = try XCTUnwrap(tabs.tabViewItems.first { $0.label == "Main" }?.view)
+        let field = try XCTUnwrap(findSubviews(NSTextField.self, in: main).first { $0.isEditable && $0.stringValue == "Adam" })
+        field.stringValue = "Bob"
+        NotificationCenter.default.post(name: NSControl.textDidEndEditingNotification, object: field)
+        assertUnchanged(edited, "Main tab")
+        XCTAssertEqual(field.stringValue, "Adam")
+        field.stringValue = "Carol"
+        NotificationCenter.default.post(name: NSControl.textDidEndEditingNotification, object: field)
+        XCTAssertEqual(edited.characters() as? [String], ["Bob", "Carol"])
+        XCTAssertEqual(edited.preference(forKey: notes, withCharacter: "Carol", fallback: false) as? String, "Adam's notes")
+        editor.finishEditing()
+    }
+
+    @MainActor
+    func testRenamingACharacterInTheListToANameInUseIsRefused() throws {
+        // #119
+        try withAddressBook { book, _, outline, world in
+            world.addCharacter("Bob")
+            world.setPreference("Bob's notes", forKey: "atlantis.notes.default", withCharacter: "Bob")
+            let collection = try XCTUnwrap(book.value(forKey: "rdWorlds") as? WorldCollection)
+            book.setWorldCollection(collection)
+            outline.expandItem(outline.item(atRow: 0))
+            let column = try XCTUnwrap(outline.tableColumns.first { $0.identifier.rawValue == "worldName" })
+            @MainActor func name(_ row: Int) -> String? {
+                outline.dataSource?.outlineView?(outline, objectValueFor: column, byItem: outline.item(atRow: row)) as? String
+            }
+            XCTAssertEqual((1..<outline.numberOfRows).map(name), ["Bob", "Test Character"])
+
+            outline.dataSource?.outlineView?(outline, setObjectValue: "Bob", for: column, byItem: outline.item(atRow: 2))
+            XCTAssertEqual((1..<outline.numberOfRows).map(name), ["Bob", "Test Character"])
+            XCTAssertEqual(world.characters() as? [String], ["Bob", "Test Character"])
+            XCTAssertEqual(world.preference(forKey: "atlantis.notes.default", withCharacter: "Bob", fallback: false) as? String, "Bob's notes")
+        }
+    }
+
+    private func requireDisposableProfile() throws {
+        try XCTSkipUnless(
+            RDAtlantisHasProfile() && ProcessInfo.processInfo.environment["ATLANTIS_SMOKE_PROFILE"] != nil,
+            "Run with Tests/Smoke/run.py and a disposable profile"
+        )
+    }
+
+    /// Closes a session without exercising toolbar teardown, as the
+    /// connection tests do.
+    @MainActor
+    private func close(_ session: RDAtlantisWorldInstance) {
+        let window = session.mainSpawn()?.view()?.window
+        let toolbar = window?.toolbar
+        window?.toolbar = nil
+        session.closeAndRemove()
+        if window?.isVisible == true { window?.toolbar = toolbar }
+    }
+
+    @MainActor
+    private func findSubviews<View: NSView>(_ type: View.Type, in view: NSView) -> [View] {
+        view.subviews.flatMap { (($0 as? View).map { [$0] } ?? []) + findSubviews(type, in: $0) }
+    }
+
     @MainActor
     private func withAddressBook(
         _ exercise: (AddressBook, NSView, NSOutlineView, RDAtlantisWorldPreferences) throws -> Void

@@ -233,7 +233,10 @@ NSString *generateUUID()
     if ([character isEqualToString:newName])
         return;
 
+    // #119: the new name's settings would be replaced.
     NSMutableDictionary *charPrefs = [_rdCharacterPreferences objectForKey:character];
+    if (!charPrefs || [self hasCharacter:newName])
+        return;
     [_rdCharacterPreferences setObject:charPrefs forKey:newName];
     
     [[NSNotificationCenter defaultCenter] postNotificationName:@"RDAtlantisCharacterRenamedNotification" object:self 

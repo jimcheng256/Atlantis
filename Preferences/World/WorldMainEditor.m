@@ -89,7 +89,14 @@
         result = [_rdCharacterInternal stringValue];
         
         if (result && [result length] && [self character] && ![result isEqualToString:[self character]]) {
-            [[self preferences] renameCharacter:[self character] to:result];
+            // #119: the world refuses a name that's in use.
+            if ([[self preferences] hasCharacter:result]) {
+                NSBeep();
+                [_rdCharacterInternal setStringValue:[self character]];
+            }
+            else {
+                [[self preferences] renameCharacter:[self character] to:result];
+            }
         }
     }
     else if ([notification object] == _rdHostName) {
