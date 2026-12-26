@@ -78,6 +78,19 @@ regression tests, the warning check, and the steps before each commit.
   the logs, and read the logs only at those lines. The procedures are in
   [.claude/skills/smoke-check](.claude/skills/smoke-check/SKILL.md) and
   [.claude/skills/test-log-summary](.claude/skills/test-log-summary/SKILL.md).
+- Apply the testing regime as written here and in
+  [Testing Atlantis](Documentation/Testing.md). Don't add, drop, repeat or
+  reorder steps on your own judgment. A human must confirm any change to
+  the testing protocol first, even if it seems like a good idea.
+- Keep test runs in proportion to the change:
+  - While working, run only the tests for the code being changed.
+  - Run the full suite once, on the final version, not after each edit.
+    After a small review fix, rerun that fix's tests first.
+  - Run the opt-in event classes only when changing events or their
+    editor, and only the classes that cover the change. Run standalone
+    tests only when they are relevant to the change.
+  - If macOS itself causes a failure, rerun that one test, note it and
+    move on. Investigate only if it keeps happening.
 - Run the [speech tests](Documentation/Testing.md#speech-tests) only when
   changing speech. The runner skips them unless each test is named.
 - Run application tests in the current macOS user context. Separate GUI
