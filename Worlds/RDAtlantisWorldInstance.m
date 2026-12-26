@@ -981,8 +981,9 @@ static NSString *RDGrabbedText(NSString *line, RDStringPattern *pattern)
         
         while (spawnWalk = [spawnEnum nextObject]) {
             [safeRemoves addObject:[spawnWalk viewUID]];
-            [_rdSpawns removeObjectForKey:[spawnWalk internalPath]];
         }
+        // #123: removing each spawn above threw once there were enough of them.
+        [_rdSpawns removeAllObjects];
         
         spawnEnum = [safeRemoves objectEnumerator];
         NSString *uidWalk;

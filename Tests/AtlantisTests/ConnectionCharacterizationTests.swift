@@ -689,6 +689,62 @@ final class ConnectionCharacterizationTests: XCTestCase {
         XCTAssertEqual(fixture.received.reduce(0) { $0 + $1.count }, 0)
     }
 
+    func testClosingASessionWithManySpawnsClosesAllOfThem() throws {
+        try requireDisposableProfile()
+        // #123: removing entries while enumerating threw after 16 of them.
+        for count in [10, 40] {
+            let name = "Many spawns \(UUID())"
+            let world = try XCTUnwrap(RDAtlantisWorldInstance(world: temporaryPreferences(name), forCharacter: nil, withBasePath: name))
+            for index in 0..<count { _ = world.spawn(forPath: "s\(index)", withPreferences: nil) }
+            let spawns = try XCTUnwrap(world.spawnEnumerator()?.allObjects as? [RDAtlantisSpawn])
+            XCTAssertEqual(spawns.count, count + 1)
+            let window = world.mainSpawn()?.view()?.window
+            window?.toolbar = nil
+            XCTAssertNoThrow(world.closeAndRemove())
+            XCTAssertEqual(world.spawnEnumerator()?.allObjects.count, 0, "\(count) spawns")
+            XCTAssertEqual(spawns.filter { RDNestedViewManager().view(byUid: $0.viewUID()) != nil }.count, 0, "\(count) spawns")
+            XCTAssertNil(RDPreferenceMainController()?.connectedWorld(name), "\(count) spawns")
+        }
+    }
+
+    func testClosingEverySessionToleratesManyOfThem() throws {
+        try requireDisposableProfile()
+        // #123: each session leaves the registry while it's enumerated.
+        let controller = try XCTUnwrap(RDPreferenceMainController())
+        let names = (0..<20).map { "Many sessions \($0) \(UUID())" }
+        for name in names {
+            let world = try XCTUnwrap(RDAtlantisWorldInstance(world: temporaryPreferences(name), forCharacter: nil, withBasePath: name))
+            world.mainSpawn()?.view()?.window?.toolbar = nil
+        }
+        XCTAssertEqual(names.filter { controller.connectedWorld($0) != nil }.count, names.count)
+        XCTAssertNoThrow(controller.disconnectAllWorlds())
+        XCTAssertEqual(names.filter { controller.connectedWorld($0) != nil }, [])
+    }
+
+    func testTimerPassToleratesASessionOpeningAnother() throws {
+        try requireDisposableProfile()
+        // #123: an event run by the timer can open a world. The enumeration
+        // threw only when the dictionary grew, as from 3 sessions to 4.
+        let controller = try XCTUnwrap(RDPreferenceMainController())
+        let world = try XCTUnwrap(SessionOpeningWorld(world: temporaryPreferences("Opener"), forCharacter: nil,
+                                                      withBasePath: "Opener \(UUID())"))
+        defer { (world.opened + [world]).forEach(closeWorld) }
+        for count in 1...12 {
+            world.opens = { [unowned self] in
+                RDAtlantisWorldInstance(world: temporaryPreferences("Opened"), forCharacter: nil, withBasePath: "Opened \(UUID())")
+            }
+            XCTAssertNoThrow(controller.perform(NSSelectorFromString("eventsTimerFired:"), with: nil), "\(count) sessions")
+            XCTAssertEqual(world.opened.count, count)
+        }
+    }
+
+    private func temporaryPreferences(_ name: String) -> RDAtlantisWorldPreferences {
+        let preferences = RDAtlantisWorldPreferences()
+        preferences.setPreference(name, forKey: "atlantis.world.name", withCharacter: nil)
+        preferences.setPreference(true, forKey: "atlantis.world.temporary", withCharacter: nil)
+        return preferences
+    }
+
     func testWaitIsRefusedWhileDisconnected() async throws {
         try requireDisposableProfile()
         // #53: a /wait typed while disconnected would otherwise run on the next connection.
@@ -914,5 +970,16 @@ private final class ImmediatelyDueWorld: RDAtlantisWorldInstance {
     override func addQueuedAction(_ action: BaseAction!, withDelay delay: TimeInterval) {
         // Keep command parsing and the queue intact while making the tick deterministic.
         super.addQueuedAction(action, withDelay: 0)
+    }
+}
+
+private final class SessionOpeningWorld: RDAtlantisWorldInstance {
+    var opens: (() -> RDAtlantisWorldInstance?)?
+    var opened: [RDAtlantisWorldInstance] = []
+
+    override func netsync() {
+        let open = opens
+        opens = nil
+        open?().map { opened.append($0) }
     }
 }

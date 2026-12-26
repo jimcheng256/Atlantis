@@ -1084,10 +1084,12 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
     [_rdConnectedWorlds removeObjectForKey:[[world basePath] lowercaseString]];
 }
 
+// #123: sessions are enumerated from a copy, because closing one or running
+// its events can change the registry.
 - (BOOL) worldsAreConnected
 {
     BOOL result = NO;
-    NSEnumerator *worldEnumerator = [_rdConnectedWorlds objectEnumerator];
+    NSEnumerator *worldEnumerator = [[_rdConnectedWorlds allValues] objectEnumerator];
     
     RDAtlantisWorldInstance *worldWalk;
     
@@ -1100,7 +1102,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) disconnectAllWorldsWithoutRemoving
 {
-    NSEnumerator *worldEnumerator = [_rdConnectedWorlds objectEnumerator];
+    NSEnumerator *worldEnumerator = [[_rdConnectedWorlds allValues] objectEnumerator];
     
     RDAtlantisWorldInstance *worldWalk;
     
@@ -1112,7 +1114,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) disconnectAllWorlds
 {
-    NSEnumerator *worldEnumerator = [_rdConnectedWorlds objectEnumerator];
+    NSEnumerator *worldEnumerator = [[_rdConnectedWorlds allValues] objectEnumerator];
     
     RDAtlantisWorldInstance *worldWalk;
     
@@ -1132,7 +1134,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) eventsTimerFired:(NSTimer *) timer
 {
-    NSEnumerator *worldEnum = [_rdConnectedWorlds objectEnumerator];
+    NSEnumerator *worldEnum = [[_rdConnectedWorlds allValues] objectEnumerator];
     RDAtlantisWorldInstance *worldWalk;
     
     while (worldWalk = [worldEnum nextObject]) {
@@ -1145,7 +1147,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) markAndDisconnectAll:(NSString *) reason
 {
-    NSEnumerator *worldEnum = [_rdConnectedWorlds objectEnumerator];
+    NSEnumerator *worldEnum = [[_rdConnectedWorlds allValues] objectEnumerator];
     RDAtlantisWorldInstance *walk;
     
     while (walk = [worldEnum nextObject]) {
@@ -1158,7 +1160,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (void) reconnectAllNeeded
 {
-    NSEnumerator *worldEnum = [_rdConnectedWorlds objectEnumerator];
+    NSEnumerator *worldEnum = [[_rdConnectedWorlds allValues] objectEnumerator];
     RDAtlantisWorldInstance *walk;
     
     while (walk = [worldEnum nextObject]) {
@@ -1171,7 +1173,7 @@ static void networkReachabilityChangedCallback(SCNetworkReachabilityRef target, 
 
 - (NSEnumerator *) worldWalk
 {
-    return [_rdConnectedWorlds objectEnumerator];
+    return [[_rdConnectedWorlds allValues] objectEnumerator];
 }
 
 - (BOOL) createDirectoriesToFile:(NSString *) filename
